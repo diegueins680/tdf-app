@@ -9,6 +9,8 @@ module TDF.Commerce.DatafastConfig
   , splitDatafastBuyerName
   , DatafastCartLine(..)
   , datafastCartParameters
+  , datafastUntaxedTaxParameters
+  , parseDatafastTaxProjection
   ) where
 
 import Control.Monad (unless)
@@ -66,6 +68,33 @@ datafastCartParameters amount currency linesToSend = do
          , textPair "price" decimal
          , textPair "quantity" (T.pack (show (dfclQuantity line)))
          ]
+
+-- | Whether an untaxed canonical checkout reports Dataweb's tax breakdown as
+-- base 0. False (unset) is the default: no fiscal claim is made until the
+-- owner declares these sales 0% VAT with @DATAFAST_TAX_PROJECTION=untaxed_base0@.
+parseDatafastTaxProjection :: Maybe String -> Either Text Bool
+parseDatafastTaxProjection configured =
+  case T.strip . T.pack <$> configured of
+    Nothing -> Right False
+    Just "" -> Right False
+    Just "untaxed_base0" -> Right True
+    Just _ -> Left "DATAFAST_TAX_PROJECTION must be unset or untaxed_base0"
+
+-- | Dataweb's mandatory tax breakdown for a checkout whose canonical lines
+-- record no tax, discount or fee (the only kind the cart projection admits):
+-- the whole amount is the base-0 value. A taxed checkout must never reach
+-- this projection; it needs a qualified tax split instead.
+datafastUntaxedTaxParameters :: Int64 -> Either Text [(ByteString, ByteString)]
+datafastUntaxedTaxParameters amount = do
+  unless (amount > 0 && amount < 1000000000000) $
+    Left "Dataweb tax breakdown requires a positive bounded amount"
+  let fraction = T.pack (show (amount `mod` 100))
+      decimal = T.pack (show (amount `div` 100)) <> "." <> T.justifyRight 2 '0' fraction
+  pure
+    [ ("customParameters[SHOPPER_VAL_BASE0]", TE.encodeUtf8 decimal)
+    , ("customParameters[SHOPPER_VAL_BASEIMP]", "0.00")
+    , ("customParameters[SHOPPER_VAL_IVA]", "0.00")
+    ]
 
 -- HTTP form encoding works on UTF-8 bytes, never Unicode code points.
 encodeDatafastForm :: [(ByteString, ByteString)] -> ByteString

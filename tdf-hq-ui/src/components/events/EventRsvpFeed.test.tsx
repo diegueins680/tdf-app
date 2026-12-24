@@ -10,7 +10,8 @@ jest.unstable_mockModule('../../api/socialEvents', () => ({
   SocialEventsAPI: { listRsvpFeed: listFeed, listDirectoryProfileRsvpFeed: listDirectoryFeed },
 }));
 jest.unstable_mockModule('../../utils/env', () => ({ env: { read: () => undefined } }));
-jest.unstable_mockModule('../../analytics/useAnalytics', () => ({ useAnalytics: () => null }));
+const capture = jest.fn();
+jest.unstable_mockModule('../../analytics/useAnalytics', () => ({ useAnalytics: () => ({ capture }) }));
 
 const { ApiError } = await import('../../api/client');
 const { eventRsvpQueryKeys } = await import('./EventRsvpControls');
@@ -119,4 +120,64 @@ it('hides cached activity when a refetch loses profile visibility', async () => 
   await screen.findByText('La actividad de RSVP no está disponible para este perfil.');
   await waitFor(() => expect(screen.queryByText('Public concert')).toBeNull());
   expect(listFeed).toHaveBeenCalledTimes(2);
+});
+
+const publicItem: SocialRsvpFeedPageDTO['feedItems'][number] = {
+  feedItemType: 'event_rsvp', feedEventId: '42', feedStatus: 'accepted',
+  feedShowOnProfile: true, feedEventTitle: 'Public concert',
+  feedEventStart: '2030-01-01T20:00:00Z', feedEventTimezone: 'UTC',
+  feedWorkflowStateCode: 'announced', feedActionAt: '2026-10-01T12:00:00Z',
+  feedCanonicalUrl: '/eventos/42', feedCanEdit: false, feedCanShare: true,
+};
+
+it('does not reuse an owner feed for a different viewer', async () => {
+  listFeed.mockResolvedValueOnce({ feedItems: [{ ...publicItem, feedEventTitle: 'Owner-only event', feedShowOnProfile: false }], feedNextCursor: null });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  clients.push(client);
+  const tree = (viewerId: string, isSelf: boolean) => <QueryClientProvider client={client}><MemoryRouter>
+    <EventRsvpFeed partyId="248" viewerId={viewerId} isSelf={isSelf} locale="es" />
+  </MemoryRouter></QueryClientProvider>;
+  const view = render(tree('248', true));
+  await screen.findByText('Owner-only event');
+  view.rerender(tree('300', false));
+  expect(screen.queryByText('Owner-only event')).toBeNull();
+  await screen.findByText('Todavía no hay actividad de RSVP visible.');
+  expect(listFeed).toHaveBeenCalledTimes(2);
+});
+
+it('shares another person’s event with neutral text, not an assertion of attendance', async () => {
+  listFeed.mockResolvedValue({ feedItems: [publicItem], feedNextCursor: null });
+  const share = jest.fn<(data?: ShareData) => Promise<void>>().mockResolvedValue(undefined);
+  const original = Object.getOwnPropertyDescriptor(navigator, 'share');
+  Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+  try {
+    renderFeed();
+    fireEvent.click(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0]?.[0]?.text).toContain('Mira los detalles del evento.');
+    expect(share.mock.calls[0]?.[0]?.text).not.toContain('Voy a');
+  } finally {
+    if (original) Object.defineProperty(navigator, 'share', original);
+    else Reflect.deleteProperty(navigator, 'share');
+  }
+});
+
+it('attributes fallback clipboard sharing to copy rather than native share', async () => {
+  listFeed.mockResolvedValue({ feedItems: [publicItem], feedNextCursor: null });
+  const writeText = jest.fn<(value: string) => Promise<void>>().mockResolvedValue(undefined);
+  const oldShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+  const oldClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  try {
+    renderFeed();
+    fireEvent.click(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0]?.[0]).toContain('utm_medium=copy');
+  } finally {
+    if (oldShare) Object.defineProperty(navigator, 'share', oldShare);
+    else Reflect.deleteProperty(navigator, 'share');
+    if (oldClipboard) Object.defineProperty(navigator, 'clipboard', oldClipboard);
+    else Reflect.deleteProperty(navigator, 'clipboard');
+  }
 });

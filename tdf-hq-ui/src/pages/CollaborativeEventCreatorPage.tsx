@@ -44,18 +44,34 @@ import {
 import type { PartySelectorOption } from '../api/partySelector';
 import PageShell from '../components/PageShell';
 import EventLineupPicker from '../components/events/EventLineupPicker';
-import EventPublishControl from '../components/events/EventPublishControl';
+import EventPublishControl, { publishEvents, sessionGuard } from '../components/events/EventPublishControl';
 import TicketPricePreview from '../components/events/TicketPricePreview';
 import { UserSelector } from '../components/party-selector/PartySelector';
 import { useSession } from '../session/SessionContext';
-import { jamCircuitName, mentionsJamCircuit } from '../utils/jamCircuit';
+import { jamCircuitName, jamEventTypeCode, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canAccessPath } from '../utils/accessControl';
 import { useLocalePreferences, wasTimezoneChosenOnThisDevice } from '../contexts/LocalePreferencesContext';
+import { friendlyErrorMessage } from '../api/errorMessage';
+import {
+  MAX_REPEAT_DATES,
+  MAX_REPEAT_SPAN_DAYS,
+  REPEAT_LABELS,
+  defaultRepeatUntil,
+  describeRepeat,
+  isEventRepeatFrequency,
+  repeatFrequencies,
+  repeatStarts,
+  shortRepeatDate,
+  type EventRepeatDraft,
+} from '../utils/eventRecurrence';
 import {
   EVENT_ART_ACCEPT,
   buildInitialCollaborativeEventDraft,
   createCollaborativeEvent,
   normalizeLineup,
+  repeatClockProblem,
+  repeatCollaborativeEvent,
+  repeatWaitsForEvent,
   resolveEventCreatorTimezone,
   saveNamedLineup,
   validateEventArtFile,
@@ -90,6 +106,52 @@ const loadCopiedPlace = (draftKey: string, publicAddress: string | undefined): s
   }
 };
 
+// Whether the organiser picked the event type, kept beside the draft so a jam
+// draft starts as a Jam without overriding a type chosen before a reload.
+const typeChosenKey = (draftKey: string) => `${draftKey}:type-chosen`;
+
+const loadTypeChosen = (draftKey: string): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(typeChosenKey(draftKey)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const loadRepeat = (stored: unknown): EventRepeatDraft | null => {
+  if (!stored || typeof stored !== 'object') return null;
+  const { frequency, until } = stored as Partial<EventRepeatDraft>;
+  return isEventRepeatFrequency(frequency) && typeof until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(until)
+    ? { frequency, until }
+    : null;
+};
+
+/** The later dates the draft would create, for the form's preview. */
+const repeatPreview = (draft: CollaborativeEventDraft) => {
+  const start = DateTime.fromFormat(draft.startAt, LOCAL_DATE_TIME_FORMAT, { zone: draft.timezone });
+  if (!draft.repeat || !start.isValid) return null;
+  return { start, ...repeatStarts(start, draft.repeat) };
+};
+
+const repeatSummary = (draft: CollaborativeEventDraft): string => {
+  const preview = repeatPreview(draft);
+  if (!preview || !draft.repeat) return '';
+  const { starts, truncated } = preview;
+  if (starts.length === 0) return 'No hay fechas antes del día final. Elige un día final posterior.';
+  const clockProblem = repeatClockProblem(draft);
+  if (clockProblem) return clockProblem;
+  const listed = starts.length <= 4
+    ? starts.map(shortRepeatDate).join(', ')
+    : `${starts.slice(0, 3).map(shortRepeatDate).join(', ')} … ${shortRepeatDate(starts[starts.length - 1]!)}`;
+  const count = `${starts.length} fecha${starts.length === 1 ? '' : 's'} más`;
+  return `${describeRepeat(preview.start, draft.repeat.frequency)}: ${count} (${listed}).${
+    truncated
+      ? ` Se crean como máximo ${MAX_REPEAT_DATES} fechas, hasta ${MAX_REPEAT_SPAN_DAYS} días después del evento; para más, repite el evento después.`
+      : ''
+  }`;
+};
+
 const loadDraft = (timezone: string, draftKey: string): CollaborativeEventDraft => {
   const initial = buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone));
   if (typeof window === 'undefined') return initial;
@@ -102,6 +164,7 @@ const loadDraft = (timezone: string, draftKey: string): CollaborativeEventDraft 
       ...initial,
       ...stored,
       publicAddress: typeof stored.publicAddress === 'string' ? stored.publicAddress : '',
+      repeat: loadRepeat(stored.repeat),
       timezone: typeof stored.timezone === 'string' && stored.timezone.trim()
         ? stored.timezone : initial.timezone,
       durationMinutes: stored.durationMinutes === null
@@ -232,16 +295,29 @@ function EventCreator({ jam }: { jam: boolean }) {
     setDraft((current) => current.eventTypeId ? current : { ...current, eventTypeId: defaultEventTypeId });
   }, [defaultEventTypeId, draft.eventTypeId]);
 
+  // A circuit jam starts as a Jam once the catalog offers that type, until the
+  // organiser picks a type themselves.
+  const [typeChosen, setTypeChosen] = useState(() => loadTypeChosen(draftKey));
+  const jamEventTypeId = jam
+    ? eventTypeOptions.find((item) => item.code === jamEventTypeCode)?.id
+    : undefined;
+  useEffect(() => {
+    if (!jamEventTypeId || typeChosen) return;
+    setDraft((current) => current.eventTypeId === jamEventTypeId ? current : { ...current, eventTypeId: jamEventTypeId });
+  }, [jamEventTypeId, typeChosen]);
+
   useEffect(() => {
     if (typeof window === 'undefined' || creationResult) return;
     try {
       window.localStorage.setItem(draftKey, JSON.stringify(draft));
       if (placeKeptAsAddress) window.localStorage.setItem(copiedPlaceKey(draftKey), placeKeptAsAddress);
       else window.localStorage.removeItem(copiedPlaceKey(draftKey));
+      if (typeChosen) window.localStorage.setItem(typeChosenKey(draftKey), '1');
+      else window.localStorage.removeItem(typeChosenKey(draftKey));
     } catch {
       // Draft persistence is a convenience; storage restrictions must not block creation.
     }
-  }, [creationResult, draft, draftKey, placeKeptAsAddress]);
+  }, [creationResult, draft, draftKey, placeKeptAsAddress, typeChosen]);
 
   const eventDraft = jam && !mentionsJamCircuit(draft.description)
     ? { ...draft, description: [draft.description.trim(), jamCircuitName].filter(Boolean).join('\n\n') }
@@ -256,12 +332,14 @@ function EventCreator({ jam }: { jam: boolean }) {
         }),
       saveLineup: SocialEventsAPI.updateEvent,
       uploadArt: (eventId, file) => SocialEventsAPI.uploadEventImage(eventId, file, file.name),
+      repeatEvent: SocialEventsAPI.repeatEvent,
     }, artFile),
     onSuccess: (result) => {
       setCreationResult(result);
       try {
         window.localStorage.removeItem(draftKey);
         window.localStorage.removeItem(copiedPlaceKey(draftKey));
+        window.localStorage.removeItem(typeChosenKey(draftKey));
       } catch {
         // Ignore storage restrictions after the server has accepted the event.
       }
@@ -297,9 +375,7 @@ function EventCreator({ jam }: { jam: boolean }) {
         } else {
           stillFailed.push({
             collaborator: previous.collaborator,
-            reason: result.reason instanceof Error
-              ? result.reason.message
-              : 'No se pudo conceder acceso.',
+            reason: friendlyErrorMessage(result.reason, 'No se pudo conceder acceso.'),
           });
         }
       });
@@ -329,7 +405,7 @@ function EventCreator({ jam }: { jam: boolean }) {
       void qc.invalidateQueries({ queryKey: ['public-event-ticket-storefront', Number(eventId)] });
     },
     onError: (reason, { eventId }) => setCreationResult((current) => current?.event.eventId === eventId
-      ? { ...current, artError: reason instanceof Error ? reason.message : 'No se pudo subir el arte.' }
+      ? { ...current, artError: friendlyErrorMessage(reason, 'No se pudo subir el arte.') }
       : current),
   });
 
@@ -345,7 +421,62 @@ function EventCreator({ jam }: { jam: boolean }) {
     },
     onError: (reason) => setCreationResult((current) => current && {
       ...current,
-      lineupError: reason instanceof Error ? reason.message : 'No se pudo guardar a los artistas nuevos.',
+      lineupError: friendlyErrorMessage(reason, 'No se pudo guardar a los artistas nuevos.'),
+    }),
+  });
+
+  // The later dates copy the event as it is and are created once, so they wait
+  // for the art, lineup and collaborators, and for any publication under way.
+  const [publishBusy, setPublishBusy] = useState(false);
+  const repeatWaits = !creationResult
+    || repeatWaitsForEvent(creationResult)
+    || retryArtMutation.isPending
+    || retryLineupMutation.isPending
+    || retryCollaboratorsMutation.isPending
+    || publishBusy;
+  const pageMounted = useRef(true);
+  useEffect(() => { pageMounted.current = true; return () => { pageMounted.current = false; }; }, []);
+  const repeatMutation = useMutation({
+    mutationFn: async () => {
+      const eventId = creationResult?.event.eventId?.trim();
+      if (!eventId) throw new Error('El evento no tiene un identificador válido.');
+      if (repeatWaits) throw new Error('Completa lo que falta del evento antes de crear las demás fechas.');
+      const ensureSameSession = sessionGuard(pageMounted);
+      const series = await repeatCollaborativeEvent(eventId, eventDraft, SocialEventsAPI.repeatEvent);
+      // The dates exist now and cannot be created again, whatever happens below.
+      setCreationResult((current) => current?.event.eventId === eventId
+        ? { ...current, series, repeatPending: false, repeatError: null }
+        : current);
+      // A copy starts in planning. When this event is published by now, the
+      // new dates follow it; a date that cannot be published stays in planning.
+      const copies = series.esDates.slice(1).map((date) => date.esdEventId);
+      let unpublished: string[] = [];
+      try {
+        ensureSameSession();
+        const latest = await SocialEventsAPI.getEvent(eventId);
+        if (latest.eventIsPublic && latest.eventPublicListable) {
+          unpublished = await publishEvents(copies, undefined, ensureSameSession);
+        }
+      } catch {
+        unpublished = copies;
+      }
+      return { eventId, unpublished };
+    },
+    onSuccess: ({ eventId, unpublished }) => {
+      setCreationResult((current) => current?.event.eventId === eventId
+        ? {
+          ...current,
+          repeatError: unpublished.length > 0
+            ? `${unpublished.length} de las fechas quedaron en planificación; publícalas desde cada evento.`
+            : null,
+        }
+        : current);
+      void qc.invalidateQueries({ queryKey: ['social-events'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard-my-events'] });
+    },
+    onError: (reason) => setCreationResult((current) => current && {
+      ...current,
+      repeatError: friendlyErrorMessage(reason, 'No se pudieron crear las demás fechas.'),
     }),
   });
 
@@ -390,11 +521,14 @@ function EventCreator({ jam }: { jam: boolean }) {
   };
 
   const startAnotherEvent = () => {
-    setDraft(buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone)));
+    // The next circuit jam starts as a Jam again, like the first one.
+    const next = buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone));
+    setDraft(jamEventTypeId ? { ...next, eventTypeId: jamEventTypeId } : next);
     setArtFile(null);
     setArtProblem('');
     setVenueInput('');
     setPlaceKeptAsAddress('');
+    setTypeChosen(false);
     setCreationResult(null);
   };
 
@@ -462,6 +596,14 @@ function EventCreator({ jam }: { jam: boolean }) {
                 />
                 {creationResult.artUploaded && (
                   <Chip icon={<AddPhotoAlternateOutlinedIcon />} label="Arte cargado" color="success" variant="outlined" />
+                )}
+                {creationResult.series && (
+                  <Chip
+                    icon={<CalendarMonthIcon />}
+                    label={`${creationResult.series.esDates.length} fechas`}
+                    color="success"
+                    variant="outlined"
+                  />
                 )}
                 {draft.artists.length > creationResult.pendingArtists.length && (
                   <Chip
@@ -544,11 +686,46 @@ function EventCreator({ jam }: { jam: boolean }) {
                 </Alert>
               )}
 
+              {creationResult.series && (
+                <Alert severity="success" sx={{ width: '100%' }}>
+                  También se crearon {creationResult.series.esDates.length - 1} fechas más:{' '}
+                  {creationResult.series.esDates.slice(1)
+                    .map((date) => shortRepeatDate(DateTime.fromISO(date.esdStart, { zone: draft.timezone })))
+                    .join(', ')}.
+                </Alert>
+              )}
+              {creationResult.series && creationResult.repeatError && (
+                <Alert severity="warning" sx={{ width: '100%' }}>{creationResult.repeatError}</Alert>
+              )}
+              {creationResult.repeatPending && (
+                <Alert
+                  severity={creationResult.repeatError ? 'warning' : 'info'}
+                  action={(
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={() => repeatMutation.mutate()}
+                      disabled={repeatMutation.isPending || repeatWaits}
+                    >
+                      {repeatMutation.isPending ? 'Creando…' : 'Crear las demás fechas'}
+                    </Button>
+                  )}
+                  sx={{ width: '100%' }}
+                >
+                  {creationResult.repeatError
+                    ? `No se pudieron crear las demás fechas: ${creationResult.repeatError}`
+                    : 'Las demás fechas copiarán este evento tal como está. Completa lo que falta arriba y luego créalas.'}
+                </Alert>
+              )}
+
               {creationResult.event.eventId && (
                 <EventPublishControl
                   key={eventId}
                   event={creationResult.event}
                   promptAfterSave
+                  alsoPublish={creationResult.series?.esDates.slice(1).map((date) => date.esdEventId) ?? []}
+                  blocked={repeatMutation.isPending}
+                  onBusyChange={setPublishBusy}
                   artUploadFailed={Boolean(creationResult.artError)}
                   onPublished={(event) => setCreationResult((current) =>
                     current?.event.eventId === eventId ? { ...current, event } : current
@@ -582,11 +759,9 @@ function EventCreator({ jam }: { jam: boolean }) {
     );
   }
 
-  const mutationError = creationMutation.error instanceof Error
-    ? creationMutation.error.message
-    : creationMutation.error
-      ? 'No se pudo crear el evento.'
-      : '';
+  const mutationError = creationMutation.error
+    ? friendlyErrorMessage(creationMutation.error, 'No se pudo crear el evento.')
+    : '';
 
   return (
     <PageShell
@@ -694,7 +869,9 @@ function EventCreator({ jam }: { jam: boolean }) {
                     value={draft.eventTypeId}
                     exclusive
                     onChange={(_, value: string | null) => {
-                      if (value) updateDraft('eventTypeId', value);
+                      if (!value) return;
+                      setTypeChosen(true);
+                      updateDraft('eventTypeId', value);
                     }}
                     size="small"
                     sx={{ flexWrap: 'wrap', gap: 0.5 }}
@@ -747,6 +924,50 @@ function EventCreator({ jam }: { jam: boolean }) {
                       ))}
                     </TextField>
                   </Stack>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                    <TextField
+                      select
+                      label="Se repite"
+                      value={draft.repeat?.frequency ?? ''}
+                      onChange={(event) => {
+                        const frequency = event.target.value;
+                        const start = DateTime.fromFormat(draft.startAt, LOCAL_DATE_TIME_FORMAT, { zone: draft.timezone });
+                        updateDraft('repeat', isEventRepeatFrequency(frequency)
+                          ? {
+                              frequency,
+                              until: draft.repeat?.until
+                                ?? defaultRepeatUntil(start.isValid ? start : DateTime.now().setZone(draft.timezone)),
+                            }
+                          : null);
+                      }}
+                      sx={{ flex: 2 }}
+                    >
+                      <MenuItem value="">No se repite</MenuItem>
+                      {repeatFrequencies().map((frequency) => (
+                        <MenuItem key={frequency} value={frequency}>{REPEAT_LABELS[frequency]}</MenuItem>
+                      ))}
+                    </TextField>
+                    {draft.repeat && (
+                      <TextField
+                        label="Hasta"
+                        type="date"
+                        value={draft.repeat.until}
+                        onChange={(event) => updateDraft('repeat', draft.repeat && {
+                          ...draft.repeat,
+                          until: event.target.value,
+                        })}
+                        InputLabelProps={{ shrink: true }}
+                        required
+                        sx={{ flex: 1, minWidth: 150 }}
+                      />
+                    )}
+                  </Stack>
+                  {draft.repeat && (
+                    <Typography variant="body2" color="text.secondary">
+                      {repeatSummary(draft)} Cada fecha tendrá su propia página, con la misma información,
+                      alineación, arte y colaboradores.
+                    </Typography>
+                  )}
                   <TextField
                     label="Zona horaria del evento"
                     value={draft.timezone}

@@ -45,6 +45,7 @@ import {
   type MetaReviewAssetSelection,
 } from '../services/instagramAuth';
 import LazyPaginatedList from '../components/LazyPaginatedList';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface MessageStats {
   incoming: SocialMessage[];
@@ -645,7 +646,7 @@ export const SocialMessageDialog = ({ selection, reviewMode, activeAsset, onClos
       }
       setReplyDraft(suggestion.text);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo generar una respuesta.');
+      setError(friendlyErrorMessage(err, 'No se pudo generar una respuesta.'));
     } finally {
       setAiLoading(false);
     }
@@ -674,7 +675,7 @@ export const SocialMessageDialog = ({ selection, reviewMode, activeAsset, onClos
       setNotice(reviewMode ? 'Message sent from app UI.' : 'Respuesta enviada.');
       onRefresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'No se pudo enviar la respuesta.';
+      const message = friendlyErrorMessage(err, 'No se pudo enviar la respuesta.');
       setOptimisticRepliedAt(null);
       setOptimisticReplyText(null);
       setOptimisticReplyError(message);

@@ -1,11 +1,16 @@
 import { Alert, Box, Button, Card, CardContent, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { loadCheckoutPaymentAlternatives } from '../api/checkoutPaymentAlternatives';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 
-import { getProviderPaymentSession, safeProviderRedirect, submitPayPhoneButtonReturn } from '../api/providerPaymentSessions';
+import {
+  getProviderPaymentSession,
+  safeProviderRedirect,
+  submitPayPhoneButtonReturn,
+  type ProviderPaymentSession,
+} from '../api/providerPaymentSessions';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { env } from '../utils/env';
 import {
@@ -23,6 +28,66 @@ const POLLABLE_STATES = new Set([
   'processing',
   'ambiguous',
 ]);
+
+// A buyer who returns from Placetopay has usually just paid, but the server
+// learns that from its next check of the session, which each read of this page
+// brings forward (to about 15 s after the previous check). Until then, offering
+// "Continue with the payment" would invite a second payment.
+export const PLACETOPAY_RETURN_CHECK_MS = 25_000;
+
+// Placetopay certification 7.3: the buyer sees reference, final status, date and
+// time, and amount with its ISO 4217 currency after returning from the provider.
+export const paymentStatusLabel = (state: ProviderPaymentSession['state'], english: boolean): string => {
+  switch (state) {
+    case 'succeeded': return english ? 'Approved' : 'Aprobada';
+    case 'confirmed_no_charge': return english ? 'Rejected' : 'Rechazada';
+    case 'failed': return english ? 'Failed' : 'Fallida';
+    default: return english ? 'Pending' : 'Pendiente';
+  }
+};
+
+// The heading states the outcome once it is known; until then it says the
+// payment is being verified.
+export const paymentHeading = (state: ProviderPaymentSession['state'] | undefined, english: boolean): string => {
+  if (state === 'succeeded') return english ? 'Payment approved' : 'Pago aprobado';
+  // Neutral on purpose: no charge may be the buyer's own cancellation.
+  if (state === 'confirmed_no_charge') return english ? 'No payment made' : 'Pago no realizado';
+  if (state === 'failed') return english ? 'Payment not completed' : 'Pago no completado';
+  return english ? 'Verifying payment' : 'Verificando el pago';
+};
+
+const formatAmount = (amountMinor: number, currency: string, locale: string): string =>
+  `${currency} ${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .format(amountMinor / 100)}`;
+
+function PaymentSummary({ session, english, locale }: {
+  session: ProviderPaymentSession;
+  english: boolean;
+  locale: string;
+}) {
+  const rows: [string, string][] = [];
+  if (session.reference) rows.push([english ? 'Reference' : 'Referencia', session.reference]);
+  rows.push([english ? 'Status' : 'Estado', paymentStatusLabel(session.state, english)]);
+  if (session.updatedAt) {
+    rows.push([english ? 'Date and time' : 'Fecha y hora', new Intl.DateTimeFormat(locale, {
+      dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Guayaquil',
+    }).format(new Date(session.updatedAt))]);
+  }
+  if (typeof session.amountMinor === 'number' && session.currency) {
+    rows.push([english ? 'Total' : 'Valor total', formatAmount(session.amountMinor, session.currency, locale)]);
+  }
+  return (
+    <Box component="dl" aria-label={english ? 'Payment summary' : 'Resumen del pago'}
+      sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, rowGap: 0.75, m: 0 }}>
+      {rows.map(([label, value]) => (
+        <Box key={label} sx={{ display: 'contents' }}>
+          <Typography component="dt" color="text.secondary">{label}</Typography>
+          <Typography component="dd" sx={{ m: 0, fontWeight: 700, wordBreak: 'break-all' }}>{value}</Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 export default function ProviderPaymentReturnPage() {
   const { locale } = useLocalePreferences();
@@ -63,6 +128,14 @@ export default function ProviderPaymentReturnPage() {
       return state && POLLABLE_STATES.has(state) ? 4_000 : false;
     },
   });
+
+  const placeToPayReturn = resume?.provider === 'placetopay';
+  const [checkingReturn, setCheckingReturn] = useState(placeToPayReturn);
+  useEffect(() => {
+    if (!checkingReturn) return undefined;
+    const timer = window.setTimeout(() => setCheckingReturn(false), PLACETOPAY_RETURN_CHECK_MS);
+    return () => window.clearTimeout(timer);
+  }, [checkingReturn]);
 
   const resumedCheckoutId = resume?.checkoutId;
   const session = status.isSuccess && status.fetchStatus === 'idle' ? status.data : undefined;
@@ -125,7 +198,7 @@ export default function ProviderPaymentReturnPage() {
             <Stack spacing={2.5}>
               {returnDeliveryError}
               <Typography component="h1" variant="h4" fontWeight={900}>
-                {english ? 'Verifying payment' : 'Verificando el pago'}
+                {paymentHeading(session?.state, english)}
               </Typography>
               {(status.isLoading || status.isFetching) && !session && (
                 <Stack direction="row" spacing={1.5} alignItems="center">
@@ -150,6 +223,7 @@ export default function ProviderPaymentReturnPage() {
                   </Button>
                 </>
               )}
+              {session && <PaymentSummary session={session} english={english} locale={english ? 'en-US' : 'es-EC'} />}
               {succeeded && (
                 <Alert severity="success">
                   {english
@@ -188,7 +262,15 @@ export default function ProviderPaymentReturnPage() {
                     : 'Todavía no sabemos si el pago se completó. No pagues otra vez ni uses otro método mientras lo revisamos.'}
                 </Alert>
               )}
-              {session?.state === 'requires_customer_action' && !hasButtonReturn && redirect && (
+              {session?.state === 'requires_customer_action' && checkingReturn && (
+                <Stack direction="row" spacing={1.5} alignItems="center" role="status">
+                  <CircularProgress size={20} />
+                  <Typography>{english
+                    ? 'Checking the payment with Placetopay…'
+                    : 'Verificando el pago con Placetopay…'}</Typography>
+                </Stack>
+              )}
+              {session?.state === 'requires_customer_action' && !hasButtonReturn && !checkingReturn && redirect && (
                 <Button component="a" href={redirect} variant="contained"
                   referrerPolicy={session.provider === 'payphone' ? 'origin' : 'no-referrer'}>
                   {english ? 'Continue secure provider checkout' : 'Continuar con el pago'}

@@ -2,8 +2,10 @@ import { DateTime } from 'luxon';
 
 import type {
   EventLogisticsMemberDTO,
+  EventSeriesDTO,
   SocialEventDTO,
 } from '../api/socialEvents';
+import { repeatStarts, shiftedRepeatStarts, type EventRepeatDraft } from '../utils/eventRecurrence';
 import { resolveRuntimeCurrency } from '../utils/formatters';
 import { parseOptionalPriceCents } from '../utils/eventTicketPricing';
 import { normalizeLineup, type EventLineupArtistDraft } from '../utils/eventLineup';
@@ -40,6 +42,8 @@ export interface CollaborativeEventDraft {
   isPublic: boolean;
   collaborators: EventCollaboratorDraft[];
   artists: EventLineupArtistDraft[];
+  /** EVT-SERIES-001: null for a single date. */
+  repeat?: EventRepeatDraft | null;
 }
 
 export interface CollaborativeEventCreationDependencies {
@@ -51,6 +55,8 @@ export interface CollaborativeEventCreationDependencies {
     eventId: string,
     collaborator: EventCollaboratorDraft,
   ) => Promise<EventLogisticsMemberDTO>;
+  /** Copies the created event to its later dates as one series. */
+  repeatEvent?: (eventId: string, starts: string[]) => Promise<EventSeriesDTO>;
 }
 
 export interface CollaborativeEventCreationResult {
@@ -65,6 +71,14 @@ export interface CollaborativeEventCreationResult {
   lineupError: string | null;
   artUploaded: boolean;
   artError: string | null;
+  /** Every date of the series, the original first, once the copies exist. */
+  series: EventSeriesDTO | null;
+  /**
+   * The later dates are still to be created. They wait while the art, a named
+   * artist or a collaborator is missing, so no copy starts out incomplete.
+   */
+  repeatPending: boolean;
+  repeatError: string | null;
 }
 
 export const EVENT_ART_MAX_BYTES = 10 * 1024 * 1024; // Server limit for event images.
@@ -135,6 +149,7 @@ export function buildInitialCollaborativeEventDraft(
     isPublic: false,
     collaborators: [],
     artists: [],
+    repeat: null,
   };
 }
 
@@ -267,6 +282,53 @@ export async function saveNamedLineup(
   });
 }
 
+/** The later dates of a repeating draft, as UTC instants for the server. */
+/**
+ * Says which later dates a daylight-saving change would move off the event's
+ * hour, or null when every date keeps it.
+ */
+export function repeatClockProblem(draft: CollaborativeEventDraft): string | null {
+  if (!draft.repeat) return null;
+  const start = DateTime.fromFormat(draft.startAt, LOCAL_DATE_TIME_FORMAT, { zone: draft.timezone.trim() });
+  if (!start.isValid) return null;
+  const shifted = shiftedRepeatStarts(start, repeatStarts(start, draft.repeat).starts);
+  if (shifted.length === 0) return null;
+  const dates = shifted.map((date) => date.setLocale('es').toFormat('d LLL yyyy')).join(', ');
+  return `El cambio de horario de verano mueve la hora del evento el ${dates}. Elige otra hora o un día final anterior.`;
+}
+
+export function collaborativeEventRepeatStarts(draft: CollaborativeEventDraft): string[] {
+  if (!draft.repeat) return [];
+  const clockProblem = repeatClockProblem(draft);
+  if (clockProblem) throw new Error(clockProblem);
+  const start = DateTime.fromFormat(draft.startAt, LOCAL_DATE_TIME_FORMAT, { zone: draft.timezone.trim() });
+  return repeatStarts(start, draft.repeat).starts.flatMap((date) => {
+    const iso = date.toUTC().toISO();
+    return iso ? [iso] : [];
+  });
+}
+
+/**
+ * The later dates copy the event as it is, so they wait while its art, a named
+ * artist or a collaborator is still missing.
+ */
+export function repeatWaitsForEvent(
+  result: Pick<CollaborativeEventCreationResult, 'artError' | 'pendingArtists' | 'failedCollaborators'>,
+): boolean {
+  return Boolean(result.artError) || result.pendingArtists.length > 0 || result.failedCollaborators.length > 0;
+}
+
+/** Creates the later dates of a repeating event that already exists. */
+export async function repeatCollaborativeEvent(
+  eventId: string,
+  draft: CollaborativeEventDraft,
+  repeatEvent: NonNullable<CollaborativeEventCreationDependencies['repeatEvent']>,
+): Promise<EventSeriesDTO> {
+  const starts = collaborativeEventRepeatStarts(draft);
+  if (starts.length === 0) throw new Error('Elige hasta cuándo se repite el evento.');
+  return repeatEvent(eventId, starts);
+}
+
 export async function createCollaborativeEvent(
   draft: CollaborativeEventDraft,
   dependencies: CollaborativeEventCreationDependencies,
@@ -275,6 +337,9 @@ export async function createCollaborativeEvent(
   if (artFile) {
     const artProblem = validateEventArtFile(artFile);
     if (artProblem) throw new Error(artProblem);
+  }
+  if (draft.repeat && collaborativeEventRepeatStarts(draft).length === 0) {
+    throw new Error('No hay fechas para repetir antes del día final. Elige un día final posterior.');
   }
   let event = await dependencies.createEvent(buildCollaborativeEventPayload(draft));
   const eventId = event.eventId?.trim();
@@ -329,7 +394,27 @@ export async function createCollaborativeEvent(
     }
   });
 
+  let series: EventSeriesDTO | null = null;
+  let repeatError: string | null = null;
+  if (draft.repeat && !repeatWaitsForEvent({ artError, pendingArtists, failedCollaborators })) {
+    try {
+      if (!dependencies.repeatEvent) throw new Error('No se pudieron crear las demás fechas.');
+      series = await repeatCollaborativeEvent(eventId, draft, dependencies.repeatEvent);
+    } catch (reason) {
+      repeatError = errorMessage(reason, 'No se pudieron crear las demás fechas.');
+    }
+  }
+
   return {
-    event, addedCollaborators, failedCollaborators, pendingArtists, lineupError, artUploaded, artError,
+    event,
+    addedCollaborators,
+    failedCollaborators,
+    pendingArtists,
+    lineupError,
+    artUploaded,
+    artError,
+    series,
+    repeatPending: Boolean(draft.repeat) && series === null,
+    repeatError,
   };
 }

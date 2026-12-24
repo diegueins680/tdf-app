@@ -153,3 +153,18 @@ Initial native readings allow a representation difference within 0.00005 of
 the requested level. Network/stream reliability, physical devices, other audio
 owners and deployed acceptance remain outside this evidence. The release-player
 model and its proof classifications above are unchanged.
+
+## Playback ownership in the web application
+
+The session owns one audio element and displays one transport at a time. Radio,
+its previews, event audio and release tracks use that element. Switching between
+radio and music retains the music queue. Native videos, provider frames and
+the music generator acquire the same playback slot. Taking the slot pauses the
+previous renderer. Losing the slot during authorization prevents a late grant
+from starting playback. A provider frame unloads on takeover. TDF tabs on the
+same origin exchange playback claims where BroadcastChannel is available.
+
+If a radio stream fails, the widget queues full tracks from public release
+details. It requests access for the selected asset at play time. An unavailable
+track advances the queue. The bundled studio clip remains available when the
+catalog has no playable recording.

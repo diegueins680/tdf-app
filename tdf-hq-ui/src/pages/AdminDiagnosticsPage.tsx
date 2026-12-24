@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { SocialInboxAPI, type SocialMessage } from '../api/socialInbox';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface MessageStats {
   incoming: SocialMessage[];
@@ -110,7 +111,7 @@ const getAwaitingReplyHistorySummary = (labels: readonly string[]) =>
   `Todavía no hay mensajes respondidos en ${formatChannelList(labels)}. El historial detallado aparecerá por canal cuando exista la primera respuesta.`;
 
 const getQueryErrorMessage = (error: unknown) => (
-  error instanceof Error ? error.message : 'Error inesperado.'
+  friendlyErrorMessage(error, 'Error inesperado.')
 );
 
 const hasSingleSocialMessageState = (stats: MessageStats) => {

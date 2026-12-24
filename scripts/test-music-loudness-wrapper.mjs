@@ -129,6 +129,17 @@ try {
   failure('a missing file', join(work, 'absent.wav'), 'decode_error');
   failure('a directory', work, 'decode_error');
   failure('a name that looks like an option', join(work, '-version'), 'decode_error');
+  // Input metadata is printed to the same log as the diagnostics. Words of a
+  // decoder diagnostic inside a tag must not turn a fully decoded file into a failure.
+  const tagged = join(work, 'tagged.flac');
+  ffmpeg(['-i', good, '-metadata', 'comment=Decoding error: not a diagnostic',
+    '-metadata', 'title=[flac @ 0x1] Error processing packet in decoder',
+    '-metadata', 'artist=first line\n[flac @ 0x1] Decoder thread returned error', '-c:a', 'flac', tagged]);
+  check('a fully decoded file whose tags quote decoder diagnostics is measured', () => {
+    const outcome = measure(tagged);
+    assert.equal(outcome.state, 'measured', JSON.stringify(outcome));
+    return outcome;
+  });
   const silent = join(work, 'silent.wav');
   ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=5', '-c:a', 'pcm_s16le', silent]);
   failure('digital silence', silent, 'silent');

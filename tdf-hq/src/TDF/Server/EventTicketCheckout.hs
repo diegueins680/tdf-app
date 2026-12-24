@@ -7,6 +7,7 @@ module TDF.Server.EventTicketCheckout
   ( publicEventTicketsServer
   , ApprovedTicketPolicy(..)
   , loadApprovedTicketPolicy
+  , resolveCheckoutBuyerParty
   , deriveTicketLookupToken
   , ticketCheckoutAwaitsPayment
   , ticketPaymentAllowed
@@ -20,11 +21,12 @@ module TDF.Server.EventTicketCheckout
   , ticketUnverifiedCaptureRefusal
   ) where
 
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import           Control.Exception
   ( SomeAsyncException, SomeException, fromException, throwIO, try )
-import           Control.Monad (forM, forM_, unless, void, when)
+import           Control.Monad (forM, forM_, mfilter, unless, void, when)
 import           Control.Monad.Except (catchError)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, ask)
@@ -35,7 +37,7 @@ import           Data.ByteArray (constEq)
 import qualified Data.ByteArray.Encoding as BAE
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BL
-import           Data.Char (isAlphaNum, isControl)
+import           Data.Char (isAlphaNum)
 import           Data.Either (isRight)
 import           Data.Int (Int64)
 import           Data.Maybe (fromMaybe, isJust, isNothing)
@@ -59,6 +61,7 @@ import qualified TDF.Commerce.EventTickets as TicketDomain
 import TDF.Commerce.TicketBuyerContact (ticketPaymentBuyerPhone, normalizeTicketBuyerPhone)
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import           TDF.DB (Env(..))
+import           TDF.Auth (AuthedUser(..), extractTokenFromHeaders, loadAuthedUser)
 import           TDF.Commerce.ProviderAdapter.Http (sharedProviderManager)
 import qualified TDF.Internationalization as Internationalization
 import qualified TDF.Invoice.BuyerIdentity as BuyerId
@@ -71,6 +74,7 @@ import           TDF.Ticketing.LookupToken (deriveTicketLookupToken)
 import qualified TDF.Ticketing.Transfer as Transfer
 import qualified TDF.Server.ServiceStorefront as ServiceStorefront
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
+import qualified TDF.Server.TicketManualPayments as ManualPayments
 import qualified TDF.Server.SocialEventsHandlers as SocialEvents
 import qualified TDF.Server.TicketPaymentReceipt as Receipt
 
@@ -291,6 +295,7 @@ getPublicEventTicketStorefront rawEventId = do
       , Routes.salesStart = SM.eventTicketTierSalesStart tier
       , Routes.salesEnd = SM.eventTicketTierSalesEnd tier
       , Routes.transfersAllowed = SM.eventTicketTierAllowTransfers tier
+      , Routes.recordingConsentRequired = SM.eventTicketTierRequiresRecordingConsent tier
       }
   (venueName, venueAddress) <- case SM.socialEventVenueId eventRow of
     Nothing -> pure (Nothing, Nothing)
@@ -350,6 +355,16 @@ getPublicEventTicketStorefront rawEventId = do
         (SocialEvents.decodeStoredEventMetadata (SM.socialEventMetadata eventRow))
     , Routes.tiers = publicTiers
     , Routes.policy = publicPolicy
+    -- Free tiers are not listed for this checkout but are bought in the signed-in
+    -- checkout, which reads the wording here too.
+    , Routes.recordingConsent =
+        if any ((\tier -> SM.eventTicketTierIsActive tier
+            && SM.eventTicketTierRequiresRecordingConsent tier) . entityVal) tierEntities
+          then Just Routes.PublicEventTicketRecordingConsentDTO
+            { Routes.consentVersion = TicketDomain.ticketRecordingConsentVersion
+            , Routes.consentText = TicketDomain.ticketRecordingConsentText
+            }
+          else Nothing
     , Routes.checkoutAvailable = available
     , Routes.unavailableReason = reason
     }
@@ -412,9 +427,10 @@ loadValidPromo now eventKey tierKey baseMinor code = do
 createPublicEventTicketCheckout
   :: Int64
   -> Maybe Text
+  -> Maybe Text
   -> Routes.PublicEventTicketCheckoutRequest
   -> AppM Routes.PublicEventTicketCheckoutResponse
-createPublicEventTicketCheckout rawEventId mIdempotency
+createPublicEventTicketCheckout rawEventId mIdempotency mAuthorization
     request@Routes.PublicEventTicketCheckoutRequest
       { Routes.tierId = requestedTierId
       , Routes.quantity = requestedQuantity
@@ -425,6 +441,7 @@ createPublicEventTicketCheckout rawEventId mIdempotency
     throwError (badRequest "Ticket terms must be accepted before seats can be held")
   idempotencyKey <- either (throwError . badRequest) pure $
     ServiceStorefront.validateIdempotencyKey mIdempotency
+  buyerParty <- resolveCheckoutBuyerParty mAuthorization
   validatedBuyerName <- either throwError pure $
     SocialEvents.validateTicketPurchaseBuyerName (Just (Routes.buyerName request))
   buyerName <- maybe (throwError (badRequest "buyerName is required")) pure
@@ -444,6 +461,12 @@ createPublicEventTicketCheckout rawEventId mIdempotency
       && SM.eventTicketTierIsActive tier
       && SocialEvents.isTicketTierSaleOpen now tier) $
     throwError err404
+  -- Tiers such as a jam's musician ticket are sold only with recording consent.
+  -- The requirement applies to new orders only: a replay of an existing order is
+  -- answered from the idempotency record below, even if the tier changed since.
+  let submittedConsent = mfilter (not . T.null) (T.strip <$> Routes.recordingConsentVersion request)
+      consentDecision = TicketDomain.ticketRecordingConsentAcceptance
+        (SM.eventTicketTierRequiresRecordingConsent tier) submittedConsent
   policy <- runDB (loadApprovedTicketPolicy now eventKey)
     >>= maybe (throwError (conflict
       "This event has no approved active ticket price and fee policy")) pure
@@ -493,7 +516,7 @@ createPublicEventTicketCheckout rawEventId mIdempotency
   lookupSecret <- loadTicketLookupTokenSecret
   lookupToken <- either (throwError . internal) pure $
     deriveTicketLookupToken lookupSecret idempotencyKey eventId
-  let requestHash = sha256Text . TE.decodeUtf8 . BL.toStrict . encode $ object
+  let requestHash = sha256Text . TE.decodeUtf8 . BL.toStrict . encode $ object $
         [ "event_id" .= eventId
         , "tier_id" .= tierId
         , "quantity" .= requestedQuantity
@@ -506,6 +529,11 @@ createPublicEventTicketCheckout rawEventId mIdempotency
         , "terms_version" .= atpTermsVersion policy
         , "billing" .= fmap show billing
         ]
+        -- The submitted version, added only when present: requests hashed before
+        -- consent existed, or before the tier required it, replay to the same order.
+        <> maybe [] (\version -> ["recording_consent_version" .= version]) submittedConsent
+        -- Likewise added only for a signed-in buyer, so guest requests keep their hash.
+        <> maybe [] (\party -> ["buyer_party_id" .= party]) buyerParty
       lookupHash = sha256Text lookupToken
       holdExpiresAt = addUTCTime (fromIntegral (atpHoldMinutes policy) * 60) now
   existing <- lookupTicketCheckoutIdempotency idempotencyKey
@@ -515,12 +543,26 @@ createPublicEventTicketCheckout rawEventId mIdempotency
       | otherwise -> throwError (conflict
           "Idempotency key was already used for a different ticket checkout")
     Nothing -> do
+      recordingConsent <- either (throwError . badRequest) pure consentDecision
       consumePublicTicketCheckoutRateLimit lookupSecret eventId buyerEmail
       orderKey <- createTicketCheckoutTransaction
         checkoutEnvironment now holdExpiresAt idempotencyKey requestHash lookupHash
         buyerName buyerEmail buyerPhone eventKey tierKey tier
-        requestedQuantity policy validPromo price billing
+        requestedQuantity policy validPromo price billing recordingConsent buyerParty
       loadTicketCheckoutDTO orderKey (Just lookupToken)
+
+-- | The account of a signed-in buyer, from a verified bearer session only.
+-- Without a header, or with one that is not a current session, the checkout
+-- stays a guest checkout: the buyer's email never decides the account.
+resolveCheckoutBuyerParty :: Maybe Text -> AppM (Maybe Text)
+resolveCheckoutBuyerParty Nothing = pure Nothing
+resolveCheckoutBuyerParty mAuthorization = do
+  Env{ envPool, envConfig } <- ask
+  case extractTokenFromHeaders envConfig mAuthorization Nothing of
+    Left _ -> pure Nothing
+    Right token -> do
+      mUser <- liftIO (runSqlPool (loadAuthedUser token) envPool)
+      pure (T.pack . show . fromSqlKey . auPartyId <$> mUser)
 
 lookupTicketCheckoutIdempotency
   :: Text
@@ -571,11 +613,13 @@ createTicketCheckoutTransaction
   -> Maybe ValidPromo
   -> TicketDomain.TicketPriceBreakdown
   -> Maybe BuyerId.BillingIdentity
+  -> Maybe Text
+  -> Maybe Text
   -> AppM SM.EventTicketOrderId
 createTicketCheckoutTransaction
     checkoutEnvironment now holdExpiresAt idempotencyKey requestHash lookupHash
     buyerName buyerEmail buyerPhone eventKey tierKey tier quantityInt
-    policy validPromo price billing = do
+    policy validPromo price billing recordingConsent buyerParty = do
   Env{ envPool } <- ask
   result <- liftIO $
     (try (runSqlPool transactionBody envPool)
@@ -649,6 +693,10 @@ createTicketCheckoutTransaction
       admissionTime <- Inventory.ticketReservationTime
       case (lockedEventEligibility, lockedTiers, lockedPromo) of
         (Left eventError, _, _) -> pure (Left eventError)
+        (Right (), [Entity _ lockedTier], _)
+          | SM.eventTicketTierRequiresRecordingConsent lockedTier
+          , isNothing recordingConsent -> pure (Left (conflict
+              "Recording consent is now required for this ticket; review and accept it"))
         (Right (), [Entity _ lockedTier], Right transactionPromo)
           | SM.eventTicketTierEventId lockedTier == eventKey
           , SM.eventTicketTierIsActive lockedTier
@@ -687,7 +735,7 @@ createTicketCheckoutTransaction
       let orderRecord = SM.EventTicketOrder
             { SM.eventTicketOrderEventId = eventKey
             , SM.eventTicketOrderTierId = tierKey
-            , SM.eventTicketOrderBuyerPartyId = Nothing
+            , SM.eventTicketOrderBuyerPartyId = buyerParty
             , SM.eventTicketOrderBuyerName = Just buyerName
             , SM.eventTicketOrderBuyerEmail = Just buyerEmail
             , SM.eventTicketOrderQuantity = quantityInt
@@ -714,7 +762,7 @@ createTicketCheckoutTransaction
             }
       orderKey <- insert orderRecord
       let orderIdText = T.pack (show (fromSqlKey orderKey))
-          snapshot = object
+          snapshot = object $
             [ "domain" .= ("event_ticket_order" :: Text)
             , "order_id" .= fromSqlKey orderKey
             , "event_id" .= fromSqlKey eventKey
@@ -736,7 +784,10 @@ createTicketCheckoutTransaction
             , "terms_version" .= atpTermsVersion policy
             , "refund_policy" .= atpRefundPolicy policy
             , "transfer_allowed" .= atpTransferAllowed policy
-            ]
+            ] <> foldMap (\version ->
+              [ "recording_consent_version" .= version
+              , "recording_consent_text" .= TicketDomain.ticketRecordingConsentText
+              ]) recordingConsent
       checkout <- Checkout.createCheckout Checkout.CheckoutCreation
         { Checkout.ccDomainType = "event_ticket_order"
         , Checkout.ccDomainOrderId = orderIdText
@@ -762,9 +813,10 @@ createTicketCheckoutTransaction
         \ discount_minor, net_face_value_minor, buyer_fee_bps, buyer_fee_minor,\
         \ organizer_fee_bps, organizer_fee_minor, tax_bps, tax_minor,\
         \ checkout_total_minor, organizer_payable_minor, platform_fee_minor,\
-        \ promo_code_id, terms_version, terms_accepted_at, hold_expires_at, tax_included\
+        \ promo_code_id, terms_version, terms_accepted_at, hold_expires_at, tax_included,\
+        \ recording_consent_version, recording_consent_accepted_at\
         \) VALUES (?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,\
-        \ ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        \ ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         [ toPersistValue orderKey, toPersistValue eventKey, toPersistValue tierKey
         , PersistText (Checkout.checkoutReferenceId checkout), PersistText (atpId policy)
         , PersistText (atpVersion policy), PersistText lookupHash
@@ -784,6 +836,8 @@ createTicketCheckoutTransaction
         , PersistInt64 (TicketDomain.tpbPlatformFeeMinor price)
         , maybe PersistNull toPersistValue promoKey, PersistText (atpTermsVersion policy)
         , PersistUTCTime now, PersistUTCTime holdExpiresAt, PersistBool (atpTaxIncluded policy)
+        , maybe PersistNull PersistText recordingConsent
+        , maybe PersistNull (const (PersistUTCTime now)) recordingConsent
         ]
       rawExecute
         "INSERT INTO event_ticket_fulfillment_event(\
@@ -1367,9 +1421,10 @@ createPublicEventTicketDatafastCheckout
   :: Int64
   -> Int64
   -> Maybe Text
+  -> DatafastBuyer.DatafastCheckoutRequest
   -> ClientIP.DatafastClientRequest
   -> AppM APITypes.DatafastCheckoutDTO
-createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken clientRequest = do
+createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken datafastRequest clientRequest = do
   context <- requireTicketPaymentContext rawEventId rawOrderId mLookupToken
   requireTicketSalesOpen context
   when (tpcCheckoutStatus context == "paid") $
@@ -1381,7 +1436,8 @@ createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken clien
   existing <- loadTicketProviderBinding context Checkout.ProviderDatafast
     (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest)
+    (pure . Left) existing
   attempt <- beginSalesGatedTicketPaymentAttempt context Checkout.ProviderDatafast
     Checkout.OperationCreate (ServiceStorefront.sdfEntityId datafast) "create"
   checkoutRequest <- ServiceStorefront.recheckDatafastCheckout
@@ -1393,9 +1449,9 @@ createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken clien
       , stripTrailingSlash (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (tpcCheckout context)
-      attempt clientIP
+      attempt fresh
       (fromIntegral (tpcAmountMinor context))
       (tpcCurrency context)
       (tpcBuyerName context)
@@ -1759,9 +1815,8 @@ manualSettlementMerchantRef :: Text
 manualSettlementMerchantRef = "tdf-manual-settlement"
 
 loadBankTransferInstructions :: IO Text
-loadBankTransferInstructions = do
-  configured <- lookupEnv "COMMERCE_BANK_TRANSFER_INSTRUCTIONS"
-  pure . T.take 2000 . T.strip . T.replace "\\n" "\n" $ maybe "" T.pack configured
+loadBankTransferInstructions =
+  PaymentAvailability.bankTransferInstructions PaymentAvailability.FlowEventTicket
 
 ticketPaymentReference :: Int64 -> Text
 ticketPaymentReference orderId = "TDF-" <> T.pack (show orderId)
@@ -1890,14 +1945,8 @@ selectPublicEventTicketBankTransfer rawEventId rawOrderId mLookupToken = do
   loadTicketCheckoutDTO (tpcOrderKey context) Nothing
 
 validateBankTransferReference :: Text -> Either ServerError Text
-validateBankTransferReference raw
-  | T.length clean < 3 || T.length clean > 120 =
-      Left (badRequest "Bank transfer reference must contain 3 to 120 characters")
-  | T.any isControl clean =
-      Left (badRequest "Bank transfer reference contains unsupported characters")
-  | otherwise = Right clean
-  where
-    clean = T.strip raw
+validateBankTransferReference =
+  either (Left . badRequest) Right . ManualPayments.validateTransferReference
 
 submitPublicEventTicketBankTransferEvidence
   :: Int64

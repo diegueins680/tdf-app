@@ -1,4 +1,5 @@
 import SignupMobileInvitation from '../mobile/SignupMobileInvitation';
+import AccountNamePrompt from '../components/AccountNamePrompt';
 import { isPrivateStatementRoute } from './privateStatementRoute';
 import { useEffect, useRef, useState } from 'react';
 import { Box, Container, Stack, useMediaQuery, useTheme } from '@mui/material';
@@ -281,6 +282,7 @@ export function Shell() {
           <Container maxWidth="xl" sx={{ pt: { xs: 3, md: 4 }, pb: 6 }}>
             <RegistryBreadcrumbs />
             {!forbiddenDecision && <MenuFamilyTabs />}
+            {!forbiddenDecision && <AccountNamePrompt />}
             {!onTeamWorkspace && <SignupMobileInvitation />}
             {!forbiddenDecision && !onTeamWorkspace && <UpcomingEventsCarousel />}
             {forbiddenDecision ? <ForbiddenPage decision={forbiddenDecision} /> : <RouteErrorBoundary><Outlet /></RouteErrorBoundary>}

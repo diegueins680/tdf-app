@@ -38,6 +38,7 @@ import { Bookings, type BookingUpdatePayload } from '../api/bookings';
 import type { BookingDTO, BookingResourceDTO } from '../api/types';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import PageShell, { SkeletonCards } from '../components/PageShell';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type StatusValue = 'Tentative' | 'Confirmed' | 'InProgress' | 'Completed' | 'Cancelled' | 'NoShow';
 
@@ -528,7 +529,7 @@ export default function OrdersPage() {
     await updateMutation.mutateAsync({ id: selectedBooking.bookingId, payload });
   };
 
-  const mutationError = updateMutation.error?.message ?? null;
+  const mutationError = updateMutation.error ? friendlyErrorMessage(updateMutation.error) : null;
 
   const renderStatus = (status: string) => {
     const config = getStatusPresentation(status);
@@ -586,7 +587,7 @@ export default function OrdersPage() {
             </Button>
           )}
         >
-          No se pudieron actualizar las sesiones: {bookingsQuery.error.message}.
+          No se pudieron actualizar las sesiones. {friendlyErrorMessage(bookingsQuery.error)}
         </Alert>
       )}
 

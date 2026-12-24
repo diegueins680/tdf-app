@@ -1,3 +1,4 @@
+import { claimMedia, releaseMedia } from '../player/mediaPlayback';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { resolveVideoSource } from '../utils/videoSource';
@@ -54,6 +55,12 @@ function Player({ url, title, poster, analyticsContext, trackPublicPlayback = fa
   const previewPoster = posterCandidates.find((candidate): candidate is string => Boolean(candidate) && !failedPosters.includes(candidate!));
   const rejectPoster = (image: string) => setFailedPosters(previous => previous.includes(image) ? previous : [...previous, image]);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const frameOwner = useRef({});
+  useEffect(() => {
+    const token = frameOwner.current;
+    return () => releaseMedia(token);
+  }, []);
   const watch = useRef(new VideoWatch());
   const lastSent = useRef(0);
   const started = useRef(false);
@@ -86,7 +93,12 @@ function Player({ url, title, poster, analyticsContext, trackPublicPlayback = fa
           sx={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'contain', opacity: 0.85 }} />}
         {!previewPoster && source.provider === 'file' && <Box component="video" src={source.src} preload="metadata" muted playsInline aria-label={`Vista previa de ${title}`}
           sx={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'contain' }} />}
-        <Button variant="contained" onClick={() => { capture('tdf_video_player_opened'); setOpen(true); }} sx={{ zIndex: 1 }}>Ver video aquí</Button>
+        <Button variant="contained" onClick={() => { capture('tdf_video_player_opened');
+          if (source.provider !== 'file') claimMedia(frameOwner.current, () => {
+            if (frame.current) frame.current.src = 'about:blank';
+            setOpen(false);
+          });
+          setOpen(true); }} sx={{ zIndex: 1 }}>Ver video aquí</Button>
       </Box> : source.provider === 'file' ? <Box component="video" ref={videoRef} controls playsInline preload="metadata" poster={previewPoster} aria-label={title} src={source.src}
         onPlay={() => { if (trackPublicPlayback) getAnalyticsClient().capture('video_campaign_play_started', { ...videoAttribution(window.location.search), player: 'file' }); }}
         onPlaying={event => { watch.current.start(event.currentTarget.currentTime, performance.now()); if (!started.current) { started.current = true; capture('tdf_video_play_started'); } }}
@@ -96,7 +108,7 @@ function Player({ url, title, poster, analyticsContext, trackPublicPlayback = fa
         onPause={() => { watch.current.stop(); flush(); }}
         onEnded={() => { watch.current.stop(); flush(); capture('tdf_video_ended'); if (trackPublicPlayback) getAnalyticsClient().capture('video_campaign_play_ended', { ...videoAttribution(window.location.search), player: 'file' }); }}
         onError={() => { setFailed(true); watch.current.stop(); flush(); }} sx={{ display: 'block', width: '100%', maxHeight: '75vh' }} />
-        : <Box component="iframe" src={source.src} title={title} allow="encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" onError={() => setFailed(true)} sx={{ display: 'block', width: '100%', aspectRatio: source.vertical ? '9/16' : '16/9', minHeight: 210, border: 0 }} />}
+        : <Box component="iframe" ref={frame} src={source.src} title={title} allow="encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" onError={() => setFailed(true)} sx={{ display: 'block', width: '100%', aspectRatio: source.vertical ? '9/16' : '16/9', minHeight: 210, border: 0 }} />}
     </Box>
     <Typography variant="caption" color="text.secondary">{source.provider === 'file' ? 'Reproducción en TDF. No necesitas una cuenta para ver el video.' : `Al abrir el reproductor, te conectas con ${source.provider}. Su disponibilidad depende del permiso de inserción y las restricciones del proveedor.`}</Typography>
     {failed && <Alert severity="warning">No pudimos reproducir este video. Puedes reintentar o consultar la fuente.</Alert>}

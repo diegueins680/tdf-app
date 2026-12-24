@@ -126,8 +126,8 @@ for (const locale of ['es', 'en']) {
     await page.getByLabel(en ? 'Duration (min)' : 'Duración (min)', { exact: true }).fill('60');
     await page.getByRole('checkbox', { name: en ? 'Accept booking price and policy' : 'Aceptar precio y política de reserva', exact: true }).check();
     await page.getByRole('button', { name: en ? 'Create order and hold time' : 'Crear orden y retener horario', exact: true }).click();
-    expect(writes[0].body.pbcServiceOfferingId).toBe(serviceId);
     await expect(page.getByText(en ? 'Order created · deposit pending' : 'Orden creada · depósito pendiente', { exact: true })).toBeVisible();
+    expect(writes[0].body.pbcServiceOfferingId).toBe(serviceId);
     await page.getByRole('button', { name: en ? 'Register a bank transfer' : 'Registrar transferencia', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: en ? 'Register a bank transfer' : 'Registrar transferencia bancaria', exact: true });
     const reference = dialog.getByRole('textbox', { name: en ? 'Bank reference or receipt number' : 'Referencia o comprobante bancario', exact: true });

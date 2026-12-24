@@ -43,17 +43,25 @@ export function useDockedBarHeight(cssVar: string, ref: RefObject<HTMLElement | 
     const node = ref.current;
     if (!node) return undefined;
     const root = document.documentElement;
+    let frame: number | undefined;
     const publish = () => {
-      root.style.setProperty(cssVar, `${Math.ceil(node.getBoundingClientRect().height)}px`);
+      frame = undefined;
+      const height = `${Math.ceil(node.getBoundingClientRect().height)}px`;
+      if (root.style.getPropertyValue(cssVar) !== height) root.style.setProperty(cssVar, height);
+    };
+    const schedule = () => {
+      // Reserving body space can resize the document during observer delivery.
+      frame ??= window.requestAnimationFrame(publish);
     };
     publish();
     reserveBody(cssVar);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(node);
-    window.addEventListener('resize', publish);
+    window.addEventListener('resize', schedule);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', publish);
+      window.removeEventListener('resize', schedule);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
       root.style.removeProperty(cssVar);
       releaseBody(cssVar);
     };

@@ -6,6 +6,17 @@ import marketplace from './marketplace.es';
 import authEntry from './authEntry.es';
 const es = {
   app: mobileApp,
+  artistSocial: {
+    platform: 'Plataforma',
+    allPlatforms: 'Todas las plataformas',
+    exports: 'Exportar hasta 30 publicaciones',
+    copyLinks: 'Copiar enlaces',
+    copied: 'Enlaces copiados.',
+    copyError: 'No se pudieron copiar los enlaces.',
+    heading: 'Publicaciones del artista',
+    openPost: 'Ver publicación en {{platform}}',
+    loadError: 'No se pudieron cargar las publicaciones del artista.',
+  },
   accountDeletion,
   records: { videoUnavailable: 'Video no disponible en la fuente', thumbnailUnavailable: 'Miniatura no disponible', loadingThumbnail: 'Cargando miniatura' },
   authEntry,
@@ -376,6 +387,7 @@ const es = {
       refundTitle: 'Política de reembolso',
       version: 'Versión de términos: {{version}}',
       accept: 'Acepto los términos de las entradas (versión {{version}}) y la política de reembolso indicados arriba.',
+      recordingConsentAria: 'Autorización de grabación (obligatoria)',
     },
     errors: {
       requiredFields: 'Por favor completa todos los campos obligatorios',
@@ -388,6 +400,8 @@ const es = {
       paymentIntent: 'Error al crear la intención de pago',
       unexpected: 'Ocurrió un error inesperado',
       termsRequired: 'Acepta los términos y la política de reembolso para continuar.',
+      recordingConsentRequired: 'Acepta la autorización de grabación para comprar esta entrada.',
+      recordingConsentUnavailable: 'No se pudo cargar la autorización de grabación de esta entrada, por lo que el checkout no puede continuar.',
       termsChanged: 'Los términos de las entradas se actualizaron. Revisa la nueva versión y vuelve a aceptarla.',
       termsUnavailable: 'No pudimos cargar los términos de las entradas. No se reservó nada; reintenta para continuar.',
     },

@@ -54,6 +54,7 @@ import type { ArtistProfileUpsert } from '../api/types';
 import type { DriveFileInfo } from '../services/googleDrive';
 import { Fans } from '../api/fans';
 import { Admin } from '../api/admin';
+import CommunityReferralPanel from '../components/CommunityReferralPanel';
 import { getActiveSession, useSession } from '../session/SessionContext';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCmsContent } from '../hooks/useCmsContent';
@@ -89,6 +90,7 @@ import { captureFirstValueOnce } from '../analytics/onboardingProgress';
 import { firstNonEmptyString } from '../utils/stringValues';
 import { PublishedReleaseCard } from '../features/releases/PublishedReleaseCard';
 import { useTranslation } from 'react-i18next';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { RADIO_TAKEOVER_EVENT } from '../player/types';
 import { useFanHubOnboarding } from '../features/fans/useFanHubOnboarding';
 import FirstFollowStarter, { pickStarterArtists } from '../features/fans/FirstFollowStarter';
@@ -448,7 +450,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
     },
     onError: (error, request) => {
       if (!request.isCurrentOwner()) return;
-      setArtistToast(error instanceof Error ? error.message : 'No pudimos guardar tu perfil de artista.');
+      setArtistToast(friendlyErrorMessage(error, 'No pudimos guardar tu perfil de artista.'));
     },
   });
   const enableFanRoleMutation = useMutation({
@@ -652,7 +654,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
       await persistReleaseStream(pendingUploadRelease, publicUrl);
       setReleaseUploadToast('Audio subido y listo para reproducir.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos subir el audio a Drive.';
+      const msg = friendlyErrorMessage(err, 'No pudimos subir el audio a Drive.');
       setUploadError(msg);
     } finally {
       setUploadingReleaseId(null);
@@ -692,7 +694,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
       setPendingUploadRelease(null);
       setReleaseLinkDraft('');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos guardar el enlace.';
+      const msg = friendlyErrorMessage(err, 'No pudimos guardar el enlace.');
       setUploadError(msg);
     } finally {
       setUploadingReleaseId(null);
@@ -711,7 +713,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
         setPendingUploadRelease(null);
         setReleaseLinkDraft('');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'No pudimos guardar el enlace.';
+        const msg = friendlyErrorMessage(err, 'No pudimos guardar el enlace.');
         setUploadError(msg);
       } finally {
         setUploadingReleaseId(null);
@@ -1593,9 +1595,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
             Solicita el rol Fan para ver el feed y editar tu perfil. Otra persona autorizada debe aprobar el cambio.
             {enableFanRoleMutation.isError && (
               <Typography variant="body2" color="error">
-                {enableFanRoleMutation.error instanceof Error
-                  ? enableFanRoleMutation.error.message
-                  : 'No pudimos activar el rol.'}
+                {friendlyErrorMessage(enableFanRoleMutation.error, 'No pudimos activar el rol.')}
               </Typography>
             )}
           </Alert>
@@ -2053,6 +2053,8 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
             starterArtists={hasFollows ? [] : suggestedArtists}
           />
         )}
+
+        {!isHomeManagerView && viewerId && !sessionLoading && <CommunityReferralPanel key={viewerId} />}
 
         {!isHomeManagerView && showCatalogFilters && (
           <Stack spacing={1} sx={{ mb: 2 }}>

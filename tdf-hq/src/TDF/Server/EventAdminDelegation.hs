@@ -18,6 +18,7 @@ module TDF.Server.EventAdminDelegation (
     eventNotOrganizerError,
     eventWithoutOrganizerError,
     isTicketTierSaleOpen,
+    ticketTierEntityToDTO,
 ) where
 
 import Control.Monad (forM, void, when)
@@ -51,6 +52,7 @@ import TDF.DTO.SocialEventsDTO (
     EventAdminRosterDTO (..),
     EventCourtesyTicketDTO (..),
     TicketOrderDTO,
+    TicketTierDTO (..),
  )
 import TDF.Models (PartyId, partyDisplayName)
 import TDF.Models.SocialEventsModels
@@ -518,3 +520,23 @@ courtesyOrderMetadata issuerParty =
 delegatedEventAdminExists :: SocialEventId -> T.Text -> SqlPersistT IO Bool
 delegatedEventAdminExists eventKey party =
     isJust <$> getBy (UniqueEventAdminMember eventKey party)
+
+-- | Ticket tier as event managers see and edit it.
+ticketTierEntityToDTO :: SocialEventId -> Entity EventTicketTier -> TicketTierDTO
+ticketTierEntityToDTO eventKey (Entity tierKey tier) =
+    TicketTierDTO
+        { ticketTierId = Just (renderKeyText tierKey)
+        , ticketTierEventId = Just (renderKeyText eventKey)
+        , ticketTierCode = eventTicketTierCode tier
+        , ticketTierName = eventTicketTierName tier
+        , ticketTierDescription = eventTicketTierDescription tier
+        , ticketTierPriceCents = eventTicketTierPriceCents tier
+        , ticketTierCurrency = eventTicketTierCurrency tier
+        , ticketTierQuantityTotal = eventTicketTierQuantityTotal tier
+        , ticketTierQuantitySold = eventTicketTierQuantitySold tier
+        , ticketTierSalesStart = eventTicketTierSalesStart tier
+        , ticketTierSalesEnd = eventTicketTierSalesEnd tier
+        , ticketTierActive = eventTicketTierIsActive tier
+        , ticketTierPosition = eventTicketTierPosition tier
+        , ticketTierRequiresRecordingConsent = Just (eventTicketTierRequiresRecordingConsent tier)
+        }

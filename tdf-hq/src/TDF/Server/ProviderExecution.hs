@@ -13,7 +13,7 @@ module TDF.Server.ProviderExecution
   ) where
 
 import           Control.Exception.Safe (tryAny)
-import           Control.Monad (unless, when)
+import           Control.Monad (unless, void, when)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, ask)
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -121,6 +121,11 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
       (EventTicketCheckout.ticketOrderSalesOpen (Store.ceDomainOrderId checkout)) envPool)
     unless salesOpen $
       throwError (conflict "Tickets are no longer on sale for this event; this order cannot be paid")
+  -- A store order has its own switch and is payable once (MKT-MERCH-PAY-001).
+  -- The same check runs again in the transaction that records the attempt.
+  when (Store.ceDomainType checkout == "merch_order") $
+    liftIO (runSqlPool (Store.merchOrderPaymentRefusal checkoutId) envPool)
+      >>= maybe (pure ()) (throwError . conflict)
   -- ADR 0136: an agreement charge is split between the platform and the
   -- service provider in the same provider operation. Its recipients come from
   -- the charge, and an adapter that cannot split refuses them, so the
@@ -174,6 +179,12 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
         , cpNotificationUrl = rpaNotificationUrl runtime
         , cpBuyerPhone = T.strip <$> pscBuyerPhone request
         , cpBuyerCountryCode = T.strip <$> pscBuyerCountryCode request
+        , cpBuyer = PaymentBuyer
+            <$> (T.strip <$> pscBuyerGivenName request)
+            <*> Just (maybe "" T.strip (pscBuyerSurname request))
+            <*> (T.strip <$> pscBuyerEmail request)
+            <*> (T.strip <$> pscBuyerDocumentType request)
+            <*> (T.strip <$> pscBuyerDocument request)
         , cpIpAddress = clientIp
         , cpUserAgent = userAgent
         , cpTransfers = transfers
@@ -217,7 +228,10 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
                 | recipients == transfers -> Nothing
                 | otherwise -> Just "This charge changed; start the payment again"
         | otherwise = pure Nothing
-      attemptGuard = ticketSalesGuard >>= maybe splitGuard (pure . Just)
+      merchGuard
+        | Store.ceDomainType checkout == "merch_order" = Store.merchOrderPaymentRefusal checkoutId
+        | otherwise = pure Nothing
+      attemptGuard = ticketSalesGuard >>= maybe splitGuard (pure . Just) >>= maybe merchGuard (pure . Just)
   attempt <- liftIO (runSqlPool
       (PaymentRuntime.beginPaymentAttemptForMethodGuarded attemptGuard paymentMethod attemptCreation)
       envPool)
@@ -307,7 +321,24 @@ getPaymentSession rawCheckoutId rawAttemptId rawLookupToken = do
     (Store.loadAuthorizedCreateOperation checkoutId attemptId
       lookupHash encryptionKey) envPool
   operation <- either (const (throwError err404)) pure loaded
-  pure (operationToDTO checkoutId operation)
+  -- Watching an unresolved Placetopay attempt brings its next scheduled
+  -- check forward (bounded; see expediteWatchedPlaceToPayQuery). It is only a
+  -- scheduling hint: a failure here must not hide the stored status.
+  when (Store.porProvider operation == Checkout.ProviderPlaceToPay) $
+    void $ liftIO $ tryAny $ runSqlPool
+      (Store.expediteWatchedPlaceToPayQuery (Store.porReference operation)) envPool
+  -- The return page shows reference, amount, currency and last change
+  -- (Placetopay certification 7.3); only this authorized read carries them.
+  receipt <- liftIO $ runSqlPool
+    (Store.loadOperationReceipt (Store.porReference operation)) envPool
+  pure $ case receipt of
+    Just (reference, amountMinor, currency, updatedAt) -> (operationToDTO checkoutId operation)
+      { pssReference = Just reference
+      , pssAmountMinor = Just amountMinor
+      , pssCurrency = Just currency
+      , pssUpdatedAt = Just updatedAt
+      }
+    Nothing -> operationToDTO checkoutId operation
 
 placeToPayNotification :: BL.ByteString -> AppM NoContent
 placeToPayNotification rawBody = do
@@ -452,6 +483,10 @@ operationToDTO checkoutId operation = PaymentSessionDTO
   , pssRedirectUrl = Store.porRedirectUrl operation
   , pssOutcomeCertainty = outcomeCertaintyText (Store.porOutcomeCertainty operation)
   , pssCanRetryOrFallback = hostedSessionCanRetry (Store.porStatus operation) (Store.porOutcomeCertainty operation)
+  , pssReference = Nothing
+  , pssAmountMinor = Nothing
+  , pssCurrency = Nothing
+  , pssUpdatedAt = Nothing
   }
 
 checkoutMoneyBreakdown :: Store.CheckoutExecution -> MoneyBreakdown
@@ -486,9 +521,24 @@ providerReferenceFor provider paymentMethod attemptId = case (provider, paymentM
   where
     scopedReference = Checkout.paymentProviderText provider <> ":" <> attemptId
 
+-- | What the buyer sees on the provider's page as the purchase description.
+-- Spanish, since the hosted pages and certification are for Ecuador.
 checkoutDescription :: Store.CheckoutExecution -> Text
-checkoutDescription checkout = T.take 120
-  ("TDF " <> T.replace "_" " " (Store.ceDomainType checkout) <> " payment")
+checkoutDescription checkout = T.take 120 ("TDF Records - " <> purpose)
+  where
+    purpose = case Store.ceDomainType checkout of
+      "event_ticket_order" -> "Entradas para evento"
+      "service_booking" -> "Reserva de servicio"
+      "course_registration" -> "Inscripción a curso"
+      "merch_order" -> "Compra en la tienda"
+      "music_download" -> "Descarga de música"
+      "artist_tip" -> "Apoyo a artista"
+      "domo" -> "Reserva del Domo"
+      "domo_event_quote" -> "Cotización de evento en el Domo"
+      "marketplace_sale" -> "Compra en el marketplace"
+      "marketplace_rental" -> "Alquiler en el marketplace"
+      "invoice" -> "Pago de factura"
+      _ -> "Pago"
 
 parseProvider :: Text -> Either Text Checkout.PaymentProvider
 parseProvider rawProvider = case T.toLower (T.strip rawProvider) of

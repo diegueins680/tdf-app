@@ -56,7 +56,7 @@ for (const language of ['es', 'en']) test(`one payment list preserves exact reco
   const group = page.getByRole('group', { name: english ? 'Available payment methods' : 'Métodos de pago disponibles', exact: true });
   await expect(group).toHaveCount(1); await expect(group.getByRole('button')).toHaveCount(7);
   const localCard = group.getByRole('button', { name: english ? 'Card · Datafast' : 'Tarjeta · Datafast', exact: true });
-  const card = group.getByRole('button', { name: english ? 'Card · PlaceToPay' : 'Tarjeta · PlaceToPay', exact: true });
+  const card = group.getByRole('button', { name: english ? 'Card, bank transfer or DeUna! · Placetopay' : 'Tarjeta, transferencia o DeUna! · Placetopay', exact: true });
   const bank = group.getByRole('button', { name: english ? 'Bank transfer' : 'Transferencia bancaria', exact: true });
   await expect(localCard).toBeEnabled(); await expect(bank).toBeEnabled();
   expect(writes).toEqual([]);
@@ -66,19 +66,34 @@ for (const language of ['es', 'en']) test(`one payment list preserves exact reco
   await group.getByRole('button', { name: english ? 'PayPhone wallet' : 'Billetera PayPhone', exact: true }).click();
   await expect(page.getByRole('textbox', { name: english ? 'PayPhone number' : 'Número PayPhone', exact: true })).toBeFocused();
   expect(writes).toEqual([]);
+  // Choosing Placetopay asks for the buyer and both consents it requires.
   await card.click();
+  expect(writes).toEqual([]);
+  await page.getByLabel(english ? 'ID number' : 'Número de documento').fill('1710034008');
+  await page.getByLabel(english ? 'First name' : 'Nombre', { exact: false }).first().fill('Ana');
+  await page.getByLabel(english ? 'Last name' : 'Apellido').fill('Prueba');
+  await page.getByLabel(english ? 'Email' : 'Correo electrónico').fill('ana@example.com');
+  await page.getByLabel(english ? 'Mobile (Ecuador)' : 'Celular').fill('0991234567');
+  await page.getByRole('checkbox', { name: english ? /terms and conditions/ : /términos y condiciones/ }).check();
+  await page.getByRole('checkbox', { name: english ? /privacy policy/ : /políticas de privacidad/ }).check();
+  // Choosing only reveals the details; the payment starts from the action below them.
+  await page.getByRole('button', { name: english ? 'Continue to Placetopay' : 'Continuar a Placetopay', exact: true }).click();
   const warning = page.getByText(english ? /We do not know yet whether the payment went through/ : /Todavía no sabemos si el pago se completó/);
   await expect(warning).toBeVisible();
   await expect(localCard).toBeDisabled(); await expect(bank).toBeDisabled();
   await expect(group.getByRole('button', { name: 'PayPal', exact: true })).toBeDisabled();
   expect(writes).toHaveLength(1);
-  expect(writes[0].body).toMatchObject({ provider: 'placetopay', paymentMethod: 'card' });
+  expect(writes[0].body).toMatchObject({ provider: 'placetopay', paymentMethod: 'card',
+    buyerDocumentType: 'cedula', buyerDocument: '1710034008', buyerEmail: 'ana@example.com' });
   expect(writes[0].key).toBeTruthy();
   await page.reload();
   await expect(warning).toBeVisible(); await expect(localCard).toBeDisabled(); await expect(bank).toBeDisabled();
   await page.getByRole('button', { name: english ? 'Recover original payment' : 'Recuperar pago original', exact: true }).click();
   await expect.poll(() => writes.length).toBe(2);
-  expect(writes[1].key).toBe(writes[0].key); expect(writes[1].body).toEqual(writes[0].body);
+  // Recovery replays the original identity (method and phone) but never resends buyer identity.
+  expect(writes[1].key).toBe(writes[0].key);
+  expect(writes[1].body).toEqual({ provider: 'placetopay', paymentMethod: 'card',
+    buyerPhone: writes[0].body.buyerPhone, buyerCountryCode: writes[0].body.buyerCountryCode });
   await expect(localCard).toBeDisabled(); await expect(bank).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -26,6 +26,7 @@ import type { RoomDTO } from '../api/types';
 import PageShell, { EmptyState } from '../components/PageShell';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 export default function RoomsPage() {
   useDocumentTitle('Estudio / Salas');
@@ -100,13 +101,13 @@ export default function RoomsPage() {
         </Stack>
         {createMutation.isError && (
           <Alert severity="error" sx={{ mt: 2 }}>
-            {createMutation.error?.message}
+            {createMutation.error ? friendlyErrorMessage(createMutation.error) : null}
           </Alert>
         )}
       </Paper>
 
       {roomsQuery.error && (
-        <Alert severity="error">{roomsQuery.error.message}</Alert>
+        <Alert severity="error">{friendlyErrorMessage(roomsQuery.error)}</Alert>
       )}
 
       {roomsQuery.isLoading && <Typography>Cargando salas…</Typography>}

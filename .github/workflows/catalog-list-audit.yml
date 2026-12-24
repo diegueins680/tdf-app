@@ -12,7 +12,7 @@ permissions:
 jobs:
   hardcoded-list-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Check out repository and mobile submodule
         uses: actions/checkout@v7

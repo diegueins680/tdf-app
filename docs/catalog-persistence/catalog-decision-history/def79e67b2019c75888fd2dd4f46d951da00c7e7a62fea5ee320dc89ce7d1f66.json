@@ -1,0 +1,26 @@
+{
+  "id": "99805972457523322a9c",
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "justification": "Preserve all248 protected-main manifest objects (including both Apple migrations) and all applied SQL bytes; append only this branch's two reviewed event-watch migrations (2026-10-21_event_watch_service_auth at1cb1dada1, 2026-11-07_event_watch_archived_actor_guard at06d425070) after them. Ordering only appends; no parent entry is reordered or edited. Both parent reviews are retained verbatim. No deployment, activation or whole-system proof waiver.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-watch-apple-main-b8c1f94-20261110",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 250
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:c50f1d3c0532e72860a4017bd57bb4fe023c9b62a7635c1e65a1a6641546c327"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:84cc0629dffd660ec0777bccfa935355d9c9e051dcf319e17865de98689ce57b"
+    }
+  ]
+}

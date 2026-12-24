@@ -40,6 +40,7 @@ import           Crypto.MAC.HMAC (HMAC, hmac, hmacGetDigest)
 import           Data.ByteArray (constEq)
 
 import           TDF.Models   (RoleEnum)
+import           TDF.DTO.DatafastBuyer (DatafastBuyerDetails)
 
 strictObjectOptions :: Options
 strictObjectOptions = defaultOptions { rejectUnknownFields = True }
@@ -560,6 +561,8 @@ data MarketplaceCheckoutReq = MarketplaceCheckoutReq
   , mcrRentalTermsAccepted :: Maybe Bool
   , mcrIdentityDocumentType :: Maybe Text
   , mcrIdentityDocumentNumber :: Maybe Text
+  , mcrDatafastBuyer :: Maybe DatafastBuyerDetails
+  -- ^ Only the Datafast route reads it; required for a fresh Dataweb checkout.
   } deriving (Show, Generic)
 
 data MarketplaceShippingAddress = MarketplaceShippingAddress
@@ -608,6 +611,7 @@ instance FromJSON MarketplaceCheckoutReq where
       , "mcrRentalTermsAccepted"
       , "mcrIdentityDocumentType"
       , "mcrIdentityDocumentNumber"
+      , "mcrDatafastBuyer"
       ] value
     payload <- genericParseJSON strictObjectOptions value
     buyerName <- normalizeMarketplaceBuyerNameField (mcrBuyerName payload)

@@ -21,6 +21,7 @@ import {
   recordPartySelectorSelectionFailure,
 } from '../../analytics/partySelectorTelemetry';
 import { getActiveSession } from '../../session/SessionContext';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 export interface PartySelectorProps {
   value: PartySelectorOption | null;
@@ -170,7 +171,7 @@ const usePartySelectorOptions = ({
   const options = mergeSelectedOptions(selected, results);
   const waitingForDebounce = normalizedQuery.length >= 2 && activeQuery.length < 2;
   const error = query.error instanceof Error
-    ? query.error.message
+    ? friendlyErrorMessage(query.error, 'No se pudo buscar. Inténtalo otra vez.')
     : query.isError
       ? 'No se pudo buscar. Inténtalo otra vez.'
       : null;

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 const getStorefrontMock = jest.fn<(eventId: number) => Promise<unknown>>();
 const createCheckoutMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -496,6 +496,15 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     expect(vendorCta?.getAttribute('target')).toBe('_blank');
   });
 
+  it('omits the external purchase block for a past event with no recorded end', async () => {
+    getStorefrontMock.mockResolvedValue({ ...storefrontFixture, startsAt: '2000-11-24T05:00:00Z', endsAt: null,
+      description: 'Fuente: https://www.livenation.lat/event/the-strokes-reality-awaits-quito-tickets-edp1687929',
+      policy: null, tiers: [], checkoutAvailable: false });
+    await renderTracking('/eventos/41/entradas');
+    await waitForExpectation(() => expect(container.textContent).toContain('Festival TDF'));
+    expect(container.textContent).not.toContain('Comprar entradas en Live Nation');
+  });
+
   it('reports a bank transfer as pending staff verification, never as paid', async () => {
     const bankTransfer = {
       instructions: 'Banco Internacional ahorros 440781141',
@@ -704,6 +713,116 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     }), expect.any(String));
   });
 
+  it('requires an unticked recording consent only for the tier that needs it and sends its version', async () => {
+    getStorefrontMock.mockResolvedValue({
+      ...storefrontFixture,
+      recordingConsent: {
+        consentVersion: 'recording-consent-v1-2026-12-01',
+        consentText: 'Acepto que TDF Records grabe en audio y video mi participación en la jam.',
+      },
+      tiers: [
+        { ...storefrontFixture.tiers[0], tierId: 10, code: 'MUSICO', name: 'Músico', unitPriceMinor: 500, recordingConsentRequired: true },
+        { ...storefrontFixture.tiers[0], tierId: 19, code: 'PUBLICO', name: 'Público', unitPriceMinor: 1000, recordingConsentRequired: false },
+      ],
+    });
+    await renderTracking('/eventos/41/entradas?tierId=10');
+    await waitForExpectation(() => expect(container.textContent).toContain('grabe en audio y video'));
+    const consent = container.querySelector<HTMLInputElement>('input[aria-label="Autorización de grabación (obligatoria)"]')!;
+    expect(consent.checked).toBe(false);
+    const terms = container.querySelector<HTMLInputElement>('input[aria-describedby="ticket-terms-button ticket-refund-policy-button"]')!;
+    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await act(async () => {
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[maxlength="160"]')!,
+        { target: { value: 'Músico de prueba' } });
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[type="email"]')!,
+        { target: { value: 'musico@example.invalid' } });
+      fireEvent.click(terms);
+    });
+    // Ticket terms alone do not unlock a musician ticket.
+    expect(submit.disabled).toBe(true);
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    expect(createCheckoutMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Acepta la autorización de grabación para comprar esta entrada.');
+    await act(async () => { fireEvent.click(consent); });
+    expect(submit.disabled).toBe(false);
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    expect(createCheckoutMock).toHaveBeenCalledWith(41,
+      expect.objectContaining({ tierId: 10, recordingConsentVersion: 'recording-consent-v1-2026-12-01' }),
+      expect.any(String));
+  });
+
+  const fillAndSubmitTicketForm = async () => {
+    await waitForExpectation(() => expect(container.querySelector('form')).toBeTruthy());
+    await act(async () => {
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[maxlength="160"]')!,
+        { target: { value: 'Músico de prueba' } });
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[type="email"]')!,
+        { target: { value: 'musico@example.invalid' } });
+      fireEvent.click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+    });
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+  };
+
+  it('shows the recording consent when the server starts requiring it after the page loaded', async () => {
+    const tier = { ...storefrontFixture.tiers[0], tierId: 10, name: 'Músico' };
+    getStorefrontMock.mockResolvedValueOnce({ ...storefrontFixture, tiers: [{ ...tier, recordingConsentRequired: false }] });
+    getStorefrontMock.mockResolvedValue({
+      ...storefrontFixture,
+      recordingConsent: { consentVersion: 'recording-consent-v1-2026-12-01', consentText: 'Acepto que TDF Records grabe.' },
+      tiers: [{ ...tier, recordingConsentRequired: true }],
+    });
+    createCheckoutMock.mockRejectedValueOnce(new Error('Recording consent must be accepted for this ticket'));
+    await renderTracking('/eventos/41/entradas?tierId=10');
+    await fillAndSubmitTicketForm();
+    await waitForExpectation(() => expect(container.textContent).toContain('Esta entrada ahora requiere una autorización de grabación.'));
+    expect(container.textContent).toContain('Acepto que TDF Records grabe.');
+    const consent = container.querySelector<HTMLInputElement>('input[aria-label="Autorización de grabación (obligatoria)"]')!;
+    expect(consent.checked).toBe(false);
+    expect(container.querySelector<HTMLInputElement>('input[type="email"]')!.value).toBe('musico@example.invalid');
+    await act(async () => { fireEvent.click(consent); });
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    expect(createCheckoutMock).toHaveBeenCalledTimes(2);
+    const [first, second] = createCheckoutMock.mock.calls;
+    expect(first?.[1]).not.toHaveProperty('recordingConsentVersion');
+    expect(second?.[1]).toMatchObject({ recordingConsentVersion: 'recording-consent-v1-2026-12-01' });
+    expect(second?.[2]).not.toBe(first?.[2]);
+  });
+
+  it('keeps the form when both the reservation and the reload fail', async () => {
+    getStorefrontMock.mockResolvedValueOnce(storefrontFixture);
+    getStorefrontMock.mockRejectedValue(new Error('offline'));
+    createCheckoutMock.mockRejectedValueOnce(new Error('offline'));
+    await renderTracking('/eventos/41/entradas');
+    await fillAndSubmitTicketForm();
+    await waitForExpectation(() => expect(container.textContent).toContain('No pudimos reservar estas entradas.'));
+    expect(container.querySelector<HTMLInputElement>('input[type="email"]')!.value).toBe('musico@example.invalid');
+  });
+
+  it('does not ask audience tickets for recording consent', async () => {
+    getStorefrontMock.mockResolvedValue({
+      ...storefrontFixture,
+      recordingConsent: { consentVersion: 'recording-consent-v1-2026-12-01', consentText: 'Acepto que TDF Records grabe.' },
+      tiers: [
+        { ...storefrontFixture.tiers[0], tierId: 10, name: 'Músico', recordingConsentRequired: true },
+        { ...storefrontFixture.tiers[0], tierId: 19, name: 'Público', recordingConsentRequired: false },
+      ],
+    });
+    await renderTracking('/eventos/41/entradas?tierId=19');
+    await waitForExpectation(() => expect(container.querySelector('form')).toBeTruthy());
+    expect(container.querySelector('input[aria-label="Autorización de grabación (obligatoria)"]')).toBeNull();
+    await act(async () => {
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[maxlength="160"]')!,
+        { target: { value: 'Público de prueba' } });
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[type="email"]')!,
+        { target: { value: 'publico@example.invalid' } });
+      fireEvent.click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+    });
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    const payload = createCheckoutMock.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+    expect(payload).toMatchObject({ tierId: 19 });
+    expect(payload).not.toHaveProperty('recordingConsentVersion');
+  });
+
   it('rejects a quantity beyond remaining stock without sending a checkout request', async () => {
     getStorefrontMock.mockResolvedValue({ ...storefrontFixture,
       tiers: [{ ...storefrontFixture.tiers[0], remaining: 2 }] });
@@ -820,10 +939,23 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
       paymentStatus: 'awaiting_payment', paymentMethods: ['placetopay_card'],
     }));
     await renderTracking('/eventos/41/orden/92');
-    await waitForExpectation(() => expect(container.textContent).toContain('Tarjeta · PlaceToPay'));
-    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Tarjeta · PlaceToPay'));
+    await waitForExpectation(() => expect(container.textContent).toContain('Tarjeta, transferencia o DeUna! · Placetopay'));
+    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Tarjeta, transferencia o DeUna! · Placetopay'));
     if (!button) throw new Error('Hosted payment button missing');
+    // The first tap asks for the buyer details and consents Placetopay requires.
     await act(async () => fireEvent.click(button));
+    expect(hostedCreateMock).not.toHaveBeenCalled();
+    const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label);
+    await act(async () => {
+      fireEvent.change(field(/Número de documento/), { target: { value: '1710034008' } });
+      fireEvent.change(field(/^Nombre/), { target: { value: 'Ana' } });
+      fireEvent.change(field(/^Apellido/), { target: { value: 'Prueba' } });
+      fireEvent.change(field(/Correo electrónico/), { target: { value: 'ana@example.com' } });
+      fireEvent.change(field(/^Celular/), { target: { value: '0991234567' } });
+      fireEvent.click(screen.getByRole('checkbox', { name: /términos y condiciones/ }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /políticas de privacidad/ }));
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continuar a Placetopay' })));
     await waitForExpectation(() => expect(hostedCreateMock).toHaveBeenCalledTimes(1));
     await waitForExpectation(() => expect(funnelCaptureMock).toHaveBeenCalledWith(
       'ticketing_payment_initiated', expect.objectContaining({ event_id: 41, provider: 'placetopay' }),
@@ -888,7 +1020,7 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     }));
     await renderTracking('/eventos/41/orden/92');
 
-    await waitForExpectation(() => expect(container.textContent).toContain('QR DeUna! · PlaceToPay'));
+    await waitForExpectation(() => expect(container.textContent).toContain('QR DeUna! · Placetopay'));
     expect(container.textContent).not.toContain('Datafast');
     expect(container.textContent).not.toContain('PayPhone');
   });

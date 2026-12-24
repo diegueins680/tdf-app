@@ -14,6 +14,7 @@ module TDF.Profiles.Artist
   , searchArtistProfilesDTO
   , buildArtistProfileDTOs
   , fetchPartyNameMap
+  , replacePlaceholderPartyName
   , fetchFollowerCounts
   , fetchArtistProfileMap
   , resolvePublishedGenreSelections
@@ -40,6 +41,7 @@ import qualified Data.UUID                 as UUID
 import           Database.Persist
 import           Database.Persist.Sql      (Single(..), SqlPersistT, fromSqlKey, rawSql, updateWhereCount)
 
+import           TDF.Auth.AccountName      (initialAccountName)
 import           TDF.Catalog.Security (applySecurityRoleAssignmentPolicy, hasCanonicalPartyRole)
 import qualified TDF.Catalog.Models        as Catalog
 import           TDF.DTO                   ( ArtistProfileDTO(..)
@@ -529,6 +531,15 @@ fetchPartyNameMap :: MonadIO m => [PartyId] -> SqlPersistT m (Map.Map PartyId Te
 fetchPartyNameMap partyIds = do
   parties <- if null partyIds then pure [] else selectList [PartyId <-. partyIds] []
   pure $ Map.fromList [ (entityKey p, M.partyDisplayName (entityVal p)) | p <- parties ]
+
+-- | Accounts created without a name carry a placeholder. The first public name
+-- the owner saves becomes the account name too. The check and the write are one
+-- statement, so a name that staff save at the same time is never replaced.
+replacePlaceholderPartyName :: MonadIO m => PartyId -> Text -> SqlPersistT m ()
+replacePlaceholderPartyName partyId chosenName =
+  updateWhere
+    [PartyId ==. partyId, PartyDisplayName ==. initialAccountName Nothing]
+    [PartyDisplayName =. chosenName]
 
 fetchFollowerCounts :: MonadIO m => [PartyId] -> SqlPersistT m (Map.Map PartyId Int)
 fetchFollowerCounts ids

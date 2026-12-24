@@ -42,6 +42,7 @@ export default {
   "signupRequired": "Escribe tu correo y una contraseña de al menos 8 caracteres.",
   "consentRequired": "Acepta los términos y la política de privacidad para continuar.",
   "signupError": "No pudimos crear la cuenta. Intenta de nuevo.",
+  "accountExists": "Ya existe una cuenta con este correo. Inicia sesión con ella o, si olvidaste la contraseña, pide una nueva.",
   "darkTheme": "Usar tema oscuro",
   "lightTheme": "Usar tema claro",
   "changeTheme": "Cambiar tema",
@@ -184,5 +185,11 @@ export default {
   "inAppBrowserCopyLink": "Copiar enlace",
   "inAppBrowserCopied": "Enlace copiado. Pégalo en Safari o Chrome.",
   "inAppBrowserCopyFailed": "No se pudo copiar. Usa el menú ⋯ de la app y elige “Abrir en el navegador”.",
-  "inAppBrowserMenuHint": "También puedes tocar el menú ⋯ de la app y elegir “Abrir en el navegador”."
+  "inAppBrowserMenuHint": "También puedes tocar el menú ⋯ de la app y elegir “Abrir en el navegador”.",
+  "namePromptTitle": "¿Cómo quieres que te vean?",
+  "namePromptBody": "Tu cuenta aparece como “Cuenta TDF”. Escribe tu nombre o nombre artístico para que artistas, eventos y el equipo sepan quién eres.",
+  "namePromptLabel": "Tu nombre",
+  "namePromptSave": "Guardar nombre",
+  "namePromptLater": "Ahora no",
+  "namePromptError": "No pudimos guardar tu nombre. Intenta de nuevo."
 } as const;

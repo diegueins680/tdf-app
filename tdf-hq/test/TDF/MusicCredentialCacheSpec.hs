@@ -33,6 +33,9 @@ credentialRoutes :: [(Method, [Text])]
 credentialRoutes =
   [ assetRoute
   , ("GET", ["music", "legacy", "release-id:spotify", "access"])
+  , ("GET", ["music", "listeners", "7", "top-songs"])
+  , ("GET", ["music", "me", "top-songs"])
+  , ("PUT", ["music", "me", "top-songs", "published"])
   , ("POST", ["music", "entitlements", "entitlement-id", "download"])
   , ("POST", ["music", "downloads", "free"])
   , ("POST", ["music", "releases", "release-id", "versions", "version-id", "uploads"])
@@ -97,6 +100,8 @@ publicRouter = serve (Proxy :: Proxy MusicReleasePublicAPI)
     :<|> (\_ _ -> pure (object ["url" .= ("https://storage.example.test/test" :: Text)]))
     :<|> (\_ _ -> pure NoContent)
     :<|> (\_ _ _ _ _ _ _ _ -> pure (noHeader []))
+    :<|> (\_ _ -> pure (noHeader Null))
+    :<|> (\_ _ _ -> pure (noHeader []))
     :<|> (\_ _ -> pure (noHeader Null))
     :<|> (\_ -> pure (noHeader Null)))
 

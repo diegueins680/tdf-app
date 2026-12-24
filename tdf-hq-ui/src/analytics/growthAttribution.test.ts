@@ -102,6 +102,18 @@ describe('growth attribution', () => {
     expect(getGrowthAttribution(storage)).toMatchObject({ source: undefined, campaign: 'ok' });
   });
 
+  it('rejects contact, URL and malformed referral labels from acquisition and old storage', () => {
+    const storage = makeStorage();
+    for (const invalid of ['private@example.test', '+593999999999', '0999999999', 'https://example.test/?token=secret', 'bad label', 'a'.repeat(81)]) {
+      const result = captureGrowthAttribution({ search: '?ref=' + encodeURIComponent(invalid), pathname: '/tdf', storage });
+      expect(result.referralCode).toBeUndefined();
+      expect(storage.values.get(__growthAttributionTestUtils.storageKey)).not.toContain(invalid);
+      storage.values.set(__growthAttributionTestUtils.storageKey, JSON.stringify({ referralCode: invalid, landingPath: '/tdf', capturedAt: '2026-11-30T00:00:00Z' }));
+      expect(getGrowthAttribution(storage)?.referralCode).toBeUndefined();
+      expect(growthAttributionProperties({ referralCode: invalid, landingPath: '/tdf', capturedAt: '2026-11-30T00:00:00Z' })).not.toHaveProperty('referral_code');
+    }
+  });
+
   it('ignores malformed stored attribution', () => {
     const storage = makeStorage();
     storage.values.set(__growthAttributionTestUtils.storageKey, '{"source":');

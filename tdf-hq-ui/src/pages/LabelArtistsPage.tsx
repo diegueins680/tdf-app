@@ -57,6 +57,7 @@ import { Catalogs, type CatalogItem } from '../api/catalogs';
 import { useOptionalSession } from '../session/SessionContext';
 import { useOwnedTabDraft } from '../session/useOwnedTabDraft';
 import { parseFormMetadata } from '../session/recoverableDraft';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface ArtistFormState {
   partyId: number | null;
@@ -254,7 +255,7 @@ function ArtistQuickNoteEditor({ artist, onBanner }: ArtistQuickNoteEditorProps)
     onError: (err: unknown) => {
       onBanner({
         severity: 'error',
-        message: err instanceof Error ? err.message : 'No se pudo guardar la nota.',
+        message: friendlyErrorMessage(err, 'No se pudo guardar la nota.'),
       });
     },
   });
@@ -545,7 +546,7 @@ export default function LabelArtistsPage() {
     },
     onError: (err: unknown, request) => {
       if (!request.isCurrentOwner()) return;
-      setFormError(err instanceof Error ? err.message : 'No se pudo guardar el perfil.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo guardar el perfil.'));
     },
   });
 
@@ -596,7 +597,7 @@ export default function LabelArtistsPage() {
       ]);
     },
     onError: (err: unknown) => {
-      setPromotionFormError(err instanceof Error ? err.message : 'No se pudo guardar el espacio promocional.');
+      setPromotionFormError(friendlyErrorMessage(err, 'No se pudo guardar el espacio promocional.'));
     },
   });
 
@@ -616,7 +617,7 @@ export default function LabelArtistsPage() {
       ]);
     },
     onError: (err: unknown) => {
-      setBanner({ severity: 'error', message: err instanceof Error ? err.message : 'No se pudo eliminar el espacio promocional.' });
+      setBanner({ severity: 'error', message: friendlyErrorMessage(err, 'No se pudo eliminar el espacio promocional.') });
     },
   });
 
@@ -630,7 +631,7 @@ export default function LabelArtistsPage() {
       });
     },
     onError: (err: unknown) => {
-      setBanner({ severity: 'error', message: err instanceof Error ? err.message : 'No se pudo abrir la vista previa PDF.' });
+      setBanner({ severity: 'error', message: friendlyErrorMessage(err, 'No se pudo abrir la vista previa PDF.') });
     },
   });
 
@@ -641,7 +642,7 @@ export default function LabelArtistsPage() {
       setBanner({ severity: 'success', message: 'PDF de promoción descargado.' });
     },
     onError: (err: unknown) => {
-      setBanner({ severity: 'error', message: err instanceof Error ? err.message : 'No se pudo descargar el PDF de promoción.' });
+      setBanner({ severity: 'error', message: friendlyErrorMessage(err, 'No se pudo descargar el PDF de promoción.') });
     },
   });
 

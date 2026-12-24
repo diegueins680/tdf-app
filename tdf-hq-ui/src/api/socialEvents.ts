@@ -207,6 +207,8 @@ export interface SocialTicketTierDTO {
   ticketTierSalesEnd?: string | null;
   ticketTierActive: boolean;
   ticketTierPosition?: number | null;
+  /** Buyers must accept the recording consent; omitted on update keeps the stored value. */
+  ticketTierRequiresRecordingConsent?: boolean | null;
 }
 
 export interface SocialTicketPurchaseRequestDTO {
@@ -437,6 +439,8 @@ export interface TicketPurchaseWithPromoDTO {
   ticketPurchaseMobileSdkStripeVersion?: string | null;
   /** Terms version of the event's approved ticket policy that the buyer accepted. */
   ticketPurchaseAcceptedTermsVersion?: string | null;
+  /** Recording consent version the buyer accepted; required by tiers that need it. */
+  ticketPurchaseRecordingConsentVersion?: string | null;
 }
 
 export interface StripePaymentIntentDTO {
@@ -489,6 +493,17 @@ export interface TicketManualPaymentReviewDTO {
 // Refunds
 export interface RefundRequestDTO {
   refundRequestReason?: string | null;
+}
+
+/** One ticket refund request in the cross-event approval queue. */
+export interface RefundQueueItemDTO {
+  rqiRefund: RefundDTO;
+  rqiEventId: string;
+  rqiEventTitle: string;
+  rqiBuyerName?: string | null;
+  rqiBuyerEmail?: string | null;
+  rqiRequestedByYou: boolean;
+  rqiCanApprove: boolean;
 }
 
 export interface RefundDTO {
@@ -619,6 +634,17 @@ export interface EventTicketSaleTermsDTO {
   etstRefundPolicy: string;
   etstTermsSummary: string;
 }
+/** EVT-SERIES-001: one date of a repeating event; the original comes first. */
+export interface EventSeriesDateDTO {
+  esdEventId: string;
+  esdStart: string;
+}
+
+export interface EventSeriesDTO {
+  esSeriesId: string;
+  esDates: EventSeriesDateDTO[];
+}
+
 export interface EventTicketSaleDTO {
   etsEventId: string;
   /** Derived by the server: `none`, `requested`, `approved` or `declined`. */
@@ -649,6 +675,43 @@ export interface EventCourtesyTicketDTO {
   ectQuantity: number;
   ectHolderName: string;
   ectHolderEmail?: string | null;
+}
+
+// Reviewed claims on an event without an organizer
+export type EventOrganizerClaimStatus = 'submitted' | 'approved' | 'rejected' | 'superseded';
+export type EventOrganizerClaimDecision = 'approved' | 'rejected';
+
+export interface EventOrganizerClaimDTO {
+  eocId: string;
+  eocEventId: string;
+  eocStatus: EventOrganizerClaimStatus;
+  eocSubmittedAt: string;
+  eocReviewedAt?: string | null;
+}
+
+export interface EventOrganizerClaimStateDTO {
+  eocsEventId: string;
+  /** True while the event has no organizer. */
+  eocsClaimable: boolean;
+  /** The caller's most recent claim on this event, if any. */
+  eocsClaim?: EventOrganizerClaimDTO | null;
+}
+
+/** Reviewer view: only strict administrators receive evidence and notes. */
+export interface EventOrganizerClaimReviewDTO {
+  eocrId: string;
+  eocrEventId: string;
+  eocrEventTitle: string;
+  eocrEventStart: string;
+  eocrEventHasOrganizer: boolean;
+  eocrClaimantPartyId: string;
+  eocrClaimantName?: string | null;
+  eocrEvidence: string;
+  eocrStatus: EventOrganizerClaimStatus;
+  eocrSubmittedAt: string;
+  eocrReviewerPartyId?: string | null;
+  eocrReviewerNotes?: string | null;
+  eocrReviewedAt?: string | null;
 }
 
 type RequestWithoutBody = (path: string) => Promise<unknown>;
@@ -737,6 +800,9 @@ export const SocialEventsAPI = {
     await putUnknown(`/social-events/events/${encodeURIComponent(eventId)}`, payload) as SocialEventDTO,
   deleteEvent: async (eventId: string) =>
     await delUnknown(`/social-events/events/${encodeURIComponent(eventId)}`),
+  /** Copies the event to the later dates (ISO instants) as one series. */
+  repeatEvent: async (eventId: string, starts: string[]) =>
+    await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/repeat`, { erStarts: starts }) as EventSeriesDTO,
   uploadEventImage: async (eventId: string, file: File, name?: string) => {
     const form = new FormData();
     form.append('file', file);
@@ -914,6 +980,8 @@ export const SocialEventsAPI = {
   // Refunds
   requestRefund: async (eventId: string, orderId: string, data: RefundRequestDTO) =>
     await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/ticket-orders/${encodeURIComponent(orderId)}/refund`, data) as RefundDTO,
+  listRefundQueue: async (status?: 'pending' | 'all') =>
+    await getUnknown(`/social-events/refunds${buildQuery({ status })}`) as RefundQueueItemDTO[],
   listRefunds: async (eventId: string) =>
     await getUnknown(`/social-events/events/${encodeURIComponent(eventId)}/refunds`) as RefundDTO[],
   approveRefund: async (eventId: string, refundId: string) =>
@@ -991,6 +1059,20 @@ export const SocialEventsAPI = {
     await getUnknown('/social-events/ticket-sale-requests') as EventTicketSaleRequestDTO[],
   decideTicketSaleRequest: async (requestId: string, decision: 'approve' | 'decline') =>
     await postUnknown(`/social-events/ticket-sale-requests/${encodeURIComponent(requestId)}/${decision}`, {}) as EventTicketSaleDTO,
+  // Reviewed claims on an event without an organizer. Submitting grants nothing.
+  getEventOrganizerClaim: async (eventId: string) =>
+    await getUnknown(`/social-events/events/${encodeURIComponent(eventId)}/organizer-claim`) as EventOrganizerClaimStateDTO,
+  submitEventOrganizerClaim: async (eventId: string, evidence: string) =>
+    await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/organizer-claims`, {
+      eoccEvidence: evidence.trim(),
+    }) as EventOrganizerClaimDTO,
+  listEventOrganizerClaims: async () =>
+    await getUnknown('/social-events/organizer-claims') as EventOrganizerClaimReviewDTO[],
+  decideEventOrganizerClaim: async (claimId: string, decision: EventOrganizerClaimDecision, notes: string) =>
+    await postUnknown(`/social-events/organizer-claims/${encodeURIComponent(claimId)}/decision`, {
+      eocdDecision: decision,
+      eocdNotes: notes.trim(),
+    }) as EventOrganizerClaimReviewDTO,
   // QR Codes
   getTicketQR: async (eventId: string, ticketId: string) =>
     await getUnknown(`/social-events/events/${encodeURIComponent(eventId)}/tickets/${encodeURIComponent(ticketId)}/qr`) as TicketWithQRDTO,

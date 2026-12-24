@@ -4,6 +4,7 @@ import { act } from 'react';
 import { waitFor } from '@testing-library/dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expectNoSeriousAccessibilityViolations } from '../test/accessibility';
 
 let activeSession: {
@@ -72,11 +73,13 @@ const renderBranding = async (container: HTMLElement, route: string | { pathname
   let root: Root | null = createRoot(container);
   await act(async () => {
     root?.render(
-      <MemoryRouter initialEntries={[route]}>
-        <PublicBranding>
-          <div>Contenido publico</div>
-        </PublicBranding>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[route]}>
+          <PublicBranding>
+            <div>Contenido publico</div>
+          </PublicBranding>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     await flushPromises();
   });

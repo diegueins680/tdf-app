@@ -59,6 +59,7 @@ const InventoryPage = lazy(() => import('../pages/InventoryPage'));
 const KanbanPage = lazy(() => import('../pages/KanbanPage'));
 const LabelArtistsPage = lazy(() => import('../pages/LabelArtistsPage'));
 const LabelAssetsPage = lazy(() => import('../pages/LabelAssetsPage'));
+const ProductionWorkspacePage = lazy(() => import('../pages/ProductionWorkspacePage'));
 const LabelProjectsPage = lazy(() => import('../pages/LabelProjectsPage'));
 const LabelReleasesPage = lazy(() => import('../pages/LabelReleasesPage'));
 const MusicReleaseStudioPage = lazy(() => import('../pages/MusicReleaseStudioPage'));
@@ -92,11 +93,12 @@ const RadioAutoStopCatalogPage = lazy(() => import('../pages/RadioAutoStopCatalo
 const ReactionTypesCatalogPage = lazy(() => import('../pages/ReactionTypesCatalogPage'));
 const ReservasEquipoPage = lazy(() => import('../pages/ReservasEquipoPage'));
 const RoomsPage = lazy(() => import('../pages/RoomsPage'));
-const SecurityPage = lazy(() => import('../pages/SecurityPage'));
 const ServiceTypesPage = lazy(() => import('../pages/ServiceTypesPage'));
-const SocialEventsPage = lazy(() => import('../pages/SocialEventsPage'));
+const SocialEventsRoute = lazy(() => import('../pages/SocialEventsRoute'));
+const EventAgreementsPage = lazy(() => import('../pages/EventAgreementsPage'));
 const CollaborativeEventCreatorPage = lazy(() => import('../pages/CollaborativeEventCreatorPage'));
 const EventLogisticsPage = lazy(() => import('../pages/EventLogisticsPage'));
+const EventCrmPage = lazy(() => import('../pages/EventCrmPage'));
 const RecentlyDiscoveredEventsPage = lazy(() => import('../pages/RecentlyDiscoveredEventsPage'));
 const SocialInboxPage = lazy(() => import('../pages/SocialInboxPage'));
 const SocialPageView = lazy(() => import('../pages/SocialPage'));
@@ -132,6 +134,7 @@ export function renderProtectedRoutes() {
         <Route path="/admin/roles" element={<Navigate to="/configuracion/roles-permisos" replace />} />
         <Route path="/operacion/control" element={<Navigate to="/dashboard/operations" replace />} />
 
+        <Route path="/producciones" element={<ProductionWorkspacePage />} />
         <Route path="/dashboard/operations" element={<OperationsControlCenterPage />} />
         <Route path="/musica/biblioteca" element={<MusicLibraryPage />} />
         <Route path="/mis-clasificados" element={<DirectoryManagePage />} />
@@ -150,15 +153,16 @@ export function renderProtectedRoutes() {
         <Route path="/social/campanas" element={<MusicCampaignsPage />} />
         <Route path="/social/instagram" element={<InstagramConnectPage />} />
         <Route path="/social/inbox" element={<SocialInboxPage />} />
-        <Route path="/social/eventos" element={<SocialEventsPage />} />
+        <Route path="/social/eventos" element={<SocialEventsRoute />} />
         <Route path="/social/eventos/nuevo" element={<CollaborativeEventCreatorPage />} />
         <Route path="/social/eventos/:eventId/logistica" element={<EventLogisticsPage />} />
+        <Route path="/social/eventos/:eventId/crm" element={<EventCrmPage />} />
+        <Route path="/social/eventos/:eventId/acuerdos" element={<EventAgreementsPage />} />
         <Route path="/social/eventos-descubiertos" element={<RecentlyDiscoveredEventsPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/docs" element={<DocsPage />} />
         <Route path="/manual" element={<ManualPage />} />
         <Route path="/acerca" element={<AboutPage />} />
-        <Route path="/seguridad" element={<SecurityPage />} />
         <Route path="/solicitudes-acceso" element={<AccessRequestsPage />} />
         <Route path="/solicitudes-acceso/nueva" element={<NewAccessRequestPage />} />
         <Route path="/solicitudes-acceso/revision" element={<AccessRequestReviewPage />} />
@@ -181,7 +185,8 @@ export function renderProtectedRoutes() {
         <Route path="/crm" element={<Outlet />}>
           <Route path="contactos" element={<PartiesPage />} />
           <Route path="empresas" element={<CompaniesPage />} />
-          <Route path="leads" element={<LeadsPage />} />
+          <Route path="leads" element={<LeadsPage key="general" />} />
+          <Route path="tecnologia" element={<LeadsPage key="technology" technology />} />
           <Route index element={<Navigate to="contactos" replace />} />
         </Route>
 

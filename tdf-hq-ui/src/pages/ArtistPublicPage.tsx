@@ -1,3 +1,5 @@
+import MediaFrame from '../components/MediaFrame';
+import { ArtistSongs } from '../features/listening/ProfileSongs';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import { invalidateArtistAudience, setArtistFollowing } from '../features/fans/artistAudience';
 import { PublishedReleaseCard } from '../features/releases/PublishedReleaseCard';
@@ -9,6 +11,7 @@ import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMetaTags } from '../hooks/useMetaTags';
+import { artistProfilePath } from '../utils/artistProfilePath';
 import {
   Alert,
   Box,
@@ -36,7 +39,10 @@ import type { ArtistReleaseDTO } from '../api/types';
 import { getActiveSession, useSession } from '../session/SessionContext';
 import { getArtistHeroImage } from '../utils/artistFallbacks';
 import ArtistProfileImage from '../components/ArtistProfileImage';
+import ArtistProfileShare from '../components/ArtistProfileShare';
+import { isArtistShareVisit } from '../utils/artistSharing';
 import { parseArtistJson, parseArtistTextItems } from '../utils/artistProfileContent';
+import ArtistSocialPosts from '../components/ArtistSocialPosts';
 import ArtistFansList from '../components/ArtistFansList';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
@@ -170,7 +176,7 @@ function ReleaseCard({ release }: ReleaseCardProps) {
 }
 
 export default function ArtistPublicPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { slugOrId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -181,6 +187,8 @@ export default function ArtistPublicPage() {
   const mountedRef = useRef(true);
   const pendingRef = useRef(false);
   const consumedResumeKeyRef = useRef<string | null>(null);
+  const sharedViewRef = useRef<string | null>(null);
+  const sharedFollowsRef = useRef(new Set<string>());
   const [recoveredCommand, setRecoveredCommand] = useState<FollowCommand | null>(null);
   useEffect(() => {
     mountedRef.current = true;
@@ -261,9 +269,22 @@ export default function ArtistPublicPage() {
     getAnalyticsClient().capture('video_campaign_profile_view', { ...videoAttribution(location.search), artistId });
     if (session?.partyId) void recordVideoConversion(location.search, artistId, 'registration').catch(() => undefined);
   }, [artistId, location.search, session?.partyId]);
+  useEffect(() => {
+    if (!artistId || !isArtistShareVisit(location.search)) return;
+    const key = String(artistId);
+    if (sharedViewRef.current === key) return;
+    sharedViewRef.current = key;
+    getAnalyticsClient().capture('artist_shared_viewed', { artist_id: artistId, platform: 'web' });
+  }, [artistId, location.search]);
+
   const acceptConfirmedState = (command: FollowCommand) => {
     if (!command.ownsProfile()) return;
     if (!command.wasFollowing) {
+      const key = `${command.viewerId}:${command.artistId}`;
+      if (isArtistShareVisit(command.attributionSearch) && !sharedFollowsRef.current.has(key)) {
+        sharedFollowsRef.current.add(key);
+        getAnalyticsClient().capture('artist_shared_visit_to_follow', { artist_id: command.artistId, platform: 'web' });
+      }
       void recordVideoConversion(command.attributionSearch, command.artistId, 'follow').catch(() => undefined);
       // The completion endpoint checks actual server event evidence and only
       // its newlyCompleted receipt can emit first-value analytics.
@@ -333,9 +354,12 @@ export default function ArtistPublicPage() {
   useQuietPublicShell(Boolean(segment) && artistQuery.isError);
 
   useMetaTags({
+    pending: artistQuery.isLoading,
     title: artist?.apDisplayName ?? (artistQuery.isError ? 'Artista no encontrado' : 'Artista'),
     ...(artistQuery.isError ? { robots: 'noindex,follow' } : {}),
-    description: artist?.apBio?.slice(0, 160),
+    description: artist ? (artist.apBio?.trim() ? artist.apBio.trim().slice(0, 160) : `Música, videos y eventos de ${artist.apDisplayName} en TDF Records.`) : undefined,
+    // One address per artist: /artista/590, /a/590 and /artista/skanka are the same page.
+    canonical: artist ? `${window.location.origin}${artistProfilePath(artist.apArtistId, artist.apSlug)}` : undefined,
     ogImage: artist?.apHeroImageUrl ?? undefined,
     ogType: 'profile',
   });
@@ -506,6 +530,7 @@ export default function ArtistPublicPage() {
                     {isFollowing ? 'Dejar de seguir' : resumeFollow ? t('artistFollow.resumeAction') : 'Seguir'}
                   </Button>
                 )}
+                {profileLink && <ArtistProfileShare key={artist.apArtistId} artistId={artist.apArtistId} slug={artist.apSlug} name={artist.apDisplayName} locale={i18n?.language} />}
                 {isSelf && (
                   <Button variant="outlined" component={RouterLink} to="/mi-artista" startIcon={<LaunchIcon />} sx={{ textTransform: 'none' }}>
                     Editar perfil
@@ -530,6 +555,7 @@ export default function ArtistPublicPage() {
                 )}
               </Stack>
             </Stack>
+            <ArtistSongs key={artist.apArtistId} artistId={artist.apArtistId} name={artist.apDisplayName} />
           </Stack>
         </Box>
         </section>
@@ -682,6 +708,7 @@ export default function ArtistPublicPage() {
             <ArtistTipCard artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />
+            <ArtistSocialPosts artistId={artist.apArtistId} />
             <ArtistMerchStores artistPartyId={artist.apArtistId} />
 
             {artist.apFollowerCount > 0 && (
@@ -703,8 +730,7 @@ export default function ArtistPublicPage() {
                   <Typography component="h2" variant="h6" fontWeight={800} gutterBottom>
                     Escucha en Spotify
                   </Typography>
-                  <Box
-                    component="iframe"
+                  <MediaFrame
                     src={`https://open.spotify.com/embed/artist/${artist.apSpotifyArtistId}?utm_source=generator`}
                     width="100%"
                     height="352"

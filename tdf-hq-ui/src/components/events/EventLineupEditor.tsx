@@ -4,6 +4,7 @@ import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/materi
 import { SocialEventsAPI, type SocialEventDTO } from '../../api/socialEvents';
 import { useOwnedSessionDraft } from '../../session/useOwnedSessionDraft';
 import EventArtistSelector from './EventArtistSelector';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 export default function EventLineupEditor({ event, ownerId }: { event: SocialEventDTO; ownerId: number }) {
   const queryClient = useQueryClient();
@@ -46,7 +47,7 @@ export default function EventLineupEditor({ event, ownerId }: { event: SocialEve
       <EventArtistSelector artistIds={editor.draft} onChange={editor.setDraft} label="Artistas que se presentan" />
       <Button variant="outlined" disabled={!editor.ready || mutation.isPending}
         onClick={() => mutation.mutate({ ids: editor.draft, isCurrentOwner: editor.isCurrentOwner })}>Guardar artistas</Button>
-      {mutation.isError && <Alert severity="error">{mutation.error instanceof Error ? mutation.error.message : 'No se pudo guardar la lista de artistas.'}</Alert>}
+      {mutation.isError && <Alert severity="error">{friendlyErrorMessage(mutation.error, 'No se pudo guardar la lista de artistas.')}</Alert>}
       {mutation.isSuccess && <Alert severity="success">Artistas guardados.</Alert>}
     </Stack></CardContent>
   </Card>;

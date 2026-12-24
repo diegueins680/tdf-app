@@ -15,6 +15,7 @@ import Database.Persist.Postgresql (createPostgresqlPool)
 import Servant (ServerError, errHTTPCode, (:<|>)(..))
 import System.Environment (lookupEnv)
 import Test.Hspec
+import qualified TDF.TrialFollowUpSpec as FollowUp
 import TDF.Auth (AuthedUser(..), modulesForRoles)
 import TDF.Models (RoleEnum(..))
 import TDF.API (AdsInquiry(..), AdsInquiryOut(..))
@@ -31,6 +32,7 @@ spec = describe "trial-identity-postgresql" $ do
     Just connection | not ("dbname=tdf_trial_identity_test_" `isInfixOf` connection) ->
       it "refuses a non-disposable database" $ expectationFailure "Use the isolated runner"
     Just connection -> beforeAll (runNoLoggingT (createPostgresqlPool (BS.pack connection) 6)) $ do
+      FollowUp.spec
       it "serializes signup retries without new contacts, leads, credentials, or permissions" $ \pool -> do
         before <- snapshot pool
         boxes <- forM [1..5 :: Int] $ \_ -> do
@@ -166,7 +168,7 @@ editStudent :: AuthedUser -> Int -> D.StudentUpdate -> AppM D.StudentDTO
 editStudent user =
   let _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
         :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
-        :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> handler = privateTrialsServer user
+        :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> handler :<|> _ = privateTrialsServer user
   in handler
 actor :: Int64 -> [RoleEnum] -> AuthedUser
 actor key roles = AuthedUser (toSqlKey key) roles (modulesForRoles roles) Nothing Nothing

@@ -38,4 +38,18 @@ describe('SecurityPage deep links', () => {
     act(() => navigate!('/seguridad#terminos'));
     expect(terms()).toHaveAttribute('aria-expanded', 'true');
   });
+
+  it('answers the Placetopay payment questions, opening the one named in the link', () => {
+    const question_ = (text: string) => screen.getByRole('button', { name: (name) => name.startsWith(text) });
+    render(<MemoryRouter initialEntries={['/seguridad#preguntas-frecuentes-comprobante']}><SecurityPage /></MemoryRouter>);
+    expect(screen.getByRole('heading', { name: 'Preguntas frecuentes sobre pagos electrónicos' })).toBeInTheDocument();
+    for (const question of [
+      '¿Qué es Placetopay?', '¿Cómo puedo pagar?', '¿Es seguro ingresar mis datos bancarios en este sitio web?',
+      '¿Puedo realizar el pago cualquier día y a cualquier hora?', '¿Puedo cambiar la forma de pago?',
+      '¿Pagar electrónicamente tiene algún valor para mí como comprador?', '¿Qué debo hacer si mi transacción no concluyó?',
+      '¿Qué debo hacer si no recibí el comprobante de pago?', 'No me llegó lo que compré, ¿qué hago?',
+    ]) expect(question_(question)).toBeInTheDocument();
+    expect(question_('¿Qué debo hacer si no recibí el comprobante de pago?')).toHaveAttribute('aria-expanded', 'true');
+    expect(question_('¿Qué es Placetopay?')).toHaveAttribute('aria-expanded', 'false');
+  });
 });

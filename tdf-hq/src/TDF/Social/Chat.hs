@@ -37,8 +37,6 @@ chatPolicyServer user (oldThreads :<|> oldOpen :<|> oldMessages :<|> oldSend) =
      choose oldThreads (query ReadSession (pure Nothing) "SELECT social_v2_chat_threads(?)::text" [actor])
   :<|> (\other -> choose (oldOpen other) $ do
       validId "otherPartyId" other
-      when (other == fromSqlKey (auPartyId user)) $ throwError err400
-        {errBody="No puedes chatear contigo mismo"}
       query (WriteSession (Just (toSqlKey other))) (pure Nothing)
         "SELECT social_v2_chat_open(?,?,?)::text" [actor,PersistInt64 other,admin])
   :<|> (\thread limit before after -> choose (oldMessages thread limit before after) $ do

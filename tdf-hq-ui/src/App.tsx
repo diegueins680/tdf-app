@@ -4,15 +4,16 @@ import { useLocation } from 'react-router-dom';
 
 import AppErrorBoundary from './routes/AppErrorBoundary';
 import RouteLoadingFallback from './routes/RouteLoadingFallback';
-import RoutedRadioWidget from './components/RoutedRadioWidget';
+import PlatformPlayer from './components/PlatformPlayer';
 import OnboardingRecovery from './session/OnboardingRecovery';
 import { lazyWithReload } from './utils/lazyWithReload';
+import { useEdgeMetadataReset } from './hooks/useEdgeMetadataReset';
 
 const AppRoutes = lazyWithReload(() => import('./routes/AppRoutes'));
-const GlobalPlayer = lazyWithReload(() => import('./player/GlobalPlayer'));
 
 export default function App() {
   const location = useLocation();
+  useEdgeMetadataReset();
   return (
     <AppErrorBoundary resetKey={location.pathname}>
       {/* The session-owned player outlives route and query-cache transitions. */}
@@ -21,10 +22,7 @@ export default function App() {
       <Suspense fallback={<RouteLoadingFallback />}>
         <AppRoutes />
       </Suspense>
-      <Suspense fallback={null}>
-        <GlobalPlayer />
-      </Suspense>
-      <RoutedRadioWidget />
+      <PlatformPlayer />
     </AppErrorBoundary>
   );
 }

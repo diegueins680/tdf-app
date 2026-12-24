@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { SocialEventsAPI, type TicketManualPaymentDTO } from '../../api/socialEvents';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 import TicketPaymentReceiptDialog from './TicketPaymentReceiptDialog';
 
 const STATUS_LABEL: Record<TicketManualPaymentDTO['tmpEvidenceStatus'], string> = {
@@ -44,7 +45,7 @@ export default function EventManualPaymentsPanel({ eventId, formatMoney, formatD
       setError(null);
       void queryClient.invalidateQueries({ queryKey });
     },
-    onError: (failure) => setError(failure instanceof Error ? failure.message : 'No se pudo registrar la revisión.'),
+    onError: (failure) => setError(friendlyErrorMessage(failure, 'No se pudo registrar la revisión.')),
   });
 
   if (payments.isLoading) return <Typography variant="body2" color="text.secondary">Cargando transferencias...</Typography>;

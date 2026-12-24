@@ -21,6 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import PageShell, { EmptyState } from '../components/PageShell';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   SocialDiscoveryAPI,
   type DiscoveryReviewStatus,
@@ -67,7 +68,7 @@ export default function RecentlyDiscoveredEventsPage() {
   });
 
   const posts = postsQuery.data ?? [];
-  const mutationError = reviewMutation.error instanceof Error ? reviewMutation.error.message : null;
+  const mutationError = reviewMutation.error ? friendlyErrorMessage(reviewMutation.error) : null;
   const subtitle = useMemo(
     () => 'Publicaciones de cuentas profesionales conectadas que contienen señales de conciertos, eventos o entradas.',
     [],
@@ -107,9 +108,9 @@ export default function RecentlyDiscoveredEventsPage() {
           Esta cola muestra candidatos detectados por texto. Confirma fecha, lugar y enlace antes de crear un evento público.
         </Alert>
         {postsQuery.isError && (
-          <Alert severity="error">{postsQuery.error instanceof Error ? postsQuery.error.message : 'No se pudieron cargar los candidatos.'}</Alert>
+          <Alert severity="error">{friendlyErrorMessage(postsQuery.error, 'No se pudieron cargar los candidatos.')}</Alert>
         )}
-        {mutationError && <Alert severity="error">No se pudo guardar la revisión: {mutationError}</Alert>}
+        {mutationError && <Alert severity="error">No se pudo guardar la revisión. {mutationError}</Alert>}
         {!postsQuery.isLoading && !postsQuery.isError && posts.length === 0 && (
           <EmptyState
             icon={<TravelExploreIcon fontSize="inherit" />}
@@ -136,7 +137,7 @@ export default function RecentlyDiscoveredEventsPage() {
                   <Stack spacing={1.5} sx={{ minWidth: 0, flex: 1 }}>
                     <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                       <Typography variant="subtitle1" fontWeight={700}>
-                        {post.sourceHandle ? `@${post.sourceHandle.replace(/^@/, '')}` : 'Cuenta conectada'}
+                        {post.platform} {post.sourceHandle && `@${post.sourceHandle.replace(/^@/, '')}`}
                       </Typography>
                       <Chip size="small" label={reviewLabels[post.reviewStatus]} color={post.reviewStatus === 'approved' ? 'success' : post.reviewStatus === 'dismissed' ? 'default' : 'warning'} />
                       <Typography variant="caption" color="text.secondary">{formatDate(post.postedAt ?? post.fetchedAt)}</Typography>

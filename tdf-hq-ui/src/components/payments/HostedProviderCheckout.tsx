@@ -1,6 +1,12 @@
 import {
   Alert,
+  Box,
   Button,
+  Checkbox,
+  CircularProgress,
+  FormControlLabel,
+  Link,
+  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -19,6 +25,7 @@ import {
   type HostedPaymentMethodDefinition,
   type HostedPaymentMethodLabel,
   type ProviderPaymentSession,
+  type ProviderPaymentSessionCreate,
 } from '../../api/providerPaymentSessions';
 import {
   clearPaymentIdempotencyKey,
@@ -51,8 +58,15 @@ interface HostedProviderCheckoutProps {
   availabilityUnknown?: boolean;
   paymentFailure?: { method?: string | null; needsVerification: boolean } | null;
   disabled?: boolean;
+  /**
+   * Lets the buyer return to a provider page they already opened while
+   * `disabled` refuses new attempts. Starting or changing a payment stays off.
+   */
+  allowExistingSession?: boolean;
   english?: boolean;
   initialBuyerPhone?: string | null;
+  /** Known buyer details used to prefill the Placetopay form. */
+  initialBuyer?: Partial<Pick<PlaceToPayBuyerForm, 'givenName' | 'surname' | 'email'>> | null;
   prepareCheckout?: (
     method: HostedPaymentMethodDefinition,
   ) => Promise<HostedCheckoutContext>;
@@ -80,9 +94,11 @@ const methodCopy = (
   english: boolean,
 ): string => {
   const copy: Record<HostedPaymentMethodLabel, [string, string]> = {
-    placetopay_card: ['Card · PlaceToPay', 'Tarjeta · PlaceToPay'],
-    placetopay_bank_redirect: ['Online bank payment · PlaceToPay', 'Pago bancario en línea · PlaceToPay'],
-    placetopay_deuna_qr: ['DeUna! QR · PlaceToPay', 'QR DeUna! · PlaceToPay'],
+    // One Placetopay choice: the buyer picks card, bank transfer or DeUna! on
+    // Placetopay's page (no paymentMethod restriction is sent).
+    placetopay_card: ['Card, bank transfer or DeUna! · Placetopay', 'Tarjeta, transferencia o DeUna! · Placetopay'],
+    placetopay_bank_redirect: ['Online bank payment · Placetopay', 'Pago bancario en línea · Placetopay'],
+    placetopay_deuna_qr: ['DeUna! QR · Placetopay', 'QR DeUna! · Placetopay'],
     payphone_card: ['Card · PayPhone', 'Tarjeta · PayPhone'],
     payphone_wallet: ['PayPhone wallet', 'Billetera PayPhone'],
   };
@@ -90,6 +106,126 @@ const methodCopy = (
 };
 
 const digitsOnly = (value: string): string => value.replace(/\D/g, '');
+
+// Methods whose details (wallet number, Placetopay buyer) are collected on the
+// page before the payment starts.
+const needsDetails = (method: HostedPaymentMethodDefinition): boolean =>
+  method.paymentMethod === 'payphone_wallet' || method.provider === 'placetopay';
+
+export type BuyerDocumentType = NonNullable<ProviderPaymentSessionCreate['buyerDocumentType']>;
+
+export interface PlaceToPayBuyerForm {
+  givenName: string;
+  surname: string;
+  email: string;
+  documentType: BuyerDocumentType;
+  document: string;
+}
+
+// One message per form field, the phone and each consent.
+interface BuyerErrors {
+  givenName?: string;
+  surname?: string;
+  email?: string;
+  documentType?: string;
+  document?: string;
+  phone?: string;
+  terms?: string;
+  privacy?: string;
+}
+
+// Placetopay certification (guide 7.4): logo served from Placetopay's own host,
+// linked to its information page, next to the accepted card networks.
+const PLACETOPAY_LOGO_URL = 'https://static.placetopay.com/placetopay-logo.svg';
+const PLACETOPAY_INFO_URL = 'https://www.placetopay.com/web/';
+const PLACETOPAY_NETWORKS_IMAGE = '/payments/placetopay-franquicias.png';
+const TERMS_URL = '/seguridad#terminos';
+const PRIVACY_URL = '/seguridad#privacidad';
+const FAQ_URL = '/seguridad#preguntas-frecuentes';
+
+const checkDigitValid = (digits: number[]): boolean => {
+  const sum = digits.slice(0, 9).reduce((total, digit, index) => {
+    const product = digit * (index % 2 === 0 ? 2 : 1);
+    return total + (product >= 10 ? product - 9 : product);
+  }, 0);
+  return (10 - (sum % 10)) % 10 === digits[9];
+};
+
+const provinceValid = (value: string): boolean => {
+  const province = Number(value.slice(0, 2));
+  return (province >= 1 && province <= 24) || province === 30;
+};
+
+/** Mirrors the server's Ecuadorian cédula check (TDF.Invoice.BuyerIdentity). */
+export const validCedula = (value: string): boolean =>
+  /^\d{10}$/.test(value) && provinceValid(value) && Number(value[2]) < 6
+  && checkDigitValid(value.split('').map(Number));
+
+export const validRuc = (value: string): boolean => {
+  if (!/^\d{13}$/.test(value) || value.endsWith('000') || !provinceValid(value)) return false;
+  const third = Number(value[2]);
+  return (third < 6 && validCedula(value.slice(0, 10))) || third === 6 || third === 9;
+};
+
+const PERSON_NAME = /^[\p{L}' -]{1,60}$/u;
+const COMPANY_NAME = /^[\p{L}\p{N} .,&'-]{1,120}$/u;
+const EMAIL = /^[^\s@]+@[^\s@.][^\s@]*\.[^\s@.]+$/;
+
+const normalizedDocument = (value: string): string => value.replace(/\s/g, '').toUpperCase();
+
+export const placeToPayBuyerErrors = (
+  buyer: PlaceToPayBuyerForm,
+  phone: string,
+  acceptedTerms: boolean,
+  acceptedPrivacy: boolean,
+  english: boolean,
+): BuyerErrors => {
+  const errors: BuyerErrors = {};
+  const company = buyer.documentType === 'ruc';
+  const given = buyer.givenName.trim();
+  if (company ? !COMPANY_NAME.test(given) : !PERSON_NAME.test(given)) {
+    errors.givenName = company
+      ? (english ? 'Enter the legal or trade name.' : 'Ingresa la razón social o nombre comercial.')
+      : (english ? 'Enter your first name, letters only.' : 'Ingresa tu nombre, solo con letras.');
+  }
+  if (!company && !PERSON_NAME.test(buyer.surname.trim())) {
+    errors.surname = english ? 'Enter your last name, letters only.' : 'Ingresa tu apellido, solo con letras.';
+  }
+  const email = buyer.email.trim();
+  if (email.length > 80 || !EMAIL.test(email)) {
+    errors.email = english ? 'Enter a valid email address.' : 'Ingresa un correo electrónico válido.';
+  }
+  const document = normalizedDocument(buyer.document);
+  const documentValid = buyer.documentType === 'cedula' ? validCedula(document)
+    : buyer.documentType === 'ruc' ? validRuc(document)
+      : /^[0-9A-Z]{4,20}$/.test(document);
+  if (!documentValid) {
+    errors.document = buyer.documentType === 'cedula'
+      ? (english ? 'The ID number (cédula) is not valid.' : 'La cédula no es válida.')
+      : buyer.documentType === 'ruc'
+        ? (english ? 'The RUC is not valid.' : 'El RUC no es válido.')
+        : (english ? 'Enter a passport number of 4 to 20 letters or digits.' : 'Ingresa un pasaporte de 4 a 20 letras o dígitos.');
+  }
+  const national = phone.replace(/^0+/, '');
+  if (national.length < 7 || national.length > 12) {
+    errors.phone = english ? 'Enter your mobile number, digits only.' : 'Ingresa tu número de celular, solo dígitos.';
+  }
+  if (!acceptedTerms) {
+    errors.terms = english ? 'Accept the terms and conditions to pay.' : 'Acepta los términos y condiciones para pagar.';
+  }
+  if (!acceptedPrivacy) {
+    errors.privacy = english ? 'Accept the privacy policy to pay.' : 'Acepta las políticas de privacidad para pagar.';
+  }
+  return errors;
+};
+
+// The country code has its own field (Ecuador's 593 by default), so a prefilled
+// international number keeps only its national part.
+export const nationalPrefillPhone = (raw: string | null | undefined): string => {
+  const trimmed = (raw ?? '').trim();
+  const digits = digitsOnly(trimmed);
+  return trimmed.startsWith('+593') && digits.startsWith('593') ? digits.slice(3) : digits;
+};
 
 const isPotentiallyAmbiguous = (error: unknown): boolean =>
   !(error instanceof PaymentStartNotSentError)
@@ -182,8 +318,10 @@ export default function HostedProviderCheckout({
   availabilityUnknown = false,
   paymentFailure,
   disabled = false,
+  allowExistingSession = false,
   english = false,
   initialBuyerPhone,
+  initialBuyer,
   prepareCheckout,
   pendingReturnPathPrefix,
   onSafetyLockChange,
@@ -210,10 +348,33 @@ export default function HostedProviderCheckout({
   const [potentiallyAmbiguous, setPotentiallyAmbiguous] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [buyerCountryCode, setBuyerCountryCode] = useState('593');
-  const [buyerPhone, setBuyerPhone] = useState(() => digitsOnly(initialBuyerPhone ?? ''));
-  const [payphoneRequested, setPayphoneRequested] = useState(false);
+  const [buyerPhone, setBuyerPhone] = useState(() => nationalPrefillPhone(initialBuyerPhone));
+  // The method chosen in the list. Choosing only reveals its details; the
+  // payment starts from the single action button below them.
+  const [chosenLabel, setChosenLabel] = useState<string | null>(null);
+  const chosen = methods.find((method) => method.label === chosenLabel) ?? null;
+  const payphoneRequested = chosen?.paymentMethod === 'payphone_wallet';
+  const placeToPayRequested = chosen?.provider === 'placetopay';
   const [countryCodeError, setCountryCodeError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [ptpBuyer, setPtpBuyer] = useState<PlaceToPayBuyerForm>(() => ({
+    givenName: initialBuyer?.givenName ?? '',
+    surname: initialBuyer?.surname ?? '',
+    email: initialBuyer?.email ?? '',
+    documentType: 'cedula',
+    document: '',
+  }));
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // Set when the server refused a Placetopay recovery for missing buyer details.
+  // It only does that for an operation it never sent to Placetopay, so the
+  // buyer may enter them again and retry with the same idempotency key.
+  const [recoveryNeedsBuyer, setRecoveryNeedsBuyer] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const [buyerErrors, setBuyerErrors] = useState<BuyerErrors>({});
+  const buyerFormRef = useRef<HTMLFieldSetElement | null>(null);
+  useEffect(() => {
+    if (placeToPayRequested) buyerFormRef.current?.querySelector('input')?.focus();
+  }, [placeToPayRequested]);
   const countryInput = useRef<HTMLInputElement | null>(null);
   const phoneInput = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -413,6 +574,26 @@ export default function HostedProviderCheckout({
         return;
       }
     }
+    const placeToPay = method.provider === 'placetopay';
+    const buyerProblems = placeToPay
+      ? placeToPayBuyerErrors(ptpBuyer, phone, acceptedTerms, acceptedPrivacy, english) : {};
+    if (placeToPay && (!original || recoveryNeedsBuyer)) {
+      const problems = buyerProblems;
+      setBuyerErrors(problems);
+      if (Object.keys(problems).length > 0) {
+        setChosenLabel(method.label);
+        const first = buyerFormRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.focus();
+        return;
+      }
+    }
+    // A recovery replays the original request. Buyer identity is never stored in
+    // the browser: a recovery sends it only while this page still holds a valid
+    // form, which the server ignores for an operation it already sent.
+    const sendsPhone = original
+      ? original.buyerPhone !== undefined
+      : method.paymentMethod === 'payphone_wallet' || placeToPay;
+    const sendsBuyer = placeToPay && Object.keys(buyerProblems).length === 0;
     setCountryCodeError(null);
     setPhoneError(null);
     setBusy(true);
@@ -452,7 +633,7 @@ export default function HostedProviderCheckout({
         paymentMethod: method.paymentMethod,
         lookupToken: context.lookupToken,
         returnPath: context.returnPath,
-        ...(method.paymentMethod === 'payphone_wallet' ? {
+        ...(sendsPhone ? {
           buyerPhone: phone,
           buyerCountryCode: countryCode,
         } : {}),
@@ -470,9 +651,16 @@ export default function HostedProviderCheckout({
         {
           provider: method.provider,
           paymentMethod: method.paymentMethod,
-          ...(method.paymentMethod === 'payphone_wallet' ? {
+          ...(sendsPhone ? {
             buyerPhone: phone,
             buyerCountryCode: countryCode,
+          } : {}),
+          ...(sendsBuyer ? {
+            buyerGivenName: ptpBuyer.givenName.trim(),
+            ...(ptpBuyer.documentType === 'ruc' ? {} : { buyerSurname: ptpBuyer.surname.trim() }),
+            buyerEmail: ptpBuyer.email.trim(),
+            buyerDocumentType: ptpBuyer.documentType,
+            buyerDocument: normalizedDocument(ptpBuyer.document),
           } : {}),
         },
       );
@@ -480,6 +668,7 @@ export default function HostedProviderCheckout({
       // checkout while this response was in flight. Never publish it to another order.
       if (recoveryScopeRef.current !== requestScope) return;
       publishSession(next);
+      setRecoveryNeedsBuyer(false);
       const resumeSaved = saveProviderPaymentResume({
         version: 1,
         checkoutId: context.checkoutId,
@@ -512,6 +701,16 @@ export default function HostedProviderCheckout({
       // that an earlier transmitted request did not create a charge.
       const ambiguous = Boolean(original) || isPotentiallyAmbiguous(startError);
       setPotentiallyAmbiguous(ambiguous);
+      const uncontactedRecovery = Boolean(original) && placeToPay && !sendsBuyer
+        && startError instanceof ApiError && startError.status === 400;
+      if (uncontactedRecovery) {
+        setRecoveryNeedsBuyer(true);
+        setChosenLabel(method.label);
+        setError(english
+          ? 'This payment was not sent to Placetopay. Enter your details again and retry this same option.'
+          : 'Este pago no se envió a Placetopay. Ingresa otra vez tus datos y vuelve a intentar con esta misma opción.');
+        return;
+      }
       setError(startError instanceof PaymentRecoveryUnavailableError
         ? (english
           ? 'The original payment recovery key is unavailable. Do not pay again; contact support to reconcile this order.'
@@ -551,6 +750,23 @@ export default function HostedProviderCheckout({
   // earlier PayPhone attempt is being recovered.
   const payphoneFieldsVisible = payphoneRequested || selected?.paymentMethod === 'payphone_wallet'
     || pendingCreation?.paymentMethod === 'payphone_wallet';
+  const placeToPayOffered = methods.some((method) => method.provider === 'placetopay');
+  // A recovery replays the stored request without buyer identity, so the form
+  // stays hidden then: disabled fields would only push the recovery button around.
+  // It returns, editable, when the server says it never sent that request.
+  const placeToPayFieldsVisible = placeToPayOffered && (!pendingCreation || recoveryNeedsBuyer)
+    && (placeToPayRequested || selected?.provider === 'placetopay');
+  const startLabel = chosen
+    ? chosen.provider === 'placetopay'
+      ? (english ? 'Continue to Placetopay' : 'Continuar a Placetopay')
+      : (english ? 'Pay with PayPhone' : 'Pagar con PayPhone')
+    : null;
+  const updateBuyer = (field: keyof PlaceToPayBuyerForm, value: string) => {
+    setPtpBuyer((current) => ({ ...current, [field]: value }));
+    setBuyerErrors((current) => ({ ...current, [field]: undefined }));
+  };
+  const buyerLocked = busy || Boolean(session)
+    || (!recoveryNeedsBuyer && (safetyLocked || Boolean(pendingCreation)));
   const existingRedirect = safeProviderRedirect(session?.provider, session?.redirectUrl);
   const copy = session ? stateCopy(session, english, existingRedirect) : null;
   const showAlternatives = session?.state !== 'succeeded' && (
@@ -578,9 +794,15 @@ export default function HostedProviderCheckout({
             key={method.label}
             busy={busy && isSelected}
             disabled={disabled || availabilityUnknown || busy || (safetyLocked && !isSelected) || (Boolean(session) && isSelected)}
+            selected={isSelected || chosenLabel === method.label}
             onClick={() => {
-              // The first tap on PayPhone only asks for the wallet number.
-              if (method.paymentMethod === 'payphone_wallet' && !payphoneFieldsVisible) { setPayphoneRequested(true); return; }
+              // A method that needs buyer details is only chosen here: its fields
+              // appear below, followed by the button that starts the payment.
+              // A recovery replays the stored request at once, without them.
+              if (needsDetails(method) && !pendingCreation) {
+                setChosenLabel(method.label);
+                return;
+              }
               void startPayment(method);
             }}
           >{methodCopy(method.label, english)}</PaymentMethodButton>
@@ -622,6 +844,167 @@ export default function HostedProviderCheckout({
           />
         </Stack>
       )}
+      {placeToPayOffered && (
+        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Link href={PLACETOPAY_INFO_URL} target="_blank" rel="noopener noreferrer" aria-label="Placetopay">
+            <Box component="img" src={PLACETOPAY_LOGO_URL} alt="Placetopay" sx={{ height: 28, display: 'block' }} />
+          </Link>
+          <Box
+            component="img"
+            src={PLACETOPAY_NETWORKS_IMAGE}
+            alt={english
+              ? 'Accepted cards: Mastercard, Visa, American Express, Discover, Diners Club'
+              : 'Tarjetas aceptadas: Mastercard, Visa, American Express, Discover, Diners Club'}
+            sx={{ height: 24, maxWidth: '100%', display: 'block' }}
+          />
+          {/* Placetopay certification (guide 7.5): the payment FAQ, reachable from checkout. */}
+          <Link href={FAQ_URL} target="_blank" rel="noopener" variant="body2">
+            {english ? 'Payment FAQ (in Spanish)' : 'Preguntas frecuentes sobre pagos'}
+          </Link>
+        </Stack>
+      )}
+      {placeToPayFieldsVisible && (
+        <Stack spacing={1.25} ref={buyerFormRef} component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+          <Typography component="legend" variant="subtitle2">
+            {english ? 'Buyer details for Placetopay' : 'Datos del comprador para Placetopay'}
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <TextField
+              select
+              size="small"
+              required
+              label={english ? 'ID type' : 'Tipo de documento'}
+              value={ptpBuyer.documentType}
+              disabled={buyerLocked}
+              onChange={(event) => updateBuyer('documentType', event.target.value)}
+              sx={{ minWidth: { sm: 170 } }}
+            >
+              <MenuItem value="cedula">{english ? 'Cédula' : 'Cédula'}</MenuItem>
+              <MenuItem value="ruc">RUC</MenuItem>
+              <MenuItem value="passport">{english ? 'Passport' : 'Pasaporte'}</MenuItem>
+            </TextField>
+            <TextField
+              size="small"
+              required
+              fullWidth
+              label={english ? 'ID number' : 'Número de documento'}
+              value={ptpBuyer.document}
+              disabled={buyerLocked}
+              error={Boolean(buyerErrors.document)}
+              helperText={buyerErrors.document}
+              onChange={(event) => updateBuyer('document', ptpBuyer.documentType === 'passport'
+                ? event.target.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 20)
+                : digitsOnly(event.target.value).slice(0, ptpBuyer.documentType === 'ruc' ? 13 : 10))}
+              inputProps={{ inputMode: ptpBuyer.documentType === 'passport' ? 'text' : 'numeric' }}
+            />
+          </Stack>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <TextField
+              size="small"
+              required
+              fullWidth
+              label={ptpBuyer.documentType === 'ruc'
+                ? (english ? 'Legal or trade name' : 'Razón social o nombre comercial')
+                : (english ? 'First name' : 'Nombre')}
+              value={ptpBuyer.givenName}
+              disabled={buyerLocked}
+              error={Boolean(buyerErrors.givenName)}
+              helperText={buyerErrors.givenName}
+              autoComplete={ptpBuyer.documentType === 'ruc' ? 'organization' : 'given-name'}
+              onChange={(event) => updateBuyer('givenName', ptpBuyer.documentType === 'ruc'
+                ? event.target.value.slice(0, 120)
+                : event.target.value.replace(/[^\p{L}' -]/gu, '').slice(0, 60))}
+            />
+            {ptpBuyer.documentType !== 'ruc' && (
+              <TextField
+                size="small"
+                required
+                fullWidth
+                label={english ? 'Last name' : 'Apellido'}
+                value={ptpBuyer.surname}
+                disabled={buyerLocked}
+                error={Boolean(buyerErrors.surname)}
+                helperText={buyerErrors.surname}
+                autoComplete="family-name"
+                onChange={(event) => updateBuyer('surname',
+                  event.target.value.replace(/[^\p{L}' -]/gu, '').slice(0, 60))}
+              />
+            )}
+          </Stack>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <TextField
+              size="small"
+              required
+              fullWidth
+              type="email"
+              label={english ? 'Email' : 'Correo electrónico'}
+              value={ptpBuyer.email}
+              disabled={buyerLocked}
+              error={Boolean(buyerErrors.email)}
+              helperText={buyerErrors.email}
+              autoComplete="email"
+              onChange={(event) => updateBuyer('email', event.target.value.slice(0, 80))}
+            />
+            <TextField
+              size="small"
+              required
+              fullWidth
+              label={english ? 'Mobile (Ecuador)' : 'Celular'}
+              value={buyerPhone}
+              disabled={buyerLocked}
+              error={Boolean(buyerErrors.phone)}
+              helperText={buyerErrors.phone ?? (english ? 'Digits only, e.g. 0991234567.' : 'Solo dígitos, por ejemplo 0991234567.')}
+              autoComplete="tel-national"
+              onChange={(event) => {
+                setBuyerPhone(digitsOnly(event.target.value).slice(0, 15));
+                setBuyerErrors((current) => ({ ...current, phone: undefined }));
+              }}
+              inputProps={{ inputMode: 'tel', maxLength: 15 }}
+            />
+          </Stack>
+          <Box>
+            <FormControlLabel
+              disabled={buyerLocked}
+              control={<Checkbox
+                checked={acceptedTerms}
+                onChange={(event) => {
+                  setAcceptedTerms(event.target.checked);
+                  setBuyerErrors((current) => ({ ...current, terms: undefined }));
+                }}
+                inputProps={{ 'aria-invalid': Boolean(buyerErrors.terms) }}
+              />}
+              label={<>{english ? 'Yes, I accept the ' : 'Sí, acepto los '}
+                <Link href={TERMS_URL} target="_blank" rel="noopener">{english ? 'terms and conditions' : 'términos y condiciones'}</Link></>}
+            />
+            {buyerErrors.terms && <Typography variant="caption" color="error" display="block">{buyerErrors.terms}</Typography>}
+            <FormControlLabel
+              disabled={buyerLocked}
+              control={<Checkbox
+                checked={acceptedPrivacy}
+                onChange={(event) => {
+                  setAcceptedPrivacy(event.target.checked);
+                  setBuyerErrors((current) => ({ ...current, privacy: undefined }));
+                }}
+                inputProps={{ 'aria-invalid': Boolean(buyerErrors.privacy) }}
+              />}
+              label={<>{english ? 'Yes, I accept the ' : 'Sí, acepto las '}
+                <Link href={PRIVACY_URL} target="_blank" rel="noopener">{english ? 'privacy policy' : 'políticas de privacidad'}</Link></>}
+            />
+            {buyerErrors.privacy && <Typography variant="caption" color="error" display="block">{buyerErrors.privacy}</Typography>}
+          </Box>
+        </Stack>
+      )}
+      {chosen && startLabel && !pendingCreation && !(session && selected?.label === chosen.label) && (
+        <Button
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={disabled || availabilityUnknown || busy || (safetyLocked && selected?.label !== chosen.label)}
+          startIcon={busy && selected?.label === chosen.label ? <CircularProgress size={18} color="inherit" /> : undefined}
+          onClick={() => void startPayment(chosen)}
+          sx={{ minHeight: 52, fontWeight: 700 }}
+        >{startLabel}</Button>
+      )}
       {pendingCreation && selected && !session && (
         <Button variant="outlined" disabled={busy} onClick={() => void startPayment(selected)}>
           {english ? 'Recover original payment' : 'Recuperar pago original'}
@@ -633,7 +1016,7 @@ export default function HostedProviderCheckout({
         ? 'Status could not be refreshed. TDF will check this payment again.'
         : 'No pudimos actualizar el estado. Volveremos a consultar este pago.'}</Alert>}
       {statusCheck !== 'unavailable' && existingRedirect && session?.state === 'requires_customer_action' && (
-        <Button variant="contained" onClick={() => navigate(session.provider, existingRedirect)} disabled={disabled || busy || statusCheck === 'checking'}>
+        <Button variant="contained" onClick={() => navigate(session.provider, existingRedirect)} disabled={(disabled && !allowExistingSession) || busy || statusCheck === 'checking'}>
           {english ? 'Continue on the secure provider page' : 'Continuar con el pago'}
         </Button>
       )}

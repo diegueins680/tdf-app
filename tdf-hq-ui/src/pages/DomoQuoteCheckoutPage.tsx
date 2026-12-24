@@ -32,6 +32,8 @@ import HostedProviderCheckout from '../components/payments/HostedProviderCheckou
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { loadDomoQuoteLookupToken } from '../utils/domoQuoteAccess';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const quoteIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -46,6 +48,7 @@ export default function DomoQuoteCheckoutPage() {
   const navigate = useNavigate();
   const { locale } = useLocalePreferences();
   const english = locale.toLowerCase().startsWith('en');
+  const datafastBuyerPrompt = useDatafastBuyerPrompt(english);
   const [quote, setQuote] = useState<PublicDomoQuote | null>(null);
   const [quoteAvailabilityUnknown, setQuoteAvailabilityUnknown] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -159,10 +162,12 @@ export default function DomoQuoteCheckoutPage() {
   const handleDatafast = async () => {
     setAttemptedPaymentMethod('datafast');
     if (!quote || !lookupToken) return;
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setBusy(true);
     setMessage(null);
     try {
-      setDatafastCheckout(await DomoQuotes.createDatafastCheckout(quote.quoteId, lookupToken));
+      setDatafastCheckout(await DomoQuotes.createDatafastCheckout(quote.quoteId, lookupToken, buyer));
       setDatafastOpen(true);
       setDatafastWidgetKey((current) => current + 1);
     } catch {
@@ -195,7 +200,7 @@ export default function DomoQuoteCheckoutPage() {
   useEffect(() => {
     if (!datafastOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: english ? 'en' : 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(english ? 'en' : 'es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -427,6 +432,7 @@ export default function DomoQuoteCheckoutPage() {
         </DialogActions>
       </Dialog>
 
+      {datafastBuyerPrompt.dialog}
       <Dialog open={datafastOpen} onClose={() => setDatafastOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{english ? 'Pay deposit with Datafast' : 'Pagar depósito con Datafast'}</DialogTitle>
         <DialogContent dividers>

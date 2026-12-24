@@ -18,6 +18,14 @@ An event appears once even if several selected performers belong to its lineup.
 Artist profile IDs and Party IDs remain distinct. No matching is inferred from
 organizers, invitees, attendance, equal names or equal numeric Party IDs.
 
+## From the list to an event
+
+A card shows the artwork, name, date and time, and available venue, city,
+type and past-event information. The card and calendar link to the event.
+The detail page shows the full description, invitations, ticketing, orders
+and management tools according to the viewer’s access. Going back to Eventos
+restores the filters and page, including after browsing event memories.
+
 ## City source and normalization
 
 Production PostgreSQL executes the embedded `social-event-city-match.sql` predicate

@@ -325,7 +325,7 @@ describe('OrdersPage', () => {
 
       await waitForExpectation(() => {
         expect(listBookingsMock).toHaveBeenCalledTimes(2);
-        expect(container.textContent).toContain('No se pudieron actualizar las sesiones: Gateway timeout.');
+        expect(container.textContent).toContain('No se pudieron actualizar las sesiones. Gateway timeout');
         expect(
           Array.from(container.querySelectorAll('button')).filter(
             (button) => buttonText(button) === 'Reintentar carga',

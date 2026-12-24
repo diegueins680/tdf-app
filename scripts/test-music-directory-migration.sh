@@ -102,6 +102,7 @@ psql_file() {
 }
 
 psql_file "$TDF_DIRECTORY_ROOT/tdf-hq/sql/2026-08-14_music_directory_core.sql" >/dev/null
+psql_file "$TDF_DIRECTORY_ROOT/tdf-hq/sql/2026-12-02_directory_tdf_events.sql" >/dev/null
 # A restart/retry before the migration ledger is committed must be harmless.
 psql_file "$TDF_DIRECTORY_ROOT/tdf-hq/sql/2026-08-14_music_directory_core.sql" >/dev/null
 psql_file "$TDF_DIRECTORY_ROOT/tdf-hq/sql/2026-11-02_directory_claim_revocation.sql" >/dev/null

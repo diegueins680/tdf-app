@@ -24,6 +24,7 @@ import           Data.Char
   )
 import           Data.Maybe             (catMaybes, fromMaybe, isJust, isNothing, listToMaybe, maybeToList)
 import qualified Data.Map.Strict        as Map
+import qualified Data.UUID              as UUID
 import qualified Data.Set               as Set
 import           Data.List              (foldl', sortOn)
 import qualified Data.ByteString.Lazy.Char8 as BL8
@@ -64,6 +65,7 @@ import           TDF.Trials.DTO
 import           TDF.Trials.Models
 import qualified TDF.PublicUrl          as PublicUrl
 import qualified TDF.Trials.Models      as Trials
+import qualified TDF.Trials.SlotSuggestionsHandler as SlotH
 import           Crypto.BCrypt (hashPasswordUsingPolicy, slowerBcryptHashingPolicy)
 
 type AppM = SqlPersistT IO
@@ -304,6 +306,7 @@ trialRequestToQueueItem subjectMap partyMap (Entity rid req) =
   TrialQueueItem
     { requestId   = entityKeyInt rid
     , studentId   = Just (entityKeyInt (trialRequestPartyId req))
+    , assignedTeacherId = entityKeyInt <$> trialRequestAssignedTeacherId req
     , studentName = fmap partyDisplayName (Map.lookup (trialRequestPartyId req) partyMap)
     , subjectId   = entityKeyInt (trialRequestSubjectId req)
     , subjectName = Map.lookup (trialRequestSubjectId req) subjectMap
@@ -1320,6 +1323,10 @@ privateTrialsServer user@AuthedUser{..} =
     :<|> studentsListH
     :<|> studentCreateH
     :<|> studentUpdateH
+    :<|> myRequestsH
+    :<|> requestDetailH
+    :<|> saveFollowUpH
+    :<|> slotSuggestionsH
   where
     hasRole :: RoleEnum -> Bool
     hasRole role = role `elem` auRoles
@@ -1374,7 +1381,16 @@ privateTrialsServer user@AuthedUser{..} =
             [ (TrialRequestSubjectId ==.) . intKey <$> normalizedSubjectId
             , (TrialRequestStatus ==.) <$> normalizedStatus
             ]
-      requests <- selectList filters [Desc TrialRequestCreatedAt]
+      listQueue filters
+
+    myRequestsH :: AppM [TrialQueueItem]
+    myRequestsH = do
+      ensureSchoolAccess
+      listQueue [TrialRequestAssignedTeacherId ==. Just auPartyId]
+
+    listQueue :: [Filter TrialRequest] -> AppM [TrialQueueItem]
+    listQueue filters = do
+      requests <- selectList filters [Desc TrialRequestCreatedAt, Desc TrialRequestId]
       let subjectIds = map (trialRequestSubjectId . entityVal) requests
           partyIds   = map (trialRequestPartyId . entityVal) requests
       subjects <- if null subjectIds
@@ -1388,6 +1404,46 @@ privateTrialsServer user@AuthedUser{..} =
           entities <- selectList [Models.PartyId <-. partyIds] []
           pure $ Map.fromList [ (entityKey e, entityVal e) | e <- entities ]
       pure (map (trialRequestToQueueItem subjects parties) requests)
+
+    -- Recheck ownership on every detail read and note write. The write lock
+    -- serializes a note with staff reassigning the same request.
+    accessibleRequest :: Int -> Bool -> AppM (Entity TrialRequest)
+    accessibleRequest requestId lock = do
+      ensureSchoolAccess
+      let scope = if isSchoolStaff then "" else " AND assigned_teacher_id = ?"
+          params = [toPersistValue (intKey requestId :: TrialRequestId)]
+                   ++ [toPersistValue auPartyId | not isSchoolStaff]
+          lockClause = if lock then " FOR UPDATE" else ""
+      rows <- rawSql ("SELECT ?? FROM trial_request WHERE id = ?" <> scope <> lockClause) params
+      maybe (liftIO $ throwIO err404) pure (listToMaybe rows)
+
+    requestDetailH :: Int -> AppM TrialContactDetail
+    requestDetailH requestId = do
+      Entity rid req <- accessibleRequest requestId False
+      contact <- getJust (trialRequestPartyId req)
+      entries <- rawSql
+        "SELECT p.display_name, n.created_at, n.body FROM trial_request_follow_up n JOIN party p ON p.id = n.author_id WHERE n.request_id = ? ORDER BY n.created_at DESC, n.entry_key"
+        [toPersistValue rid]
+      pure $ TrialContactDetail (partyPrimaryEmail contact) (partyPrimaryPhone contact)
+        [TrialFollowUpEntry author recorded bodyText | (Single author, Single recorded, Single bodyText) <- entries]
+
+    saveFollowUpH :: Int -> UUID.UUID -> TrialFollowUpInput -> AppM NoContent
+    saveFollowUpH requestId entryKey (TrialFollowUpInput input) = do
+      Entity rid _ <- accessibleRequest requestId True
+      let bodyText = T.strip (T.replace "\r\n" "\n" input)
+      when (T.null bodyText || T.length bodyText > 2000 ||
+            T.any (\ch -> ch /= '\n' && invalidPublicTextChar ch) bodyText) $
+        liftIO $ throwIO err400 { errBody = "Invalid follow-up note" }
+      let identity = [toPersistValue rid, toPersistValue auPartyId, PersistText (UUID.toText entryKey)]
+      previous <- rawSql
+        "SELECT body FROM trial_request_follow_up WHERE request_id = ? AND author_id = ? AND entry_key = ?::uuid" identity
+      case previous of
+        [] -> rawExecute
+          "INSERT INTO trial_request_follow_up(request_id, author_id, entry_key, body) VALUES (?, ?, ?::uuid, ?)"
+          (identity ++ [PersistText bodyText])
+        [Single existing] | existing == bodyText -> pure ()
+        _ -> liftIO $ throwIO err409 { errBody = "Entry key already used for a different note" }
+      pure NoContent
 
     assignH :: Int -> TrialAssignIn -> AppM TrialRequestOut
     assignH rawRequestId rawInput = do
@@ -1878,6 +1934,17 @@ privateTrialsServer user@AuthedUser{..} =
       let lock = if backend == "postgresql" then " FOR UPDATE" else ""
       rows <- rawSql ("SELECT ?? FROM class_session WHERE id = ?" <> lock) [toPersistValue key]
       pure (entityVal <$> listToMaybe rows)
+
+    -- SCHOOL-SLOT-SUGGESTION-001: the handler lives in its own module and is
+    -- given the checks createClassH applies, so both authorize the same callers.
+    slotSuggestionsH = SlotH.slotSuggestionsHandler SlotH.SlotAccess
+      { SlotH.saCaller = auPartyId, SlotH.saIsSchoolStaff = isSchoolStaff
+      , SlotH.saEnsureSchoolAccess = ensureSchoolAccess
+      , SlotH.saEnsureStudentExists = ensureStudentExists, SlotH.saEnsureSubjectExists = ensureSubjectExists
+      , SlotH.saEnsureTeacherSelection = ensureTeacherSelection, SlotH.saEnsureTeacherSubject = ensureTeacherSubject
+      , SlotH.saTeacherOwnsStudent = teacherOwnsStudent
+      , SlotH.saEnsureSchedulableRoom = ensureSchedulableRoom, SlotH.saEnsureRoomAllowed = ensureRoomAllowed
+      }
 
     createClassH :: ClassSessionIn -> AppM ClassSessionOut
     createClassH ClassSessionIn{..} = do
@@ -2405,8 +2472,9 @@ trialsServer afterPublicTrialRequest pool =
       result <- liftIO (runTrialsAction x)
       either throwError pure result
 
+    -- A refusal of the schedule exclusion constraint is answered as a conflict.
     runTrialsAction :: AppM a -> IO (Either ServerError a)
-    runTrialsAction action = try (runSqlPool action pool)
+    runTrialsAction action = SlotH.scheduleConflictAsError (try (runSqlPool action pool))
 
     authedPrivateServer :: AuthedUser -> ServerT PrivateTrialsAPI AppM
     authedPrivateServer user = privateTrialsServer user

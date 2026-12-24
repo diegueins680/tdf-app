@@ -573,3 +573,107 @@ it('ignores queued native transport events while the restored source is preparin
   await ready();
   expect(audio.play).toHaveBeenCalledTimes(1);
 });
+
+it('lets newer media cancel a release started from radio mode while its asset is authorized', async () => {
+  const { AudioTransport } = await import('./audioTransport');
+  const { claimMedia } = await import('./mediaPlayback');
+  const { useContext } = await import('react');
+  let transport: { select: (mode: 'radio' | 'music') => void } | null = null;
+  function TransportProbe() { transport = useContext(AudioTransport); return null; }
+  let authorize: (value: Awaited<ReturnType<typeof authorizePlayerAsset>>) => void = () => undefined;
+  jest.mocked(authorizePlayerAsset).mockImplementationOnce(() => new Promise((resolve) => { authorize = resolve; }));
+  const view = render(<PlayerProvider><Probe /><TransportProbe /></PlayerProvider>);
+  act(() => { transport!.select('radio'); });
+  await act(async () => {
+    player.playTrack({ ...track('authorizing'), sources: [{ ...track('authorizing').sources[0]!, assetId: 'authorizing' }] });
+  });
+  const audio = view.container.querySelector('audio')!;
+  const playsBefore = jest.mocked(audio.play).mock.calls.length;
+  // A video or provider frame starts while the release is still authorizing.
+  act(() => { claimMedia({}, () => undefined); });
+  await act(async () => {
+    authorize({ url: 'https://media.invalid/authorizing.m4a' } as Awaited<ReturnType<typeof authorizePlayerAsset>>);
+  });
+  expect(jest.mocked(audio.play).mock.calls.length).toBe(playsBefore);
+  expect(player.status).not.toBe('playing');
+});
+
+it.each<[string, number, () => void]>([
+  ['next', 0, () => { player.next(); }],
+  ['previous', 1, () => { player.previous(); }],
+  ['selectTrack', 0, () => { player.selectTrack(1); }],
+])('lets newer media cancel %s while the chosen track is authorized', async (_name, start, choose) => {
+  const { claimMedia, ownsMedia } = await import('./mediaPlayback');
+  const tracks = ['one', 'two'].map((id) => ({ ...track(id), sources: [{ ...track(id).sources[0]!, assetId: id }] }));
+  let authorize: (value: Awaited<ReturnType<typeof authorizePlayerAsset>>) => void = () => undefined;
+  jest.mocked(authorizePlayerAsset)
+    .mockResolvedValueOnce({ url: 'https://media.invalid/first.m4a' } as Awaited<ReturnType<typeof authorizePlayerAsset>>)
+    .mockImplementationOnce(() => new Promise((resolve) => { authorize = resolve; }));
+  const view = render(<PlayerProvider><Probe /></PlayerProvider>);
+  await act(async () => { player.playTrack(tracks[start]!, tracks); });
+  const audio = view.container.querySelector('audio')!;
+  const video = {};
+  const stopVideo = jest.fn();
+  act(() => { claimMedia(video, stopVideo); });
+  const playsBefore = jest.mocked(audio.play).mock.calls.length;
+  await act(async () => { choose(); });
+  expect(stopVideo).toHaveBeenCalledTimes(1);
+  // Another video starts before the chosen track is authorized.
+  const newer = {};
+  const stopNewer = jest.fn();
+  act(() => { claimMedia(newer, stopNewer); });
+  await act(async () => {
+    authorize({ url: 'https://media.invalid/second.m4a' } as Awaited<ReturnType<typeof authorizePlayerAsset>>);
+  });
+  expect(jest.mocked(audio.play).mock.calls.length).toBe(playsBefore);
+  expect(stopNewer).not.toHaveBeenCalled();
+  expect(ownsMedia(newer)).toBe(true);
+});
+
+it.each<[string, string, () => void]>([
+  ['play', 'one', () => { void player.play(); }],
+  ['next', 'two', () => { player.next(); }],
+  ['previous', 'zero', () => { player.previous(); }],
+  ['selectTrack', 'two', () => { player.selectTrack(2); }],
+])('%s leaves an idle radio panel, and newer media can still cancel it', async (_name, expected, choose) => {
+  const { AudioTransport } = await import('./audioTransport');
+  const { claimMedia, ownsMedia } = await import('./mediaPlayback');
+  const { useContext } = await import('react');
+  let transport: { mode: string; select: (mode: 'radio' | 'music') => void } | null = null;
+  function TransportProbe() { transport = useContext(AudioTransport); return null; }
+  const tracks = ['zero', 'one', 'two'].map((id) => ({ ...track(id), sources: [{ ...track(id).sources[0]!, assetId: id }] }));
+  const pending: ((value: Awaited<ReturnType<typeof authorizePlayerAsset>>) => void)[] = [];
+  jest.mocked(authorizePlayerAsset).mockImplementation(() => new Promise((resolve) => { pending.push(resolve); }));
+  const grant = async (id: string) => act(async () => {
+    pending.at(-1)!({ url: `https://media.invalid/${id}.m4a` } as Awaited<ReturnType<typeof authorizePlayerAsset>>);
+  });
+  const view = render(<PlayerProvider><Probe /><TransportProbe /></PlayerProvider>);
+  await act(async () => { player.playTrack(tracks[1]!, tracks); });
+  await grant('one');
+  const audio = view.container.querySelector('audio')!;
+  const openRadioAndChoose = async () => {
+    act(() => { transport!.select('radio'); });
+    const requests = pending.length;
+    await act(async () => { choose(); });
+    expect(transport!.mode).toBe('music');
+    expect(pending.length).toBeGreaterThan(requests);
+  };
+
+  await openRadioAndChoose();
+  expect(player.currentTrack?.id).toBe(expected);
+  const newer = {};
+  const stopNewer = jest.fn();
+  act(() => { claimMedia(newer, stopNewer); });
+  const playsBefore = jest.mocked(audio.play).mock.calls.length;
+  await grant(expected);
+  expect(jest.mocked(audio.play).mock.calls.length).toBe(playsBefore);
+  expect(stopNewer).not.toHaveBeenCalled();
+  expect(ownsMedia(newer)).toBe(true);
+
+  // Without a newer owner the requested track does play.
+  act(() => { transport!.select('radio'); });
+  await act(async () => { void player.play(); });
+  await grant(expected);
+  expect(jest.mocked(audio.play).mock.calls.length).toBe(playsBefore + 1);
+  expect(audio.getAttribute('src')).toBe(`https://media.invalid/${expected}.m4a`);
+});

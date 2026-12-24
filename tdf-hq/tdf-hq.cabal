@@ -30,6 +30,7 @@ library
     TDF.API.InternAudit
     TDF.API.Future
     TDF.API.LiveSessions
+    TDF.MusicContest
     TDF.API.Feedback
     TDF.API.Payments
     TDF.API.PaymentCapabilities
@@ -68,6 +69,8 @@ library
     TDF.API.Label
     TDF.API.Drive
     TDF.API.ContentStorage
+    TDF.API.Production
+    TDF.Server.Production
     TDF.ContentStorage
     TDF.StorageVault
     TDF.DriveOAuthClient
@@ -78,6 +81,8 @@ library
     TDF.API.SocialDiscoveryAPI
     TDF.API.SocialSyncAPI
     TDF.Contracts.API
+    TDF.Contracts.EventWorkspaceAPI
+    TDF.Contracts.EventWorkspace
     TDF.Contracts.Server
     TDF.Contracts.Types
     TDF.Courses.Metadata
@@ -101,8 +106,12 @@ library
     TDF.Artists.Enrichment
     TDF.Auth
     TDF.AppleSignIn
+    TDF.API.EventWatch
+    TDF.Server.EventWatch
     TDF.VideoCampaigns
     TDF.Auth.AccountName
+    TDF.Auth.GooglePicture
+    TDF.Auth.ProviderPicture
     TDF.Auth.SessionUser
     TDF.Server.PrivateReport
     TDF.CampaignAutomation
@@ -114,6 +123,7 @@ library
     TDF.Ticketing.Admission
     TDF.Ticketing.Wallet
     TDF.Ticketing.Issuance
+    TDF.Ticketing.ParticipantArtist
     TDF.Ticketing.Refund
     TDF.Ticketing.Confirmation
     TDF.Ticketing.LookupToken
@@ -138,6 +148,8 @@ library
     TDF.Commerce.DatafastStatus
     TDF.Commerce.ProviderRuntimeConfig
     TDF.Commerce.DatafastConfig
+    TDF.Commerce.DatafastBuyer
+    TDF.DTO.DatafastBuyer
     TDF.Commerce.DatafastClientIP
     TDF.Commerce.TicketBuyerContact
     TDF.Commerce.ProviderAdapter
@@ -164,6 +176,7 @@ library
     TDF.Email
     TDF.Email.Headers
     TDF.Handlers.InputList
+    TDF.Http.OutboundTls
     TDF.Invoice.Receipt
     TDF.Invoice.AccessKey
     TDF.Invoice.BuyerIdentity
@@ -196,6 +209,9 @@ library
     TDF.Email.Service
     TDF.FeatureRegistry
     TDF.EventOperations.API
+    TDF.EventOperations.CrmAPI
+    TDF.Server.EventCrm
+    TDF.Server.EventCrmPayments
     TDF.EventOperations.DatabaseBoundary
     TDF.EventOperations.Server
     TDF.EventOperations.Types
@@ -209,6 +225,7 @@ library
     TDF.Services.InstagramMessaging
     TDF.Services.FacebookMessaging
     TDF.Services.EventDiscovery
+    TDF.Services.EventDiscoveryLinkedData
     TDF.Services.YouTube
     TDF.Services.RecordsIngestion
     TDF.Server.RecordsIngestion
@@ -225,6 +242,7 @@ library
     TDF.Seed
     TDF.Server
     TDF.Server.CommerceOperations
+    TDF.Server.CommunityReferrals
     TDF.Server.PaymentCapabilities
     TDF.Server.PaymentAvailability
     TDF.Server.ProviderExecution
@@ -234,6 +252,7 @@ library
     TDF.Server.EventTicketCheckout
     TDF.ServerAuth
     TDF.ServerAdmin
+    TDF.Server.ProfilePhotoWall
     TDF.Server.SocialDiscovery
     TDF.Server.SocialSync
     TDF.ServerExtra
@@ -246,11 +265,15 @@ library
     TDF.Server.RecentEventMoments
     TDF.Server.PublicEventTicketSummary
     TDF.Server.EventTicketSale
+    TDF.Server.EventSeries
     TDF.Server.EventTournament
+    TDF.Server.EventIncentive
     TDF.Events.TournamentBracket
     TDF.Models.EventTournament
     TDF.Server.EventAttendees
     TDF.Server.TicketSalesWindow
+    TDF.Server.EventOrganizerClaim
+    TDF.Server.SocialEventMetadataVisibility
     TDF.Server.SocialEventsHandlers
     TDF.Server.SocialEventsTaxonomy
     TDF.Server.SocialArtistOwnership
@@ -260,12 +283,15 @@ library
     TDF.Server.Directory
     TDF.Server.DirectoryStore
     TDF.Server.PayPhoneArtistTips
+    TDF.Server.DirectoryFeed
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
     TDF.Taxonomy.GenreSuggestion
     TDF.Server.DirectoryAgreementText
     TDF.Server.Merch
     TDF.Server.Reviews
+    TDF.Server.MerchBankTransfer
+    TDF.Server.MerchProviderPayments
     TDF.Server.MerchReputation
     TDF.Server.Catalog
     TDF.Studio.Gallery
@@ -288,11 +314,14 @@ library
     TDF.Routes.DomoQuotes
     TDF.Routes.EventTickets
     TDF.Routes.EventTournament
+    TDF.Routes.EventIncentive
     TDF.Trials.API
     TDF.Trials.DTO
     TDF.Trials.Models
     TDF.Trials.Seed
     TDF.Trials.Server
+    TDF.Trials.SlotSuggestions
+    TDF.Trials.SlotSuggestionsHandler
     TDF.Calendar.Models
     TDF.Calendar.TokenCipher
     TDF.Auth.Throttle
@@ -404,6 +433,9 @@ library
     , smtp-mail
     , tagged
     , crypton
+    , crypton-connection
+    , data-default
+    , tls
     , memory
     , unix
     , JuicyPixels
@@ -419,6 +451,19 @@ executable tdf-hq-exe
     , tdf-hq
     , aeson                >=2.0
     , bytestring
+
+executable tdf-slot-suggestions-oracle
+  main-is:          SlotSuggestionsOracle.hs
+  hs-source-dirs:   app
+  default-language: Haskell2010
+  ghc-options:      -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates -Wredundant-constraints
+  build-depends:
+      base                 >=4.14 && <5
+    , tdf-hq
+    , aeson
+    , bytestring
+    , text
+    , time
 
 executable tdf-ddex-render
   main-is:          MusicDdexRenderMain.hs
@@ -461,16 +506,21 @@ test-suite tdf-hq-test
     TDF.WhatsAppRedeliverySpec
     TDF.CourseIdentitySpec
     TDF.TicketPaymentGateSpec
+    TDF.TrialFollowUpSpec
     TDF.TrialIdentitySpec
     TDF.MarketplaceIdentitySpec
+    TDF.Contracts.DeliverySpec
+    TDF.Contracts.EventWorkspaceSpec
     TDF.Commerce.WorkerLoggingSpec
     TDF.Commerce.CheckoutMoneySpec
     TDF.Commerce.PaymentArithmeticSpec
     TDF.Commerce.DatafastConfigSpec
+    TDF.Commerce.DatafastBuyerSpec
     TDF.Commerce.BuyerNetworkAddressSpec
     TDF.Commerce.DatafastClientIPSpec
     TDF.EmailHeadersSpec
     TDF.CorsSpec
+    TDF.Http.OutboundTlsSpec
     TDF.Invoice.ReceiptSpec
     TDF.Invoice.SessionIssueSpec
     TDF.Contracts.StoreSpec
@@ -479,8 +529,11 @@ test-suite tdf-hq-test
     TDF.TicketConfirmationSpec
     TDF.EventAdminDelegationSpec
     TDF.EventTicketSaleSpec
+    TDF.EventSeriesSpec
     TDF.EventTournamentBracketSpec
     TDF.EventTournamentSpec
+    TDF.EventIncentiveSpec
+    TDF.EventOrganizerClaimSpec
     TDF.EventOrganizerSpec
     TDF.InvoiceDatilSpec
     TDF.TicketManualReviewSpec
@@ -537,7 +590,9 @@ test-suite tdf-hq-test
     TDF.Services.YouTubeSpec
     TDF.Services.RecordsIngestionSpec
     TDF.Server.EventResearchSpec
+    TDF.EventWatchSpec
     TDF.Trials.PublicLeadSpec
+    TDF.Trials.SlotSuggestionsSpec
     TDF.DDEX.ERN.V432.ParseSpec
     TDF.DDEX.ERN.V432.BusinessRulesSpec
     TDF.Operations.ModelSpec
@@ -545,6 +600,7 @@ test-suite tdf-hq-test
     TDF.Commerce.ArtistTipSpec
     TDF.Commerce.ArtistTipStoreSpec
     TDF.Commerce.DepositPolicySpec
+    TDF.Commerce.MerchRailSpec
     TDF.Commerce.DomoCancellationSpec
     TDF.Commerce.DomoCancellationRuntimeSpec
     TDF.Commerce.DomoQuotePropertiesSpec

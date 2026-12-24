@@ -29,7 +29,7 @@ import TDF.DB (Env (..))
 import TDF.DTO.SocialEventsDTO
   ( EventTicketSaleDTO (..), EventTicketSaleRequestDTO (..), EventTicketSaleTermsDTO (..) )
 import TDF.Models (RoleEnum (..))
-import TDF.Server.EventTicketCheckout (ApprovedTicketPolicy (..), loadApprovedTicketPolicy)
+import TDF.Server.EventTicketCheckout (ApprovedTicketPolicy (..), loadApprovedTicketPolicy, resolveCheckoutBuyerParty)
 import TDF.Server.EventTicketSale
   ( SalePolicyRow (..), saleStateFromRows, standardTicketSaleTerms, ticketSalePolicyVersion )
 import TDF.Server.SocialEventsHandlers (socialEventsServer)
@@ -94,6 +94,27 @@ spec = do
             -- The administrator sees the same request and may decide it.
             adminView <- expectRight =<< run pool (sale admin eventId)
             (etsStatus adminView, etsCanDecide adminView) `shouldBe` ("requested", True)
+
+          it "links a storefront checkout to an account only through a current bearer session" $ \pool -> do
+            parties <- runSqlPool (rawSql
+              "INSERT INTO party(display_name, is_org, created_at) VALUES (?, FALSE, now()) RETURNING id"
+              [PersistText fixtureTitle]) pool
+            party <- case parties of
+              [Single key] -> pure (key :: Int64)
+              _ -> fail "Expected one party"
+            runSqlPool (rawExecute
+              "INSERT INTO api_token(token, party_id, label, active) VALUES\
+              \ ('checkout-buyer-session-token', ?, 'checkout-spec', TRUE),\
+              \ ('checkout-revoked-session-token', ?, 'checkout-spec', FALSE)"
+              [PersistInt64 party, PersistInt64 party]) pool
+            let resolve header = expectRight =<< run pool (resolveCheckoutBuyerParty header)
+            resolve (Just "Bearer checkout-buyer-session-token") `shouldReturn` Just (textId party)
+            -- A guest, a revoked or unknown session, and a header that is not a
+            -- bearer credential all keep the guest checkout instead of failing it.
+            resolve Nothing `shouldReturn` Nothing
+            resolve (Just "Bearer checkout-revoked-session-token") `shouldReturn` Nothing
+            resolve (Just "Bearer checkout-unknown-session-token") `shouldReturn` Nothing
+            resolve (Just "checkout-buyer-session-token") `shouldReturn` Nothing
 
           it "refuses a request while the event has no active paid tier in USD" $ \pool -> do
             eventId <- newEvent pool 0
@@ -286,8 +307,8 @@ handlersFor actor =
   case socialEventsServer actor of
     _events :<|> _cities :<|> _sources :<|> _research :<|> _venues :<|> _artists :<|> _rsvps
       :<|> _invitations :<|> _moments :<|> _live :<|> _tickets :<|> _budget :<|> _finance
-      :<|> _logistics :<|> _admins :<|> _memory
-      :<|> (saleH :<|> requestH :<|> queueH :<|> approveH :<|> declineH) ->
+      :<|> _logistics :<|> _admins :<|> _claims :<|> _memory :<|> _workspace
+      :<|> (saleH :<|> requestH :<|> queueH :<|> approveH :<|> declineH) :<|> _series ->
         SaleHandlers saleH requestH queueH approveH declineH
 
 sale, request :: AuthedUser -> Int64 -> App EventTicketSaleDTO
@@ -367,6 +388,8 @@ removeFixtures = runSqlPool (mapM_ (\statement -> rawExecute statement [PersistT
   [ "DELETE FROM event_ticket_checkout_policy WHERE event_id IN (SELECT id FROM social_event WHERE title = ?)"
   , "DELETE FROM event_ticket_tier WHERE event_id IN (SELECT id FROM social_event WHERE title = ?)"
   , "DELETE FROM social_event WHERE title = ?"
+  , "DELETE FROM api_token WHERE party_id IN (SELECT id FROM party WHERE display_name = ?)"
+  , "DELETE FROM party WHERE display_name = ?"
   ])
 
 safeConnection :: String -> Bool

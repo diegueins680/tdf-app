@@ -2,7 +2,10 @@
 
 module TDF.Server.MerchRuntimeSpec (spec) where
 
+import           Control.Concurrent (forkIO, threadDelay)
+import           Control.Concurrent.MVar (isEmptyMVar, newEmptyMVar, putMVar, takeMVar)
 import           Control.Monad (unless)
+import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (runReaderT)
 import           Codec.Picture (PixelRGB8(..), encodePng, generateImage)
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -14,6 +17,7 @@ import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as BL
 import           Data.Foldable (toList)
 import           Data.Int (Int64)
+import           Data.Scientific (toBoundedInteger)
 import           Data.Set (empty)
 import           Data.Text (Text)
 import qualified Data.Text as T
@@ -36,11 +40,14 @@ import           Test.Hspec (Spec, describe, it, runIO)
 import           TDF.API.Merch (MerchCancellationRequest(..), MerchIssueTriageRequest(..))
 import           TDF.Auth (AuthedUser(..), modulesForRoles)
 import           TDF.Config (loadConfig)
+import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.Commerce.MerchReservationWorker (merchReservationWorkerTick)
+import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import           TDF.DB (Env(..), makePool)
 import           TDF.Models (RoleEnum(..))
 import           TDF.Server (mkApp)
 import           TDF.Server.Merch (merchProtectedServer, merchPublicServer)
+import qualified TDF.Server.MerchProviderPayments as MerchProviderPayments
 
 assert :: Bool -> String -> IO ()
 assert condition message = unless condition (fail message)
@@ -132,6 +139,11 @@ field _ _ = Nothing
 textField :: Text -> Aeson.Value -> Maybe Text
 textField key value = case field key value of
   Just (Aeson.String result) -> Just result
+  _ -> Nothing
+
+integerField :: Text -> Aeson.Value -> Maybe Int64
+integerField key value = case field key value of
+  Just (Aeson.Number result) -> toBoundedInteger result
   _ -> Nothing
 
 arrayField :: Text -> Aeson.Value -> [Aeson.Value]
@@ -490,6 +502,231 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     assert (expiredState == [(Single "expired",Single "failed",Single "expired",Single 1)])
       "Reservation worker did not atomically align checkout, payment, hold, and stock state"
 
+    -- MKT-MERCH-PAYPAL-001, MKT-MERCH-DATAFAST-001: what a store order does
+    -- with a payment the provider confirmed. No provider is contacted: the
+    -- attempts and bindings a real journey records are created directly, and
+    -- the settlement is the one the journeys run.
+    runSqlPool (do
+      rawExecute
+        "UPDATE commerce_provider_account SET status='ready',contract_status='approved',credential_status='validated',\
+        \ merchant_account_ref='runtime-' || provider || '-merchant',enabled=TRUE,verified_at=now(),verified_by=1,\
+        \ disabled_reason=NULL,updated_at=now() WHERE provider IN ('paypal','datafast') AND environment='sandbox'" []
+      rawExecute
+        "UPDATE commerce_provider_capability capability SET verification_status='sandbox_verified',verified_at=now(),updated_at=now()\
+        \ FROM commerce_provider_account account WHERE capability.provider_account_id=account.id\
+        \ AND account.provider IN ('paypal','datafast') AND account.environment='sandbox'" []) pool
+    let placeSettlementOrder key = do
+          cart <- httpJson manager port "POST" "/merch/carts" []
+            (Just (Aeson.object ["storeSlug" Aeson..= ("runtime-band" :: Text)]))
+            >>= expectStatus 201 "Settlement cart creation"
+          providerPaidCartId <- maybe (fail "Settlement cart omitted id") pure (textField "id" cart)
+          providerPaidCartToken <- maybe (fail "Settlement cart omitted lookup token") pure (textField "lookupToken" cart)
+          let headers = [("X-Cart-Lookup-Token",BS8.pack (T.unpack providerPaidCartToken))]
+              path suffix = "/merch/carts/" <> T.unpack providerPaidCartId <> suffix
+          _ <- httpJson manager port "PUT" (path "/items") headers
+            (Just (Aeson.object ["variantId" Aeson..= variantId,"quantity" Aeson..= (1 :: Int)]))
+            >>= expectStatus 200 "Settlement cart item"
+          placed <- httpJson manager port "POST" (path "/checkout") (("Idempotency-Key",key) : headers) (Just checkoutBody)
+            >>= expectStatus 200 "Settlement checkout"
+          placedId <- maybe (fail "Settlement checkout omitted order id") pure (textField "id" placed)
+          rows <- runSqlPool (rawSql
+            "SELECT id::text,total_minor,currency FROM commerce_checkout_session WHERE domain_type='merch_order' AND domain_order_id=?"
+            [PersistText placedId] :: SqlPersistT IO [(Single Text,Single Int64,Single Text)]) pool
+          case rows of
+            [(Single providerPaidCheckout,Single total,Single currency)] -> pure MerchProviderPayments.OrderPayment
+              { MerchProviderPayments.opOrderId = requiredUuid placedId
+              , MerchProviderPayments.opCheckout = Checkout.CheckoutReference providerPaidCheckout
+              , MerchProviderPayments.opEnvironment = Checkout.CheckoutSandbox
+              , MerchProviderPayments.opCheckoutStatus = "awaiting_payment"
+              , MerchProviderPayments.opAmountMinor = total
+              , MerchProviderPayments.opCurrency = currency
+              , MerchProviderPayments.opBuyerName = "Synthetic HTTP Buyer"
+              , MerchProviderPayments.opBuyerEmail = "synthetic.http.buyer@example.test"
+              , MerchProviderPayments.opBuyerPhone = Nothing
+              }
+            _ -> fail "Settlement order has no canonical checkout"
+        providerPaidOrderId = UUID.toText . MerchProviderPayments.opOrderId
+        merchantOf provider = "runtime-" <> Checkout.paymentProviderText provider <> "-merchant"
+        beginSettlementAttempt paid provider operation step =
+          trySettlementAttempt PaymentRuntime.beginPaymentAttemptGuarded paid provider operation step
+            >>= either (fail . ("Settlement attempt was refused: " <>) . T.unpack) pure
+        trySettlementAttempt begin paid provider operation step = do
+          now <- getCurrentTime
+          runSqlPool (begin (pure Nothing) Checkout.PaymentAttemptCreation
+            { Checkout.pacCheckout = MerchProviderPayments.opCheckout paid
+            , Checkout.pacProvider = provider
+            , Checkout.pacEnvironment = Checkout.CheckoutSandbox
+            , Checkout.pacOperation = operation
+            , Checkout.pacAmountMinor = MerchProviderPayments.opAmountMinor paid
+            , Checkout.pacCurrency = MerchProviderPayments.opCurrency paid
+            , Checkout.pacMerchantRef = merchantOf provider
+            , Checkout.pacIdempotencyKey = "runtime-settlement:" <> providerPaidOrderId paid <> ":" <> step
+            , Checkout.pacCreatedAt = now
+            , Checkout.pacCorrelationId = "runtime-settlement:" <> step
+            }) pool
+        bindCustomerResource paid attempt provider resourceType resourceId resourcePath = do
+          now <- getCurrentTime
+          runSqlPool (Checkout.bindProviderResource Checkout.ProviderBindingCreation
+            { Checkout.pbcAttempt = attempt
+            , Checkout.pbcCheckout = MerchProviderPayments.opCheckout paid
+            , Checkout.pbcProvider = provider
+            , Checkout.pbcEnvironment = Checkout.CheckoutSandbox
+            , Checkout.pbcMerchantRef = merchantOf provider
+            , Checkout.pbcResourceType = resourceType
+            , Checkout.pbcProviderResource = resourceId
+            , Checkout.pbcResourcePath = Just resourcePath
+            , Checkout.pbcOrderReference = providerPaidOrderId paid
+            , Checkout.pbcAmountMinor = MerchProviderPayments.opAmountMinor paid
+            , Checkout.pbcCurrency = MerchProviderPayments.opCurrency paid
+            , Checkout.pbcStage = Checkout.AttemptRequiresCustomerAction
+            , Checkout.pbcOccurredAt = now
+            , Checkout.pbcCorrelationId = "runtime-settlement:bind"
+            }) pool >>= either (fail . ("Settlement binding was refused: " <>) . T.unpack) pure
+        settleWith paid attempt provider bound verified step = do
+          now <- getCurrentTime
+          runSqlPool (MerchProviderPayments.settleVerifiedPayment paid attempt provider (merchantOf provider) bound verified step now) pool
+        providerPaidState paid = runSqlPool (rawSql
+          "SELECT checkout.status,placed.payment_status,placed.commercial_status,\
+          \ (SELECT count(*) FROM merch_inventory_reservation r WHERE r.checkout_id=checkout.id AND r.status='active'),\
+          \ (SELECT count(*) FROM merch_inventory_reservation r WHERE r.checkout_id=checkout.id AND r.status='consumed'),\
+          \ (SELECT count(*) FROM merch_fulfillment_event e WHERE e.order_id=placed.id AND e.event_type='payment_confirmed'),\
+          \ (SELECT count(*) FROM commerce_reconciliation_exception x WHERE x.internal_reference=placed.id::text\
+          \   AND x.exception_type='payment_after_merch_hold_expiry')\
+          \ FROM merch_order placed JOIN commerce_checkout_session checkout ON checkout.id=placed.checkout_id WHERE placed.id=?::uuid"
+          [PersistText (providerPaidOrderId paid)]
+          :: SqlPersistT IO [(Single Text,Single Text,Single Text,Single Int64,Single Int64,Single Int64,Single Int64)]) pool
+        paidState = [(Single "paid",Single "paid",Single "confirmed",Single 0,Single 1,Single 1,Single 0)]
+        paypalCapture paypalOrder captureId = ("capture",captureId,Just ("/v2/checkout/orders/" <> paypalOrder <> "/capture"))
+
+    paypalPaid <- placeSettlementOrder "runtime-settlement-paypal-001"
+    paypalCreate <- beginSettlementAttempt paypalPaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource paypalPaid paypalCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-1" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-1"
+    paypalCaptureAttempt <- beginSettlementAttempt paypalPaid Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+    let firstCapture = paypalCapture "RUNTIME-PAYPAL-ORDER-1" "RUNTIME-PAYPAL-CAPTURE-1"
+    paypalSettled <- settleWith paypalPaid paypalCaptureAttempt Checkout.ProviderPayPal firstCapture firstCapture "capture"
+    paypalSettledState <- providerPaidState paypalPaid
+    assert (paypalSettled == MerchProviderPayments.Settled && paypalSettledState == paidState)
+      ("A verified PayPal capture did not pay the store order and consume its stock exactly once: "
+        <> show (paypalSettled, paypalSettledState))
+    paypalReplayed <- settleWith paypalPaid paypalCaptureAttempt Checkout.ProviderPayPal firstCapture firstCapture "capture"
+    paypalReplayedState <- providerPaidState paypalPaid
+    assert (paypalReplayed == MerchProviderPayments.Settled && paypalReplayedState == paidState)
+      "Confirming the same PayPal capture again changed a paid store order"
+
+    datafastPaid <- placeSettlementOrder "runtime-settlement-datafast-001"
+    datafastCreate <- beginSettlementAttempt datafastPaid Checkout.ProviderDatafast Checkout.OperationCreate "create"
+    let datafastPath = "/v1/checkouts/RUNTIME.DATAFAST.CHECKOUT/payment"
+    bindCustomerResource datafastPaid datafastCreate Checkout.ProviderDatafast "checkout" "RUNTIME.DATAFAST.CHECKOUT" datafastPath
+    datafastSettled <- settleWith datafastPaid datafastCreate Checkout.ProviderDatafast
+      ("payment","RUNTIME-DATAFAST-PAYMENT-1",Just datafastPath) ("checkout","RUNTIME.DATAFAST.CHECKOUT",Just datafastPath) "status"
+    datafastSettledState <- providerPaidState datafastPaid
+    assert (datafastSettled == MerchProviderPayments.Settled && datafastSettledState == paidState)
+      ("A verified Datafast payment did not pay the store order and consume its stock exactly once: "
+        <> show (datafastSettled, datafastSettledState))
+
+    -- A payment confirmed after the order released its items is never a paid
+    -- order: the money is one open reconciliation case.
+    latePaid <- placeSettlementOrder "runtime-settlement-late-001"
+    lateCreate <- beginSettlementAttempt latePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource latePaid lateCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-2" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-2"
+    lateCaptureAttempt <- beginSettlementAttempt latePaid Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+    runSqlPool (rawExecute
+      "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id=?::uuid"
+      [PersistText (Checkout.checkoutReferenceId (MerchProviderPayments.opCheckout latePaid))]) pool
+    lateExpired <- merchReservationWorkerTick runtimeEnv
+    let lateCapture = paypalCapture "RUNTIME-PAYPAL-ORDER-2" "RUNTIME-PAYPAL-CAPTURE-2"
+        lateState = [(Single "expired",Single "failed",Single "created",Single 0,Single 0,Single 0,Single 1)]
+    lateSettled <- settleWith latePaid lateCaptureAttempt Checkout.ProviderPayPal lateCapture lateCapture "capture"
+    lateSettledState <- providerPaidState latePaid
+    assert (lateExpired == 1 && lateSettled == MerchProviderPayments.HoldEnded && lateSettledState == lateState)
+      ("A PayPal capture confirmed after the hold ended was not left unpaid for reconciliation: "
+        <> show (lateExpired, lateSettled, lateSettledState))
+    lateReplayed <- settleWith latePaid lateCaptureAttempt Checkout.ProviderPayPal lateCapture lateCapture "capture"
+    lateReplayedState <- providerPaidState latePaid
+    -- One open case per payment is the work of the open-fingerprint index of
+    -- the production schema, which this isolated runtime does not carry; here
+    -- only the order and its stock are compared.
+    let withoutCases rows = [(a,b,c,d,e,f) | (a,b,c,d,e,f,_) <- rows]
+    assert (lateReplayed == MerchProviderPayments.HoldEnded && withoutCases lateReplayedState == withoutCases lateState)
+      "Confirming a late PayPal capture again changed the unpaid order"
+    -- A provider that could not create the payment leaves nothing to pay
+    -- with. Its attempt is released without touching the order, so the buyer
+    -- can pay another way; an attempt that holds a provider payment is kept.
+    let openState = [(Single "awaiting_payment",Single "pending",Single "created",Single 1,Single 0,Single 0,Single 0)]
+        releaseAttempt paid attempt provider = do
+          now <- getCurrentTime
+          runSqlPool (MerchProviderPayments.releaseUnusedAttempt paid attempt provider "create" now) pool
+        restock units = runSqlPool (rawExecute
+          "UPDATE merch_product_variant SET stock_on_hand=stock_on_hand+? WHERE id=?::uuid"
+          [PersistInt64 units,PersistText variantId]) pool
+    -- Three more orders are placed below: two are paid and one expires.
+    restock 3
+    unusedPaid <- placeSettlementOrder "runtime-settlement-unused-001"
+    unusedCreate <- beginSettlementAttempt unusedPaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    blockedSwitch <- trySettlementAttempt PaymentRuntime.beginPaymentAttemptGuarded unusedPaid
+      Checkout.ProviderDatafast Checkout.OperationCreate "create"
+    assert (blockedSwitch == Left "Checkout already has a different active payment intent")
+      ("The unused PayPal attempt was expected to hold the checkout's payment intent: " <> show blockedSwitch)
+    unusedFirstStep <- runSqlPool (MerchProviderPayments.creationStep unusedPaid Checkout.ProviderPayPal) pool
+    unusedReleased <- releaseAttempt unusedPaid unusedCreate Checkout.ProviderPayPal
+    unusedReleasedAgain <- releaseAttempt unusedPaid unusedCreate Checkout.ProviderPayPal
+    unusedState <- providerPaidState unusedPaid
+    unusedNextStep <- runSqlPool (MerchProviderPayments.creationStep unusedPaid Checkout.ProviderPayPal) pool
+    assert (unusedReleased && not unusedReleasedAgain && unusedState == openState
+        && unusedFirstStep == "create" && unusedNextStep == "create-1")
+      ("Releasing a PayPal attempt that created nothing changed the order or did not release it once: "
+        <> show (unusedReleased, unusedReleasedAgain, unusedState, unusedFirstStep, unusedNextStep))
+    switchedCreate <- beginSettlementAttempt unusedPaid Checkout.ProviderDatafast Checkout.OperationCreate "create"
+    let switchedPath = "/v1/checkouts/RUNTIME.DATAFAST.SWITCHED/payment"
+    bindCustomerResource unusedPaid switchedCreate Checkout.ProviderDatafast "checkout" "RUNTIME.DATAFAST.SWITCHED" switchedPath
+    keptBound <- releaseAttempt unusedPaid switchedCreate Checkout.ProviderDatafast
+    switchedSettled <- settleWith unusedPaid switchedCreate Checkout.ProviderDatafast
+      ("payment","RUNTIME-DATAFAST-PAYMENT-2",Just switchedPath) ("checkout","RUNTIME.DATAFAST.SWITCHED",Just switchedPath) "status"
+    switchedState <- providerPaidState unusedPaid
+    assert (not keptBound && switchedSettled == MerchProviderPayments.Settled && switchedState == paidState)
+      ("An order whose PayPal creation failed could not be paid with Datafast afterwards: "
+        <> show (keptBound, switchedSettled, switchedState))
+
+    -- The buyer opened PayPal inside the payment window and approved after it.
+    -- The capture joins the payment already bound to the checkout; a request
+    -- that would start a new payment still meets the window.
+    let endWindow paid = runSqlPool (rawExecute
+          "UPDATE commerce_checkout_session SET expires_at=now()-interval '5 minutes' WHERE id=?::uuid"
+          [PersistText (Checkout.checkoutReferenceId (MerchProviderPayments.opCheckout paid))]) pool
+    approvedLate <- placeSettlementOrder "runtime-settlement-approved-late-001"
+    approvedLateCreate <- beginSettlementAttempt approvedLate Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource approvedLate approvedLateCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-3" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-3"
+    endWindow approvedLate
+    usualCapture <- trySettlementAttempt PaymentRuntime.beginPaymentAttemptGuarded approvedLate
+      Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+    assert (usualCapture == Left "Canonical checkout has expired")
+      ("The usual admission was expected to refuse a capture after the payment window: " <> show usualCapture)
+    continuedCapture <- trySettlementAttempt PaymentRuntime.beginCaptureContinuationGuarded approvedLate
+      Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+      >>= either (fail . ("A capture of an approved PayPal payment was refused after the window: " <>) . T.unpack) pure
+    let approvedLateCapture = paypalCapture "RUNTIME-PAYPAL-ORDER-3" "RUNTIME-PAYPAL-CAPTURE-3"
+    approvedLateSettled <- settleWith approvedLate continuedCapture Checkout.ProviderPayPal approvedLateCapture approvedLateCapture "capture"
+    approvedLateState <- providerPaidState approvedLate
+    assert (approvedLateSettled == MerchProviderPayments.Settled && approvedLateState == paidState)
+      ("A PayPal payment approved shortly after the window, with its stock still held, did not pay the order: "
+        <> show (approvedLateSettled, approvedLateState))
+    neverOpened <- placeSettlementOrder "runtime-settlement-never-opened-001"
+    endWindow neverOpened
+    newCapture <- trySettlementAttempt PaymentRuntime.beginCaptureContinuationGuarded neverOpened
+      Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+    newCreate <- trySettlementAttempt PaymentRuntime.beginCaptureContinuationGuarded neverOpened
+      Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    assert (newCapture == Left "Canonical checkout has expired" && newCreate == Left "Canonical checkout has expired")
+      ("A payment that was never opened was admitted after the payment window: " <> show (newCapture, newCreate))
+    -- Leave the stock and the expiry queue as the checks below expect them.
+    neverOpenedExpired <- merchReservationWorkerTick runtimeEnv
+    assert (neverOpenedExpired == 1) ("The order that was never paid did not expire once: " <> show neverOpenedExpired)
+    restock (-1)
+
+    runSqlPool (rawExecute
+      "UPDATE commerce_provider_account SET enabled=FALSE,status='disabled',disabled_reason='Synthetic settlement checks finished',updated_at=now()\
+      \ WHERE provider IN ('paypal','datafast') AND environment='sandbox'" []) pool
+
     issue <- httpJson manager port "POST" (orderPath "/issues")
       (("Idempotency-Key","runtime-http-issue-001") : orderHeaders)
       (Just (Aeson.object
@@ -559,6 +796,72 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
       >>= expectStatus 200 "Independent settlement hold"
     assert (textField "status" heldSettlement == Just "held")
       "Independent review did not place the settlement on hold"
+    -- MKT-MERCH-PAYOUT-001: no approval towards details nobody has confirmed.
+    let payoutPath = "/merch/seller/stores/" <> storeId <> "/payout-profile"
+        adminPayoutPath = "/merch/admin/stores/" <> storeId <> "/payout-profile"
+        payoutBody = Aeson.object
+          [ "taxRegime" Aeson..= ("rimpe_emprendedor" :: Text)
+          , "taxId" Aeson..= ("1790000000001" :: Text)
+          , "legalName" Aeson..= ("Synthetic Runtime Seller" :: Text)
+          , "bankName" Aeson..= ("Banco Sintético" :: Text)
+          , "accountType" Aeson..= ("savings" :: Text)
+          , "accountNumber" Aeson..= ("2200123456" :: Text)
+          , "accountHolderName" Aeson..= ("Synthetic Runtime Seller" :: Text)
+          , "accountHolderId" Aeson..= ("1790000000" :: Text)
+          , "sellerOfRecordAccepted" Aeson..= True
+          ]
+    _ <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+      >>= expectStatus 409 "Settlement approval without payout details"
+    _ <- httpJson manager port "PUT" payoutPath outsiderHeaders (Just payoutBody)
+      >>= expectStatus 403 "Outsider payout details"
+    submittedPayout <- httpJson manager port "PUT" payoutPath ownerHeaders (Just payoutBody)
+      >>= expectStatus 200 "Owner payout details"
+    assert (textField "status" submittedPayout == Just "submitted")
+      "New payout details were not left for verification"
+    assert (textField "accountNumber" submittedPayout /= Just "2200123456")
+      "The seller view returned the whole account number"
+    _ <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+      >>= expectStatus 409 "Settlement approval with unverified payout details"
+    _ <- httpJson manager port "GET" adminPayoutPath ownerHeaders Nothing
+      >>= expectStatus 403 "Seller read of the staff payout view"
+    -- Verification names the version that was read, so details replaced after
+    -- the read stay unverified.
+    let verifyBody version = Just (Aeson.object ["expectedVersion" Aeson..= (version :: Int64)])
+        readPayoutVersion label = do
+          reviewed <- httpJson manager port "GET" adminPayoutPath adminHeaders Nothing
+            >>= expectStatus 200 label
+          maybe (fail (label <> " omitted the version")) pure (integerField "version" reviewed)
+    reviewedVersion <- readPayoutVersion "Staff read of the payout details"
+    _ <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders Nothing
+      >>= expectStatus 400 "Payout details verification without the reviewed version"
+    _ <- httpJson manager port "PUT" payoutPath ownerHeaders (Just payoutBody)
+      >>= expectStatus 200 "Owner payout details replaced after the staff read"
+    _ <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders (verifyBody reviewedVersion)
+      >>= expectStatus 409 "Payout details verification of a version that was replaced"
+    currentVersion <- readPayoutVersion "Staff read of the replaced payout details"
+    verifiedPayout <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders (verifyBody currentVersion)
+      >>= expectStatus 200 "Payout details verification"
+    assert (textField "status" verifiedPayout == Just "verified")
+      "Verification did not mark the payout details"
+    -- Approval checks the details in its own transaction and waits for a
+    -- replacement that is being saved: here the replacement holds the row,
+    -- the approval must not answer before it commits, and must then refuse.
+    approvalDuringReplacement <- newEmptyMVar
+    answeredEarly <- runSqlPool (do
+      rawExecute
+        "UPDATE merch_store_payout_profile SET account_number='2200999999' WHERE store_id=?::uuid"
+        [PersistText (T.pack storeId)]
+      liftIO $ do
+        _ <- forkIO (httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+          >>= putMVar approvalDuringReplacement)
+        threadDelay 1500000
+        not <$> isEmptyMVar approvalDuringReplacement) pool
+    assert (not answeredEarly) "Settlement approval did not wait for payout details that were being replaced"
+    _ <- takeMVar approvalDuringReplacement
+      >>= expectStatus 409 "Settlement approval over payout details replaced meanwhile"
+    replacedVersion <- readPayoutVersion "Staff read of the payout details replaced during approval"
+    _ <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders (verifyBody replacedVersion)
+      >>= expectStatus 200 "Payout details verification after the replacement"
     approvedSettlement <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
       >>= expectStatus 200 "Independent approval after settlement hold"
     assert (textField "status" approvedSettlement == Just "approved")
@@ -729,7 +1032,14 @@ runChecks databaseUrl = do
         :<|> _checkout
         :<|> getOrder
         :<|> _createIssue
-        :<|> cancelOrder = merchPublicServer
+        :<|> cancelOrder
+        :<|> _previewDiscount
+        :<|> _selectBankTransfer
+        :<|> _submitBankTransferEvidence
+        :<|> _createPaypalOrder
+        :<|> _capturePaypalOrder
+        :<|> _createDatafastCheckout
+        :<|> _confirmDatafastPayment = merchPublicServer
       cancellation = MerchCancellationRequest "Synthetic buyer no longer wants this unpaid order"
 
   hidden <- runHandler (runReaderT (getOrder orderId (Just "wrong-private-token")) env)

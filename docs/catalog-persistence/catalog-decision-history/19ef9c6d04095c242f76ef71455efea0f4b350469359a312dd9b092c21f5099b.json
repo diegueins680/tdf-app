@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "7d87209aa27faf67d9b0",
+  "reviewed": true,
+  "justification": "Keep the reviewed migration sequence of protected main 38154744eb0d2585ac8884b32962eaf6ebf83ad2 unchanged and in order, including its staff note submission scope append, and append the school schedule occupancy migration (SCHOOL-SLOT-SUGGESTION-001) as the last entry. Its SQL is the immutable file introduced by c97018569ad80d494695b58e7c79f74b26c41025. Retain the review history of the branch's earlier integration on 04656e391.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "lesson-slot-main-integration-20261129b",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 277
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:f84519fc71685b01d7106fc920aa269db4cfcd4dba9b0197f0ac47245cfb8cce"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:04c73c388b7ed9534528c600c809374881f7f66b563a6b2bc19b14964e6b9ece"
+    }
+  ]
+}

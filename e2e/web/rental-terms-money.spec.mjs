@@ -63,7 +63,7 @@ test('rental terms use exact USD amounts with inline limits and preserve rejecte
   await deposit.fill('12.05'); await late.fill('0');
   await dialog.getByRole('textbox', { name: 'Versión de términos', exact: true }).fill('synthetic-v2');
   expect(writes).toEqual([]); await save.click();
-  await expect(dialog.getByRole('alert').filter({ hasText: 'Synthetic rejection' })).toBeVisible();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Tuvimos un problema. Inténtalo de nuevo en unos minutos.' })).toBeVisible();
   await expect(daily).toHaveValue('40,99'); await save.click(); await expect(dialog).toBeHidden();
   expect(writes).toHaveLength(2); expect(writes[0]).toEqual(writes[1]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -19,6 +19,7 @@ import { Ads } from '../api/ads';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { leadInquiryStatusLabel } from '../utils/statusLabels';
 import { formatDateForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 export default function AdsInboxPage() {
   const inquiriesQuery = useQuery({
@@ -43,7 +44,7 @@ export default function AdsInboxPage() {
       {inquiriesQuery.isLoading && <LinearProgress />}
       {inquiriesQuery.error && (
         <Alert severity="error">
-          {inquiriesQuery.error instanceof Error ? inquiriesQuery.error.message : 'No se pudieron cargar los leads.'}
+          {friendlyErrorMessage(inquiriesQuery.error, 'No se pudieron cargar los leads.')}
         </Alert>
       )}
 

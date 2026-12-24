@@ -11,6 +11,7 @@
 
 module TDF.Server where
 
+import qualified TDF.MusicContest as Contest
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import qualified TDF.VideoCampaigns as VideoCampaigns
@@ -26,6 +27,7 @@ import qualified TDF.Fans.ArtistSimilarity as ArtistSimilarity
 import qualified TDF.Social.RelationshipReads as SocialReads
 import qualified TDF.Social.SuggestionStore as SocialSuggestions
 import qualified TDF.Social.RelationshipWrites as SocialWrites
+import qualified TDF.Server.ProfilePhotoWall as ProfilePhotoWall
 import qualified TDF.Social.Profiles as SocialProfiles
 import TDF.Social.Server (socialV2Server)
 import qualified TDF.Interactions.Legacy as InteractionLegacy
@@ -114,7 +116,10 @@ import           TDF.API.Types (maxMarketplaceCartItemQuantity)
 import qualified TDF.API.Types as APITypes
 import           TDF.API.WhatsApp (validateHookVerifyRequest)
 import qualified TDF.API      as Api
+import TDF.API.EventWatch (EventWatchPrincipal)
+import qualified TDF.Server.EventWatch as EventWatch
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
+import           TDF.Server.Production (productionServer)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Drive (DriveAPI, DriveUploadForm(..))
 import           TDF.Contracts.API (ContractsAPI)
@@ -150,6 +155,7 @@ import           TDF.DB
 import qualified TDF.CampaignAutomation as CampaignAutomation
 import qualified TDF.Operations.Server as OperationsServer
 import qualified TDF.EventOperations.Server as EventOperationsServer
+import qualified TDF.Server.EventCrm as EventCrmServer
 import qualified TDF.Invoice.SRI as Sri
 import qualified TDF.Invoice.SessionIssue as SessionIssue
 import           TDF.Invoice.Receipt (validateReceiptSnapshot)
@@ -196,15 +202,14 @@ import           TDF.Server.SocialEventsHandlers
   , parseStripePaymentIntentResponse
   )
 import qualified TDF.Services.Stripe as Stripe
-import           TDF.DTO.SocialEventsDTO
-  ( StripePaymentIntentDTO(..)
-  )
+import           TDF.DTO.SocialEventsDTO (StripePaymentIntentDTO(..))
 import           TDF.ServerExtra (bandsServer, facebookServer, facebookWebhookServer, instagramServer, instagramWebhookServer, inventoryPublicServer, inventoryServer, loadBandForParty, paymentsServer, pipelinesServer, roomsPublicServer, roomsServer, serviceCatalogPublicServer, serviceCatalogServer, sessionsServer)
 import qualified TDF.ServerExtra as ServerExtra
+import TDF.Server.CommunityReferrals (communityReferralsServer)
 import qualified TDF.ServerAuth as AuthServer
 import           TDF.ServerInstagramOAuth (instagramOAuthServer)
 import           TDF.ServerInternships (internshipsServer)
-import           TDF.Server.SocialSync (socialSyncServer)
+import           TDF.Server.SocialSync (listedArtistPosts, socialSyncServer)
 import           TDF.Server.SocialDiscovery (socialDiscoveryServer)
 import qualified Data.Map.Strict            as Map
 import           TDF.ServerFuture (futureServer)
@@ -223,6 +228,7 @@ import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Server.CourseCheckout as CourseCheckoutServer
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckoutServer
 import qualified TDF.Server.EventTournament as EventTournamentServer
+import           TDF.Server.EventIncentive (eventIncentiveServer)
 import qualified TDF.Server.DomoQuoteCheckout as DomoQuoteCheckoutServer
 import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
@@ -252,7 +258,7 @@ import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
 import qualified TDF.Email.Service as EmailSvc
-import           TDF.Profiles.Artist ( fetchArtistProfileMap
+import           TDF.Profiles.Artist ( fetchArtistProfileMap, replacePlaceholderPartyName
                                      , fetchPartyNameMap
                                      , loadAllArtistProfilesDTO
                                      , loadArtistProfileBySlugDTO
@@ -743,8 +749,9 @@ mkApp :: Env -> Application
 mkApp env =
   let apiProxy = Proxy :: Proxy API
       combinedProxy = Proxy :: Proxy CombinedAPI
-      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request AuthedUser]
-      ctx      = authContext env
+      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request EventWatchPrincipal,
+                                  AuthHandler Wai.Request AuthedUser]
+      ctx      = EventWatch.authHandler env :. authContext env
       trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)
       apiSrv   = hoistServerWithContext apiProxy ctxProxy (nt env) (server env)
   in musicCredentialCache $ serveWithContext combinedProxy ctx (trials :<|> apiSrv)
@@ -753,13 +760,14 @@ nt :: Env -> AppM a -> Handler a
 nt env x = runReaderT x env
 
 server :: Env -> ServerT API AppM
-server env =
-  let Env{envConfig} = env
-      assetsRoot = assetsRootDir envConfig
+server env@Env{envConfig} =
+  let assetsRoot = assetsRootDir envConfig
   in
        versionServer
+  :<|> Contest.musicContestServer
   :<|> health
   :<|> mcpServer
+  :<|> EventWatch.eventWatchServer
   :<|> AuthServer.sessionServer
   :<|> AuthServer.login
   :<|> AuthServer.googleLogin
@@ -807,6 +815,7 @@ server env =
   :<|> stripeWebhookServer
   :<|> EventTournamentServer.publicEventTournamentServer
   :<|> EventTournamentServer.eventTournamentAdminServer
+  :<|> eventIncentiveServer
 
 versionServer :: ServerT Api.VersionAPI AppM
 versionServer = liftIO getVersionInfo
@@ -1200,6 +1209,7 @@ artistPublicServer =
   :<|> searchArtists
   :<|> artistPublicProfile
   :<|> artistProfileById
+  :<|> either throwError (runDB . listedArtistPosts . toSqlKey) . validatePositiveIdField "artistId"
   where
     listArtists :: AppM [ArtistProfileDTO]
     listArtists = do
@@ -3283,8 +3293,8 @@ socialServer user =
   :<|> socialRemoveFriend user
   :<|> SocialProfiles.profileList user (socialListProfiles user)
   :<|> SocialProfiles.profileGet user (socialGetProfile user)
-  :<|> SocialSuggestions.suggestions user
-         (SocialReads.suggestions user (socialListSuggestedFriends user))
+  :<|> ProfilePhotoWall.photoWall user
+  :<|> SocialSuggestions.suggestions user (SocialReads.suggestions user (socialListSuggestedFriends user))
   :<|> socialV2Server user
 
 chatServer :: AuthedUser -> ServerT ChatAPI AppM
@@ -4010,6 +4020,7 @@ protectedServer user =
   :<|> notificationDeliveryServer user
   :<|> (assistantChatServer user :<|> chatkitSessionServer user)
   :<|> tidalAgentServer user
+  :<|> socialSyncServer user -- historical double-prefix routes
   :<|> socialSyncServer user
   :<|> socialDiscoveryServer user
   :<|> metaBackfillServer user
@@ -4020,6 +4031,7 @@ protectedServer user =
   :<|> adsAdminServer user
   :<|> academyAccountServer user
   :<|> coursesAdminServer user
+  :<|> productionServer hasStudioBookingAccess user
   :<|> labelServer user
   :<|> calendarServer user
   :<|> cmsAdminServer user
@@ -4030,6 +4042,7 @@ protectedServer user =
   :<|> CatalogServer.catalogServer user
   :<|> serviceStorefrontAdminServer user
   :<|> accessRequestsServer user
+  :<|> communityReferralsServer user
   :<|> AuthServer.artistInvitationsServer user
   :<|> navigationPreferencesServer user
   :<|> DirectoryServer.directoryProtectedServer user
@@ -4037,6 +4050,7 @@ protectedServer user =
   :<|> MerchServer.merchProtectedServer user
   :<|> OperationsServer.operationsServer user
   :<|> EventOperationsServer.eventOperationsServer user
+  :<|> EventCrmServer.eventCrmServer user
   :<|> CommerceOperationsServer.commerceOperationsServer user
   :<|> ReviewsServer.reviewsProtectedServer user
   :<|> MusicReleaseServer.musicReleaseProtectedServer user
@@ -7897,7 +7911,6 @@ health = do
       }
 
 
-
 fanGetProfile :: AuthedUser -> AppM FanProfileDTO
 fanGetProfile user = do
   requireFanAccess user
@@ -7941,6 +7954,7 @@ fanUpdateProfile user rawUpdate = do
             , fanProfileGenreMembershipSortOrder = position
             , fanProfileGenreMembershipCreatedAt = now
             }
+        forM_ fpuDisplayName (replacePlaceholderPartyName fanId)
         Right <$> loadFanProfileDTO fanId
   either throwBadRequest pure result
 
@@ -8060,7 +8074,7 @@ normalizeDmPair a b =
 
 ensureCanChatWith :: AuthedUser -> PartyId -> AppM ()
 ensureCanChatWith user otherPartyId = do
-  if hasRole Admin user
+  if otherPartyId == auPartyId user || hasRole Admin user
     then pure ()
     else do
       let me = auPartyId user
@@ -8132,27 +8146,14 @@ chatGetOrCreateDM user otherPartyId = do
   when (otherPartyId <= 0) $ throwBadRequest "Invalid party id"
   let me = auPartyId user
       otherKey = toSqlKey otherPartyId :: PartyId
-  when (me == otherKey) $
-    throwBadRequest "No puedes chatear contigo mismo"
   mOther <- runDB $ get otherKey
   when (isNothing mOther) $ throwError err404
   ensureCanChatWith user otherKey
   let (a, b) = normalizeDmPair me otherKey
   now <- liftIO getCurrentTime
-  existing <- runDB $ getBy (UniqueChatThread a b)
-  case existing of
-    Just (Entity tid thread) -> do
-      mLast <- runDB $ selectFirst [ChatMessageThreadId ==. tid] [Desc ChatMessageId]
-      pure (chatThreadToDTO otherKey tid thread mOther mLast)
-    Nothing -> do
-      let thread = ChatThread
-            { chatThreadDmPartyA = a
-            , chatThreadDmPartyB = b
-            , chatThreadCreatedAt = now
-            , chatThreadUpdatedAt = now
-            }
-      tid <- runDB $ insert thread
-      pure (chatThreadToDTO otherKey tid thread mOther Nothing)
+  Entity tid thread <- runDB $ upsertBy (UniqueChatThread a b) (ChatThread a b now now) []
+  mLast <- runDB $ selectFirst [ChatMessageThreadId ==. tid] [Desc ChatMessageId]
+  pure (chatThreadToDTO otherKey tid thread mOther mLast)
 
 chatListMessages :: AuthedUser -> Int64 -> Maybe Int -> Maybe Int64 -> Maybe Int64 -> AppM [ChatMessageDTO]
 chatListMessages user threadId mLimit mBeforeId mAfterId = do
@@ -10841,9 +10842,9 @@ bindServiceBookingProviderResource
 createPublicBookingDatafastCheckout
   :: Int64
   -> Maybe Text
-  -> ClientIP.DatafastClientRequest
+  -> ServiceStorefront.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
   -> AppM DatafastCheckoutDTO
-createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
+createPublicBookingDatafastCheckout rawBookingId mLookupToken datafastRequest clientRequest = do
   context <- requireServiceBookingPaymentContext rawBookingId mLookupToken
   when (sbpcCheckoutStatus context == "paid") $
     throwError err409 { errBody = "This booking deposit is already paid" }
@@ -10854,7 +10855,7 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
   existing <- loadServiceBookingProviderBinding
     context Checkout.ProviderDatafast (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest) (pure . Left) existing
   attempt <- beginServiceBookingPaymentAttempt
     context Checkout.ProviderDatafast Checkout.OperationCreate
     (ServiceStorefront.sdfEntityId datafast) "create"
@@ -10867,9 +10868,9 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
       , normalizeBaseUrl (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (sbpcCheckout context)
-      attempt clientIP
+      attempt fresh
       (fromIntegral (sbpcDepositMinor context))
       (sbpcCurrency context)
       (sbpcBuyerName context)
@@ -16624,7 +16625,7 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
   preflight <- case ME.marketplaceOrderDatafastCheckoutId preflightOrder of
     Just storedCheckoutId -> Left <$> either throwError pure
       (validateStoredDatafastCheckoutId storedCheckoutId)
-    Nothing -> Right <$> ServiceStorefront.loadDatafastClientIP clientRequest
+    Nothing -> Right <$> ServiceStorefront.loadDatafastFreshCheckout (ServiceStorefront.DatafastCheckoutRequest (mcrDatafastBuyer payload)) clientRequest
   attemptResult <- liftIO $ flip runSqlPool envPool $
     PaymentRuntime.beginPaymentAttempt Checkout.PaymentAttemptCreation
       { Checkout.pacCheckout = msccCheckout context
@@ -16651,10 +16652,10 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
         , normalizeBaseUrl (dfBaseUrl dfEnv)
             <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack validatedCheckoutId
         )
-    Right clientIP ->
+    Right fresh ->
       requestDatafastCheckout
         (msccCheckout context)
-        attempt clientIP
+        attempt fresh
         (msccTotalCents context)
         (msccCurrency context)
         (ME.marketplaceOrderBuyerName order)
@@ -17150,8 +17151,8 @@ captureLegacyPaypalOrder orderKey order paypalOrderId = do
   either throwError pure $
     requireLoadedMarketplacePublicOrderResponse "Marketplace order" mDto
 
-requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ClientIP.DatafastClientIP -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
-requestDatafastCheckout checkout attempt clientIP totalCents currency name email mPhone = do
+requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ServiceStorefront.DatafastFreshCheckout -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
+requestDatafastCheckout checkout attempt fresh totalCents currency name email mPhone = do
   dfEnv <- loadDatafastCheckoutEnv
   cartParameters <- ServiceStorefront.loadDatafastCartParameters checkout totalCents currency
   let manager = sharedProviderManager
@@ -17171,7 +17172,7 @@ requestDatafastCheckout checkout attempt clientIP totalCents currency name email
         ]
       phoneParam = maybe [] (\p -> [("customer.phone", TE.encodeUtf8 p)]) mPhone
       testModeParam = maybe [] (\tm -> [("testMode", TE.encodeUtf8 tm)]) (dfTestMode dfEnv)
-      allParams = baseParams <> ClientIP.datafastClientIPParameters clientIP
+      allParams = baseParams <> ServiceStorefront.datafastFreshParameters email fresh
         <> phoneParam <> testModeParam <> dfExtraParams dfEnv <> cartParameters
       body = RequestBodyBS (renderSimpleQuery False allParams)
       baseUrlClean = normalizeBaseUrl (dfBaseUrl dfEnv)

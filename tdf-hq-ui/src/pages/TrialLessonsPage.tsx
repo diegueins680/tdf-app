@@ -31,6 +31,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { Bookings } from '../api/bookings';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type {
   ClassSessionDTO,
@@ -460,7 +461,7 @@ export default function TrialLessonsPage() {
       }
       setDialogOpen(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se pudo guardar la clase.';
+      const message = friendlyErrorMessage(error, 'No se pudo guardar la clase.');
       setFormError(message);
     }
   };
@@ -501,7 +502,7 @@ export default function TrialLessonsPage() {
       void qc.invalidateQueries({ queryKey: ['trial-class-sessions'] });
     },
     onError: (error) => {
-      const msg = error instanceof Error ? error.message : 'No pudimos actualizar el estado.';
+      const msg = friendlyErrorMessage(error, 'No pudimos actualizar el estado.');
       setListError(msg);
     },
     onSettled: () => {
@@ -750,7 +751,7 @@ export default function TrialLessonsPage() {
           {loading && <LinearProgress />}
           {queryError && (
             <Alert severity="error">
-              {queryError instanceof Error ? queryError.message : 'Error al cargar clases.'}
+              {friendlyErrorMessage(queryError, 'Error al cargar clases.')}
             </Alert>
           )}
           {listError && (
@@ -1012,11 +1013,7 @@ export default function TrialLessonsPage() {
             />
             {(createMutation.isError || updateMutation.isError) && (
               <Alert severity="error">
-                {createMutation.error instanceof Error
-                  ? createMutation.error.message
-                  : updateMutation.error instanceof Error
-                    ? updateMutation.error.message
-                    : 'No se pudo guardar.'}
+                {friendlyErrorMessage(createMutation.error ?? updateMutation.error, 'No se pudo guardar.')}
               </Alert>
             )}
             {formError && <Alert severity="error">{formError}</Alert>}
@@ -1068,7 +1065,7 @@ export default function TrialLessonsPage() {
             />
             {studentMutation.isError && (
               <Alert severity="error">
-                {studentMutation.error instanceof Error ? studentMutation.error.message : 'No se pudo crear el alumno.'}
+                {friendlyErrorMessage(studentMutation.error, 'No se pudo crear el alumno.')}
               </Alert>
             )}
           </Stack>

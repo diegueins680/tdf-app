@@ -1,0 +1,21 @@
+{
+  "id": "78b7f7589243d56e977c",
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "justification": "Preserve all 258 manifest objects of protected main 65317ec2, their order and every applied SQL byte; append only 2026-11-13_event_organizer_claim, introduced at 3accdff1e33a2808f6791b75cce52bb8d49d461e, which creates the event_organizer_claim table with its status and decision checks and two indexes, inserts no rows and references only public.social_event. The complete 258-entry review is retained unchanged as previousDecision. The migration was applied twice without error to a disposable local PostgreSQL database on 2026-11-13 and its rollback was rehearsed on the empty table. This deployment execution registry is not business data and the review grants no production execution, activation or release waiver.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-organizer-claim-20261113",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 259
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:d4abcafe3efd939782adfce512a7f8f663f10cc62ffeb5d2535e4a0ebe2fd2e1"
+  }
+}

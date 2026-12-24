@@ -68,8 +68,8 @@ REGIONS = (
     (SEMANTIC, 'similaritySql :: Text', '-- | Derive the semantic statement from today', 'PIN_SIMILARITY'),
 )
 PINS = {
-    # TAX-FILTER-001 adds the eligibility predicate before ranking. Tier, score and tie-break expressions are unchanged.
-    'PIN_SEARCH': '350f282b9d1ab362e6b8afdab3b41060322f97fe661c6e8c9873aa5409b7474f',
+    # The TDF calendar ordering applies only to browsing. The queried score envelope is unchanged.
+    'PIN_SEARCH': 'f6c6c9f529d6085bd3d55d62c9a7f1bad9eea0ec9a19b3c28cabf43d55bab52c',
     'PIN_SIMILARITY': 'e9e3515e1905875a48baae99c2c602325e0a7ee441d8c2d6f59ebe4445e9fe27',
 }
 NUM = r'(\d*\.?\d+)'

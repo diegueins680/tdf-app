@@ -1,0 +1,24 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "680222b6e38a9748edaf",
+  "reviewed": true,
+  "justification": "Append the photo-wall migration after the PayPhone migration. It adds album persistence and account-scoped read and write functions.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "personal-photo-wall-20261204",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 282,
+    "consumerCount": 101,
+    "exactDuplicateIds": [],
+    "similarCandidateIds": []
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+  }
+}

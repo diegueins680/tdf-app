@@ -61,7 +61,7 @@ describe('UpcomingEventsPublicPage', () => {
   it('keeps the agenda available when recent moments cannot load', async () => {
     listRecentMoments.mockRejectedValue(new Error('offline'));
     renderPage();
-    expect(await screen.findByText('No hay eventos próximos para esa ciudad.')).toBeTruthy();
+    expect(await screen.findByText('No hay eventos próximos publicados en la agenda TDF para esa ciudad.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Momentos recientes' })).toBeNull();
   });
 
@@ -113,6 +113,19 @@ describe('UpcomingEventsPublicPage', () => {
       view.unmount();
       jest.useRealTimers();
     }
+  });
+
+  it('offers the official Atahualpa listing when the Quito catalogue misses a stadium show', async () => {
+    // The Strokes, 24 Nov 2026: the promoter listed the show but TDF had no public record.
+    renderPage();
+    const city = screen.getByRole('textbox', { name: 'Filtrar próximos eventos por ciudad' });
+    fireEvent.change(city, { target: { value: '  QUITO ' } });
+    const name = 'Conciertos del Olímpico Atahualpa en Live Nation';
+    const link = await screen.findByRole('link', { name });
+    expect(link.getAttribute('href')).toBe('https://www.livenation.lat/atahualpa-olympic-stadium-tickets-vdp1687928');
+    expect(screen.queryByText(/The Strokes/)).toBeNull();
+    fireEvent.change(city, { target: { value: 'Cuenca' } });
+    await waitFor(() => expect(screen.queryByRole('link', { name })).toBeNull());
   });
 
   it('renders each event with its poster or the event fallback', async () => {

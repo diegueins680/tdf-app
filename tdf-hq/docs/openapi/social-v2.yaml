@@ -3,6 +3,52 @@ info:
   title: TDF Social V2 inactive pilot
   version: 0.1.0
 paths:
+  /social/v2/neighborhood:
+    get:
+      operationId: getMusicNeighborhood
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: center, in: query, schema: {type: integer, format: int64, minimum: 1}}
+        - {name: mode, in: query, schema: {type: string, enum: [artist, collaborator]}}
+      responses:
+        '200':
+          description: Visible outgoing edges of the center and viewer-specific musical fit
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [center, preferences, items]
+                properties:
+                  center: {type: string}
+                  preferences:
+                    nullable: true
+                    type: object
+                    allOf:
+                      - {$ref: '#/components/schemas/MusicNeighborhoodPreferences'}
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/MusicNeighborhoodNode'}
+        '404': {description: Unavailable center or disabled social service}
+    put:
+      operationId: saveMusicNeighborhoodPreferences
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MusicNeighborhoodPreferences'}
+      responses:
+        '200':
+          description: Preferences saved for the authenticated account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved]
+                properties:
+                  saved: {type: boolean}
+        '400': {description: Invalid preferences}
   /social/v2/me:
     get:
       tags:
@@ -213,6 +259,29 @@ components:
       type: http
       scheme: bearer
   schemas:
+    MusicNeighborhoodPreferences:
+      type: object
+      required: [style, offers, seeks, shareEdges]
+      properties:
+        style: {type: string, maxLength: 64}
+        offers: {type: string, maxLength: 64}
+        seeks: {type: string, maxLength: 64}
+        shareEdges: {type: boolean}
+        useListening: {type: boolean, default: false}
+    MusicNeighborhoodNode:
+      type: object
+      required: [partyId, displayName, edge, fit, mutual, genre, listening, skill, following, revision]
+      properties:
+        partyId: {type: integer, format: int64, minimum: 1}
+        displayName: {type: string}
+        edge: {type: boolean, description: The center follows this account}
+        fit: {type: integer, minimum: 0, maximum: 5}
+        mutual: {type: integer, minimum: 0}
+        genre: {type: boolean}
+        listening: {type: boolean}
+        skill: {type: boolean}
+        following: {type: boolean, description: The viewer follows this account}
+        revision: {type: integer, format: int64, minimum: 0}
     SocialV2State:
       type: object
       additionalProperties: false

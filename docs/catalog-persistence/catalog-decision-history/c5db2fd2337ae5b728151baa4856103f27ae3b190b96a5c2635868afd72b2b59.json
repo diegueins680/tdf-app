@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "70595e84fc88ff2658e8",
+  "reviewed": true,
+  "justification": "Preserve all 280 predecessor migrations and append the opt-in listener chart, rolling ranking and authorized artist playback projection.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "listener-charts-20261202",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 281
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
+  }
+}

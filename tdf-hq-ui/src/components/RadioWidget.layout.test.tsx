@@ -5,7 +5,19 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, waitFor } from '@testing-library/react';
 
-const search = jest.fn(async () => []);
+import type { RadioStreamDTO } from '../api/radio';
+
+const search = jest.fn(async (): Promise<RadioStreamDTO[]> => []);
+const listPublic = jest.fn(async (): Promise<{ slug: string }[]> => []);
+const getPublic = jest.fn(async (slug: string) => ({
+  slug, displayArtist: 'TDF', tracks: ['preview', 'first', 'second'].map((id) => ({
+    trackId: id, recordingId: id, title: id, displayArtist: 'Artista',
+    sources: [{ role: id === 'preview' ? 'preview_audio' : 'stream_audio', assetId: id }],
+  })),
+}));
+const authorize = jest.fn(async (id: string) => ({ url: 'https://cdn.test/' + id }));
+jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic, getPublic } }));
+jest.unstable_mockModule('../player/assetAccess', () => ({ authorizePlayerAsset: authorize }));
 const clearPresence = jest.fn(async () => undefined);
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { search, clearPresence, listAutoStopOptions: jest.fn(async () => []) } }));
 jest.unstable_mockModule('../api/taxonomy', () => ({
@@ -228,6 +240,107 @@ it.each([320, 360, 1024])('minimizes a restored floating player at %ipx without 
     expect(container.querySelector('[data-testid="radio-floating-panel"]')).toBeNull();
     expect(container.querySelector('[data-testid="radio-docked-bar"]')).not.toBeNull();
   } finally {
+    await unmount();
+  }
+});
+
+it('loads the TDF studio clip when the catalog is empty', async () => {
+  const { container, unmount } = await renderWidget();
+  try {
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/audio/tdf-studio.m4a');
+  } finally {
+    await unmount();
+  }
+});
+
+it('preserves a saved station, then advances through TDF audio and skips failed sources', async () => {
+  const urls = ['https://one.example/live', 'https://two.example/live', 'https://media.tdfrecords.net/live'];
+  search.mockResolvedValue(urls.map((rsStreamUrl, rsId) => ({ rsStreamUrl, rsId, rsActive: true })));
+  window.localStorage.setItem('radio-active-id', 'db-0');
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { container, unmount } = await renderWidget();
+  try {
+    const audio = container.querySelector('audio')!;
+    await waitFor(() => expect(audio.src).toBe(urls[0]));
+    await act(async () => { fireEvent.error(audio); });
+    expect(audio.src).toBe(urls[2]);
+    expect(play).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!); });
+    await act(async () => { fireEvent.error(audio); });
+    expect(audio.getAttribute('src')).toBe('/audio/tdf-studio.m4a');
+    await act(async () => { fireEvent.ended(audio); });
+    expect(audio.src).toBe(urls[1]);
+    expect(container.querySelector('[aria-label="Pausar radio"]')).not.toBeNull();
+  } finally {
+    play.mockRestore();
+    search.mockResolvedValue([]);
+    await unmount();
+  }
+});
+
+it('keeps the source ready when the browser requires another play gesture', async () => {
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockRejectedValueOnce(new DOMException('Gesture required', 'NotAllowedError'))
+    .mockResolvedValue(undefined);
+  const { container, unmount } = await renderWidget();
+  try {
+    const audio = container.querySelector('audio')!;
+    const source = audio.src;
+    const clickPlay = () => fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!);
+    await act(async () => { clickPlay(); });
+    expect(audio.src).toBe(source);
+    expect(container.querySelector('[aria-label="Reproducir radio"]')).not.toBeNull();
+    await act(async () => { clickPlay(); });
+    expect(audio.src).toBe(source);
+    expect(container.querySelector('[aria-label="Pausar radio"]')).not.toBeNull();
+  } finally {
+    play.mockRestore();
+    await unmount();
+  }
+});
+
+it('queues full TDF tracks, authorizes on Play and advances after a denied asset', async () => {
+  listPublic.mockResolvedValue([{ slug: 'public-release' }]);
+  authorize.mockRejectedValueOnce(new Error('Grant expired'));
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { container, unmount } = await renderWidget();
+  try {
+    await waitFor(() => expect(container.textContent).toContain('first'));
+    expect(authorize).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!); });
+    const audio = container.querySelector('audio')!;
+    await waitFor(() => expect(audio.src).toBe('https://cdn.test/second'));
+    expect(authorize.mock.calls.map(([id]) => id)).toEqual(['first', 'second']);
+    expect(play).toHaveBeenCalled();
+    await act(async () => { fireEvent.ended(audio); });
+    expect(audio.getAttribute('src')).toBe('/audio/tdf-studio.m4a');
+  } finally {
+    listPublic.mockResolvedValue([]);
+    authorize.mockClear();
+    play.mockRestore();
+    await unmount();
+  }
+});
+
+it('cannot start a late catalog grant after a different media source takes over', async () => {
+  listPublic.mockResolvedValue([{ slug: 'public-release' }]);
+  let finish!: (value: { url: string }) => void;
+  authorize.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { claimMedia, releaseMedia } = await import('../player/mediaPlayback');
+  const other = {};
+  const { container, unmount } = await renderWidget();
+  try {
+    await waitFor(() => expect(container.textContent).toContain('first'));
+    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!); });
+    act(() => claimMedia(other, () => undefined));
+    await act(async () => { finish({ url: 'https://cdn.test/late' }); });
+    expect(play).not.toHaveBeenCalled();
+    expect(container.querySelector('audio')?.getAttribute('src')).toBeNull();
+  } finally {
+    releaseMedia(other);
+    listPublic.mockResolvedValue([]);
+    play.mockRestore();
     await unmount();
   }
 });

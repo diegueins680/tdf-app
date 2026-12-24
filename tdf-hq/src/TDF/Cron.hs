@@ -3,6 +3,7 @@
 {-# LANGUAGE NamedFieldPuns #-}
 module TDF.Cron
   ( startCoursePaymentReminderJob
+  , insertSocialPostIdentity
   , startCourseFollowUpReminderJob
   , courseFollowUpReminderBody
   , startEventDiscoveryJob
@@ -32,7 +33,8 @@ import           Control.Applicative    ((<|>))
 import           Control.Monad           (foldM, forM_, forever, void, when)
 import           Control.Monad.IO.Class  (liftIO)
 import           Data.Foldable           (for_)
-import           Data.List                  (find, nub)
+import           Data.Int                (Int64)
+import           Data.List                  (find, nub, sortOn)
 import qualified Data.Map.Strict         as Map
 import           Data.Maybe              (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
 import           Data.Pool               (withResource)
@@ -77,7 +79,7 @@ import           Database.Persist        ( (!=.)
                                          , (=.)
                                          , (+=.)
                                           )
-import           Database.Persist.Sql    (Single(..), SqlPersistT, fromSqlKey, rawSql, runSqlConn, runSqlPool)
+import           Database.Persist.Sql    (Single(..), SqlPersistT, fromSqlKey, rawSql, runSqlConn, runSqlPool, updateWhereCount)
 import           Database.Persist.Sql    (IsolationLevel (RepeatableRead), runSqlConnWithIsolation)
 import           System.Random           (randomRIO)
 import           System.IO               (hPutStrLn, stderr)
@@ -110,12 +112,13 @@ import           TDF.Services.EventDiscovery
   , fetchStructuredFeedEvents
   , fetchTicketmasterEventsForCity
   , completeEventDiscoverySourceRun
-  , loadEcuadorDiscoveryCities
+  , loadRegistryDiscoveryCities
   , loadSubscribedDiscoveryCities
   , reconcileImportedEvents
   , syncDiscoveredEvent
   , syncDiscoveredEventDraft
   )
+import           TDF.Services.EventDiscoveryLinkedData (fetchLinkedDataEvents, keepSharedPageIdentities)
 import           TDF.Services.EventLogisticsRoutes
   ( RouteEstimateInput(..)
   , RouteEstimateResult(..)
@@ -709,7 +712,7 @@ runEventDiscoveryOnce Env{..} = do
   LogBuf.addLog LogBuf.LogInfo
     ("[Cron][EventDiscovery] " <> (if eventDiscoveryFullReconciliation slot then "Sunday full" else "Daily")
       <> " source refresh for " <> T.pack (show slot))
-  ecuadorCities <- loadEcuadorDiscoveryCities envPool
+  ecuadorCities <- loadRegistryDiscoveryCities envPool
   followedCities <- loadSubscribedDiscoveryCities envPool
   let allCities = nub (ecuadorCities ++ followedCities)
       cities = selectEventDiscoveryCities slot allCities
@@ -732,7 +735,7 @@ runEventDiscoveryOnce Env{..} = do
     then
       LogBuf.addLog
         LogBuf.LogInfo
-        "[Cron][EventDiscovery] Ecuador city registry is empty; coverage is unavailable."
+        "[Cron][EventDiscovery] City registry is empty; coverage is unavailable."
     else forM_ sources $ \sourceEntity@(Entity _ source) ->
       if sourceCircuitOpen now source
         then
@@ -815,6 +818,7 @@ runEventDiscoveryOnce Env{..} = do
                     )
           "ical" -> fetchConfiguredFeed "ical"
           "json" -> fetchConfiguredFeed "json"
+          "jsonld" -> fetchLinkedDataSource
           _ -> pure (Left "Unsupported event discovery source type")
       case fetched of
         Left err -> pure (Left err)
@@ -878,6 +882,7 @@ runEventDiscoveryOnce Env{..} = do
                             ( fetchStructuredFeedEvents
                                 envConfig
                                 (Social.eventDiscoverySourceSourceKey source)
+                                (Social.eventDiscoverySourceName source)
                                 sourceType
                                 feedUrl
                                 target
@@ -885,6 +890,48 @@ runEventDiscoveryOnce Env{..} = do
                             )
                         else pure (Right ([], []))
             _ -> pure (Left "Venue feed requires both feed URL and city")
+
+        -- A linked-data source bound to a city covers one venue; without a
+        -- city it is a platform whose events must name a discovery city.
+        fetchLinkedDataSource =
+          case Social.eventDiscoverySourceFeedUrl source of
+            Nothing -> pure (Left "Linked-data source requires an index URL")
+            Just indexUrl -> do
+              boundCity <-
+                case Social.eventDiscoverySourceCityId source of
+                  Nothing -> pure (Right Nothing)
+                  Just cityKey -> do
+                    cityRow <- runSqlPool (get cityKey) envPool
+                    pure $
+                      case cityRow of
+                        Nothing -> Left "Configured linked-data source city does not exist"
+                        Just city ->
+                          Right
+                            ( Just
+                                EventDiscoveryCity
+                                  { eventDiscoveryCityName = Social.eventCityName city
+                                  , eventDiscoveryCityCountryCode =
+                                      Social.eventCityCountryCode city
+                                  , eventDiscoveryCityTimeZone =
+                                      Social.eventCityTimeZone city
+                                  }
+                            )
+              case boundCity of
+                Left err -> pure (Left err)
+                Right (Just target) | target `notElem` cities -> pure (Right ([], []))
+                Right fixedCity -> do
+                  let sourceKey = Social.eventDiscoverySourceSourceKey source
+                  fetched <-
+                    fetchLinkedDataEvents
+                      envConfig
+                      sourceKey
+                      indexUrl
+                      (Social.eventDiscoverySourceConfiguration source)
+                      fixedCity
+                      cities
+                      now
+                  identified <- traverse (keepSharedPageIdentities envPool sourceKey) fetched
+                  pure (fmap (\events -> (maybe cities pure fixedCity, events)) identified)
 
     syncOne now totals event = do
       let autoPublish = eventDiscoveryAutoPublish envConfig
@@ -1436,11 +1483,11 @@ upsertMedia
   -> SocialSyncAccount
   -> [InstagramMedia]
   -> SqlPersistT IO (Int, Int)
-upsertMedia now accId acc medias = foldM go (0, 0) medias
+upsertMedia now accId acc medias = foldM go (0, 0) (sortOn imId medias)
   where
     go :: (Int, Int) -> InstagramMedia -> SqlPersistT IO (Int, Int)
     go (ins, upd) media = do
-      mExisting <- getBy (UniqueSocialSyncPost "instagram" (imId media))
+      inserted <- insertSocialPostIdentity now "instagram" (imId media) "cron"
       let mediaTxt = nonEmptyText (imMediaUrl media)
           tagsTxt = nonEmptyText (Just (T.intercalate "," (classifyTags (imCaption media))))
           summaryTxt = buildSummary (imCaption media)
@@ -1459,33 +1506,12 @@ upsertMedia now accId acc medias = foldM go (0, 0) medias
             [ (\v -> SocialSyncPostArtistPartyId =. Just v) <$> socialSyncAccountPartyId acc
             , (\v -> SocialSyncPostArtistProfileId =. Just v) <$> socialSyncAccountArtistProfileId acc
             ]
-      case mExisting of
-        Just (Entity key _) -> do
-          update key (baseFields <> artistFields)
-          pure (ins, upd + 1)
-        Nothing -> do
-          insert_ SocialSyncPost
-            { socialSyncPostAccountId = Just accId
-            , socialSyncPostPlatform = "instagram"
-            , socialSyncPostExternalPostId = imId media
-            , socialSyncPostArtistPartyId = socialSyncAccountPartyId acc
-            , socialSyncPostArtistProfileId = socialSyncAccountArtistProfileId acc
-            , socialSyncPostCaption = imCaption media
-            , socialSyncPostPermalink = imPermalink media
-            , socialSyncPostMediaUrls = mediaTxt
-            , socialSyncPostPostedAt = imTimestamp media
-            , socialSyncPostFetchedAt = now
-            , socialSyncPostTags = tagsTxt
-            , socialSyncPostSummary = summaryTxt
-            , socialSyncPostIngestSource = "cron"
-            , socialSyncPostLikeCount = Nothing
-            , socialSyncPostCommentCount = Nothing
-            , socialSyncPostShareCount = Nothing
-            , socialSyncPostViewCount = Nothing
-            , socialSyncPostCreatedAt = now
-            , socialSyncPostUpdatedAt = now
-            }
-          pure (ins + 1, upd)
+      let accountFields = [SocialSyncPostAccountId =. Just accId | inserted]
+      -- The private polling account cannot refresh or change a publicly attested snapshot.
+      affected <- updateWhereCount [SocialSyncPostPlatform ==. "instagram", SocialSyncPostExternalPostId ==. imId media,
+                   SocialSyncPostSourcePublic ==. False]
+        (accountFields <> baseFields <> artistFields)
+      pure $ if inserted then (ins + 1, upd) else (ins, upd + fromIntegral affected)
 
 nonEmptyText :: Maybe Text -> Maybe Text
 nonEmptyText Nothing = Nothing
@@ -1927,3 +1953,12 @@ replyWhatsAppConversation cfg pool waEnv acc senderId = do
               case sendResult of
                 Left _ -> pure acc
                 Right _ -> pure (acc + 1)
+
+-- Claims a provider post identity; True when this call created the row.
+insertSocialPostIdentity :: UTCTime -> Text -> Text -> Text -> SqlPersistT IO Bool
+insertSocialPostIdentity now platform postId source = do
+  rows <- rawSql
+    "INSERT INTO social_sync_post (platform, external_post_id, ingest_source, created_at, updated_at, fetched_at) VALUES (?,?,?,?,?,?) ON CONFLICT (platform, external_post_id) DO NOTHING RETURNING id"
+    [toPersistValue platform, toPersistValue postId, toPersistValue source,
+     toPersistValue now, toPersistValue now, toPersistValue now]
+  pure (not (null (rows :: [Single Int64])))

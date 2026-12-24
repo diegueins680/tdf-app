@@ -36,6 +36,7 @@ import TDF.Test.DisposablePostgres (isDisposablePostgresUrl)
 import TDF.API.ProviderExecution (PaymentSessionCreateDTO(..))
 import TDF.API.Types (DatafastCheckoutDTO)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
+import TDF.DTO.DatafastBuyer (DatafastBuyerDetails(..), DatafastCheckoutRequest(..))
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import TDF.Auth (AuthedUser(..), modulesForRoles)
@@ -43,6 +44,7 @@ import TDF.Models (RoleEnum(..))
 import TDF.Config (loadConfig)
 import TDF.DB (Env(..))
 import qualified TDF.Routes.EventTickets as Routes
+import qualified TDF.Commerce.EventTickets as EventTickets
 import TDF.Server.EventTicketCheckout
   ( lockTicketOrderSalesOpen, paypalCaptureFailureCode, publicEventTicketsServer, ticketCaptureUnverified
   , ticketOrderSalesOpen, ticketSalesClosedRefusal, ticketUnverifiedCaptureRefusal )
@@ -80,7 +82,7 @@ spec = describe "ticket-payment-gate-postgresql" $ do
           let code = "CLOCK-" <> T.pack (show eventId)
               request = Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
                 ("clock-" <> T.pack (show eventId) <> "@example.test") Nothing
-                (if promotion then Just code else Nothing) True Nothing Nothing Nothing
+                (if promotion then Just code else Nothing) True Nothing Nothing Nothing Nothing
               releaseBarrier release = void (tryPutMVar release ())
           runSqlPool (if promotion then rawExecute
             "INSERT INTO promo_code(event_id,code,discount_type,discount_value,currency,valid_until,\
@@ -431,6 +433,64 @@ spec = describe "ticket-payment-gate-postgresql" $ do
               ) `finally` void (tryPutMVar release ())
           ) `finally` void (tryPutMVar release ())
 
+      it "answers a replayed held order after its tier starts requiring recording consent" $ \pool -> do
+        (eventId,tierId) <- newOrderFixture pool "consent-replay"
+        let request consent = Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
+              "consent-replay@example.test" Nothing Nothing True Nothing Nothing Nothing consent
+            key = Just "ticket-payment-gate-consent-replay-0001"
+            status = either (Left . errHTTPCode) (Right . Routes.orderId)
+        Right original <- run pool (createOrder eventId key (request Nothing))
+        runSqlPool (rawExecute "UPDATE event_ticket_tier SET requires_recording_consent=TRUE WHERE id=?"
+          [PersistInt64 tierId]) pool
+        -- The buyer whose response was lost gets the order that already holds the seat.
+        status <$> run pool (createOrder eventId key (request Nothing))
+          `shouldReturn` Right (Routes.orderId original)
+        -- A new order needs the current consent, and records it.
+        status <$> run pool (createOrder eventId (Just "ticket-payment-gate-consent-replay-0002") (request Nothing))
+          `shouldReturn` Left 400
+        Right consented <- run pool (createOrder eventId (Just "ticket-payment-gate-consent-replay-0003")
+          (request (Just EventTickets.ticketRecordingConsentVersion)))
+        runSqlPool (rawSql "SELECT recording_consent_version FROM event_ticket_checkout_runtime WHERE order_id=?"
+          [PersistInt64 (Routes.orderId consented)]) pool
+          `shouldReturn` [Single (Just EventTickets.ticketRecordingConsentVersion)]
+
+      it "links an order to a current bearer session and keeps other checkouts as guest orders" $ \pool -> do
+        (eventId,tierId) <- newOrderFixture pool "buyer-session"
+        parties <- runSqlPool (rawSql
+          "INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic signed-in buyer',FALSE,now()) RETURNING id" []) pool
+        party <- case parties of
+          [Single key] -> pure (key :: Int64)
+          _ -> fail "Expected one party"
+        runSqlPool (rawExecute
+          "INSERT INTO api_token(token,party_id,label,active) VALUES ('ticket-gate-buyer-session',?,'ticket-gate-spec',TRUE)"
+          [PersistInt64 party]) pool
+        let request = Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
+              "buyer-session@example.test" Nothing Nothing True Nothing Nothing Nothing Nothing
+            create n authorization = run pool (createOrderAs eventId
+              (Just ("ticket-payment-gate-buyer-session-000" <> T.pack (show (n :: Int)))) authorization request)
+            buyerOf response = runSqlPool (rawSql "SELECT buyer_party_id FROM event_ticket_order WHERE id=?"
+              [PersistInt64 (Routes.orderId response)]) pool
+        Right signedIn <- create 1 (Just "Bearer ticket-gate-buyer-session")
+        buyerOf signedIn `shouldReturn` [Single (Just (T.pack (show party)))]
+        -- The same email without a session, or with a session that is not
+        -- current, stays a guest order: the email never selects the account.
+        Right guest <- create 2 Nothing
+        buyerOf guest `shouldReturn` [Single (Nothing :: Maybe Text)]
+        Right stale <- create 3 (Just "Bearer ticket-gate-unknown-session")
+        buyerOf stale `shouldReturn` [Single (Nothing :: Maybe Text)]
+
+      it "serves the recording consent wording when only a free tier requires it" $ \pool -> do
+        (eventId,_) <- newOrderFixture pool "consent-free"
+        runSqlPool (rawExecute
+          "INSERT INTO event_ticket_tier(event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active,\
+          \ created_at,updated_at,enable_waitlist,allow_transfers,refund_policy,requires_recording_consent)\
+          \ VALUES (?, 'musico', 'Musico', 0, 'USD', 12, 0, TRUE, now(), now(), FALSE, FALSE, 'none', TRUE)"
+          [PersistInt64 eventId]) pool
+        Right front <- run pool (storefront eventId)
+        map Routes.code (Routes.tiers front) `shouldBe` ["general"]
+        fmap Routes.consentVersion (Routes.recordingConsent front)
+          `shouldBe` Just EventTickets.ticketRecordingConsentVersion
+
       it "treats an unknown or malformed ticket order as not on sale" $ \pool -> do
         runSqlPool (ticketOrderSalesOpen "999999999") pool `shouldReturn` False
         runSqlPool (ticketOrderSalesOpen "not-a-number") pool `shouldReturn` False
@@ -457,9 +517,14 @@ data Order = Order
 type App = ReaderT Env Handler
 
 getOrder :: Int64 -> Int64 -> Maybe Text -> App Routes.PublicEventTicketCheckoutResponse
-createOrder :: Int64 -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
-_ :<|> createOrder :<|> getOrder :<|> datafastCreate :<|> _ :<|> paypalCreate :<|> paypalCapture
+createOrderAs :: Int64 -> Maybe Text -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
+storefront :: Int64 -> App Routes.PublicEventTicketStorefrontDTO
+storefront :<|> createOrderAs :<|> getOrder :<|> datafastCreate :<|> _ :<|> paypalCreate :<|> paypalCapture
   :<|> bankSelect :<|> bankEvidence = publicEventTicketsServer
+
+-- | A guest checkout: no Authorization header.
+createOrder :: Int64 -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
+createOrder eventId key = createOrderAs eventId key Nothing
 
 manualReceiptFor :: AuthedUser -> Text -> Text -> App (Headers '[Header "Cache-Control" Text] Receipt.TicketPaymentReceipt)
 manualReceiptFor user = case socialEventsServer user of
@@ -469,7 +534,7 @@ manualReceiptFor user = case socialEventsServer user of
         :<|> _createOrder :<|> _updateOrder :<|> _tickets :<|> _checkIn
         :<|> _promos :<|> _createPromo :<|> _updatePromo :<|> _validatePromo
         :<|> _stripe :<|> _requestRefund :<|> _refunds :<|> _approveRefund :<|> _rejectRefund
-        :<|> _manualPayments :<|> _review :<|> receipt :<|> _ -> receipt
+        :<|> _refundQueue :<|> _manualPayments :<|> _review :<|> receipt :<|> _ -> receipt
 
 captureRequest :: Routes.PublicEventTicketPaypalCaptureRequest
 captureRequest = Routes.PublicEventTicketPaypalCaptureRequest "SYNTHETIC-PAYPAL-ORDER"
@@ -484,13 +549,19 @@ run pool action = do
 -- even if an unrelated shell happens to contain merchant credentials.
 type DatafastRequestProbe = DatafastClientRequest :> Post '[PlainText] Text
 
+-- | Valid synthetic buyer details, so the sales gate is what decides the result.
+gateBuyer :: DatafastCheckoutRequest
+gateBuyer = DatafastCheckoutRequest (Just DatafastBuyerDetails
+  { dbdDocumentType = "cedula", dbdDocument = "1710034065", dbdMiddleName = Nothing
+  , dbdStreet = "Av. Amazonas N24-03", dbdPostcode = Nothing, dbdCountry = Nothing })
+
 runDatafastCreate :: ConnectionPool -> Order -> IO (Either ServerError DatafastCheckoutDTO)
 runDatafastCreate pool order = do
   captured <- newIORef Nothing
   let handler :: DatafastClientRequest -> Handler Text
       handler request = do
         result <- liftIO $ run pool
-          (datafastCreate (oEvent order) (oOrder order) (Just (oToken order)) request)
+          (datafastCreate (oEvent order) (oOrder order) (Just (oToken order)) gateBuyer request)
         liftIO (writeIORef captured (Just result))
         pure "captured"
       app = serve (Proxy :: Proxy DatafastRequestProbe) handler
@@ -514,7 +585,8 @@ hostedSession pool order = do
   fmap (const ()) <$> run pool (createPaymentSession (oCheckout order) (Just (oToken order))
     (Just ("synthetic-hosted-session-" <> T.pack (show (oOrder order)))) (Just "ticket-payment-gate-spec")
     Nothing (SockAddrInet 0 (tupleToHostAddress (127, 0, 0, 1)))
-    (PaymentSessionCreateDTO "placetopay" "card" Nothing Nothing))
+    (PaymentSessionCreateDTO "placetopay" "card" (Just "991234567") (Just "593")
+      (Just "Ana") (Just "Prueba") (Just "ana@example.com") (Just "cedula") (Just "1710034008")))
 
 ticketSalesOpenFor :: ConnectionPool -> Order -> IO Bool
 ticketSalesOpenFor pool order = runSqlPool (ticketOrderSalesOpen (T.pack (show (oOrder order)))) pool
@@ -539,7 +611,7 @@ newOrder pool label = do
   (eventId,tierId) <- newOrderFixture pool label
   created <- run pool (createOrder eventId (Just ("ticket-payment-gate-" <> label <> "-0001"))
     (Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
-      ("gate-" <> label <> "@example.test") Nothing Nothing True Nothing Nothing Nothing))
+      ("gate-" <> label <> "@example.test") Nothing Nothing True Nothing Nothing Nothing Nothing))
   case created of
     Left err -> fail ("Ticket order was not created: " <> show (errHTTPCode err) <> " " <> BL.unpack (errBody err))
     Right response -> case Routes.lookupToken response of

@@ -165,10 +165,12 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: false,
       hasAdminAccess: false,
       isOrganizer: false,
+      rsvpEligible: true,
       ticketTierCount: 2,
     })).toEqual({
       showDeleteAction: false,
       showInviteForm: false,
+      showInvitationResponse: false,
       showOrganizerTools: false,
       showRsvpActions: false,
       showTicketOrders: false,
@@ -182,8 +184,19 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: false,
       hasAdminAccess: false,
       isOrganizer: false,
+      rsvpEligible: true,
       ticketTierCount: 0,
     }).showTicketSection).toBe(false);
+  });
+
+  it('hides RSVP actions, but keeps invitation answers, when the state does not accept RSVPs', () => {
+    expect(getSocialEventCardActionUiState({
+      hasSession: true,
+      hasAdminAccess: false,
+      isOrganizer: false,
+      rsvpEligible: false,
+      ticketTierCount: 0,
+    })).toMatchObject({ showRsvpActions: false, showInvitationResponse: true });
   });
 
   it('removes attendee RSVP actions from organizer cards while preserving organizer tools', () => {
@@ -191,10 +204,12 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: true,
       hasAdminAccess: false,
       isOrganizer: true,
+      rsvpEligible: true,
       ticketTierCount: 0,
     })).toEqual({
       showDeleteAction: true,
       showInviteForm: true,
+      showInvitationResponse: false,
       showOrganizerTools: true,
       showRsvpActions: false,
       showTicketOrders: true,
@@ -208,6 +223,7 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: true,
       hasAdminAccess: true,
       isOrganizer: false,
+      rsvpEligible: true,
       ticketTierCount: 0,
     }).showDeleteAction).toBe(true);
   });

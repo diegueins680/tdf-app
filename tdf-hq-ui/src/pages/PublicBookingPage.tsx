@@ -65,6 +65,9 @@ import { formatCurrencyForUser, formatNumberForUser, resolveRuntimeCurrency } fr
 import { buildLoginRedirectPath } from '../utils/loginRouting';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+import { friendlyErrorMessage } from '../api/errorMessage';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 appI18n.addResourceBundle('en', 'publicBooking', en);
 appI18n.addResourceBundle('es', 'publicBooking', es);
@@ -295,7 +298,11 @@ const buildIcsDataUrl = (title: string, startIso: string, durationMinutes: numbe
   return `data:text/calendar;charset=utf8,${encodeURIComponent(ics)}`;
 };
 
-const toFriendlyBookingError = (error: unknown, t: (key: 'createFailed' | 'connectionFailed') => string): string => {
+const toFriendlyBookingError = (
+  error: unknown,
+  t: (key: 'createFailed' | 'connectionFailed') => string,
+  locale: 'es' | 'en',
+): string => {
   if (!(error instanceof Error)) return t('createFailed');
   const message = error.message.trim();
   if (message === '') return t('createFailed');
@@ -311,12 +318,14 @@ const toFriendlyBookingError = (error: unknown, t: (key: 'createFailed' | 'conne
   ) {
     return t('connectionFailed');
   }
-  return message;
+  // friendlyErrorMessage only writes Spanish.
+  return locale === 'es' ? friendlyErrorMessage(error, t('createFailed')) : message;
 };
 
 export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {
   const { t, i18n } = useTranslation('publicBooking', { i18n: appI18n });
   const locale = i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en';
+  const datafastBuyerPrompt = useDatafastBuyerPrompt(locale === 'en');
   useMetaTags({
     title: t('metaTitle'),
     description: t('metaDescription'),
@@ -820,7 +829,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         setSuccess(dto);
       }
     } catch (err) {
-      setError(toFriendlyBookingError(err, t));
+      setError(toFriendlyBookingError(err, t, locale));
     } finally {
       setSubmitting(false);
     }
@@ -1174,12 +1183,15 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       setPaymentError('orderAccessMissing');
       return;
     }
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setPaymentBusy(true);
     setPaymentError(null);
     try {
       const providerCheckout = await Bookings.createPublicDatafastCheckout(
         checkoutSuccess.booking.bookingId,
         checkoutLookupToken,
+        buyer,
       );
       setDatafastCheckout(providerCheckout);
       setDatafastDialogOpen(true);
@@ -1189,7 +1201,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     } finally {
       setPaymentBusy(false);
     }
-  }, [checkoutLookupToken, checkoutSuccess]);
+  }, [checkoutLookupToken, checkoutSuccess, datafastBuyerPrompt]);
 
   const handlePaypalDeposit = useCallback(async () => {
     setAttemptedPaymentMethod('paypal');
@@ -1274,7 +1286,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   useEffect(() => {
     if (!datafastDialogOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: appI18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(appI18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -1658,6 +1670,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
             </Stack>
           </CardContent>
         </Card>
+        {datafastBuyerPrompt.dialog}
         <Dialog
           open={datafastDialogOpen}
           onClose={() => setDatafastDialogOpen(false)}

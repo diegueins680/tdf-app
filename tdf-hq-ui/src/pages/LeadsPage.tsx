@@ -35,6 +35,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { PartyDTO, PartyCreate, PartyUpdate } from '../api/types';
 import { Parties } from '../api/parties';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import PartyRelatedPopover from '../components/PartyRelatedPopover';
 import PageShell, { SkeletonCards, EmptyState } from '../components/PageShell';
 import LazyPaginatedList from '../components/LazyPaginatedList';
@@ -44,6 +45,15 @@ const STATUS_OPTIONS = ['Nuevo', 'Contactado', 'En progreso', 'Ganado', 'Perdido
 type LeadStatus = (typeof STATUS_OPTIONS)[number];
 const isLeadStatus = (value: string): value is LeadStatus =>
   STATUS_OPTIONS.some((status) => status === value);
+
+const TECHNOLOGY_SOURCE = 'TDF Technologies';
+
+// Match only the source field written by the existing lead form, never a casual
+// mention in another contact's notes. This is a pilot view, not an auth boundary.
+export function isTechnologyLead(notes?: string | null): boolean {
+  const [status, source] = (notes ?? '').split(' · ');
+  return isLeadStatus(status ?? '') && source === TECHNOLOGY_SOURCE;
+}
 
 function normalizeSearch(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -65,11 +75,12 @@ const getLeadContactSummary = (lead: Pick<PartyDTO, 'primaryEmail' | 'primaryPho
 };
 
 interface LeadCreateDialogProps {
+  technology?: boolean;
   open: boolean;
   onClose: () => void;
 }
 
-function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
+function LeadCreateDialog({ open, onClose, technology = false }: LeadCreateDialogProps) {
   const contactCreation = useContactCreation();
   const creationPending = useRef(false);
   const requestClose = () => { if (!creationPending.current) onClose(); };
@@ -77,7 +88,7 @@ function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [source, setSource] = useState('');
+  const [source, setSource] = useState(technology ? TECHNOLOGY_SOURCE : '');
   const [status, setStatus] = useState<LeadStatus>('Nuevo');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -88,12 +99,12 @@ function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
       setName('');
       setEmail('');
       setPhone('');
-      setSource('');
+      setSource(technology ? TECHNOLOGY_SOURCE : '');
       setStatus('Nuevo');
       setNotes('');
       setError(null);
     }
-  }, [open, contactCreation]);
+  }, [open, contactCreation, technology]);
 
   const mutation = useMutation<PartyDTO, Error, PartyCreate>({
     mutationFn: (body) => contactCreation.create(body),
@@ -102,7 +113,7 @@ function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
       void qc.invalidateQueries({ queryKey: ['parties'] });
       onClose();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyErrorMessage(err)),
     onSettled: () => { creationPending.current = false; },
   });
 
@@ -119,7 +130,7 @@ function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
       cIsOrg: false,
       cPrimaryEmail: email.trim() || null,
       cPrimaryPhone: phone.trim() || null,
-      cNotes: [status, source, notes].filter(Boolean).join(' · ') || null,
+      cNotes: [status, technology ? TECHNOLOGY_SOURCE : source, notes].filter(Boolean).join(' · ') || null,
     });
   };
 
@@ -131,7 +142,8 @@ function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
           <TextField label="Nombre" value={name} onChange={(e) => setName(e.target.value)} required />
           <TextField label="Correo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <TextField type="tel" label="Teléfono" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <TextField label="Fuente (campaña, referidor)" value={source} onChange={(e) => setSource(e.target.value)} />
+          <TextField label="Fuente (campaña, referidor)" value={technology ? TECHNOLOGY_SOURCE : source} onChange={(e) => setSource(e.target.value)} inputProps={{ readOnly: technology }} />
+          {technology && <Alert severity="info">Antes de crear, verifica si el contacto ya existe en CRM. Registra empresa, mercado, responsable y próxima acción en las notas. No presupongas consentimiento comercial.</Alert>}
           <FormControl>
             <InputLabel id="status-label">Estado</InputLabel>
             <Select
@@ -201,7 +213,7 @@ function LeadEditDialog({ lead, open, onClose }: LeadEditDialogProps) {
       void qc.invalidateQueries({ queryKey: ['parties'] });
       onClose();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyErrorMessage(err)),
   });
 
   const handleSave = () => {
@@ -242,8 +254,8 @@ function LeadEditDialog({ lead, open, onClose }: LeadEditDialogProps) {
   );
 }
 
-export default function LeadsPage() {
-  useDocumentTitle('Leads');
+export default function LeadsPage({ technology = false }: { technology?: boolean }) {
+  useDocumentTitle(technology ? 'TDF Technologies' : 'Leads');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -257,7 +269,7 @@ export default function LeadsPage() {
   });
 
   const trimmedSearch = search.trim();
-  const allLeads = useMemo(() => (data ?? []).filter((party) => !party.isOrg), [data]);
+  const allLeads = useMemo(() => (data ?? []).filter((party) => !party.isOrg && (!technology || isTechnologyLead(party.notes))), [data, technology]);
   const leads = useMemo(() => {
     const term = normalizeSearch(trimmedSearch);
     return allLeads
@@ -295,8 +307,8 @@ export default function LeadsPage() {
 
   return (
     <PageShell
-      title="Leads"
-      subtitle="Captura y gestiona leads rápido. Usa notas para estado, fuente o siguiente paso."
+      title={technology ? 'TDF Technologies' : 'Leads'}
+      subtitle={technology ? 'Seguimiento comercial del piloto. Conserva el prefijo Estado · TDF Technologies al editar notas.' : 'Captura y gestiona leads rápido. Usa notas para estado, fuente o siguiente paso.'}
       loading={showInitialLoadingState}
       actions={(
         <Button variant="contained" startIcon={<PersonAddAltIcon />} onClick={() => setCreateOpen(true)}>
@@ -339,7 +351,7 @@ export default function LeadsPage() {
             />
           )}
 
-          {isError && <Alert severity="error">{error?.message ?? 'No se pudieron cargar los leads'}</Alert>}
+          {isError && <Alert severity="error">{friendlyErrorMessage(error, 'No se pudieron cargar los leads')}</Alert>}
           {showInitialLoadingState ? (
             <SkeletonCards
               count={3}
@@ -494,7 +506,7 @@ export default function LeadsPage() {
         </Stack>
       </Paper>
 
-      <LeadCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} />
+      <LeadCreateDialog technology={technology} open={createOpen} onClose={() => setCreateOpen(false)} />
       <LeadEditDialog lead={selected} open={editOpen} onClose={() => setEditOpen(false)} />
       <PartyRelatedPopover
         party={relatedParty}

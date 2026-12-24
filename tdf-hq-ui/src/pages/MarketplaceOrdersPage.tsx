@@ -1,5 +1,6 @@
 import { formatPriceCentsInput, parseOptionalPriceCents } from '../utils/priceInput';
 import { formatEventMoney as formatMoney } from '../utils/eventFinanceMoney';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -580,7 +581,7 @@ export default function MarketplaceOrdersPage() {
   const showEmptyOrdersState =
     !showFirstOrderEmptyState && !ordersQuery.isLoading && !ordersQuery.isError && filtered.length === 0;
   const showInitialOrdersErrorState = ordersQuery.isError && orders.length === 0;
-  const ordersErrorMessage = ordersQuery.error?.message ?? 'Error al cargar órdenes';
+  const ordersErrorMessage = friendlyErrorMessage(ordersQuery.error, 'Error al cargar órdenes');
   const showFilteredSingleOrderSummary = showSingleVisibleOrderSummary && !showSingleOrderFocusedState;
   const singleVisibleOrder = showSingleVisibleOrderSummary ? (filtered[0] ?? null) : null;
   const singleVisibleBuyerIdentity = singleVisibleOrder ? getOrderBuyerIdentity(singleVisibleOrder) : '';
@@ -1937,7 +1938,7 @@ export default function MarketplaceOrdersPage() {
                           )}
                           {rentalMutation.isError && (
                             <Alert severity="error">
-                              {rentalMutation.error?.message ?? 'No se pudo actualizar la renta'}
+                              {friendlyErrorMessage(rentalMutation.error, 'No se pudo actualizar la renta')}
                             </Alert>
                           )}
                         </Stack>
@@ -2019,7 +2020,7 @@ export default function MarketplaceOrdersPage() {
                           )}
                           {fulfillmentMutation.isError && (
                             <Alert severity="error">
-                              {fulfillmentMutation.error?.message ?? 'No se pudo actualizar la entrega'}
+                              {friendlyErrorMessage(fulfillmentMutation.error, 'No se pudo actualizar la entrega')}
                             </Alert>
                           )}
                         </Stack>
@@ -2114,7 +2115,7 @@ export default function MarketplaceOrdersPage() {
                           )}
                         </Stack>
                         {updateMutation.isError && (
-                          <Alert severity="error">{updateMutation.error?.message ?? 'No se pudo actualizar'}</Alert>
+                          <Alert severity="error">{friendlyErrorMessage(updateMutation.error, 'No se pudo actualizar')}</Alert>
                         )}
                         </Stack>
                       )}
@@ -2215,7 +2216,7 @@ export default function MarketplaceOrdersPage() {
                         )}
                         {manualReviewMutation.isError && (
                           <Alert severity="error">
-                            {manualReviewMutation.error?.message ?? 'No se pudo completar la revisión'}
+                            {friendlyErrorMessage(manualReviewMutation.error, 'No se pudo completar la revisión')}
                           </Alert>
                         )}
                       </Stack>
@@ -2320,7 +2321,7 @@ export default function MarketplaceOrdersPage() {
                         })}
                         {customerRequestReviewMutation.isError && (
                           <Alert severity="error">
-                            {customerRequestReviewMutation.error?.message ?? 'No se pudo revisar la solicitud'}
+                            {friendlyErrorMessage(customerRequestReviewMutation.error, 'No se pudo revisar la solicitud')}
                           </Alert>
                         )}
                       </Stack>
@@ -2466,9 +2467,10 @@ export default function MarketplaceOrdersPage() {
                         ))}
                         {(depositSettlementMutation.isError || depositReviewMutation.isError) && (
                           <Alert severity="error">
-                            {depositSettlementMutation.error?.message
-                              ?? depositReviewMutation.error?.message
-                              ?? 'No se pudo completar la revisión del depósito'}
+                            {friendlyErrorMessage(
+                              depositSettlementMutation.error ?? depositReviewMutation.error,
+                              'No se pudo completar la revisión del depósito',
+                            )}
                           </Alert>
                         )}
                       </Stack>

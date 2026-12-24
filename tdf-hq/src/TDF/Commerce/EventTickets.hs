@@ -6,14 +6,25 @@ module TDF.Commerce.EventTickets
   , TicketPriceBreakdown(..)
   , calculateTicketPrice
   , calculateTicketPriceWithTaxMode
+  , ticketRecordingConsentVersion
+  , ticketRecordingConsentText
+  , ticketRecordingConsentAcceptance
+  , legacyRecordingConsent
+  , recordingConsentMetadata
+  , decodeRecordingConsentVersion
   , parseTicketFulfillmentState
   , ticketFulfillmentStateText
   , validateTicketFulfillmentTransition
   ) where
 
+import           Control.Monad (join)
+import qualified Data.Aeson as Aeson
+import           Data.Aeson.Types (Pair, parseMaybe)
 import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
+import           Data.Time (UTCTime)
 
 data TicketFulfillmentState
   = TicketSeatHeld
@@ -46,6 +57,55 @@ data TicketPriceBreakdown = TicketPriceBreakdown
   , tpbOrganizerPayableMinor :: Int64
   , tpbPlatformFeeMinor :: Int64
   } deriving (Eq, Show)
+
+-- | Identifier of the recording consent wording below. Bump it whenever the
+-- wording changes, so every recorded acceptance points at the exact text the
+-- buyer saw.
+ticketRecordingConsentVersion :: Text
+ticketRecordingConsentVersion = "recording-consent-v1-2026-12-01"
+
+-- | Consent a buyer gives when the ticket tier requires it (for example the
+-- musician tier of a jam session). The checkbox is shown unticked and the
+-- purchase is refused until it is accepted.
+ticketRecordingConsentText :: Text
+ticketRecordingConsentText =
+  "Acepto que TDF Records grabe en audio y video mi participaci\243n en la jam\
+  \ y use esas grabaciones (incluida su difusi\243n en redes sociales, web y\
+  \ materiales promocionales de TDF). Recibir\233 mis pistas multitrack y un\
+  \ clip filmado de mi participaci\243n."
+
+-- | Recording consent to store with a new order. A tier that does not require
+-- consent records none, even if a client sent one. A tier that requires it
+-- needs the current version, so an acceptance of older wording never counts.
+ticketRecordingConsentAcceptance :: Bool -> Maybe Text -> Either Text (Maybe Text)
+ticketRecordingConsentAcceptance required submitted
+  | not required = Right Nothing
+  | otherwise = case T.strip <$> submitted of
+      Nothing -> Left "Recording consent must be accepted for this ticket"
+      Just version
+        | version == ticketRecordingConsentVersion -> Right (Just version)
+        | otherwise -> Left
+            "Recording consent wording changed; review and accept it again"
+
+-- | Consent for a legacy (signed-in Stripe) order. A replay keeps the consent
+-- its order recorded; a new order needs the current one.
+legacyRecordingConsent :: Bool -> Maybe Text -> Maybe (Maybe Text) -> Either Text (Maybe Text)
+legacyRecordingConsent _ _ (Just recorded) = Right recorded
+legacyRecordingConsent required submitted Nothing =
+  ticketRecordingConsentAcceptance required submitted
+
+-- | Order metadata fields proving the accepted consent and when it was given.
+recordingConsentMetadata :: Maybe (Text, UTCTime) -> [Pair]
+recordingConsentMetadata = foldMap $ \(version, acceptedAt) ->
+  [ "recording_consent_version" Aeson..= version
+  , "recording_consent_accepted_at" Aeson..= acceptedAt
+  ]
+
+-- | Recording consent version stored in an order's metadata, if any.
+decodeRecordingConsentVersion :: Maybe Text -> Maybe Text
+decodeRecordingConsentVersion mRawMetadata = do
+  metadata <- mRawMetadata >>= Aeson.decodeStrict' . TE.encodeUtf8
+  join (parseMaybe (Aeson.withObject "ticket_consent" (Aeson..:? "recording_consent_version")) metadata)
 
 calculateTicketPrice
   :: Int64

@@ -7,6 +7,7 @@
 module TDF.Routes.EventTickets
   ( PublicEventTicketTierDTO(..)
   , PublicEventTicketPolicyDTO(..)
+  , PublicEventTicketRecordingConsentDTO(..)
   , PublicEventTicketStorefrontDTO(..)
   , PublicEventTicketCheckoutRequest(..)
   , PublicEventTicketQuoteDTO(..)
@@ -18,6 +19,7 @@ module TDF.Routes.EventTickets
   , PublicEventTicketsAPI
   ) where
 
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import           Data.Aeson
@@ -44,9 +46,19 @@ data PublicEventTicketTierDTO = PublicEventTicketTierDTO
   , salesStart      :: Maybe UTCTime
   , salesEnd        :: Maybe UTCTime
   , transfersAllowed :: Bool
+  , recordingConsentRequired :: Bool
+  -- ^ Buying this tier requires accepting the storefront's recording consent.
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PublicEventTicketTierDTO
+
+-- | Current recording consent wording. Present when a listed tier requires it.
+data PublicEventTicketRecordingConsentDTO = PublicEventTicketRecordingConsentDTO
+  { consentVersion :: Text
+  , consentText    :: Text
+  } deriving (Eq, Show, Generic)
+
+instance ToJSON PublicEventTicketRecordingConsentDTO
 
 data PublicEventTicketPolicyDTO = PublicEventTicketPolicyDTO
   { policyVersion     :: Text
@@ -79,6 +91,7 @@ data PublicEventTicketStorefrontDTO = PublicEventTicketStorefrontDTO
   , imageUrl          :: Maybe Text
   , tiers             :: [PublicEventTicketTierDTO]
   , policy            :: Maybe PublicEventTicketPolicyDTO
+  , recordingConsent  :: Maybe PublicEventTicketRecordingConsentDTO
   , checkoutAvailable :: Bool
   , unavailableReason :: Maybe Text
   } deriving (Eq, Show, Generic)
@@ -96,6 +109,9 @@ data PublicEventTicketCheckoutRequest = PublicEventTicketCheckoutRequest
   , billingIdType :: Maybe Text
   , billingIdNumber :: Maybe Text
   , billingName   :: Maybe Text
+  , recordingConsentVersion :: Maybe Text
+  -- ^ Version of the recording consent the buyer ticked; required by tiers
+  -- that need it and ignored otherwise.
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PublicEventTicketCheckoutRequest
@@ -103,7 +119,9 @@ instance FromJSON PublicEventTicketCheckoutRequest where
   parseJSON value = do
     rejectNullOptionalFields
       "PublicEventTicketCheckoutRequest"
-      ["buyerPhone", "promoCode", "billingIdType", "billingIdNumber", "billingName"]
+      [ "buyerPhone", "promoCode", "billingIdType", "billingIdNumber", "billingName"
+      , "recordingConsentVersion"
+      ]
       value
     genericParseJSON defaultOptions { rejectUnknownFields = True } value
 
@@ -192,6 +210,9 @@ type PublicEventTicketsAPI =
          :> Get '[JSON] PublicEventTicketStorefrontDTO
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Header "Idempotency-Key" Text
+         -- Optional: a signed-in buyer's bearer session links the order to
+         -- their account. Session cookies are not read on this public route.
+         :> Header "Authorization" Text
          :> ReqBody '[JSON] PublicEventTicketCheckoutRequest
          :> PostCreated '[JSON] PublicEventTicketCheckoutResponse
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
@@ -201,6 +222,7 @@ type PublicEventTicketsAPI =
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Capture "orderId" Int64 :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] APITypes.DatafastCheckoutDTO
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Capture "orderId" Int64 :> "datafast" :> "status"

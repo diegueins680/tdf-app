@@ -358,6 +358,58 @@
       ]
     },
     {
+      "id": "public.technologies",
+      "parentId": "public.commerce",
+      "webRoute": "/tecnologia",
+      "routeType": "primary",
+      "classification": "primary-destination",
+      "label": {
+        "es": "TDF Technologies",
+        "en": "TDF Technologies"
+      },
+      "synonyms": {
+        "es": [
+          "tecnología",
+          "software empresarial",
+          "automatización"
+        ],
+        "en": [
+          "technology",
+          "business software",
+          "automation"
+        ]
+      },
+      "keywords": [
+        "technology",
+        "software",
+        "consulting"
+      ],
+      "description": {
+        "es": "Software empresarial a medida, integraciones y automatización.",
+        "en": "Custom business software, integrations and automation."
+      },
+      "navigationGroup": "people",
+      "icon": "storefront",
+      "breadcrumb": [
+        "public.platform",
+        "public.commerce"
+      ],
+      "requiredAuth": "public",
+      "globalMenu": false,
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "recentBehavior": "none",
+      "mobilePresentation": {
+        "kind": "external-web",
+        "destination": "https://www.tdfrecords.net/tecnologia",
+        "documentedException": null
+      },
+      "accessRequestEligible": false,
+      "aliases": [
+        "/technology"
+      ]
+    },
+    {
       "id": "public.distribution",
       "parentId": "public.commerce",
       "webRoute": "/distribucion",
@@ -2216,6 +2268,66 @@
       ]
     },
     {
+      "id": "profile.top-songs",
+      "parentId": "profile.detail",
+      "webRoute": "/perfil/:partyId/canciones",
+      "routeType": "contextual",
+      "classification": "record-detail-contextual-action",
+      "label": {
+        "es": "Canciones más escuchadas",
+        "en": "Top Songs"
+      },
+      "synonyms": {
+        "es": [
+          "lista de escuchas"
+        ],
+        "en": [
+          "listening chart"
+        ]
+      },
+      "keywords": [
+        "music",
+        "chart"
+      ],
+      "description": {
+        "es": "Escucha las canciones que una persona ha compartido en su lista.",
+        "en": "Play recordings from a listener’s published chart."
+      },
+      "navigationGroup": "people",
+      "icon": "music",
+      "breadcrumb": [
+        "community",
+        "profile.detail"
+      ],
+      "requiredAuth": "public",
+      "permissions": {
+        "discover": {},
+        "view": {
+          "recordScope": "public"
+        }
+      },
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "globalMenu": false,
+      "accessRequestEligible": false,
+      "searchable": false,
+      "recentBehavior": "none",
+      "mobilePresentation": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Published listener charts open in the web player."
+      },
+      "apiScopes": [
+        {
+          "pathPrefix": "/music/listeners",
+          "pathContains": "/top-songs",
+          "methods": {
+            "GET": "view"
+          }
+        }
+      ]
+    },
+    {
       "id": "social",
       "parentId": null,
       "webRoute": "/social",
@@ -2254,6 +2366,9 @@
         }
       },
       "globalMenu": true,
+      "mobileAliases": [
+        "/musicNeighborhood"
+      ],
       "mobilePresentation": {
         "kind": "native",
         "destination": "/(tabs)/social",
@@ -2556,7 +2671,10 @@
         "documentedException": null
       },
       "aliases": [
-        "/social/events/*"
+        "/social/events/*",
+        "/jams",
+        "/conciertos",
+        "/conciertos/:city"
       ],
       "apiScopes": [
         {
@@ -2664,6 +2782,89 @@
         "kind": "native-contextual",
         "destination": "/eventDetail",
         "documentedException": null
+      }
+    },
+    {
+      "id": "social.event.team-invitation",
+      "parentId": "social.event.detail",
+      "webRoute": "/event-team/accept",
+      "routeType": "technical",
+      "classification": "technical-route",
+      "label": {
+        "es": "Invitación privada al evento",
+        "en": "Private event invitation"
+      },
+      "synonyms": {
+        "es": [],
+        "en": []
+      },
+      "keywords": ["event", "team", "invitation"],
+      "description": {
+        "es": "Permite abrir una invitación privada y aceptarla desde la cuenta destinataria.",
+        "en": "Opens a private invitation that only the invited account can accept."
+      },
+      "icon": "event",
+      "breadcrumb": [
+        "social",
+        "social.events",
+        "social.event.detail"
+      ],
+      "requiredAuth": "optional",
+      "recordScope": "verified-event-invitation-recipient",
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "recentBehavior": "none",
+      "accessRequestEligible": false,
+      "technical": true,
+      "searchable": false,
+      "safeLockedDisclosure": false,
+      "mobilePresentation": {
+        "kind": "security-concealed",
+        "destination": null,
+        "documentedException": "The private acceptance flow opens directly in the web client."
+      }
+    },
+    {
+      "id": "social.event.crm",
+      "parentId": "social.event.detail",
+      "webRoute": "/social/eventos/:eventId/crm",
+      "routeType": "contextual",
+      "classification": "record-detail-contextual-action",
+      "label": {
+        "es": "CRM del evento",
+        "en": "Event CRM"
+      },
+      "synonyms": {
+        "es": [],
+        "en": []
+      },
+      "keywords": ["event", "crm"],
+      "description": {
+        "es": "Gestiona el seguimiento y las ventas según los permisos de este evento.",
+        "en": "Tracks follow-ups and sales within the permissions granted for this event."
+      },
+      "icon": "event",
+      "breadcrumb": [
+        "social",
+        "social.events",
+        "social.event.detail"
+      ],
+      "recordScope": "active-event-crm-membership-or-owner",
+      "permissions": {
+        "view": {
+          "recordScope": "active-event-crm-membership-or-owner"
+        }
+      },
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "recentBehavior": "none",
+      "accessRequestEligible": false,
+      "searchable": false,
+      "safeLockedDisclosure": false,
+      "mobilePresentation": {
+        "kind": "security-concealed",
+        "destination": null,
+        "documentedException": "The event-scoped CRM management interface is web-only."
       }
     },
     {
@@ -3095,6 +3296,71 @@
           }
         }
       ]
+    },
+    {
+      "id": "crm.technology-leads",
+      "parentId": "crm.contacts",
+      "webRoute": "/crm/tecnologia",
+      "routeType": "important-submodule",
+      "classification": "important-submodule",
+      "label": {
+        "es": "Leads de TDF Technologies",
+        "en": "TDF Technologies leads"
+      },
+      "synonyms": {
+        "es": [
+          "prospectos de tecnología"
+        ],
+        "en": [
+          "technology prospects"
+        ]
+      },
+      "keywords": [
+        "lead",
+        "technology",
+        "crm"
+      ],
+      "navigationGroup": "people",
+      "icon": "lead",
+      "breadcrumb": [
+        "crm.contacts"
+      ],
+      "requiredModules": [
+        "CRM"
+      ],
+      "permissions": {
+        "discover": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "view": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "create": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "edit": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "assign": {
+          "modulesAll": [
+            "CRM"
+          ]
+        }
+      },
+      "globalMenu": true,
+      "mobilePresentation": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Lead qualification remains web only."
+      }
     },
     {
       "id": "studio.calendar",
@@ -11552,6 +11818,38 @@
       "accessRequestEligible": false
     },
     {
+      "id": "music.production",
+      "parentId": null,
+      "webRoute": "/producciones",
+      "routeType": "primary",
+      "classification": "primary-destination",
+      "label": {
+        "es": "Producciones musicales",
+        "en": "Music production projects"
+      },
+      "synonyms": {
+        "es": [
+          "proyectos",
+          "mezcla",
+          "grabación"
+        ],
+        "en": [
+          "projects",
+          "mix review",
+          "recording"
+        ]
+      },
+      "keywords": [
+        "production",
+        "studio",
+        "EP"
+      ],
+      "navigationGroup": "people",
+      "icon": "album",
+      "breadcrumb": [],
+      "accessRequestEligible": false
+    },
+    {
       "id": "music.library",
       "parentId": null,
       "webRoute": "/musica/biblioteca",
@@ -11755,6 +12053,122 @@
       ],
       "recordScope": "owner-and-explicit-team",
       "requiredAuth": "authenticated"
+    },
+    {
+      "id": "public.music-contests",
+      "parentId": null,
+      "webRoute": "/concursos/:edition",
+      "routeType": "important-submodule",
+      "classification": "important-submodule",
+      "label": {
+        "es": "Concursos musicales",
+        "en": "Music contests"
+      },
+      "synonyms": {
+        "es": [
+          "SpaceTrip",
+          "concurso por género"
+        ],
+        "en": [
+          "music competition"
+        ]
+      },
+      "keywords": [
+        "SpaceTrip",
+        "ranking",
+        "fans"
+      ],
+      "navigationGroup": "people",
+      "icon": "live",
+      "breadcrumb": [],
+      "requiredAuth": "public",
+      "permissions": {
+        "discover": {},
+        "view": {}
+      },
+      "globalMenu": false,
+      "mobilePresentation": {
+        "kind": "external-web",
+        "destination": null,
+        "documentedException": "The competition opens the responsive event site."
+      },
+      "accessRequestEligible": false,
+      "apiScopes": [
+        {
+          "pathPrefix": "/contests",
+          "methods": {
+            "GET": "view"
+          }
+        }
+      ],
+      "aliases": [
+        "/spacetrip"
+      ]
+    },
+    {
+      "id": "social.event.agreements",
+      "parentId": "social.event.detail",
+      "webRoute": "/social/eventos/:eventId/acuerdos",
+      "routeType": "contextual",
+      "classification": "record-detail-contextual-action",
+      "label": {
+        "es": "Acuerdos y plan del evento",
+        "en": "Event agreements and plan"
+      },
+      "synonyms": {
+        "es": [
+          "contratos",
+          "propuestas",
+          "aceptación"
+        ],
+        "en": [
+          "contracts",
+          "proposals",
+          "acceptance"
+        ]
+      },
+      "keywords": [
+        "agreement",
+        "plan",
+        "event"
+      ],
+      "navigationGroup": "people",
+      "icon": "description",
+      "breadcrumb": [
+        "social",
+        "social.events",
+        "social.event.detail"
+      ],
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "recentBehavior": "record",
+      "permissions": {
+        "discover": {},
+        "view": {
+          "recordScope": "event-owner-or-designated-recipient"
+        },
+        "submit": {
+          "recordScope": "event-owner-or-designated-recipient"
+        },
+        "export": {
+          "recordScope": "event-owner-or-designated-recipient"
+        }
+      },
+      "mobilePresentation": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Account acceptance and plan review currently use the authenticated web workspace; no new native signing screen is claimed."
+      },
+      "apiScopes": [
+        {
+          "pathPrefix": "/social-events/events",
+          "pathContains": "/workspace",
+          "methods": {
+            "GET": "view",
+            "POST": "submit"
+          }
+        }
+      ]
     }
   ]
 }

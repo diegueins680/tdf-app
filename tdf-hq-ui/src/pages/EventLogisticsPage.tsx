@@ -37,6 +37,7 @@ import PageShell from '../components/PageShell';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { GOOGLE_MAPS_BROWSER_API_KEY } from '../config/appConfig';
 import { formatInEventTimeZone } from '../utils/dateTime';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   SocialEventsAPI,
   type EventLogisticsActivityDTO,
@@ -169,7 +170,7 @@ const emptyActivity = (
   externalEmail: '', dependencyIds: '',
 });
 
-const errorText = (error: unknown) => error instanceof Error ? error.message : 'La operación no pudo completarse.';
+const errorText = (error: unknown) => friendlyErrorMessage(error, 'La operación no pudo completarse.');
 const assertValidTimezone = (timezone: string) => {
   try {
     new Intl.DateTimeFormat(undefined, { timeZone: timezone }).format();

@@ -28,6 +28,7 @@ import { buildLoginRedirectPath } from '../utils/loginRouting';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { formatDateTime } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 // Calendar preferences are optional; denial/quota failures must not block the
 // authoritative API result or the form's in-memory state.
@@ -62,7 +63,7 @@ const SESSION_EXPIRED_MESSAGE =
 
 const getCalendarPageErrorMessage = (error: unknown, fallback: string): string | null => {
   if (!(error instanceof Error)) return fallback;
-  return isSessionAuthFailureMessage(error.message) ? SESSION_EXPIRED_MESSAGE : error.message;
+  return isSessionAuthFailureMessage(error.message) ? SESSION_EXPIRED_MESSAGE : friendlyErrorMessage(error, fallback);
 };
 
 export default function CalendarSyncPage() {

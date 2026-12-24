@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 558,
-    "named": 476,
+    "total": 604,
+    "named": 515,
     "path-named": 0,
-    "reviewed": 82,
+    "reviewed": 89,
     "unspecified": 0,
-    "covered": 558
+    "covered": 604
   },
   "routes": [
     {
@@ -1056,6 +1056,7 @@
       "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAY-001",
         "PAY-HOSTED-SESSION-001",
         "PAY-PAYPHONE-CARD-001",
         "PAY-TIP-003"
@@ -1075,6 +1076,30 @@
       "basis": "named",
       "requirements": [
         "PAY-HOSTED-NOTIFICATIONS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/community-referrals/claim",
+      "basis": "named",
+      "requirements": [
+        "GROWTH-VERIFIED-REFERRALS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/community-referrals/code",
+      "basis": "named",
+      "requirements": [
+        "GROWTH-VERIFIED-REFERRALS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/contests/{edition}/{action}",
+      "basis": "named",
+      "requirements": [
+        "EVENT-MUSIC-CONTEST-001"
       ]
     },
     {
@@ -1352,6 +1377,22 @@
       ]
     },
     {
+      "method": "PATCH",
+      "path": "/directory/profiles/{profile}/feed/{post}",
+      "basis": "named",
+      "requirements": [
+        "DIR-STUDIO-FEED-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/directory/profiles/{profile}/feed/{post}",
+      "basis": "named",
+      "requirements": [
+        "DIR-STUDIO-FEED-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/directory/reports",
       "basis": "named",
@@ -1415,6 +1456,42 @@
       "requirements": [
         "MEDIA-STORAGE-WRITES-001"
       ]
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/email/confirm",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/email/request",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/events/{eventId}/commands",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/invitations",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
     },
     {
       "method": "POST",
@@ -1837,6 +1914,24 @@
         "AUTH-WEBHOOK-001"
       ],
       "note": "AUTH-WEBHOOK-001 specifies the Meta signature check before any effect (503 unconfigured, 401 invalid); MSG-WHATSAPP-REDELIVERY-001 and MSG-META-REDELIVERY-001 specify store-once redelivery and PRIV-WEBHOOK-001 the logging."
+    },
+    {
+      "method": "PUT",
+      "path": "/integrations/event-watch/import",
+      "basis": "reviewed",
+      "requirements": [
+        "AUTH-EVENT-WATCH-001"
+      ],
+      "note": "AUTH-EVENT-WATCH-001 specifies the client namespace, the publication grant and the current session check inside the import transaction."
+    },
+    {
+      "method": "POST",
+      "path": "/integrations/event-watch/token",
+      "basis": "reviewed",
+      "requirements": [
+        "AUTH-EVENT-WATCH-001"
+      ],
+      "note": "AUTH-EVENT-WATCH-001 specifies the exchange of an active client secret for a 15-minute, purpose-limited session."
     },
     {
       "method": "PUT",
@@ -2281,6 +2376,30 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/merchant-invitations",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/merchant-invitations/{invitationId}/revoke",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/bank-transfer/review",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2292,7 +2411,8 @@
       "path": "/merch/admin/products/{productId}/review",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-ADMIN-REVIEW-001"
+        "MKT-MERCH-ADMIN-REVIEW-001",
+        "MKT-MERCH-EDIT-001"
       ]
     },
     {
@@ -2324,7 +2444,16 @@
       "path": "/merch/admin/settlements/{settlementId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAYOUT-001",
         "PAY-MERCH-SETTLEMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/stores/{storeId}/payout-profile/verify",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {
@@ -2348,7 +2477,16 @@
       "path": "/merch/carts/{cartId}/checkout",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-DISCOUNT-001",
         "PAY-MERCH-CHECKOUT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/carts/{cartId}/discount-preview",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
       ]
     },
     {
@@ -2385,10 +2523,35 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/orders/{orderId}/cancel",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-BUYER-001"
+        "MKT-MERCH-BUYER-001",
+        "MKT-MERCH-PAY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/datafast/checkout",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DATAFAST-001"
       ]
     },
     {
@@ -2401,10 +2564,35 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/capture",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/create",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/seller/applications",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-INVITE-001",
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/invitation/redeem",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
       ]
     },
     {
@@ -2413,6 +2601,22 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/stores/{storeId}/discount-codes",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/merch/seller/stores/{storeId}/discount-codes/{codeId}",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
       ]
     },
     {
@@ -2448,6 +2652,14 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/payout-profile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/merch/seller/stores/{storeId}/policies",
       "basis": "named",
@@ -2460,6 +2672,7 @@
       "path": "/merch/seller/stores/{storeId}/products",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-GALLERY-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2468,6 +2681,8 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-EDIT-001",
+        "MKT-MERCH-GALLERY-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2476,7 +2691,24 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/images",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-TOUR-001",
         "MKT-MERCH-SELLER-CATALOG-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/products/{productId}/images/order",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-GALLERY-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/merch/seller/stores/{storeId}/products/{productId}/images/{imageId}",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-GALLERY-001"
       ]
     },
     {
@@ -2484,6 +2716,7 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-EDIT-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2583,6 +2816,14 @@
       "basis": "named",
       "requirements": [
         "MEDIA-MUSIC-PLAYBACK-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/music/me/top-songs/published",
+      "basis": "named",
+      "requirements": [
+        "MEDIA-LISTENER-CHART-001"
       ]
     },
     {
@@ -3021,6 +3262,22 @@
       "basis": "named",
       "requirements": [
         "PIPELINE-CARDS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/productions",
+      "basis": "named",
+      "requirements": [
+        "MUSIC-PRODUCTION-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/productions/{project}/actions",
+      "basis": "named",
+      "requirements": [
+        "MUSIC-PRODUCTION-001"
       ]
     },
     {
@@ -3613,6 +3870,30 @@
     },
     {
       "method": "POST",
+      "path": "/social-events/event-research/editorial/{eventId}/grant/{reviewer}",
+      "basis": "named",
+      "requirements": [
+        "EVT-EDITORIAL-LISTING-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/event-research/editorial/{eventId}/publish",
+      "basis": "named",
+      "requirements": [
+        "EVT-EDITORIAL-LISTING-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/event-research/editorial/{eventId}/revoke/{reviewer}",
+      "basis": "named",
+      "requirements": [
+        "EVT-EDITORIAL-LISTING-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/social-events/event-research/pilot/approve",
       "basis": "named",
       "requirements": [
@@ -3640,7 +3921,8 @@
       "path": "/social-events/event-sources",
       "basis": "named",
       "requirements": [
-        "EVT-RESEARCH-001"
+        "EVT-RESEARCH-001",
+        "EVT-VENUE-DISCOVERY-001"
       ]
     },
     {
@@ -3722,6 +4004,38 @@
       "basis": "named",
       "requirements": [
         "EVT-FINANCE-ENTRY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/claim",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code/confirm",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/redeem",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
       ]
     },
     {
@@ -3944,6 +4258,14 @@
     },
     {
       "method": "POST",
+      "path": "/social-events/events/{eventId}/organizer-claims",
+      "basis": "named",
+      "requirements": [
+        "EVT-ORGANIZER-CLAIM-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/social-events/events/{eventId}/promo-codes",
       "basis": "named",
       "requirements": [
@@ -3984,6 +4306,14 @@
         "EVT-TICKET-001"
       ],
       "note": "EVT-TICKET-001 specifies this handler's admission, inventory, transfer, refund-claim or legacy Stripe initialization rule (handler read 2026-11-07; see social-events-routes.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/repeat",
+      "basis": "named",
+      "requirements": [
+        "EVT-SERIES-001"
+      ]
     },
     {
       "method": "DELETE",
@@ -4160,6 +4490,15 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/workspace",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-AGREEMENT-001"
+      ],
+      "note": "EVT-AGREEMENT-001 specifies the organizer and recipient commands, version checks and recipient-only acceptance."
+    },
+    {
       "method": "DELETE",
       "path": "/social-events/events/{id}",
       "basis": "reviewed",
@@ -4202,6 +4541,14 @@
         "SOCIAL-EVENT-INVITATION-001"
       ],
       "note": "SOCIAL-EVENT-INVITATION-001 specifies the organizer campaign setting, recipient consent and opening attribution these SQL-backed handlers implement."
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/organizer-claims/{claimId}/decision",
+      "basis": "named",
+      "requirements": [
+        "EVT-ORGANIZER-CLAIM-001"
+      ]
     },
     {
       "method": "POST",
@@ -4271,6 +4618,14 @@
     },
     {
       "method": "POST",
+      "path": "/social-sync/ingest",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-STAFF-TOOLS-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/social-sync/social-sync/ingest",
       "basis": "named",
       "requirements": [
@@ -4291,6 +4646,30 @@
       "basis": "named",
       "requirements": [
         "SOCIAL-RELATIONSHIP-WRITES-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social/profiles/{partyId}/photos",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/social/profiles/{partyId}/photos/{postId}",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/social/v2/neighborhood",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-MUSIC-NEIGHBORHOOD-001"
       ]
     },
     {
@@ -4488,6 +4867,14 @@
     {
       "method": "POST",
       "path": "/trials/v1/trial-requests/{id}/assign",
+      "basis": "named",
+      "requirements": [
+        "SCHOOL-TRIAL-SCHEDULING-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/trials/v1/trial-requests/{id}/follow-up/{key}",
       "basis": "named",
       "requirements": [
         "SCHOOL-TRIAL-SCHEDULING-001"

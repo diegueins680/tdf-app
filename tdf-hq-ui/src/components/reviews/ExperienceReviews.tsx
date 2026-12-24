@@ -31,6 +31,7 @@ import {
   type ExperienceReviewTargetKind,
 } from '../../api/reviews';
 import { useSession } from '../../session/SessionContext';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 appI18n.addResourceBundle('en', 'experienceReviews', en);
 appI18n.addResourceBundle('es', 'experienceReviews', es);
@@ -143,7 +144,9 @@ export default function ExperienceReviews({ targetKind, targetId, title }: Props
                 error={!bodyValid}
                 helperText={!bodyValid ? t('commentLength') : `${normalizedBody.length}/2000`}
               />
-              {createMutation.error && <Alert severity="error">{createMutation.error instanceof Error ? createMutation.error.message : t('publishFailed')}</Alert>}
+              {createMutation.error && <Alert severity="error">{i18n.resolvedLanguage === 'es'
+                ? friendlyErrorMessage(createMutation.error, t('publishFailed'))
+                : createMutation.error instanceof Error ? createMutation.error.message : t('publishFailed')}</Alert>}
               <Button
                 variant="contained"
                 onClick={() => createMutation.mutate()}

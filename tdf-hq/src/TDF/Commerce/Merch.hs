@@ -4,6 +4,11 @@ module TDF.Commerce.Merch
   ( MerchMoney(..)
   , calculateMerchMoney
   , checkedMerchSubtotals
+  , MerchDiscountTerms(..)
+  , discountForTerms
+  , allocateMerchDiscount
+  , discountLeavesAmountToPay
+  , normalizeDiscountCode
   , validProductTransition
   , validFulfillmentTransition
   , isUnpaidOrderCancellable
@@ -18,6 +23,7 @@ module TDF.Commerce.Merch
 
 import           Data.Char (isAsciiLower, isDigit, isControl)
 import           Data.Int (Int64)
+import           Data.List (sortOn)
 import           Data.Set (Set)
 import qualified Data.Set as Set
 import           Data.Text (Text)
@@ -89,7 +95,7 @@ validProductTransition fromStatus toStatus
       , ("pending_review", Set.fromList ["draft","published","rejected","archived"])
       , ("published", Set.fromList ["sold_out","paused","archived"])
       , ("sold_out", Set.fromList ["published","paused","archived"])
-      , ("paused", Set.fromList ["published","archived"])
+      , ("paused", Set.fromList ["published","pending_review","archived"])
       , ("rejected", Set.fromList ["draft","archived"])
       , ("archived", Set.empty)
       ]
@@ -192,3 +198,67 @@ allowedProductCategories = Set.fromList
   [ "apparel", "vinyl", "cd", "cassette", "poster", "accessory"
   , "limited_edition", "bundle", "other"
   ]
+
+-- | MKT-MERCH-DISCOUNT-001. The terms a seller fixed when creating a code.
+data MerchDiscountTerms
+  = MerchPercentDiscount Int      -- ^ basis points, 1 to 10000
+  | MerchFixedDiscount Int64      -- ^ minor units, positive
+  deriving (Eq, Show)
+
+-- | The discount on a product subtotal. Shipping is never discounted. A
+-- percentage rounds down, in the buyer's disfavour by less than one cent, so a
+-- discount never exceeds what the seller agreed to; a fixed amount is capped at
+-- the subtotal. 'Nothing' means the terms or the subtotal are invalid.
+discountForTerms :: MerchDiscountTerms -> Int64 -> Maybe Int64
+discountForTerms terms subtotal
+  | subtotal <= 0 = Nothing
+  | otherwise = case terms of
+      MerchPercentDiscount bps
+        | bps >= 1 && bps <= 10000 ->
+            Just (fromInteger (toInteger subtotal * toInteger bps `div` 10000))
+      MerchFixedDiscount amount
+        | amount > 0 -> Just (min amount subtotal)
+      _ -> Nothing
+
+-- | Splits an order discount across its lines in proportion to each line's
+-- subtotal, so every line carries its share and the shares add up exactly.
+-- Remaining cents go to the lines with the largest remainders, earliest first.
+-- No line receives more than its own subtotal.
+allocateMerchDiscount :: Int64 -> [Int64] -> Either Text [Int64]
+allocateMerchDiscount discount lineSubtotals
+  | any (< 0) lineSubtotals = Left "Line subtotals cannot be negative"
+  | discount < 0 || toInteger discount > total = Left "Discount must be between zero and the product subtotal"
+  | discount == 0 = Right (map (const 0) lineSubtotals)
+  | otherwise = Right (map fromInteger shares)
+  where
+    total = sum (map toInteger lineSubtotals)
+    exact = [ (toInteger line * toInteger discount) `divMod` total | line <- lineSubtotals ]
+    floors = map fst exact
+    leftover = toInteger discount - sum floors
+    ranked = take (fromInteger leftover)
+      [ index | (_, index) <- sortOn (\(remainder, index) -> (negate remainder, index))
+                                [ (remainder, index) | ((_, remainder), index) <- zip exact [0 :: Int ..], remainder > 0 ] ]
+    shares = [ base + (if index `elem` ranked then 1 else 0) | (base, index) <- zip floors [0 :: Int ..] ]
+
+-- | Codes are compared in upper case without surrounding space. 3 to 32
+-- characters: letters, digits and hyphens, not starting with a hyphen.
+normalizeDiscountCode :: Text -> Either Text Text
+normalizeDiscountCode raw
+  | T.length code < 3 || T.length code > 32 = Left "A discount code has 3 to 32 characters"
+  | T.head code == '-' = Left "A discount code cannot start with a hyphen"
+  | T.all allowed code = Right code
+  | otherwise = Left "A discount code uses only letters, digits and hyphens"
+  where
+    code = T.toUpper (T.strip raw)
+    allowed character = isDigit character || (character >= 'A' && character <= 'Z') || character == '-'
+
+-- | MKT-MERCH-DISCOUNT-001. An order needs an amount to pay: there is no
+-- zero-total order. A code that covers every product is therefore refused when
+-- the chosen delivery is free, with its own message, before the money rules
+-- answer with a generic one. Delivery is only known at checkout, so the
+-- discount preview cannot decide this.
+discountLeavesAmountToPay :: Int64 -> Int64 -> Int64 -> Either Text ()
+discountLeavesAmountToPay subtotal discount shipping
+  | discount > 0 && toInteger subtotal - toInteger discount + toInteger shipping <= 0 =
+      Left "This discount code covers the whole purchase with the chosen delivery; an order needs an amount to pay"
+  | otherwise = Right ()

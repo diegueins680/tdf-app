@@ -76,6 +76,8 @@ jobs:
           python scripts/verify-payment-arithmetic.py > "${{ runner.temp }}/payment-proof/solver-output.json"
           mv "${{ runner.temp }}/payment-proof/solver-output.json" "${{ runner.temp }}/payment-proof/result.json"
           python scripts/test-payment-arithmetic-verifier.py
+      - name: Prove the lesson slot overlap predicate against the exclusion constraint
+        run: python scripts/verify-lesson-slot-suggestions.py
       - name: Verify exact music money encoding and negative controls
         run: |
           python scripts/verify-music-money-wire.py > "${{ runner.temp }}/payment-proof/music-money-wire-output.json"
@@ -147,6 +149,7 @@ jobs:
           python scripts/test-verification-report.py
           python scripts/test-auth-predicates.py
           python scripts/test-recovery-expiry-verifier.py
+          python scripts/test-function-suites.py
       - name: Build pinned independent proof checker
         timeout-minutes: 8
         run: python scripts/install-proof-checkers.py --output "${{ runner.temp }}/proof-checkers"
@@ -214,6 +217,16 @@ jobs:
             https://github.com/apalache-mc/apalache/releases/download/v0.62.4/apalache.tgz \
             --output "${RUNNER_TEMP}/tdf-formal-tools/apalache-0.62.4.tgz"
 
+      - name: Check account acceptance and mutation controls
+        env:
+          TLA2TOOLS_JAR: ${{ runner.temp }}/tdf-formal-tools/tla2tools-1.7.2.jar
+        run: node scripts/verify-event-agreements-formal.mjs
+
+      - name: Check production workspace models and negative controls
+        env:
+          TLA2TOOLS_JAR: ${{ runner.temp }}/tdf-formal-tools/tla2tools-1.7.2.jar
+        run: bash scripts/verify-production-workspace.sh
+
       - name: Check event operations models
         env:
           TLA2TOOLS_JAR: ${{ runner.temp }}/tdf-formal-tools/tla2tools-1.7.2.jar
@@ -243,6 +256,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check production workspace EP and concurrent PostgreSQL writers
+        run: python3 scripts/test-production-workspace.py
+
       - name: Check event operations foundation migration
         run: npm run test:event-operations-foundation-migration
 
@@ -254,6 +270,9 @@ jobs:
 
       - name: Check friend suggestion SQL and migration on isolated PostgreSQL
         run: sh scripts/test-friend-suggestions-postgres.sh
+
+      - name: Check lesson schedule migration and slot snapshot SQL on isolated PostgreSQL
+        run: sh scripts/test-lesson-slot-suggestions-postgres.sh
 
       - name: Check feed affinity evidence SQL on isolated PostgreSQL
         run: sh scripts/test-feed-affinity-postgres.sh

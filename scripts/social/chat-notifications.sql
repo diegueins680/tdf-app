@@ -3,7 +3,7 @@ BEGIN;
 SET LOCAL statement_timeout='15s';
 DO $$
 DECLARE sender bigint; recipient bigint; outsider bigint; thread bigint;
-  message bigint; notice bigint; before_count bigint; result jsonb;
+  self_thread bigint; message bigint; notice bigint; before_count bigint; result jsonb;
 BEGIN
   INSERT INTO party(display_name,is_org,created_at) VALUES('Synthetic sender',false,now()) RETURNING id INTO sender;
   INSERT INTO party(display_name,is_org,created_at) VALUES('Synthetic recipient',false,now()) RETURNING id INTO recipient;
@@ -11,6 +11,18 @@ BEGIN
   INSERT INTO user_credential(party_id,username,password_hash,active) VALUES
     (sender,'chat-notify-sender-'||sender,'not-a-login',true),
     (recipient,'chat-notify-recipient-'||recipient,'not-a-login',true);
+  result := social_v2_chat_open(sender,sender,false);
+  self_thread := (result->'result'->>'ctThreadId')::bigint;
+  ASSERT self_thread IS NOT NULL, 'self chat requires a social connection';
+  result := social_v2_chat_send(sender,self_thread,'Personal note',false);
+  ASSERT result ? 'result', 'personal note was rejected';
+  ASSERT NOT EXISTS (SELECT 1 FROM notification WHERE target_type='chat_thread' AND target_key=self_thread::text),
+    'self chat created a notification';
+  ASSERT NOT EXISTS (SELECT 1 FROM chat_delivery_outbox WHERE thread_id=self_thread), 'self chat queued delivery';
+  UPDATE user_credential SET active=false WHERE party_id=sender;
+  ASSERT social_v2_chat_send(sender,self_thread,'Inactive sender',true)->>'error'='forbidden', 'inactive self send';
+  ASSERT social_v2_chat_messages(sender,self_thread,NULL,NULL,10)->>'error'='unavailable', 'inactive self read';
+  UPDATE user_credential SET active=true WHERE party_id=sender;
   INSERT INTO social_v2_pair(party_a,party_b,consent_a,consent_b)
     VALUES(least(sender,recipient),greatest(sender,recipient),true,true);
   INSERT INTO chat_thread(dm_party_a,dm_party_b,created_at,updated_at)

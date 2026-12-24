@@ -6,6 +6,17 @@ import marketplace from './marketplace.en';
 import authEntry from './authEntry.en';
 const en = {
   app: mobileApp,
+  artistSocial: {
+    platform: 'Platform',
+    allPlatforms: 'All platforms',
+    exports: 'Export up to 30 posts',
+    copyLinks: 'Copy links',
+    copied: 'Links copied.',
+    copyError: 'Could not copy links.',
+    heading: 'Artist posts',
+    openPost: 'View post on {{platform}}',
+    loadError: 'Artist posts could not be loaded.',
+  },
   accountDeletion,
   eventTask: {
     title: 'Task and responsibilities', back: 'Back to events', open: 'View RACI',
@@ -375,6 +386,7 @@ const en = {
       refundTitle: 'Refund policy',
       version: 'Terms version: {{version}}',
       accept: 'I accept the ticket terms (version {{version}}) and the refund policy above.',
+      recordingConsentAria: 'Recording authorization (required)',
     },
     errors: {
       requiredFields: 'Please fill in all required fields',
@@ -387,6 +399,8 @@ const en = {
       paymentIntent: 'Failed to create payment intent',
       unexpected: 'An unexpected error occurred',
       termsRequired: 'Accept the ticket terms and refund policy to continue.',
+      recordingConsentRequired: 'Accept the recording authorization to buy this ticket.',
+      recordingConsentUnavailable: 'The recording authorization for this ticket could not be loaded, so checkout cannot continue.',
       termsChanged: 'The ticket terms were updated. Review the new version and accept it again.',
       termsUnavailable: 'We could not load the ticket terms. Nothing was reserved; retry to continue.',
     },

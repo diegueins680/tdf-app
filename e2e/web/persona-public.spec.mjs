@@ -513,8 +513,9 @@ test('PW-PER-01-DOMO retries one truthful manual request in Ecuador time', async
   await expect(submit).toBeFocused();
   await submit.press('Enter');
   expect((await failedAttempt).status()).toBe(503);
+  // A 5xx never shows server text, even Spanish; the page keeps the generic retry sentence.
   await expect(page.getByRole('alert').filter({
-    hasText: 'No pudimos confirmar la solicitud. Intenta nuevamente.',
+    hasText: 'Tuvimos un problema. Inténtalo de nuevo en unos minutos.',
   })).toBeVisible();
   await expect(submit).toBeEnabled();
 

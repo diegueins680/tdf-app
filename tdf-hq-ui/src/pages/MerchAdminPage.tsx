@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Merch, createMerchIdempotencyKey, type MerchIssueTriageRequest } from '../api/merch';
+import MerchMerchantInvitationsPanel from '../components/merch/MerchMerchantInvitationsPanel';
+import MerchBankTransfersPanel from '../components/merch/MerchBankTransfersPanel';
 import { merchCategoryLabel, formatMerchMoney, merchLanguage, merchStatusLabel, readMerchMoneyInput } from '../utils/merch';
 
 const optionalTrimmed = (value?: string) => {
@@ -192,6 +194,10 @@ export default function MerchAdminPage() {
         <Typography component="h1" variant="h3" fontWeight={900}>{language === 'en' ? 'Merch pilot review' : 'Revisión del piloto de merch'}</Typography>
         <Typography color="text.secondary">{language === 'en' ? 'Approval never enables payment providers or production flags.' : 'Aprobar no habilita proveedores de pago ni flags de producción.'}</Typography>
       </Box>
+
+      <MerchMerchantInvitationsPanel language={language} />
+
+      <MerchBankTransfersPanel language={language} />
 
       <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
         <Typography component="h2" variant="h5" fontWeight={800} mb={2}>{language === 'en' ? 'Seller applications' : 'Solicitudes de vendedores'}</Typography>

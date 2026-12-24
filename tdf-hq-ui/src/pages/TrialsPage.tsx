@@ -22,6 +22,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import type { TrialSubject } from '../api/trials';
 import { Trials } from '../api/trials';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { useSession } from '../session/SessionContext';
 import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import PublicBrandBar from '../components/PublicBrandBar';
@@ -79,7 +80,7 @@ export const toFriendlyTrialError = (error: unknown): string | null => {
   if (normalized.includes('no hay profesores disponibles en el horario solicitado')) {
     return 'Ese horario ya no está disponible. Prueba uno de los sugeridos o agrega otra hora.';
   }
-  return message;
+  return friendlyErrorMessage(error);
 };
 
 const getVisibleSlotCount = (slots: readonly SlotInput[]): number => {

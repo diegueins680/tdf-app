@@ -38,3 +38,12 @@ export const formatSignedAmountCentsInput = (value: number | null | undefined): 
   if (value == null) return '';
   return `${value < 0 ? '-' : ''}${formatPriceCentsInput(Math.abs(value))}`;
 };
+
+export const currencyAmountError = (raw: string, positive = false): string | null => {
+  try {
+    const cents = parseOptionalPriceCents(raw);
+    return positive && cents === 0 ? 'El monto debe ser mayor que cero.' : null;
+  } catch (error) {
+    return error instanceof Error ? error.message : 'Ingresa un monto válido.';
+  }
+};

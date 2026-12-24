@@ -145,10 +145,11 @@ export default function EventRsvpControls({
   const [feedback, setFeedback] = useState<{ severity: 'success' | 'info' | 'error'; message: string } | null>(null);
   // The plain link is the fallback for a browser that can neither share nor copy; it stays out of the way otherwise.
   const [shareFailed, setShareFailed] = useState(false);
-  const [showSharePrompt, setShowSharePrompt] = useState(false);
+  const [sharePromptScope, setSharePromptScope] = useState<string | null>(null);
+  const responseScope = session?.partyId ? `${session.partyId}:${eventId}` : null;
   const [mutationPending, setMutationPending] = useState(false);
   const resumedNonce = useRef<string | null>(null);
-  const sharedRsvpConversionCaptured = useRef(false);
+  const sharedRsvpConversions = useRef(new Set<string>());
   const mutationLock = useRef(false);
   const mineKey = eventRsvpQueryKeys.mine(eventId, session?.partyId);
   const summaryKey = eventRsvpQueryKeys.summary(eventId);
@@ -183,7 +184,7 @@ export default function EventRsvpControls({
   }, [queryClient, summaryKey]);
 
   const upsert = useMutation({
-    mutationFn: ({ status, profile }: { status: SocialRsvpStatus; profile: boolean }) =>
+    mutationFn: ({ status, profile }: { status: SocialRsvpStatus; profile: boolean; intent: 'response' | 'privacy' }) =>
       SocialEventsAPI.upsertMyRsvp(eventId, { rsvpStatus: status, rsvpShowOnProfile: profile }),
     onMutate: async ({ status, profile }) => {
       mutationLock.current = true;
@@ -220,16 +221,24 @@ export default function EventRsvpControls({
       const shareParams = new URLSearchParams(window.location.search);
       const sharedVisit = shareParams.get('utm_campaign') === 'event_rsvp'
         && ['tdf_web', 'tdf_mobile'].includes(shareParams.get('utm_source') ?? '');
-      if (!sharedRsvpConversionCaptured.current && (pendingIntent?.sharedAttribution || sharedVisit)) {
-        sharedRsvpConversionCaptured.current = true;
+      // Only a confirmed first positive response (including a reversal of a decline) is
+      // a conversion. A privacy edit, repeat, or unknown prior state is not evidence.
+      const positive = authoritative.rsvpStatus === 'accepted' || authoritative.rsvpStatus === 'maybe';
+      const previous = context?.previous;
+      const newlyPositive = input.intent === 'response' && positive
+        && (previous === null || previous?.rsvpStatus === 'declined');
+      if (newlyPositive && publicShareEligible && responseScope && !sharedRsvpConversions.current.has(responseScope)
+        && (pendingIntent?.sharedAttribution || sharedVisit)) {
+        sharedRsvpConversions.current.add(responseScope);
         captureGrowthEvent(analytics, 'event_shared_visit_to_rsvp', {
           platform: 'web', event_id: eventId, rsvp_status: authoritative.rsvpStatus,
         });
       }
       setFeedback({ severity: 'success', message: labels.saved });
-      if (input.status === 'accepted' || input.status === 'maybe') {
-        setShowSharePrompt(true);
-        captureGrowthEvent(analytics, 'event_share_prompt_shown', { platform: 'web', event_id: eventId, rsvp_status: input.status });
+      if (!positive) setSharePromptScope(null);
+      if (newlyPositive && publicShareEligible && eligible && responseScope) {
+        setSharePromptScope(responseScope);
+        captureGrowthEvent(analytics, 'event_share_prompt_shown', { platform: 'web', event_id: eventId, rsvp_status: authoritative.rsvpStatus });
       }
       if (session?.partyId) void queryClient.invalidateQueries({ queryKey: eventRsvpQueryKeys.feed(String(session.partyId)) });
       void queryClient.invalidateQueries({ queryKey: summaryKey });
@@ -262,6 +271,7 @@ export default function EventRsvpControls({
       mutationLock.current = false;
       setMutationPending(false);
       queryClient.setQueryData(mineKey, null);
+      setSharePromptScope(null);
       setFeedback({ severity: 'success', message: labels.removed });
       captureGrowthEvent(analytics, 'event_rsvp_deleted', { platform: 'web', event_id: eventId, origin });
       if (session?.partyId) void queryClient.invalidateQueries({ queryKey: eventRsvpQueryKeys.feed(String(session.partyId)) });
@@ -274,7 +284,7 @@ export default function EventRsvpControls({
   });
 
   useEffect(() => {
-    if (!session?.partyId || mutationPending) return;
+    if (!session?.partyId || mutationPending || !mine.isSuccess) return;
     const intent = readEventRsvpIntent(eventId);
     if (!intent || resumedNonce.current === intent.nonce) return;
     resumedNonce.current = intent.nonce;
@@ -287,8 +297,8 @@ export default function EventRsvpControls({
       platform: 'web', event_id: eventId, origin: intent.origin,
     });
     mutationLock.current = true;
-    upsert.mutate({ status: intent.status, profile: intent.showOnProfile });
-  }, [analytics, cancelled, eligible, eventId, labels.cancelled, labels.unavailable, mutationPending, session?.partyId, upsert]);
+    upsert.mutate({ status: intent.status, profile: intent.showOnProfile, intent: 'response' });
+  }, [analytics, cancelled, eligible, eventId, labels.cancelled, labels.unavailable, mine.isSuccess, mutationPending, session?.partyId, upsert]);
 
   const choose = (status: SocialRsvpStatus) => {
     if (mutationLock.current) return;
@@ -315,7 +325,7 @@ export default function EventRsvpControls({
       return;
     }
     mutationLock.current = true;
-    upsert.mutate({ status, profile: showOnProfile });
+    upsert.mutate({ status, profile: showOnProfile, intent: 'response' });
   };
 
   const share = async (method: 'native' | 'copy') => {
@@ -350,7 +360,7 @@ export default function EventRsvpControls({
         setFeedback({ severity: 'success', message: labels.copied });
         captureGrowthEvent(analytics, 'event_link_copied', { platform: 'web', event_id: eventId, method: 'copy' });
       }
-      setShowSharePrompt(false);
+      setSharePromptScope(null);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         setFeedback({ severity: 'info', message: labels.shareCancelled });
@@ -382,7 +392,7 @@ export default function EventRsvpControls({
     setShowOnProfile(checked);
     if (current) {
       mutationLock.current = true;
-      upsert.mutate({ status: current, profile: checked });
+      upsert.mutate({ status: current, profile: checked, intent: 'privacy' });
     }
   };
 
@@ -426,13 +436,14 @@ export default function EventRsvpControls({
         label={labels.profile}
       />
       <Typography variant="caption" color="text.secondary">{labels.privacyHint}</Typography>
-      {showSharePrompt && publicShareEligible && <Alert severity="success">{labels.sharePrompt}</Alert>}
+      {sharePromptScope !== null && sharePromptScope === responseScope && !busy && eligible && publicShareEligible
+        && (current === 'accepted' || current === 'maybe') && <Alert severity="success" onClose={() => setSharePromptScope(null)}>{labels.sharePrompt}</Alert>}
       <Stack direction="row" gap={1} flexWrap="wrap">
         {/* One share control where the device has a share sheet (it already offers copy and WhatsApp);
             copy and WhatsApp where it does not, or after the sheet failed. */}
         {nativeShare && <Button startIcon={<ShareIcon />} disabled={!publicShareEligible} onClick={() => { void share('native'); }}>{labels.share}</Button>}
         {directShare && <Button startIcon={<ContentCopyIcon />} disabled={!publicShareEligible} onClick={() => { void share('copy'); }}>{labels.copy}</Button>}
-        {directShare && whatsapp && <Button component="a" href={whatsapp} target="_blank" rel="noreferrer" startIcon={<WhatsAppIcon />} onClick={() => captureGrowthEvent(analytics, 'event_share_started', { platform: 'web', event_id: eventId, method: 'whatsapp' })}>WhatsApp</Button>}
+        {directShare && whatsapp && <Button component="a" href={whatsapp} target="_blank" rel="noreferrer" startIcon={<WhatsAppIcon />} onClick={() => { setSharePromptScope(null); captureGrowthEvent(analytics, 'event_share_started', { platform: 'web', event_id: eventId, method: 'whatsapp' }); }}>WhatsApp</Button>}
       </Stack>
       {!compact && publicUrl && shareFailed && (
         <TextField

@@ -1,7 +1,7 @@
 import { buildAuthorizationHeader } from '../api/authHeader';
 import { resolveApiBase } from '../config/apiBase';
 import { logger } from '../utils/logger';
-import { PLAYER_ANALYTICS_EVENT } from './types';
+import { PLAYER_ANALYTICS_EVENT, PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from './types';
 
 const ANONYMOUS_ID_KEY = 'tdf-player-anonymous-id/v1';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -57,6 +57,7 @@ const sessionFor = (detail: PlayerAnalyticsDetail): PlaybackSession => {
   const existing = sessions.get(key);
   if (!existing || (detail.eventType === 'play_start' && existing.completed)) {
     const created = { id: crypto.randomUUID(), sequence: 0, completed: false };
+    sessions.clear();
     sessions.set(key, created);
     return created;
   }
@@ -68,12 +69,13 @@ const endpoint = (authenticated: boolean): string => {
   return `${base}${authenticated ? '/music/me/playback-events' : '/music/playback-events'}`;
 };
 
-export const sendPlayerAnalytics = async (detail: PlayerAnalyticsDetail): Promise<void> => {
+export const sendPlayerAnalytics = async (detail: PlayerAnalyticsDetail, ownerPartyId?: number | null): Promise<void> => {
   if (!detail.recordingId || !detail.releaseVersionId) return;
   if (!UUID_PATTERN.test(detail.recordingId) || !UUID_PATTERN.test(detail.releaseVersionId)) return;
-  const authHeader = buildAuthorizationHeader();
-  const visitorId = authHeader ? undefined : anonymousId();
-  const identity = authHeader ? `authenticated:${authHeader}` : `anonymous:${visitorId}`;
+  const authHeader = ownerPartyId === null ? undefined : buildAuthorizationHeader();
+  const authenticated = typeof ownerPartyId === 'number' || Boolean(authHeader);
+  const visitorId = authenticated ? undefined : anonymousId();
+  const identity = authenticated ? `authenticated:${ownerPartyId ?? authHeader}` : `anonymous:${visitorId}`;
   if (identity !== activeIdentity) {
     sessions.clear();
     activeIdentity = identity;
@@ -88,7 +90,7 @@ export const sendPlayerAnalytics = async (detail: PlayerAnalyticsDetail): Promis
     eventId,
     sessionId: session.id,
     sequenceNumber,
-    ...(authHeader ? {} : { anonymousId: visitorId }),
+    ...(authenticated ? {} : { anonymousId: visitorId }),
     releaseVersionId,
     recordingId,
     eventType,
@@ -103,7 +105,7 @@ export const sendPlayerAnalytics = async (detail: PlayerAnalyticsDetail): Promis
     },
   };
   try {
-    const response = await fetch(endpoint(Boolean(authHeader)), {
+    const response = await fetch(endpoint(authenticated), {
       method: 'POST',
       credentials: 'include',
       keepalive: true,
@@ -121,12 +123,20 @@ export const sendPlayerAnalytics = async (detail: PlayerAnalyticsDetail): Promis
   }
 };
 
-export const installPlayerAnalyticsBridge = (): (() => void) => {
+export const installPlayerAnalyticsBridge = (ownerPartyId?: number | null): (() => void) => {
   const handler = (event: Event) => {
     const detail = (event as CustomEvent<PlayerAnalyticsDetail>).detail;
     if (!detail || typeof detail.eventId !== 'string') return;
-    void sendPlayerAnalytics(detail);
+    void sendPlayerAnalytics(detail, ownerPartyId);
   };
-  window.addEventListener(PLAYER_ANALYTICS_EVENT, handler as EventListener);
-  return () => window.removeEventListener(PLAYER_ANALYTICS_EVENT, handler as EventListener);
+  const restart = (event: Event) => {
+    const detail = (event as CustomEvent<LoadPlayerTrackDetail>).detail;
+    if (detail?.stopAtEnd && detail.track?.recordingId) sessions.clear();
+  };
+  window.addEventListener(PLAYER_LOAD_TRACK_EVENT, restart);
+  window.addEventListener(PLAYER_ANALYTICS_EVENT, handler);
+  return () => {
+    window.removeEventListener(PLAYER_ANALYTICS_EVENT, handler);
+    window.removeEventListener(PLAYER_LOAD_TRACK_EVENT, restart);
+  };
 };

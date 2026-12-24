@@ -152,7 +152,7 @@ export function PaymentForm({
       if (cents === null || cents === 0) throw new Error('Ingresa un monto mayor que cero.');
       return { cents, error: null };
     } catch (failure) {
-      return { cents: null, error: failure instanceof Error ? failure.message : 'Revisa el monto.' };
+      return { cents: null, error: friendlyErrorMessage(failure, 'Revisa el monto.') };
     }
   }, [amount]);
   const amountError = amountTouched || amount !== '' ? amountValue.error : null;
