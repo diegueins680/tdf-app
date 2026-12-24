@@ -6868,10 +6868,11 @@ test('the artist profile photo table appends its original SQL and keeps the comp
   // Protected main when the gallery was last synchronised.
   const base = '120db1e7c20c985e005ad48ca735a7715438b597';
   const parent = await integrationParent(base, file);
-  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const recordedManifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeBatallaBandas(recordedManifest);
   const added = ARTIST_PHOTO_ENTRY;
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(beforeArtistPhoto(manifest), parent);
+  assert.deepEqual(beforeArtistPhoto(recordedManifest), parent);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
