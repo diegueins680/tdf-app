@@ -88,12 +88,16 @@ literals, names, `+ - *`, `div` by a positive literal, comparisons,
 and functions the suite supplies.
 Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
 `Integer` is exact, and operands of different types are refused, as the compiler
-would refuse them. Guards must end in one `otherwise`; a second clause, a block
+would refuse them. A number literal beside a fixed-width operand must fit in 64 bits.
+A suite that supplies `fromInteger` chooses its result type; that choice is only an
+assumption, so the result is refused wherever no operand of a declared type or the
+function's signature confirms it (under `toInteger`, or in a comparison of two such
+results), because the compiler would default it to `Integer` there and not wrap.
+Guards must end in one `otherwise`; a second clause, a block
 comment, an unknown name or any other construct stops the suite. The record and
 constructor declarations are matched whole, so an added field or constructor also
 stops it. `scripts/test-function-suites.py` checks the translator on concrete values
-(wrap at both ends, rounding, precedence, bounds) and on thirty-five refused
-expressions.
+(wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
 
 ## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001

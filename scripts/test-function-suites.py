@@ -198,6 +198,30 @@ class ExpressionTests(unittest.TestCase):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
 
+    def test_fromInteger_results_need_a_declared_type_nearby(self):
+        import z3
+        names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
+                 'flag': hs.Value(z3.Bool('flag'), 'Bool'), 'fromInteger': hs.from_integer('Int64')}
+        # GHC defaults these conversions to Integer, so nothing wraps; the translator refuses them.
+        for text in ('toInteger (fromInteger (9223372036854775807 + 1))', 'toInteger (fromInteger b)',
+                     'toInteger (fromInteger b + 1)', 'toInteger (max 0 (fromInteger b))',
+                     'toInteger (if flag then fromInteger b else 0)', 'toInteger (fromInteger b `div` 2)',
+                     'fromInteger b < 0', 'fromInteger b == fromInteger (b + 1)',
+                     'if toInteger (fromInteger (9223372036854775807 + 1)) < 0 then a else 0'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+        # An operand of a declared type fixes the conversion, and the mark is gone afterwards.
+        for text, kind in (('fromInteger b < a', 'Bool'), ('toInteger (a + fromInteger b)', 'Integer'),
+                           ('toInteger (max a (fromInteger b))', 'Integer'),
+                           ('toInteger (if flag then fromInteger b else a)', 'Integer')):
+            with self.subTest(expression=text):
+                value = hs.lower(text, names)
+                self.assertEqual((value.kind, value.inferred), (kind, False))
+        # A whole result stays marked; the producer compares its kind with the signature.
+        self.assertTrue(hs.lower('fromInteger (b + 1)', names).inferred)
+        self.assertEqual(self.evaluate('toInteger (a + fromInteger b)', {'a': 'Int64', 'b': 'Integer'},
+                                       {'a': 2**63 - 1, 'b': 1}), (-2**63, 'Integer'))
+
     def test_definition_and_guard_readers_fail_closed(self):
         source = 'f :: Int -> Int\nf x\n  | x > 0 = 1\n  | otherwise = 0\n\ng :: Int\ng = 2\n'
         self.assertEqual(hs.guards(hs.definition(source, 'f', ['x'])), [('x > 0', '1'), ('otherwise', '0')])
