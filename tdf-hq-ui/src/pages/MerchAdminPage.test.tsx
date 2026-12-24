@@ -38,8 +38,12 @@ const refund = {
   createdAt: '2026-09-10T14:00:00Z',
   completedAt: null,
   settlementStatus: 'paid',
+  commissionReversedMinor: 0,
+  rail: 'paypal',
   executionAvailable: false,
-  executionMessage: 'Provider execution is not available.',
+  readbackAvailable: false,
+  providerReferenceNeeded: false,
+  receiptRequired: false,
 } satisfies MerchRefund;
 
 const dispute = {
@@ -107,7 +111,7 @@ jest.unstable_mockModule('../api/merch', () => ({
     adminStores: () => Promise.resolve([store]),
     adminProducts: () => Promise.resolve([]),
     adminIssues: () => Promise.resolve([]),
-    adminRefunds: () => Promise.resolve(financialOperationsEnabled ? [{ ...refund, status: refundStatus }] : []),
+    adminRefunds: () => Promise.resolve(financialOperationsEnabled ? [{ ...refund, status: refundStatus, executionAvailable: refundStatus === 'approved' }] : []),
     adminDisputes: () => Promise.resolve(financialOperationsEnabled ? [dispute] : []),
     adminSettlements: () => Promise.resolve([buildSettlement()]),
     settlementEligibleOrders: () => Promise.resolve([]),
@@ -215,7 +219,8 @@ describe('merch settlement administration', () => {
     const view = await renderPage();
     try {
       expect(view.container.textContent).toContain('Aprobar solo la solicitud');
-      expect(view.container.textContent).toContain('Consulta la evidencia original del reembolso');
+      expect(view.container.textContent).toContain('No se envía nada hasta que otra persona apruebe esta solicitud');
+      expect(view.container.textContent).not.toContain('Enviar reembolso de');
       expect(view.container.textContent).toContain('Evidencia de solo lectura');
       expect(view.container.textContent).toContain('Consulta');
       expect(view.container.textContent).toContain('Requiere respuesta');
@@ -233,6 +238,8 @@ describe('merch settlement administration', () => {
     try {
       expect(view.container.textContent).toContain('Cancelar antes de ejecutar');
       expect(view.container.textContent?.includes('Aprobar solo la solicitud')).toBe(status === 'requested');
+      // Sending is offered only once a different person approved.
+      expect(view.container.textContent?.includes('Enviar reembolso de')).toBe(status === 'approved');
     } finally {
       await view.cleanup();
     }
@@ -252,6 +259,8 @@ describe('merch settlement administration', () => {
       expect(text).not.toContain('Cancelar antes de ejecutar');
       expect(text).not.toContain('Approve request only');
       expect(text).not.toContain('Aprobar solo la solicitud');
+      expect(text).not.toContain('refund to PayPal');
+      expect(text).not.toContain('Enviar reembolso de');
       expect(text).not.toContain('no money has moved');
       expect(text).not.toContain('este flujo no ha movido dinero');
       await expectNoSeriousAccessibilityViolations(view.container);

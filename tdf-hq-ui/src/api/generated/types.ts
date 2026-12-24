@@ -10210,9 +10210,109 @@ export interface paths {
         head?: never;
         /**
          * Independently approve or cancel a merch refund request
-         * @description Approval requires a different authenticated administrator from the requester. Approved means operationally authorized only; provider execution remains disabled until a merch adapter is verified in sandbox.
+         * @description Approval requires a different authenticated administrator from the requester. Approving moves no money; an approved refund is then executed (PayPal) or completed with the receipt of a refund made outside TDF (every other payment method).
          */
         patch: operations["reviewAdminMerchRefund"];
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Execute an approved refund of a PayPal payment
+         * @description Sends the refund to PayPal once, then reads PayPal's own record of it back; the refund is complete only when that record matches. The caller must not be the refund's requester and a different person must have approved it. Repeating the call never sends a second refund. If PayPal's answer is lost the refund stays reserved with executionState outcome_unknown and a reconciliation case is opened. Payments made by other methods are refunded outside TDF and completed with manual-evidence.
+         */
+        post: operations["executeAdminMerchRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read PayPal's record of a refund it already named
+         * @description Never sends a refund. Completes the refund only when PayPal's record matches the refund, capture, merchant account, amount and currency and is completed.
+         */
+        post: operations["reconcileAdminMerchRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/provider-reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach the PayPal refund ID found in PayPal's panel to a refund whose outcome is unknown
+         * @description The ID is a candidate, not proof; the refund is complete only after reconcile reads a matching record. An ID already recorded is never replaced.
+         */
+        post: operations["recordAdminMerchRefundProviderReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/manual-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the receipt of a refund made outside TDF
+         * @description For payments this system cannot refund at the provider (bank transfer, Datafast and other card methods). Decodes and re-encodes a JPEG/PNG receipt into private storage, records immutable evidence and completes the approved refund in one transaction. It never moves money. The caller must not be the refund's requester and a different person must have approved it.
+         */
+        post: operations["recordAdminMerchRefundManualEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/orders/{orderId}/processor-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what the payment processor charged for a paid store order
+         * @description For payment methods that do not report their cost (Datafast and other card methods), read by staff from the provider's statement. An order whose cost is unknown cannot enter a settlement. A cost the payment method reported itself is not edited here, and nothing changes once the order is in a settlement.
+         */
+        post: operations["recordAdminMerchOrderProcessorFee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/merch/admin/disputes": {
@@ -12818,8 +12918,12 @@ export interface components {
             taxMinor: number;
             /** Format: int64 */
             shippingMinor: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description What the payment processor charged. Sellers see it only with the finance permission, and only once it is known.
+             */
             processorFeeMinor?: number;
+            processorFeeStatus?: components["schemas"]["MerchProcessorFeeStatus"];
             /** Format: int64 */
             tdfCommissionMinor?: number;
             /** Format: int64 */
@@ -12987,7 +13091,7 @@ export interface components {
             requestNote?: string | null;
             /** @enum {string} */
             provider: "datafast" | "paypal" | "stripe" | "bank_transfer" | "cash" | "pos";
-            /** @description Present only after verified provider evidence is recorded through a future gated adapter. */
+            /** @description The refund as the provider names it, or the external reference of the receipt of a refund made outside TDF. */
             providerRefundId?: string | null;
             /** Format: int64 */
             requestedBy: number;
@@ -13000,9 +13104,92 @@ export interface components {
             /** Format: date-time */
             completedAt?: string | null;
             settlementStatus: string;
-            /** @enum {boolean} */
-            executionAvailable: false;
-            executionMessage: string;
+            /**
+             * Format: int64
+             * @description Commission TDF has given back on this order because of completed refunds, all refunds of the order together.
+             */
+            commissionReversedMinor: number;
+            /**
+             * @description paypal: executed and verified at PayPal. manual: refunded outside TDF and completed with a receipt.
+             * @enum {string}
+             */
+            rail: "paypal" | "manual";
+            /**
+             * @description Absent until someone starts executing. executing with no further change means the server stopped before recording an answer. outcome_unknown: nobody knows whether the provider received the request.
+             * @enum {string|null}
+             */
+            executionState?: "executing" | "awaiting_readback" | "outcome_unknown" | "succeeded" | null;
+            /** @description The refund is approved and can be sent to PayPal now. */
+            executionAvailable: boolean;
+            /** @description PayPal named a refund and its record can be read back with reconcile. */
+            readbackAvailable: boolean;
+            /** @description The refund was sent to PayPal with no usable answer. Find it in PayPal and record its refund ID. Nothing is sent again. */
+            providerReferenceNeeded: boolean;
+            /** @description The refund is made outside TDF and waits for its receipt. */
+            receiptRequired: boolean;
+            /** @description Why an execution is under reconciliation. The amount stays reserved. */
+            failureCode?: string | null;
+            providerStatus?: string | null;
+            /**
+             * Format: int64
+             * @description The part of its own fee the provider reported giving back with this refund. Absent when it did not say; never assumed.
+             */
+            providerFeeRefundedMinor?: number | null;
+            manualEvidence?: {
+                externalReference: string;
+                /** Format: date-time */
+                refundedAt: string;
+                checksumSha256: string;
+                /** Format: int64 */
+                byteSize: number;
+                /** Format: int64 */
+                submittedBy: number;
+                submittedByName: string;
+                notes?: string | null;
+            } | null;
+        };
+        MerchRefundProviderReferenceRequest: {
+            providerRefundId: string;
+        };
+        MerchRefundManualEvidenceRequest: {
+            /**
+             * Format: binary
+             * @description JPEG or PNG receipt, at most 10 MB and 40 megapixels. It is re-encoded as a private JPEG.
+             */
+            file: string;
+            /**
+             * Format: date-time
+             * @description When the refund was made according to the receipt.
+             */
+            refundedAt: string;
+            /** @description Non-secret bank or provider reference of the refund. Used once. */
+            externalReference: string;
+            notes?: string | null;
+        };
+        /**
+         * @description Where an order's processor cost comes from. unknown: nothing recorded yet; the order cannot enter a settlement. no_fee: the payment method has no processor (bank transfer).
+         * @enum {string}
+         */
+        MerchProcessorFeeStatus: "unknown" | "provider_reported" | "staff_recorded" | "no_fee";
+        MerchProcessorFeeRequest: {
+            /** Format: int64 */
+            amountMinor: number;
+            /** @description Where the cost was read: the statement or batch reference. */
+            evidenceReference: string;
+            note?: string | null;
+        };
+        MerchOrderProcessorFee: {
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** @enum {string} */
+            currency: "USD";
+            /** Format: int64 */
+            processorFeeMinor: number;
+            processorFeeStatus: components["schemas"]["MerchProcessorFeeStatus"];
+            /** Format: int64 */
+            sellerNetMinor: number;
+            settlementStatus: string;
         };
         MerchDispute: {
             /** Format: uuid */
@@ -13072,6 +13259,7 @@ export interface components {
         /** @enum {string} */
         MerchSettlementStatus: "draft" | "under_review" | "approved" | "paid" | "held" | "reversed";
         MerchSettlementEligibleOrder: {
+            processorFeeStatus: components["schemas"]["MerchProcessorFeeStatus"];
             /** Format: uuid */
             id: string;
             orderNumber: string;
@@ -44951,6 +45139,298 @@ export interface operations {
                 };
             };
             /** @description Invalid transition */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    executeAdminMerchRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refund after the attempt: succeeded, or still processing with its execution state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not approved by a different person, requested by the caller, not a PayPal payment, or no single capture to refund */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal did not answer. If the refund had been sent it stays reserved under reconciliation */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated or PayPal refunds are not switched on and verified */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reconcileAdminMerchRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refund after reading PayPal's record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal did not confirm the refund, or the refund names no PayPal refund yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund query limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordAdminMerchRefundProviderReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchRefundProviderReferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description The refund now names its PayPal refund and awaits readback */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description The ID is not a PayPal refund ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The refund is not waiting for a reference, already names one, or the caller requested it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordAdminMerchRefundManualEvidence: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["MerchRefundManualEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Refund completed from private immutable evidence; no money was moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description Invalid timestamp, reference, image type, image bytes, dimensions, or idempotency key */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not approved by a different person, requested by the caller, a PayPal payment, reference already used, or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated or private evidence storage is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordAdminMerchOrderProcessorFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchProcessorFeeRequest"];
+            };
+        };
+        responses: {
+            /** @description The order's processor cost and what the seller is owed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrderProcessorFee"];
+                };
+            };
+            /** @description Invalid amount */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Store order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The order is not paid, its cost was reported by the payment method, it is already in a settlement, or the cost exceeds what the seller is owed */
             409: {
                 headers: {
                     [name: string]: unknown;

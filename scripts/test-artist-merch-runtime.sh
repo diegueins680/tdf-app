@@ -100,12 +100,22 @@ awk '/^CREATE TABLE IF NOT EXISTS merch_merchant_invitation \(/,/^\);/' \
 grep -q '^);' "$merch_invitation_table" || { echo "Could not read the invitation table from the brand storefront migration" >&2; exit 1; }
 apply_file "$merch_invitation_table"
 rm -f "$merch_invitation_table"
+# Reading a refund back from PayPal (MKT-MERCH-REFUND-EXEC-001) spends the shared provider query
+# budget. Its migration also needs the provider execution schema, which this isolated database does
+# not have, so only the budget table is applied, cut from the migration itself in the same way.
+provider_query_budget_table=$(mktemp "${TMPDIR:-/tmp}/tdf-provider-query-budget-table.XXXXXX")
+awk '/^CREATE TABLE IF NOT EXISTS commerce_provider_query_budget \(/,/^\);/' \
+  "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-09-15_provider_query_recovery.sql" > "$provider_query_budget_table"
+grep -q '^);' "$provider_query_budget_table" || { echo "Could not read the query budget table from the provider query recovery migration" >&2; exit 1; }
+apply_file "$provider_query_budget_table"
+rm -f "$provider_query_budget_table"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_checkout_amount_correspondence.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_merch_commission_exact.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_merch_discount_codes.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_merch_order_payments.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql"
+apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql"
 TDF_MERCH_RUNTIME_DATABASE_URL="$TDF_MERCH_RUNTIME_URL" \
   node "$TDF_MERCH_RUNTIME_ROOT/scripts/__tests__/merch-commission-postgres.mjs"
 

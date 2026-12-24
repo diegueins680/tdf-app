@@ -2259,6 +2259,9 @@ data ServicePaypalCaptureOutcome = ServicePaypalCaptureOutcome
   , spcoCurrency        :: Maybe Text
   , spcoInternalOrderId :: Maybe Text
   , spcoMerchantId      :: Maybe Text
+  , spcoFee             :: Maybe (Text, Text)
+    -- ^ PayPal's own fee for the capture (value, currency), when its answer
+    -- carries the seller breakdown. Read by store orders (MKT-MERCH-FEE-001).
   } deriving (Show)
 
 -- | Capture a PayPal order remotely and retain the fields required for binding.
@@ -2330,6 +2333,8 @@ parsePaypalCaptureOutcome (Object obj) =
       capturedCurrency = amountObject >>= lookupObjectText "currency_code"
       internalOrderId = purchaseUnit >>= lookupObjectText "custom_id"
       merchantId = purchaseUnit >>= lookupObject "payee" >>= lookupObjectText "merchant_id"
+      feeObject = captureObject >>= lookupObject "seller_receivable_breakdown" >>= lookupObject "paypal_fee"
+      fee = (,) <$> (feeObject >>= lookupObjectText "value") <*> (feeObject >>= lookupObjectText "currency_code")
   in Right ServicePaypalCaptureOutcome
     { spcoStatus = captureStatus
     , spcoPayerEmail = payerEmail
@@ -2338,6 +2343,7 @@ parsePaypalCaptureOutcome (Object obj) =
     , spcoCurrency = capturedCurrency
     , spcoInternalOrderId = internalOrderId
     , spcoMerchantId = merchantId
+    , spcoFee = fee
     }
 parsePaypalCaptureOutcome _ = Left "Invalid PayPal capture response format"
 

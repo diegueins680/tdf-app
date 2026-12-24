@@ -1,4 +1,4 @@
-import { buildMerchOrdersCsv, formatMerchMoney, merchPaymentResumable, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from './merch';
+import { buildMerchOrdersCsv, formatMerchMoney, merchPaymentResumable, merchSellerProcessorFeeLine, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from './merch';
 
 const order = (overrides: Partial<MerchOrderExportRow> = {}): MerchOrderExportRow => ({
   orderNumber: 'TDF-MERCH-100',
@@ -108,5 +108,29 @@ describe('merchPaymentResumable', () => {
     expect(merchPaymentResumable(payment(5), 'failed', now)).toBe(false);
     expect(merchPaymentResumable(payment(5, { checkoutStatus: 'expired' }), 'pending', now)).toBe(false);
     expect(merchPaymentResumable({ ...payment(5), expiresAt: 'not a date' }, 'pending', now)).toBe(false);
+  });
+});
+
+describe('merchSellerProcessorFeeLine', () => {
+  it('says nothing when the server sent no processor cost (no finance permission)', () => {
+    expect(merchSellerProcessorFeeLine({ currency: 'USD' }, 'es')).toBeNull();
+  });
+
+  it('never shows an amount for a cost nobody recorded', () => {
+    const line = merchSellerProcessorFeeLine({ currency: 'USD', processorFeeStatus: 'unknown', sellerNetMinor: 2295 }, 'es');
+    expect(line).toContain('aún sin registrar');
+    expect(line).not.toMatch(/\d/);
+  });
+
+  it('shows a recorded cost with the net it leaves', () => {
+    const line = merchSellerProcessorFeeLine({ currency: 'USD', processorFeeStatus: 'provider_reported', processorFeeMinor: 107, sellerNetMinor: 2188 }, 'en');
+    expect(line).toContain('Processor cost');
+    expect(line).toContain('1,07');
+    expect(line).toContain('21,88');
+  });
+
+  it('says a bank transfer has no processor cost', () => {
+    expect(merchSellerProcessorFeeLine({ currency: 'USD', processorFeeStatus: 'no_fee', processorFeeMinor: 0, sellerNetMinor: 2295 }, 'es'))
+      .toContain('ninguno (transferencia bancaria)');
   });
 });

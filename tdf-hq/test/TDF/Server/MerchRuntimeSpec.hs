@@ -48,6 +48,7 @@ import           TDF.Models (RoleEnum(..))
 import           TDF.Server (mkApp)
 import           TDF.Server.Merch (merchProtectedServer, merchPublicServer)
 import qualified TDF.Server.MerchProviderPayments as MerchProviderPayments
+import           TDF.Server.MerchRefundRuntimeChecks (runRefundAndFeeChecks)
 
 assert :: Bool -> String -> IO ()
 assert condition message = unless condition (fail message)
@@ -292,8 +293,8 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     _ <- httpJson manager port "GET" ("/merch/seller/stores/" <> storeId <> "/orders?status=not-a-real-state") collaboratorHeaders Nothing
       >>= expectStatus 400 "Invalid seller order filter"
     let leaksFinance (Aeson.Object row) =
-          KeyMap.member (AesonKey.fromText "sellerNetMinor") row
-            || KeyMap.member (AesonKey.fromText "tdfCommissionMinor") row
+          any (\name -> KeyMap.member (AesonKey.fromText name) row)
+            ["sellerNetMinor", "tdfCommissionMinor", "processorFeeMinor", "processorFeeStatus"]
         leaksFinance _ = True
     assert (not (any leaksFinance (case collaboratorOrders of Aeson.Array rows -> toList rows; _ -> [Aeson.Null])))
       "Orders-only collaborator received finance-only fields over HTTP"
@@ -723,6 +724,16 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     assert (neverOpenedExpired == 1) ("The order that was never paid did not expire once: " <> show neverOpenedExpired)
     restock (-1)
 
+    -- MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001: the processor's cost of
+    -- the orders paid above, and the execution of their approved refunds, with
+    -- PayPal answered by canned bytes. One more order waits for its capture.
+    restock 1
+    feePaid <- placeSettlementOrder "runtime-processor-fee-paypal-001"
+    feeCreate <- beginSettlementAttempt feePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource feePaid feeCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-FEE" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-FEE"
+    runRefundAndFeeChecks pool port (providerPaidOrderId paypalPaid) (providerPaidOrderId datafastPaid)
+      (providerPaidOrderId feePaid) "RUNTIME-PAYPAL-ORDER-FEE"
+
     runSqlPool (rawExecute
       "UPDATE commerce_provider_account SET enabled=FALSE,status='disabled',disabled_reason='Synthetic settlement checks finished',updated_at=now()\
       \ WHERE provider IN ('paypal','datafast') AND environment='sandbox'" []) pool
@@ -772,6 +783,28 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
           , "periodEnd" Aeson..= ("2025-02-01" :: Text)
           , "orderIds" Aeson..= [settlementOrderId]
           ]
+    -- MKT-MERCH-FEE-001: the order was paid without a recorded processor cost,
+    -- so it cannot enter a settlement until staff record it.
+    assert (any (\value -> isSettlementOrder value && textField "processorFeeStatus" value == Just "unknown") eligibleRows)
+      "An order without a recorded processor cost was not shown as unknown"
+    blockedSettlement <- httpJson manager port "POST" "/merch/admin/settlements" adminHeaders (Just settlementBody)
+    case blockedSettlement of
+      (409, _, raw) -> assert ("TDF-MERCH-RUNTIME05" `BS.isInfixOf` BL.toStrict raw)
+        "The settlement refusal did not name the order whose processor cost is unknown"
+      (code, _, _) -> fail ("A settlement was prepared with an unknown processor cost: HTTP " <> show code)
+    let processorFeePath = "/merch/admin/orders/" <> T.unpack settlementOrderId <> "/processor-fee"
+        processorFeeBody = Aeson.object
+          [ "amountMinor" Aeson..= (0 :: Int)
+          , "evidenceReference" Aeson..= ("SYNTHETIC-STATEMENT-005" :: Text)
+          , "note" Aeson..= ("Synthetic statement shows no charge for this payment." :: Text)
+          ]
+    _ <- httpJson manager port "POST" processorFeePath outsiderHeaders (Just processorFeeBody)
+      >>= expectStatus 403 "Non-admin processor cost"
+    recordedFee <- httpJson manager port "POST" processorFeePath adminHeaders (Just processorFeeBody)
+      >>= expectStatus 200 "Processor cost recorded by staff"
+    assert (textField "processorFeeStatus" recordedFee == Just "staff_recorded"
+      && integerField "processorFeeMinor" recordedFee == Just 0 && integerField "sellerNetMinor" recordedFee == Just 5000)
+      "A recorded zero processor cost changed what the seller is owed or kept the order unknown"
     _ <- httpJson manager port "POST" "/merch/admin/settlements" adminHeaders (Just outsidePeriodBody)
       >>= expectStatus 409 "Settlement order outside accounting period"
     settlement <- httpJson manager port "POST" "/merch/admin/settlements" adminHeaders (Just settlementBody)
@@ -941,8 +974,10 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
       >>= expectStatus 409 "Refund self-approval"
     approvedRefund <- httpJson manager port "PATCH" refundStatusPath independentAdminHeaders (Just approveRefundBody)
       >>= expectStatus 200 "Independent refund approval"
+    -- Approval only makes the refund executable: nothing was sent to PayPal.
     assert (textField "status" approvedRefund == Just "approved"
-      && field "executionAvailable" approvedRefund == Just (Aeson.Bool False)
+      && field "executionAvailable" approvedRefund == Just (Aeson.Bool True)
+      && field "executionState" approvedRefund == Nothing
       && textField "providerRefundId" approvedRefund == Nothing)
       "Refund approval executed or implied an unverified provider refund"
     persistedRefund <- runSqlPool (rawSql
@@ -1077,8 +1112,8 @@ runChecks databaseUrl = do
     Left err -> assert (errHTTPCode err == 403) "Cross-seller order access did not return 403"
     Right _ -> fail "A seller read another seller's orders"
   let collaboratorLeaksFinance (Aeson.Object value) =
-        KeyMap.member (AesonKey.fromText "sellerNetMinor") value
-          || KeyMap.member (AesonKey.fromText "tdfCommissionMinor") value
+        any (\name -> KeyMap.member (AesonKey.fromText name) value)
+          ["sellerNetMinor", "tdfCommissionMinor", "processorFeeMinor", "processorFeeStatus"]
       collaboratorLeaksFinance _ = True
   assert (not (any collaboratorLeaksFinance collaboratorRows)) "Orders permission leaked finance-only totals"
 

@@ -82,8 +82,9 @@ Rules:
 - **Late money.** A transfer confirmed after the hold ended is refused: the
   stock may already be sold to someone else. It is recorded as a
   reconciliation case and staff return the money by hand.
-- **Processor cost.** A bank transfer has none; the order's processor cost
-  stays at zero.
+- **Processor cost.** A bank transfer has none. Confirming the transfer
+  records that as a fact (`no_fee`), so the order can be settled without
+  anyone entering a cost.
 - The buyer reports a reference only. Uploading a receipt image is not part
   of this change.
 
@@ -225,23 +226,139 @@ invoices her only its commission.
 
 1. Open the store's payout details and compare the RUC and the account holder
    with the seller's documents. Verify them, sending the version you read.
-2. Prepare the settlement for the period. Enter the processor's cost for the
-   orders as an adjustment: it is not captured automatically yet.
+2. Record the processor's cost of each order that shows "processor cost not
+   recorded" (see below), then prepare the settlement for the period.
 3. A second person approves it.
 4. Make the transfer and record its receipt.
+
+## The processor's cost of an order (MKT-MERCH-FEE-001)
+
+What the seller is owed for an order is its total, minus TDF's commission,
+minus what the payment processor charged. Every paid order says where that
+last number came from (`processorFeeStatus`):
+
+| State | Meaning | Who sets it |
+| --- | --- | --- |
+| `unknown` | Nobody has recorded the cost. The amount is not a number yet. | The default for every order, including the ones paid before this change. |
+| `provider_reported` | The amount the processor reported for this payment. | PayPal, from the answer to the capture (`seller_receivable_breakdown.paypal_fee`). |
+| `staff_recorded` | The amount staff read from the processor's statement. | A strict administrator, with the reference of the statement. |
+| `no_fee` | The payment method charges nothing. | The confirmation of a bank transfer. |
+
+- **Never guessed.** No rate is applied. If PayPal's answer carries no fee, or
+  a fee in another currency, the order stays `unknown`. Datafast, PayPhone and
+  Placetopay do not report the cost of a payment to TDF, so their orders stay
+  `unknown` until staff record it at reconciliation.
+- **An unknown cost blocks the settlement.** The eligible-order list shows the
+  state of each order, the API refuses to prepare a settlement that includes
+  an `unknown` order and names it, and the database refuses the same thing
+  whatever writes the settlement.
+- **Recording it.** `POST /merch/admin/orders/{orderId}/processor-fee` takes
+  the amount in cents (zero is allowed when the statement shows no charge), the
+  reference of the statement it was read from, and an optional note. Each
+  record is appended to `merch_order_processor_fee` with who wrote it and what
+  it replaced; rows are never edited. Staff can correct a cost they recorded
+  until the order enters a settlement. A cost reported by the processor, or
+  settled by the payment method, is not edited by hand. A cost cannot exceed
+  what the seller is owed for the order.
+- **Who sees it.** The seller's order list shows the cost and the net only to
+  members with the `finance` permission, as "not recorded yet" while it is
+  unknown. The settlement shows the sum for its orders.
+- The net formula did not change: total − commission − processor cost, in
+  whole cents (`formal/payments/merch_money_arithmetic.py`).
+
+## Refunds of a store order (MKT-MERCH-REFUND-EXEC-001)
+
+Everything here is behind `merch.refunds`, which is off in every environment.
+
+A refund has three steps and at least two people: one strict administrator
+requests it from a financial case, a different one approves it, and someone
+who is not the requester executes it. Approval reserves the amount; it does
+not return money. Partial refunds are allowed while the sum of completed and
+reserved refunds stays within what was paid.
+
+**PayPal** (`POST /merch/admin/refunds/{refundId}/execute`). Besides
+`merch.refunds`, it needs `checkout.paypal.refunds`,
+`checkout.paypal.refund_reconciliation`, a ready PayPal account with verified
+refund capabilities, and the server's PayPal credentials.
+
+1. One transaction takes the refund's permit (`approved` → `processing`) and
+   records the execution. Only the caller that took it continues.
+2. One refund request is sent for the payment's capture, with the refund's own
+   identifier as `PayPal-Request-Id`.
+3. The refund counts only when PayPal's own record of it is read back and
+   matches the refund in amount, currency and capture. That reading posts the
+   ledger entry, the credit note and the order's refunded amount, once.
+
+What happens when something goes wrong:
+
+- The request is **never sent a second time**. A retry, a second click or a
+  restart finds the permit already used and sends nothing.
+- If PayPal does not answer, or answers something that does not match, the
+  refund stays reserved as `outcome_unknown` and a reconciliation case is
+  opened. Staff look in PayPal's panel. If the refund is there, they record
+  its PayPal identifier (`POST …/provider-reference`) and read it back
+  (`POST …/reconcile`); the identifier is only a candidate, and it completes
+  the refund only if PayPal's record matches. If the refund is not there,
+  nothing in the system releases it: see "Decisions still open".
+- The fee PayPal says it returned with a refund is stored as reported
+  (`providerFeeRefundedMinor`), or left empty when PayPal does not say. The
+  order's processor cost is not changed by a refund.
+
+**Every other payment method** (bank transfer, Datafast, PayPhone,
+Placetopay). TDF does not send these refunds: no refund call for them exists
+in this codebase for store orders. Staff return the money outside TDF (a
+transfer back to the buyer, or a reversal in the provider's own panel) and
+then record the receipt (`POST …/manual-evidence`): a JPEG or PNG, the date,
+and an external reference that can be used once. The image is re-encoded and
+kept privately under `MERCH_SETTLEMENT_EVIDENCE_DIR/refunds/`, with its
+checksum. The receipt is recorded by someone other than the requester, after
+the independent approval, and completes the refund in the same transaction.
+The same `Idempotency-Key` with the same receipt changes nothing; with a
+different receipt it is refused.
+
+**After the seller was paid.** A completed refund of an order whose settlement
+was already paid marks the order `adjusted` and adds the commission of the
+refunded goods to its adjustment. The paid settlement and its receipt are not
+rewritten. Recovering the money from the seller, or netting it against her
+next settlement, is done by hand.
+
+### Decisions still open
+
+- A PayPal refund whose outcome is unknown and that PayPal's panel does not
+  show stays reserved. Choosing between sending it again with the same
+  `PayPal-Request-Id` or releasing it under a two-person rule needs PayPal's
+  idempotency behaviour confirmed in sandbox first.
+- Whether the refunded part of a processor cost should change what the seller
+  is owed. Today it is recorded and changes nothing.
+- How an `adjusted` order is recovered from the seller.
 
 ## Not in this change
 
 - Settling a PayPal or Datafast store payment from PayPal's webhook or from
   the Datafast recovery worker.
 - Datafast for an order with a delivery charge or a discount.
-- Automatic capture of the processor's cost per order. The shared payment
-  records hold no provider fee for a paid checkout today (only the quoted
-  subtotal is written), so there is nothing to carry into the settlement yet.
 - A receipt image for a bank transfer, and returning a late or refused
   transfer through the system (staff return it by hand).
 - Automatic splits at the provider.
-- Refunds of store orders through the provider (the refund flags stay off).
+
+## Verification of costs and refunds
+
+`scripts/test-merch-refunds-and-fees.sh` (CI database
+`tdf_merch_refunds_test`) applies the migration twice on the production-shaped
+schema and drives the built API: the bank transfer's recorded zero cost, the
+unknown cost of a card payment and how it blocks a settlement in the API and
+in the database, the staff record and its correction, what the seller sees,
+refunds switched off and reserved to strict administrators, the receipt of a
+refund made outside TDF under the two-person rule, idempotent and partial
+refunds within the paid balance, an interrupted refund, and a refund after the
+seller was paid.
+
+The PayPal side runs in `scripts/test-artist-merch-runtime.sh` against canned
+PayPal answers (no network): the fee recorded on capture, one refund request,
+no second request after a crash or a lost answer, the readback, a mismatched
+answer, and the provider reference. PayPal's real answers were not exercised:
+the field names follow PayPal's published format and must be confirmed in
+sandbox before `merch.refunds` is turned on.
 
 ## Verification
 

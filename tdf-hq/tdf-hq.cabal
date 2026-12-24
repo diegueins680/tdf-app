@@ -133,6 +133,8 @@ library
     TDF.Commerce.MarketplaceRentals
     TDF.Commerce.MarketplaceOperations
     TDF.Commerce.Merch
+    TDF.Commerce.MerchProcessorFee
+    TDF.Commerce.MerchRefundExecution
     TDF.Commerce.MerchReservationWorker
     TDF.Commerce.ServiceBookings
     TDF.Commerce.PaymentIntentStore
@@ -292,6 +294,7 @@ library
     TDF.Server.Reviews
     TDF.Server.MerchBankTransfer
     TDF.Server.MerchProviderPayments
+    TDF.Server.MerchRefundExecution
     TDF.Server.MerchReputation
     TDF.Server.Catalog
     TDF.Studio.Gallery
@@ -562,6 +565,7 @@ test-suite tdf-hq-test
     TDF.Taxonomy.GenreSuggestionSpec
     TDF.Profiles.ArtistSpec
     TDF.Profiles.ArtistActivationSpec
+    TDF.Server.MerchRefundRuntimeChecks
     TDF.Server.MerchRuntimeSpec
     TDF.Commerce.ProviderRetrySpec
     TDF.Commerce.RefundSafetySpec
@@ -601,6 +605,7 @@ test-suite tdf-hq-test
     TDF.Commerce.ArtistTipStoreSpec
     TDF.Commerce.DepositPolicySpec
     TDF.Commerce.MerchRailSpec
+    TDF.Commerce.MerchRefundExecutionSpec
     TDF.Commerce.DomoCancellationSpec
     TDF.Commerce.DomoCancellationRuntimeSpec
     TDF.Commerce.DomoQuotePropertiesSpec
