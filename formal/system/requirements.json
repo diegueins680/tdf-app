@@ -36781,6 +36781,81 @@
         ],
         "parent": "PAY-MUSIC-MONEY-WIRE-001"
       }
+    },
+    {
+      "id": "EVT-TICKET-PASS-LINK-001",
+      "title": "A courtesy ticket comes with its admission QR and a link that opens it",
+      "domain": "EVT",
+      "statement": "After a courtesy issue the event page shows, for each ticket, its admission QR, its code and a link that opens that QR on a page that needs no account, with buttons that copy one link or all of them. The link is the event's existing ticket page address with the ticket code in its fragment; the page draws the QR in the browser from it and adds the event's public title, date and venue when they can be read. The page does not ask the server about the code and is kept out of search.",
+      "authority": "Product owner correction on 2026-12-24 after two courtesy tickets were issued for event 243 ('Deberían mostrar QR y links a la entrada'). Carrying the code in the fragment, drawing the QR without a server lookup and the address of the page are implementation choices.",
+      "source": "formal/system/event-ticket-pass-link.md",
+      "contract": "formal/system/event-ticket-pass-link.md",
+      "property": "The link of a ticket opens a QR that encodes exactly that ticket's code; no part of the address that a server, the analytics client or a Referer header receives contains the code; a fragment that is not a ticket code produces no QR and no request.",
+      "actors": [
+        "Event organizer",
+        "Delegated event administrator",
+        "Guest who received a ticket link"
+      ],
+      "preconditions": [
+        "For the card: an authenticated organizer or delegated administrator who just issued a courtesy order",
+        "For the page: none; whoever has the link opens it"
+      ],
+      "inputs": [
+        "Ticket codes of the courtesy order just issued",
+        "The fragment of the opened link",
+        "The public ticket storefront of the event"
+      ],
+      "state": {
+        "boundary": "None stored: the link is derived from the event id and the ticket code",
+        "authority": "The ticket code issued by the server; admission is decided by the existing check-in"
+      },
+      "allowedTransitions": [
+        "courtesy issued -> QR, code and link shown for each ticket",
+        "link opened -> QR of the code in the fragment drawn in the browser"
+      ],
+      "forbiddenTransitions": [
+        "Put the ticket code in the path or the query of the link",
+        "Draw a QR for a fragment that is not a named ticket code",
+        "Send the ticket code to the server from the ticket page",
+        "Show the ticket instead of the storefront when the address carries no ticket"
+      ],
+      "effects": [
+        "Text copied to the clipboard when the organizer asks for it",
+        "One read of the public ticket storefront when a ticket link is opened"
+      ],
+      "authorization": "The card is shown to the people who may issue courtesies (EVT-ADMIN-DELEGATION-001). The page has no authorization: the link is a bearer credential, as the code is.",
+      "privacy": "The code stays in the fragment and in the browser. The page reads only the event's public storefront and shows no holder name, order or payment data.",
+      "concurrency": "None: the page and the card read state and write nothing.",
+      "idempotency": "Opening a link or copying it again changes nothing.",
+      "failure": "A refused clipboard write is reported in the card. A storefront that cannot be read leaves the QR without event details. A link without a ticket code shows a message.",
+      "recovery": "The organizer copies the link by hand or issues the courtesy again; the guest asks for the link again.",
+      "observability": "None added. The fragment is not logged.",
+      "implementation": [
+        "tdf-hq-ui/src/utils/ticketPassLink.ts",
+        "tdf-hq-ui/src/pages/TicketPassPage.tsx",
+        "tdf-hq-ui/src/components/events/EventCourtesyTicketsCard.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/utils/ticketPassLink.test.ts",
+        "tdf-hq-ui/src/pages/TicketPassPage.test.tsx",
+        "tdf-hq-ui/src/components/events/EventCourtesyTicketsCard.test.tsx",
+        "tdf-hq-ui/src/routes/EventTicketsEntry.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Jest covers the link format and that its path and query carry no code, refused fragments including the order page's access fragment, the card's QR, links and copy buttons including a refused copy, the page with event details, without them and without a code, and that the ticket page address shows the storefront unless the fragment names a ticket.",
+      "evidence": "formal/system/event-ticket-pass-link.md; Jest run of ticketPassLink.test.ts, TicketPassPage.test.tsx, EventCourtesyTicketsCard.test.tsx, EventTicketsEntry.test.tsx, publicRoutes.test.tsx and featureRegistry.test.ts on 2026-12-24. An earlier build of the page was opened on a preview deployment; not exercised on production.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "The door scanner and the two existing QR components were read: all encode and expect the bare code, and the analytics client removes fragments before sending an address.",
+      "ambiguity": [
+        "Whether the ticket page should confirm with the server that the ticket is valid, and show its holder, is not decided; that needs a public lookup route.",
+        "Whether the courtesy confirmation email should carry these links is not decided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The web behaviour is exercised by Jest; the page was not opened in a browser against production and it does not verify the ticket with the server."
+      }
     }
   ]
 }

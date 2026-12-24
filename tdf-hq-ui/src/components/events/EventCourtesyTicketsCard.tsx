@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, Box, Button, Card, CardContent, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { ApiError } from '../../api/client';
 import { SocialEventsAPI, type EventCourtesyTicketDTO, type SocialTicketOrderDTO, type SocialTicketTierDTO } from '../../api/socialEvents';
 import { friendlyErrorMessage } from '../../api/errorMessage';
+import TicketCodeQR from '../TicketCodeQR';
+import { ticketPassUrl } from '../../utils/ticketPassLink';
 
 export const MAX_COURTESY_TICKETS = 10;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +34,13 @@ export default function EventCourtesyTicketsCard({ eventId, tiers, tiersLoading 
   const [holderEmail, setHolderEmail] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [issued, setIssued] = useState<{ order: SocialTicketOrderDTO; holderName: string; emailedTo: string | null } | null>(null);
+  // What was last copied, so the button that did it can say so.
+  const [copied, setCopied] = useState<{ what: string; ok: boolean } | null>(null);
+  const copy = (what: string, text: string) => {
+    const done = (ok: boolean) => setCopied({ what, ok });
+    if (!navigator.clipboard?.writeText) { done(false); return; }
+    navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+  };
   // Fall back to the first tier until a choice exists, and when a choice disappears.
   const tierId = options.some((tier) => tier.ticketTierId === chosenTierId) ? chosenTierId : options[0]?.ticketTierId ?? '';
 
@@ -59,6 +68,7 @@ export default function EventCourtesyTicketsCard({ eventId, tiers, tiersLoading 
   const submit = () => {
     if (mutation.isPending) return;
     setIssued(null);
+    setCopied(null);
     mutation.mutate({
       ectTierId: tierId,
       ectQuantity: Number(quantity),
@@ -99,15 +109,33 @@ export default function EventCourtesyTicketsCard({ eventId, tiers, tiersLoading 
         <Typography fontWeight={700}>
           {issued.order.ticketOrderTickets.length === 1 ? 'Cortesía emitida' : `${issued.order.ticketOrderTickets.length} cortesías emitidas`} para {issued.holderName}
         </Typography>
-        <Box component="ul" sx={{ pl: 2.5, my: 0.5 }} aria-label="Códigos de las entradas emitidas">
-          {issued.order.ticketOrderTickets.map((ticket) => (
-            <Box component="li" key={ticket.ticketId ?? ticket.ticketCode} sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }}>{ticket.ticketCode}</Box>
-          ))}
-        </Box>
+        <Stack component="ul" spacing={2} sx={{ listStyle: 'none', pl: 0, my: 1 }} aria-label="Códigos de las entradas emitidas">
+          {issued.order.ticketOrderTickets.map((ticket, index) => {
+            const link = ticketPassUrl(window.location.origin, eventId, ticket.ticketCode);
+            return <Stack component="li" key={ticket.ticketId ?? ticket.ticketCode} direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'stretch', sm: 'center' }}>
+              <Box sx={{ width: 168, flexShrink: 0, alignSelf: 'center' }}><TicketCodeQR code={ticket.ticketCode} english={false} /></Box>
+              <Stack spacing={0.75} sx={{ minWidth: 0 }}>
+                <Typography variant="body2" fontWeight={700}>Entrada {index + 1} de {issued.order.ticketOrderTickets.length}</Typography>
+                <Link href={link} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ overflowWrap: 'anywhere' }}>{link}</Link>
+                <Button size="small" variant="outlined" sx={{ alignSelf: 'flex-start' }} onClick={() => copy(ticket.ticketCode, link)}>
+                  {copied?.what === ticket.ticketCode && copied.ok ? 'Enlace copiado' : 'Copiar enlace'}
+                </Button>
+              </Stack>
+            </Stack>;
+          })}
+        </Stack>
+        {issued.order.ticketOrderTickets.length > 1 && <Button size="small" sx={{ mb: 0.5 }}
+          onClick={() => copy('all', issued.order.ticketOrderTickets.map((ticket) => ticketPassUrl(window.location.origin, eventId, ticket.ticketCode)).join('\n'))}>
+          {copied?.what === 'all' && copied.ok ? 'Enlaces copiados' : 'Copiar todos los enlaces'}
+        </Button>}
+        {copied && !copied.ok && <Typography variant="body2" color="error" role="alert">No se pudo copiar. Selecciona el enlace y cópialo a mano.</Typography>}
+        <Typography variant="body2">
+          Cada enlace abre la entrada con su QR, sin iniciar sesión. Quien tenga el enlace puede usar la entrada: envíalo solo a la persona invitada.
+        </Typography>
         <Typography variant="body2">
           {issued.emailedTo
             ? `También enviamos los códigos a ${issued.emailedTo}.`
-            : 'No indicaste un correo: comparte estos códigos directamente con la persona invitada.'}
+            : 'No indicaste un correo: comparte estos enlaces directamente con la persona invitada.'}
         </Typography>
       </Alert>}
     </Stack></CardContent>
