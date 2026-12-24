@@ -24,6 +24,13 @@ def load(name, path):
 overlap = load('overlap', 'scripts/verify-interval-overlap.py')
 wire = load('wire', 'scripts/verify-music-numeric-wire.py')
 suite = overlap.smt_suite
+deposit = load('deposit', 'scripts/verify-deposit-policy.py')
+cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
+hs = deposit.hs
+cart = load('cart', 'scripts/verify-cart-amount.py')
+lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
+tip = load('tip', 'scripts/verify-artist-tip-fee.py')
+agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -132,6 +139,195 @@ class NumericWireTests(unittest.TestCase):
                 list(self.problems(sql=changed))
 
 
+class ExpressionTests(unittest.TestCase):
+    """The translator must compute what GHC computes on concrete values."""
+    def evaluate(self, text, kinds, values):
+        import z3
+        names = {name: hs.Value(z3.Int(name), kind) for name, kind in kinds.items()}
+        names['fromInteger'] = hs.from_integer('Int64')
+        value = hs.lower(text, names)
+        result = z3.simplify(z3.substitute(value.term, *[(z3.Int(n), z3.IntVal(v)) for n, v in values.items()]))
+        return (z3.is_true(result) if value.kind == 'Bool' else result.as_long()), value.kind
+
+    def test_fixed_width_arithmetic_wraps_and_integer_arithmetic_is_exact(self):
+        top, bottom = 2**63 - 1, -2**63
+        cases = [
+            ('a + b', {'a': 'Int64', 'b': 'Int64'}, {'a': top, 'b': 1}, (bottom, 'Int64')),
+            ('a - b', {'a': 'Int', 'b': 'Int'}, {'a': bottom, 'b': 1}, (top, 'Int')),
+            ('a * 2', {'a': 'Int64'}, {'a': top}, (-2, 'Int64')),
+            ('toInteger a + toInteger b', {'a': 'Int64', 'b': 'Int64'}, {'a': top, 'b': 1}, (2**63, 'Integer')),
+            ('toInteger a * 10000', {'a': 'Int64'}, {'a': top}, (top * 10000, 'Integer')),
+            ('fromInteger (toInteger a + 1)', {'a': 'Int64'}, {'a': top}, (bottom, 'Int64')),
+            ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 5000}, (1, 'Integer')),
+            ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 4999}, (0, 'Integer')),
+            ('(toInteger a + 5) `div` 10', {'a': 'Int64'}, {'a': -6}, (-1, 'Integer')),
+            ('max 0 a', {'a': 'Int64'}, {'a': -5}, (0, 'Int64')),
+            ('a `div` 10', {'a': 'Int64'}, {'a': -7}, (-1, 'Int64')),
+            ('(a * 1000) `div` 10000', {'a': 'Int'}, {'a': 2**63 - 1}, (-1, 'Int')),
+            ('max 1 (max a b)', {'a': 'Int64', 'b': 'Int64'}, {'a': 7, 'b': 3}, (7, 'Int64')),
+            ('min a b', {'a': 'Int', 'b': 'Int'}, {'a': 7, 'b': 3}, (3, 'Int')),
+            ('a - b - 1', {'a': 'Integer', 'b': 'Integer'}, {'a': 10, 'b': 3}, (6, 'Integer')),
+            ('a + b * 2', {'a': 'Integer', 'b': 'Integer'}, {'a': 1, 'b': 3}, (7, 'Integer')),
+            ('a < 0 || a > 10000', {'a': 'Int'}, {'a': 10001}, (True, 'Bool')),
+            ('a <= 9223372036854775807', {'a': 'Int64'}, {'a': 2**63 - 1}, (True, 'Bool')),
+            ('toInteger a < 9223372036854775808', {'a': 'Int64'}, {'a': 2**63 - 1}, (True, 'Bool')),
+            ('a >= 0 && a <= b || b == 5', {'a': 'Int', 'b': 'Int'}, {'a': 9, 'b': 5}, (True, 'Bool')),
+            ('a >= 0 && (a <= b || b == 5)', {'a': 'Int', 'b': 'Int'}, {'a': -1, 'b': 5}, (False, 'Bool')),
+            ('if a > 0 then toInteger a else 0', {'a': 'Int64'}, {'a': -3}, (0, 'Integer')),
+            ('not (a /= b)', {'a': 'Int', 'b': 'Int'}, {'a': 2, 'b': 2}, (True, 'Bool')),
+            ('toInteger a > toInteger (maxBound :: Int)', {'a': 'Int'}, {'a': 2**63 - 1}, (False, 'Bool')),
+            ('a + (minBound :: Int64)', {'a': 'Int64'}, {'a': -1}, (2**63 - 1, 'Int64')),
+        ]
+        for text, kinds, values, expected in cases:
+            with self.subTest(expression=text, values=values):
+                self.assertEqual(self.evaluate(text, kinds, values), expected)
+
+    def test_unsupported_expressions_are_refused(self):
+        import z3
+        names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
+                 'n': hs.Value(z3.Int('n'), 'Int'), 'flag': hs.Value(z3.Bool('flag'), 'Bool')}
+        for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
+                     'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
+                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
+                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
+                     'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
+                     '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
+                     'max a 9223372036854775808', 'a + 9223372036854775808', 'a `div` 9223372036854775808',
+                     'if flag then 9223372036854775808 else a'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+
+    def test_definition_and_guard_readers_fail_closed(self):
+        source = 'f :: Int -> Int\nf x\n  | x > 0 = 1\n  | otherwise = 0\n\ng :: Int\ng = 2\n'
+        self.assertEqual(hs.guards(hs.definition(source, 'f', ['x'])), [('x > 0', '1'), ('otherwise', '0')])
+        for name, changed in {
+            'second clause': source + 'f 0 = 3\n',
+            'no signature': source.replace('f :: Int -> Int\n', ''),
+            'other parameter': source.replace('f x\n', 'f y\n'),
+            'block comment': source.replace('f x\n', 'f x {- hidden -}\n'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                hs.definition(changed, 'f', ['x'])
+        for body in ('| x > 0 = 1', '| otherwise = 0 | x > 0 = 1', '= 1', '| x > 0 = 1 | otherwise = 0 = 2'):
+            with self.subTest(body=body), self.assertRaises(hs.Unsupported):
+                hs.guards(body)
+        self.assertEqual(hs.strip_comments('{-# LANGUAGE OverloadedStrings #-}\nx = 1 -- note\n'), 'x = 1')
+        with self.assertRaises(hs.Unsupported):
+            hs.strip_comments('x = "a" -- b')
+
+
+class MoneyFunctionTests(unittest.TestCase):
+    def check(self, module, name, mutations, shapes):
+        source = (ROOT/module.SOURCE).read_text()
+        results = solve(module.problems({module.SOURCE: source}))
+        self.assertEqual({k: v[1] for k, v in results.items()}, report.SUITES[name]['expectations'])
+        self.assertTrue(all(actual == expected for actual, expected in results.values()), results)
+        for label, (old, new, claim) in mutations.items():
+            self.assertEqual(source.count(old), 1, label)
+            with self.subTest(refuted=label):
+                rows = {n: f for n, f, _ in islice(module.problems({module.SOURCE: source.replace(old, new)}),
+                                                   len(report.SUITES[name]['claims']))}
+                self.assertEqual(solve([(claim, rows[claim], 'unsat')])[claim][0], 'sat')
+        for label, (old, new) in shapes.items():
+            self.assertGreaterEqual(source.count(old), 1, label)
+            with self.subTest(unsupported=label), self.assertRaises(ValueError):
+                list(module.problems({module.SOURCE: source.replace(old, new)}))
+
+    def test_deposit_policy(self):
+        self.check(deposit, 'depositpolicy', {
+            'minimum ignored': ('max (dpMinimumDepositMinor policy) computedDepositMinor', 'max 0 computedDepositMinor', 'deposit-bounds'),
+            # `totalMinor <= 0` is implied by `raised >= totalMinor` (raised >= 1), so weakening it is not a mutant.
+            'computed deposit returned unraised': ('| otherwise = DepositOf raised', '| otherwise = DepositOf computedDepositMinor', 'deposit-admission'),
+            'share compared in Int64': ('toInteger raised * 10000 > toInteger totalMinor * toInteger (dpFullPaymentAboveBps policy)',
+                                        'toInteger (raised * 10000) > toInteger totalMinor * toInteger (dpFullPaymentAboveBps policy)', 'deposit-admission'),
+            'share above 10000 accepted': ('dpFullPaymentAboveBps policy > 10000 =', 'dpFullPaymentAboveBps policy > 10001 =', 'policy-validation'),
+        }, {
+            'extra field': ('  , dpFullPaymentAboveBps :: !Int\n', '  , dpFullPaymentAboveBps :: !Int\n  , dpExtra :: !Int\n'),
+            'third outcome': ('  | FullPaymentNow\n', '  | FullPaymentNow\n  | Waived\n'),
+            'unknown function': ('raised = max 1 (', 'raised = clamp 1 ('),
+            'other outcome': ('| otherwise = DepositOf raised', '| otherwise = Waived'),
+            'mixed types': ('toInteger raised * 10000 >', 'raised * 10000 >'),
+            'second binding': ('    raised = max 1 (', '    extra = 1\n    raised = max 1 ('),
+        })
+
+    def test_domo_cancellation_refund(self):
+        self.check(cancel, 'domocancel', {
+            'TDF keeps the balance': ('CancelledByTdf -> deposit + balance', 'CancelledByTdf -> deposit', 'refund-exact'),
+            'partial window starts later': ('| leadDays >= dcpPartialRefundMinDays policy = dcpPartialRetainedBps policy',
+                                            '| leadDays > dcpPartialRefundMinDays policy = dcpPartialRetainedBps policy', 'retention-rate'),
+            'in progress refunds deposit': ('| inProgress = 10000', '| inProgress = 0', 'retention-rate'),
+            'retained added': ('refundedDeposit = toInteger deposit - retained', 'refundedDeposit = toInteger deposit + retained', 'refund-within-collected'),
+            'thresholds may be equal': ('dcpFullRefundMinDays policy <= dcpPartialRefundMinDays policy =',
+                                        'dcpFullRefundMinDays policy < dcpPartialRefundMinDays policy =', 'policy-validation'),
+        }, {
+            'third canceller': ('data Canceller = CancelledByCustomer | CancelledByTdf', 'data Canceller = CancelledByCustomer | CancelledByTdf | CancelledByVenue'),
+            'extra policy field': ('  , dcpBalanceRefundedInFull  :: !Bool\n', '  , dcpBalanceRefundedInFull  :: !Bool\n  , dcpExtra :: !Int\n'),
+            'other retention arguments': ('depositRetainedBasisPoints policy inProgress leadDays)', 'depositRetainedBasisPoints policy inProgress 0)'),
+            'renamed binding': ('          retained = (', '          kept = ('),
+            'unknown function': ('`div` 10000', '`quot` 10000'),
+            'Int64 product': ('(toInteger deposit * retainedBps + 5000)', '(deposit * retainedBps + 5000)'),
+        })
+
+    def test_cart_subtotal(self):
+        self.check(cart, 'cartamount', {
+            'negative price accepted': ('| quantity <= 0 || unit < 0 =', '| quantity <= 0 =', 'subtotal-admission'),
+            'product computed in Int': ('narrowCartAmount (toInteger quantity * toInteger unit)',
+                                        'narrowCartAmount (toInteger (quantity * unit))', 'subtotal-exact'),
+            'no upper check': ('| exact > toInteger (maxBound :: Int) =', '| exact > toInteger (maxBound :: Int) + 1 =', 'narrow-exact'),
+        }, {
+            'new import': ('import Data.Text (Text)\n', 'import Data.Text (Text)\nimport Prelude hiding (toInteger)\n'),
+            'other narrowing': ('narrowCartAmount (toInteger quantity * toInteger unit)', 'Right (quantity * unit)'),
+            'second clause': ('narrowCartAmount exact\n', 'narrowCartAmount 0 = Right 0\nnarrowCartAmount exact\n'),
+            'Int32 bound': ('exact > toInteger (maxBound :: Int)', 'exact > toInteger (maxBound :: Int32)'),
+        })
+
+    def test_payment_authorization_and_void(self):
+        self.check(lifecycle, 'paymentauthorization', {
+            'zero authorization': ('| amount <= 0 = Left "Authorization amount must be positive"',
+                                   '| amount < 0 = Left "Authorization amount must be positive"', 'authorize-contract'),
+            'authorization records the payment amount': ('      , paymentAuthorizedMinor = amount\n',
+                                                         '      , paymentAuthorizedMinor = paymentAmountMinor lifecycle\n', 'authorize-contract'),
+            'void of less than the balance': ('| amount /= remainingAuthorization =', '| amount > remainingAuthorization =', 'void-admission'),
+            'void releases nothing': ('      , paymentAuthorizedMinor = paymentCapturedMinor lifecycle\n',
+                                      '      , paymentAuthorizedMinor = paymentAuthorizedMinor lifecycle\n', 'void-release'),
+            'negative refunded accepted': ('      , paymentRefundedMinor lifecycle\n      ] = Left', '      ] = Left', 'lifecycle-validation'),
+        }, {
+            'exported helper': ('  , transitionPayment\n', '  , transitionPayment\n  , voidAuthorization\n'),
+            'second caller': ('  | otherwise = applyPaymentEvent lifecycle event\n',
+                              '  | otherwise = applyPaymentEvent lifecycle event\n\nbypass :: PaymentLifecycle -> PaymentEvent -> Either Text PaymentLifecycle\nbypass = applyPaymentEvent\n'),
+            'third updated field': ('      , paymentAuthorizedMinor = amount\n', '      , paymentAuthorizedMinor = amount\n      , paymentCapturedMinor = amount\n'),
+            'new lifecycle field': ('  , paymentRefundedMinor   :: Int64\n', '  , paymentRefundedMinor   :: Int64\n  , paymentFeeMinor :: Int64\n'),
+            'unknown state': ('          then PaymentVoided\n', '          then PaymentReleased\n'),
+        })
+
+    def test_artist_tip_platform_fee(self):
+        self.check(tip, 'tipfee', {
+            'lower rate': ('artistTipPlatformFeeBps = 1000\n', 'artistTipPlatformFeeBps = 999\n', 'fee-exact'),
+            'fee of a fifth': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps) `div` 5000', 'fee-bounds'),
+            'rounded half up': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps + 5000) `div` 10000', 'fee-exact'),
+        }, {
+            'rate computed': ('artistTipPlatformFeeBps = 1000\n', 'artistTipPlatformFeeBps = defaultRate\n'),
+            'quot': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps) `quot` 10000'),
+            'Int64 amount': ('artistTipPlatformFeeCents :: Int -> Int\n', 'artistTipPlatformFeeCents :: Int64 -> Int64\n'),
+            'guarded fee': ('artistTipPlatformFeeCents amountCents =\n', 'artistTipPlatformFeeCents amountCents\n  | amountCents < 0 = 0\n  | otherwise =\n'),
+        })
+
+    def test_agreement_processing_fee(self):
+        self.check(agreement_fee, 'agreementfee', {
+            'negative rate admitted': ('| feeBps < 0 || feeBps > 10000 = Nothing', '| feeBps > 10000 = Nothing', 'fee-admission'),
+            'rounded half up': ('toInteger feeBps + 9999) `div` 10000', 'toInteger feeBps + 5000) `div` 10000', 'fee-exact'),
+            'fixed part doubled': ('(proportional + toInteger feeFixed)', '(proportional + toInteger feeFixed + toInteger feeFixed)', 'fee-exact'),
+            'fixed part alone': ('(min (toInteger amount) (proportional + toInteger feeFixed))', '(toInteger feeFixed)', 'fee-bounds'),
+        }, {
+            'fee returned for a rejected input': ('  | feeFixed < 0 = Nothing\n', '  | feeFixed < 0 = Just 0\n'),
+            'quot': ('toInteger feeBps + 9999) `div` 10000', 'toInteger feeBps + 9999) `quot` 10000'),
+            'product of an Int64 and an Int': ('(toInteger amount * toInteger feeBps + 9999)', '(toInteger (amount * feeBps) + 9999)'),
+            'second binding': ('      in Just (fromInteger', '          extra = proportional\n      in Just (fromInteger'),
+            'Int amount': ('agreementProcessingFee :: Int -> Int64 -> Int64 -> Maybe Int64\n', 'agreementProcessingFee :: Int -> Int64 -> Int -> Maybe Int64\n'),
+            'second clause': ('agreementProcessingFee feeBps feeFixed amount\n', 'agreementProcessingFee 0 0 _ = Just 0\nagreementProcessingFee feeBps feeFixed amount\n'),
+        })
+
+
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
         data = json.loads((ROOT/contract).read_text())
@@ -183,7 +379,13 @@ class ProducerTests(unittest.TestCase):
     def test_contracts_name_only_their_own_requirement_and_pinned_sources(self):
         requirements = {r['id']: r for r in json.loads((ROOT/'formal/system/requirements.json').read_text())['requirements']}
         for name, requirement in (('overlap', 'SCHOOL-SLOT-OVERLAP-PREDICATE-001'),
-                                  ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001')):
+                                  ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001'),
+                                  ('depositpolicy', 'PAY-DEPOSIT-POLICY-FUNCTION-001'),
+                                  ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001'),
+                                  ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
+                                  ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
+                                  ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
+                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

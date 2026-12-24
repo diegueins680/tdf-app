@@ -28,6 +28,15 @@ RECOVERY_CLAIMS = ('window-equivalence', 'schema-correspondence',
                    'issuance-admission', 'issuance-exact')
 OVERLAP_CLAIMS = ('overlap-equivalence', 'overlap-symmetry')
 NUMERIC_WIRE_CLAIMS = ('numeric-exact', 'sql-agreement')
+DEPOSIT_POLICY_CLAIMS = ('policy-validation', 'deposit-admission', 'deposit-bounds')
+DOMO_CANCEL_CLAIMS = ('policy-validation', 'retention-rate', 'refund-exact',
+                      'refund-within-collected', 'balance-refunded')
+CART_AMOUNT_CLAIMS = ('subtotal-admission', 'subtotal-exact', 'narrow-exact')
+PAYMENT_AUTHORIZATION_CLAIMS = ('lifecycle-validation', 'authorize-contract', 'void-admission', 'void-release')
+TIP_FEE_CLAIMS = ('fee-exact', 'fee-bounds')
+AGREEMENT_FEE_CLAIMS = ('fee-admission', 'fee-exact', 'fee-bounds')
+SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
+               'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
 # pure function or guard expression, with the complete set of source-derived
 # obligations that discharges it. The register must declare the same set; a
@@ -45,6 +54,18 @@ FUNCTION_CONTRACTS = {
                                                for claim in OVERLAP_CLAIMS),
     'PAY-MUSIC-NUMERIC-WIRE-001': tuple('PAY-MUSIC-NUMERIC-WIRE-001:' + claim
                                         for claim in NUMERIC_WIRE_CLAIMS),
+    'PAY-DEPOSIT-POLICY-FUNCTION-001': tuple('PAY-DEPOSIT-POLICY-FUNCTION-001:' + claim
+                                             for claim in DEPOSIT_POLICY_CLAIMS),
+    'PAY-DOMO-CANCEL-REFUND-FUNCTION-001': tuple('PAY-DOMO-CANCEL-REFUND-FUNCTION-001:' + claim
+                                                 for claim in DOMO_CANCEL_CLAIMS),
+    'PAY-CART-SUBTOTAL-FUNCTION-001': tuple('PAY-CART-SUBTOTAL-FUNCTION-001:' + claim
+                                            for claim in CART_AMOUNT_CLAIMS),
+    'PAY-AUTHORIZATION-VOID-FUNCTION-001': tuple('PAY-AUTHORIZATION-VOID-FUNCTION-001:' + claim
+                                                 for claim in PAYMENT_AUTHORIZATION_CLAIMS),
+    'PAY-TIP-PLATFORM-FEE-FUNCTION-001': tuple('PAY-TIP-PLATFORM-FEE-FUNCTION-001:' + claim
+                                               for claim in TIP_FEE_CLAIMS),
+    'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001': tuple('MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:' + claim
+                                                       for claim in AGREEMENT_FEE_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -78,8 +99,7 @@ SUITES = {
     'overlap': {
         'contract': 'formal/system/interval-overlap.json',
         'script': 'scripts/verify-interval-overlap.py',
-        'paths': ('scripts/lib/smt_suite.py', 'scripts/test-function-suites.py',
-                  'formal/system/function-contracts.md'),
+        'paths': SUITE_PATHS,
         'claims': OVERLAP_CLAIMS, 'lemmas': (),
         'expectations': {
             **{identity: 'unsat' for identity in OVERLAP_CLAIMS},
@@ -90,13 +110,85 @@ SUITES = {
     'numericwire': {
         'contract': 'formal/system/music-numeric-wire.json',
         'script': 'scripts/verify-music-numeric-wire.py',
-        'paths': ('scripts/lib/smt_suite.py', 'scripts/test-function-suites.py',
-                  'formal/system/function-contracts.md'),
+        'paths': SUITE_PATHS,
         'claims': NUMERIC_WIRE_CLAIMS, 'lemmas': (),
         'expectations': {
             **{identity: 'unsat' for identity in NUMERIC_WIRE_CLAIMS},
             'witness-upper-bound': 'sat', 'witness-lower-bound': 'sat', 'witness-text-branch': 'sat',
             'control-wider-bound': 'sat', 'control-no-lower-guard': 'sat', 'control-database-bound': 'sat',
+        },
+    },
+    'depositpolicy': {
+        'contract': 'formal/system/deposit-policy-function.json',
+        'script': 'scripts/verify-deposit-policy.py',
+        'paths': SUITE_PATHS, 'claims': DEPOSIT_POLICY_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in DEPOSIT_POLICY_CLAIMS},
+            'witness-deposit-raised-to-minimum': 'sat', 'witness-share-exceeded': 'sat',
+            **{'control-' + identity: 'sat' for identity in
+               ('floor-zero', 'deposit-may-equal-total', 'share-inclusive', 'validator-rejects-zero-minimum')},
+        },
+    },
+    'domocancel': {
+        'contract': 'formal/system/domo-cancellation-refund-function.json',
+        'script': 'scripts/verify-domo-cancellation-refund.py',
+        'paths': SUITE_PATHS, 'claims': DOMO_CANCEL_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in DOMO_CANCEL_CLAIMS},
+            'witness-partial-window': 'sat', 'witness-tdf-refunds-all': 'sat',
+            'witness-unrepresentable-total-wraps': 'sat',
+            **{'control-' + identity: 'sat' for identity in
+               ('round-down', 'full-refund-threshold-exclusive', 'negative-deposit-kept',
+                'balance-withheld', 'validator-admits-10001')},
+        },
+    },
+    'cartamount': {
+        'contract': 'formal/system/cart-amount-function.json',
+        'script': 'scripts/verify-cart-amount.py',
+        'paths': SUITE_PATHS, 'claims': CART_AMOUNT_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in CART_AMOUNT_CLAIMS},
+            'witness-large-subtotal-accepted': 'sat', 'witness-overflow-rejected': 'sat',
+            'witness-narrow-below-minimum-wraps': 'sat',
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-quantity', 'zero-price-rejected', 'maximum-rejected', 'narrow-before-multiplying')},
+        },
+    },
+    'paymentauthorization': {
+        'contract': 'formal/system/payment-authorization-function.json',
+        'script': 'scripts/verify-payment-authorization.py',
+        'paths': SUITE_PATHS, 'claims': PAYMENT_AUTHORIZATION_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in PAYMENT_AUTHORIZATION_CLAIMS},
+            'witness-full-void': 'sat', 'witness-void-after-partial-capture': 'sat',
+            'witness-partial-authorization': 'sat', 'witness-unvalidated-void-wraps': 'sat',
+            **{'control-' + identity: 'sat' for identity in
+               ('authorization-below-amount-only', 'partial-void', 'authorization-kept-after-void',
+                'void-always-voided', 'authorized-above-amount-accepted')},
+        },
+    },
+    'tipfee': {
+        'contract': 'formal/system/artist-tip-fee-function.json',
+        'script': 'scripts/verify-artist-tip-fee.py',
+        'paths': SUITE_PATHS, 'claims': TIP_FEE_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in TIP_FEE_CLAIMS},
+            'witness-rounds-down': 'sat', 'witness-exact-tenth': 'sat', 'witness-unsafe-amount-wraps': 'sat',
+            **{'control-' + identity: 'sat' for identity in
+               ('higher-rate', 'whole-amount-as-fee', 'rounded-up')},
+        },
+    },
+    'agreementfee': {
+        'contract': 'formal/system/agreement-processing-fee-function.json',
+        'script': 'scripts/verify-agreement-processing-fee.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_FEE_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_FEE_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('rounds-up', 'fixed-part-added', 'capped-at-amount', 'zero-fee', 'largest-inputs')},
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-amount-admitted', 'rate-above-whole-admitted', 'negative-fixed-admitted',
+                'rounded-down', 'fixed-part-dropped', 'cap-removed')},
         },
     },
 }
@@ -229,7 +321,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate and the music numeric wire range can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
