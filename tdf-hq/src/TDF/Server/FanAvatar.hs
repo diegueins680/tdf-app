@@ -8,6 +8,8 @@ module TDF.Server.FanAvatar
   , validateFanAvatarSize
   , maxFanAvatarBytes
   , ownedAvatarPath
+  , savedProfileAvatar
+  , reconcileSavedAvatar
   ) where
 
 import Control.Exception (SomeException, try)
@@ -16,6 +18,7 @@ import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ReaderT, ask)
 import qualified Data.ByteString as BS
 import Data.Int (Int64)
+import Data.Maybe (listToMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.UUID as UUID
@@ -70,6 +73,27 @@ ownedAvatarPath assetsBase owner url = do
     validName name =
       let (stem, extension) = T.breakOn "." name
        in extension `elem` [".jpg", ".png", ".webp"] && UUID.fromText stem /= Nothing
+
+-- | The avatar an ordinary profile save may store. A photo this endpoint
+-- stored becomes the avatar only through an upload, so a save that names one
+-- which is not the current avatar comes from a stale copy of the profile
+-- (another tab or device): that file was already replaced and deleted, and
+-- the current avatar is kept. Any other value is the person's own choice.
+savedProfileAvatar :: Text -> Int64 -> Maybe Text -> Maybe Text -> Maybe Text
+savedProfileAvatar assetsBase owner current requested =
+  case requested >>= ownedAvatarPath assetsBase owner of
+    Just _ | requested /= current -> current
+    _ -> requested
+
+-- | 'savedProfileAvatar' against the stored avatar, which stays locked until
+-- the save's transaction ends so an upload cannot replace it in between.
+reconcileSavedAvatar :: AppConfig -> PartyId -> Maybe Text -> SqlPersistT IO (Maybe Text)
+reconcileSavedAvatar cfg party requested = do
+  let owner = fromSqlKey party
+  stored <- rawSql
+    "SELECT avatar_url FROM fan_profile WHERE fan_party_id = ? FOR UPDATE"
+    [PersistInt64 owner]
+  pure (savedProfileAvatar (resolveConfiguredAssetsBase cfg) owner (listToMaybe [url | Single (Just url) <- stored]) requested)
 
 uploadFanAvatar
   :: (AuthedUser -> AppM ())

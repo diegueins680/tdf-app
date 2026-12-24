@@ -50,6 +50,23 @@ spec = describe "PROFILE-PHOTO-001 profile photo upload" $ do
     ownedAvatarPath assets 7 "https://example.com/avatars/7/0f8fad5b-d9cb-469f-a165-70867728950e.jpg" `shouldBe` Nothing
     ownedAvatarPath assets 7 "data:image/png;base64,AAAA" `shouldBe` Nothing
 
+  it "keeps the current photo when a profile save names a photo that was already replaced" $ do
+    let assets = "https://api.tdfrecords.net/assets/serve/"
+        replaced = Just "https://api.tdfrecords.net/assets/serve/avatars/7/0f8fad5b-d9cb-469f-a165-70867728950e.jpg"
+        current = Just "https://api.tdfrecords.net/assets/serve/avatars/7/7c9e6679-7425-40de-944b-e07fc1f90ae7.jpg"
+        external = Just "https://example.com/photo.jpg"
+    -- A stale copy of the profile, in another tab, still names the old file.
+    savedProfileAvatar assets 7 current replaced `shouldBe` current
+    savedProfileAvatar assets 7 external replaced `shouldBe` external
+    savedProfileAvatar assets 7 Nothing replaced `shouldBe` Nothing
+    -- Saving other fields with the current photo changes nothing.
+    savedProfileAvatar assets 7 current current `shouldBe` current
+    -- Removing the photo or linking another picture is the person's choice.
+    savedProfileAvatar assets 7 current Nothing `shouldBe` Nothing
+    savedProfileAvatar assets 7 current external `shouldBe` external
+    -- Another person's stored photo is an ordinary link here, as before.
+    savedProfileAvatar assets 8 current replaced `shouldBe` replaced
+
   it "takes exactly one file in the file field and no other fields" $ do
     let accepted parts = either (const Nothing) (Just . fdInputName . fauFile) (parseFanAvatarUploadForm parts)
     accepted (MultipartData [] [file "file"]) `shouldBe` Just "file"

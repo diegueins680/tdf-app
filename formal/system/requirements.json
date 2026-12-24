@@ -33974,14 +33974,15 @@
       "forbiddenTransitions": [
         "Change another party's photo.",
         "Store GIF, SVG or files whose bytes do not match the declared image type.",
-        "Delete a file the route did not store for the same party."
+        "Delete a file the route did not store for the same party.",
+        "Make a stored photo the avatar again through an ordinary profile save once an upload has replaced it."
       ],
       "effects": [
         "Writes one public image file and updates fan_profile.avatar_url; creates the fan profile when missing."
       ],
       "authorization": "The existing fan access rule: Fan or Customer role with coherent grants.",
       "privacy": "The photo is public, like the profile it belongs to. Files are named by random UUID under the party's folder.",
-      "concurrency": "The previous URL is read and replaced in one locked statement; the file is published under its final name only when complete.",
+      "concurrency": "The previous URL is read and replaced in one locked statement; the file is published under its final name only when complete. A profile save locks the stored avatar and keeps it when the request names a replaced photo of this route, so a stale copy of the profile in another tab or device cannot point the profile at a deleted file.",
       "idempotency": "Each upload creates a new file and replaces the previous one; repeating an upload leaves one current photo.",
       "failure": "Invalid uploads are refused before any write. If the profile update fails, the new file is deleted.",
       "recovery": "Retry the upload from the dialog; the cropped photo stays selected after a failure.",
@@ -34013,7 +34014,7 @@
         "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx"
       ],
       "formalModels": [],
-      "verification": "Hspec checks of type detection, size bounds, upload form shape and owned-file deletion; Jest checks of who is asked, the snooze, crop geometry, upload errors and the profile editor.",
+      "verification": "Hspec checks of type detection, size bounds, upload form shape, owned-file deletion and the stale-save rule; Jest checks of who is asked, the snooze, crop geometry, upload errors and the profile editor.",
       "evidence": "tdf-hq/test/TDF/Fans/FanAvatarSpec.hs",
       "critical": false,
       "status": "specified and implemented",

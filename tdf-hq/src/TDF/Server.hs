@@ -7922,7 +7922,7 @@ fanUpdateProfile user rawUpdate = do
   requireFanAccess user
   validatedUpdate <- either throwError pure (validateFanProfileUpdate rawUpdate)
   let FanProfileUpdate{..} = validatedUpdate
-  Env pool _ <- ask
+  Env pool cfg <- ask
   now <- liftIO getCurrentTime
   result <- liftIO $ flip runSqlPool pool $ do
     let fanId = auPartyId user
@@ -7930,10 +7930,13 @@ fanUpdateProfile user rawUpdate = do
     case resolvedGenres of
       Left validationError -> pure (Left validationError)
       Right genres -> do
+        -- PROFILE-PHOTO-001: a stale copy of the profile cannot bring back a
+        -- photo that an upload already replaced and deleted.
+        avatarUrl <- FanAvatar.reconcileSavedAvatar cfg fanId fpuAvatarUrl
         _ <- upsert FanProfile
           { fanProfileFanPartyId     = fanId
           , fanProfileDisplayName    = fpuDisplayName
-          , fanProfileAvatarUrl      = fpuAvatarUrl
+          , fanProfileAvatarUrl      = avatarUrl
           , fanProfileFavoriteGenres = Nothing
           , fanProfileBio            = fpuBio
           , fanProfileCity           = fpuCity
@@ -7941,7 +7944,7 @@ fanUpdateProfile user rawUpdate = do
           , fanProfileUpdatedAt      = Just now
           }
           [ FanProfileDisplayName    =. fpuDisplayName
-          , FanProfileAvatarUrl      =. fpuAvatarUrl
+          , FanProfileAvatarUrl      =. avatarUrl
           , FanProfileBio            =. fpuBio
           , FanProfileCity           =. fpuCity
           , FanProfileUpdatedAt      =. Just now
