@@ -2,7 +2,7 @@ import SignupMobileInvitation from '../mobile/SignupMobileInvitation';
 import MobilePromo from '../mobile/MobilePromo';
 import { useMobileTelemetry } from '../mobile/telemetry';
 import { useTranslation } from 'react-i18next';
-import { Box, Button, CircularProgress, Container, Divider, Drawer, IconButton, ListSubheader, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Container, Divider, Drawer, IconButton, Link, ListSubheader, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import BrandLogo from './BrandLogo';
 import type { ReactNode } from 'react';
@@ -53,6 +53,9 @@ const isHeaderRowPath = (path: string) =>
 const isPhoneHeaderPath = (path: string) => path === EVENTS_PATH || path === '/reservar';
 // Paying, holding a ticket or an order, and booking are tasks to finish, not moments to recruit app testers.
 const TASK_ROUTE = /^\/(?:mis-entradas|reservar|reservas)(?:\/|$)|\/(?:orden|carrito|cotizaciones|pedido)(?:\/|$)|\/pago-datafast$/;
+
+const CONTACT_EMAIL = 'info@tdfrecords.net';
+const CONTACT_WHATSAPP_URL = 'https://wa.me/593984755301';
 
 interface FooterAction {
   label: string;
@@ -503,6 +506,26 @@ export default function PublicBranding({
                 </Button>
               </Stack>
             )}
+          </Stack>
+          <Divider sx={{ my: 2 }} />
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={{ xs: 1, md: 3 }}
+            justifyContent="space-between"
+            data-testid="public-legal-footer"
+          >
+            <Typography variant="body2" color="text.secondary">
+              TDF Records · Félix Oralabal N45-55, Quito, Ecuador ·{' '}
+              <Link href={`mailto:${CONTACT_EMAIL}`} color="inherit">{CONTACT_EMAIL}</Link>
+              {' · '}
+              <Link href={CONTACT_WHATSAPP_URL} target="_blank" rel="noreferrer" color="inherit">WhatsApp +593 98 475 5301</Link>
+            </Typography>
+            <Stack direction="row" columnGap={2} rowGap={0.5} flexWrap="wrap">
+              {/* Static pages (tdf-hq-ui/public), readable without JavaScript; payment processors look for them on every page. */}
+              <Link href="/terminos-y-condiciones.html" variant="body2" color="text.secondary">{t('authEntry.legalTerms')}</Link>
+              <Link href="/politica-de-privacidad.html" variant="body2" color="text.secondary">{t('authEntry.legalPrivacy')}</Link>
+              <Link href="/contacto.html" variant="body2" color="text.secondary">{t('authEntry.legalContact')}</Link>
+            </Stack>
           </Stack>
         </Container>
       </Box>
