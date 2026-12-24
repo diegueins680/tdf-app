@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { ArtistProfileDTO, ArtistReleaseDTO } from '../api/types';
-import type { MusicPublicReleaseSummary } from '../api/musicReleases';
+import type { MusicPublicReleaseSummary, MusicReleaseSummary } from '../api/musicReleases';
 const listPublic = jest.fn<(...args: unknown[]) => Promise<MusicPublicReleaseSummary[]>>(async () => [{ id: 'canonical', artistPartyId: 17, title: 'Published title', slug: 'published',
   displayArtist: 'Synthetic', kind: 'single', publishedAt: '2024-01-01', coverAssetId: null } as MusicPublicReleaseSummary]);
 const listArtists = jest.fn(async () => [{ apArtistId: 17, apDisplayName: 'Synthetic' }] as ArtistProfileDTO[]);
@@ -15,11 +15,14 @@ jest.unstable_mockModule('../api/admin', () => ({ Admin: {
 jest.unstable_mockModule('../api/fans', () => ({ Fans: {
   getReleases,
 } }));
-jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic } }));
+const listMine = jest.fn<(artistPartyId?: number) => Promise<MusicReleaseSummary[]>>();
+jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic, listMine } }));
+jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: { partyId: 7 } }), getStoredSessionToken: () => null, getActiveSession: () => null, useOptionalSession: () => null }));
 jest.unstable_mockModule('../api/records', () => ({ Records: { getFeed: jest.fn(async () => ({ releases: [] })) } }));
 jest.unstable_mockModule('../components/SessionGate', () => ({ SessionGate: ({ children }: { children: ReactNode }) => children }));
 jest.unstable_mockModule('../components/StreamingPlayer', () => ({ default: () => null }));
 const { default: LabelReleasesPage } = await import('./LabelReleasesPage');
+beforeEach(() => { listMine.mockReset().mockRejectedValue(new Error('Feature music_releases.authoring is not enabled in this environment')); });
 afterEach(() => { cleanup(); jest.restoreAllMocks(); });
 it('shows published and legacy releases through the same label catalog without converting legacy identity', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -121,3 +124,26 @@ it.each(['canonical', 'legacy', 'mixed'] as const)(
     }
   },
 );
+
+it('keeps the form while the studio is unavailable, so a release can still be added', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><LabelReleasesPage /></MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByRole('button', { name: 'Agregar release' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Crear en el estudio' })).toBeNull();
+  client.clear();
+});
+
+it('sends new releases to the studio and leaves the earlier list for reading once the studio answers', async () => {
+  listMine.mockReset().mockResolvedValue([]);
+  listPublic.mockResolvedValueOnce([]);
+  getReleases.mockResolvedValueOnce([{ arArtistId: 17, arReleaseId: 1, arTitle: 'Legacy title', arReleaseDate: '2025-01-01' }] as ArtistReleaseDTO[]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><LabelReleasesPage /></MemoryRouter></QueryClientProvider>);
+  expect((await screen.findByRole('link', { name: 'Crear en el estudio' })).getAttribute('href')).toBe('/label/releases/nuevo');
+  expect(listMine).toHaveBeenCalledWith(7);
+  expect(await screen.findByText('Legacy title')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Agregar release' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Duplicar' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Recargar' })).toBeTruthy();
+  client.clear();
+});
