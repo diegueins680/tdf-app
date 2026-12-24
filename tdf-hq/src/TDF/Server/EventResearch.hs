@@ -64,7 +64,8 @@ import TDF.DTO.EventResearchDTO
 import TDF.Models.SocialEventsModels hiding (eventResearchCandidateContentHash)
 import qualified TDF.Models.SocialEventsModels as SM
 import qualified TDF.SocialEventLifecycle as EventLifecycle
-import TDF.Services.EventDiscovery (countEventPilotIdentitiesDb, matchesResearchApproval)
+import TDF.Services.EventDiscovery (countEventPilotIdentitiesDb)
+import TDF.Services.EventDiscoveryPublication (matchesResearchApproval)
 import qualified TDF.Trials.Server as TrialsServer
 
 type AppM = ReaderT Env Handler
