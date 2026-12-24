@@ -80,7 +80,7 @@ import qualified TDF.Commerce.RefundReconciliation as TicketRecovery
 import qualified TDF.Commerce.ProviderAdapter.PayPalRefund as TicketQuery
 import qualified TDF.Server.TicketRefunds as TicketRefundAPI
 import           TDF.Commerce.StateMachine (PaymentEvent(..))
-import           TDF.Server.ProviderExecution (createPaymentSession, providerReferenceFor, providerReference, providerExecutionServer, providerReturnUrl)
+import           TDF.Server.ProviderExecution (checkoutMoneyBreakdown, createPaymentSession, providerReferenceFor, providerReference, providerExecutionServer, providerReturnUrl)
 import qualified TDF.Ticketing.Refund as TicketRefund
 import qualified TDF.Ticketing.Admission as Admission
 import qualified TDF.Ticketing.Inventory as TicketInventory
@@ -470,6 +470,7 @@ spec = do
         captureReplaySpec
         datafastBoundReferenceSpec
         datafastClientPreflightSpec
+        checkoutTaxBreakdownSpec
         ticketLedgerSpec
         artistTipLedgerSpec
         paymentSnapshotRestoreSpec
@@ -2798,6 +2799,29 @@ waitForDatafastCheckoutLock pool holder remaining = do
     [PersistInt64 holder]) pool :: IO [Single Bool]
   if rows == [Single True] then pure True else
     threadDelay 25000 >> waitForDatafastCheckoutLock pool holder (remaining-1)
+
+checkoutTaxBreakdownSpec :: SpecWith ConnectionPool
+checkoutTaxBreakdownSpec = describe "Checkout tax breakdown" $ do
+  it "keeps the taxable base and the value-added tax of a taxed checkout for the provider" $ \pool -> do
+    orderId <- toText <$> nextRandom
+    now <- getCurrentTime
+    let lookupHash = digestText ("synthetic-tax-" <> orderId)
+    checkout <- runSqlPool (Checkout.createCheckoutWithTax 150 Checkout.CheckoutCreation
+      { Checkout.ccDomainType = "event_ticket_order", Checkout.ccDomainOrderId = orderId
+      , Checkout.ccEnvironment = Checkout.CheckoutSandbox, Checkout.ccCurrency = "USD"
+      , Checkout.ccAmountMinor = 1150, Checkout.ccCustomerEmail = "synthetic@example.invalid"
+      , Checkout.ccLookupTokenHash = lookupHash, Checkout.ccIdempotencyKey = orderId
+      , Checkout.ccExpiresAt = addUTCTime 1800 now, Checkout.ccProductType = "event_ticket_tier"
+      , Checkout.ccProductId = orderId, Checkout.ccProductVersion = "synthetic-v1"
+      , Checkout.ccDescription = "Synthetic taxed ticket"
+      , Checkout.ccSnapshot = A.object [], Checkout.ccCorrelationId = "synthetic-tax-breakdown"
+      }) pool
+    loaded <- runSqlPool (Execution.loadAuthorizedCheckout
+      (Checkout.checkoutReferenceId checkout) lookupHash now) pool >>= requireRight
+    let money = checkoutMoneyBreakdown loaded
+    ( Adapter.mbTotalMinor money, Adapter.mbTaxableBaseMinor money
+      , Adapter.mbTaxMinor money, Adapter.mbWithoutTaxMinor money )
+      `shouldBe` (1150, 1000, 150, 0)
 
 datafastClientPreflightSpec :: SpecWith ConnectionPool
 datafastClientPreflightSpec = describe "Dataweb client IP HTTP preflight" $ do
