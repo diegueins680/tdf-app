@@ -3,7 +3,6 @@
 module TDF.Ticketing.Inventory (reserveTicketInventory, ticketReservationTime) where
 
 import Control.Monad.IO.Class (liftIO)
-import Data.Int (Int64)
 import Data.Time (UTCTime)
 import Database.Persist
 import Database.Persist.Sql
@@ -50,14 +49,14 @@ reserveTicketInventory eventKey tierKey quantity now
           , maybe True (now <) (M.socialEventEndTime event)
           , maybe True (<= now) (M.eventTicketTierSalesStart tier)
           , maybe True (now <=) (M.eventTicketTierSalesEnd tier) -> do
-              soldRows <- rawSql
-                "SELECT COALESCE(sum(quantity_sold),0)::bigint FROM event_ticket_tier WHERE event_id=?"
-                [toPersistValue eventKey]
-              let capacityAvailable = case soldRows of
-                    [Single sold] -> maybe True
-                      (\capacity -> toInteger (sold :: Int64) + toInteger quantity <= toInteger capacity)
-                      (M.socialEventCapacity event)
-                    _ -> False
+              -- Sales across tiers can exceed BIGINT even when every row fits.
+              capacityAvailable <- case M.socialEventCapacity event of
+                Nothing -> pure True
+                Just capacity -> do
+                  rows <- rawSql
+                    "SELECT COALESCE(sum(quantity_sold::numeric),0) + ?::numeric <= ?::numeric FROM event_ticket_tier WHERE event_id=?"
+                    [toPersistValue quantity, toPersistValue capacity, toPersistValue eventKey]
+                  pure (rows == [Single True])
               if not capacityAvailable then pure False else do
                 changed <- updateWhereCount
                   [ M.EventTicketTierId ==. tierKey
