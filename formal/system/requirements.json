@@ -36585,6 +36585,73 @@
         ],
         "parent": "PAY-MUSIC-MONEY-WIRE-001"
       }
+    },
+    {
+      "id": "EVT-SCHEDULE-EDIT-001",
+      "title": "An event manager changes the event's date and time from its page",
+      "domain": "EVT",
+      "statement": "The organizer of an event, or a delegated administrator of it, changes the event's start and optional end from a 'Fecha y horario' card on the event page, in the event's time zone. Saving reads the event again, refuses when its schedule or time zone no longer match what the form showed, and sends the existing full-event update with the other fields as just read and only the start and end from the form. The server route and its authorization (EVT-OWNER-CLAIM-001) are unchanged.",
+      "authority": "Product owner request on 2026-12-23 ('asegúrate también de que existan los controles para hacer ese tipo de operación, por si el administrador de algún evento necesita hacer ese tipo de cambios en sus eventos'). Placing the card on the event page, limiting it to start and end, and the stale-schedule refusal are implementation choices.",
+      "source": "formal/system/event-schedule-edit.md",
+      "contract": "formal/system/event-schedule-edit.md",
+      "property": "A schedule save writes the start and end the manager chose and no other change of the manager's own; it writes nothing when the end is not after the start, when the clock time is skipped or repeated by daylight saving, when the stored schedule moved since the form was shown, or when the session or page changed during the save.",
+      "actors": [
+        "Event organizer",
+        "Delegated event administrator"
+      ],
+      "preconditions": [
+        "Authenticated session",
+        "The viewer is the event's stored organizer or a delegated administrator of it"
+      ],
+      "inputs": [
+        "The event as read immediately before saving",
+        "Start and end chosen in the event's time zone"
+      ],
+      "state": {
+        "boundary": "social_event.start_time and social_event.end_time of one event",
+        "authority": "The existing event update handler under the event row lock"
+      },
+      "allowedTransitions": [
+        "schedule shown -> new schedule saved, by a manager, when the stored schedule still matches the one shown"
+      ],
+      "forbiddenTransitions": [
+        "Save an end that is not after the start",
+        "Save a clock time that a daylight-saving change skips or repeats",
+        "Save over a schedule or time zone that changed after the form was shown",
+        "Continue a save after the session changed or the page was left",
+        "Send poster, ticket link, visibility, currency, budget or workflow state with a schedule save"
+      ],
+      "effects": [
+        "One existing event update that replaces start and end and repeats the other event fields as read immediately before"
+      ],
+      "authorization": "Unchanged server rule of the event update: the stored organizer or a delegated administrator (isDelegatedEventAdmin), checked again under the event lock. The page shows the card to the same people.",
+      "privacy": "No new data is read or shown; the card repeats the event's own schedule to its managers.",
+      "concurrency": "The browser reads the event immediately before writing and refuses a moved schedule. The server does not compare versions, so a change to another field made between that read and the write can be overwritten.",
+      "idempotency": "Saving the same start and end again stores the same values.",
+      "failure": "Validation messages in the card before any request; server refusals (400 invalid range, 403 not a manager, 404 hidden event) are shown in the card and the chosen times stay in the form.",
+      "recovery": "A failed save changes nothing and can be retried; a wrong time is corrected with the same card.",
+      "observability": "HTTP status and social_event.updated_at. No audit entry or notification is added.",
+      "implementation": [
+        "tdf-hq-ui/src/components/events/EventScheduleEditor.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/components/events/EventScheduleEditor.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Jest covers the time zone shown, the fields sent and omitted, clearing the end, the refused order, the stale schedule, session change and unmount during the read, retry after a failed write, the fallback time zone and the daylight-saving refusal.",
+      "evidence": "formal/system/event-schedule-edit.md; Jest run of EventScheduleEditor.test.tsx and SocialEventDetailPage.test.tsx on 2026-12-23. The same update route moved event 243 on production that day; the card itself has not been exercised on production.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "The update handler was read in full: omitted metadata fields are kept and the lineup is replaced by the one sent, so the card resends the lineup it just read.",
+      "ambiguity": [
+        "Whether a schedule change should notify people who confirmed or bought tickets is not decided; today it does not.",
+        "Whether changing one date of a series should offer to change the others is not decided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The web control is exercised by Jest; the stale-schedule check is in the browser only because the server update does not compare versions."
+      }
     }
   ]
 }
