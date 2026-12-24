@@ -6759,7 +6759,83 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// MKT-MERCH-TRANSFER-001: the merch order bank transfer migration (#988) is the newest append. Protected main
+// ART-PROFILE-PHOTOS-001: the artist profile photo migration (#974) is the newest append, after
+// 2026-12-23_merch_order_bank_transfer. Earlier assertions compare the manifest and the decision chain that precede it.
+const ARTIST_PHOTO_ENTRY = Object.freeze({
+  id: '2026-12-05_artist_profile_photo',
+  path: 'tdf-hq/sql/2026-12-05_artist_profile_photo.sql',
+  introducedBy: 'e2490c081c61419610ba1842cfc96de7111132d8',
+});
+const ARTIST_PHOTO_BATCH = 'artist-profile-photo-20261205';
+function beforeArtistPhoto(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), ARTIST_PHOTO_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function artistPhotoDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
+  return tip;
+}
+// The gallery's decision is the recorded tip of the decisions file; the review before it is the stored
+// history object that tip references, checked against its content hash.
+async function recordedBeforeArtistPhoto(tip) {
+  assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
+  const ref = tip.previousDecision.$historyRef;
+  const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
+    'docs/catalog-persistence/catalog-decision-history', ref.slice('sha256:'.length) + '.json'), 'utf8'));
+  assert.equal(objectHash(stored), ref);
+  return stored;
+}
+
+// The expanded review history is a graph: about 1,100 objects that unfold to ten billion nodes once a
+// concurrent review shares the earlier decisions. assert.deepEqual walks the unfolded tree (twenty minutes
+// per comparison), so compare each pair of objects once. Same rule as assert.deepEqual for parsed JSON.
+const reviewGraphPairs = new WeakMap();
+function reviewGraphDifference(actual, expected, trail = '$') {
+  if (Object.is(actual, expected)) return null;
+  if (!actual || !expected || typeof actual !== 'object' || typeof expected !== 'object') return trail;
+  const proven = reviewGraphPairs.get(actual);
+  if (proven?.has(expected)) return null;
+  if (Array.isArray(actual) !== Array.isArray(expected)) return trail;
+  const keys = Object.keys(actual);
+  if (keys.length !== Object.keys(expected).length) return trail;
+  for (const key of keys) {
+    if (!Object.hasOwn(expected, key)) return `${trail}.${key}`;
+    const found = reviewGraphDifference(actual[key], expected[key], `${trail}.${key}`);
+    if (found) return found;
+  }
+  if (proven) proven.add(expected);
+  else reviewGraphPairs.set(actual, new WeakSet([expected]));
+  return null;
+}
+function assertSameReviewGraph(actual, expected) {
+  const difference = reviewGraphDifference(actual, expected);
+  assert.equal(difference, null, `Review graphs differ at ${difference}`);
+}
+
+test('the artist profile photo table appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the gallery was last synchronised.
+  const base = '120db1e7c20c985e005ad48ca735a7715438b597';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = ARTIST_PHOTO_ENTRY;
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(beforeArtistPhoto(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = artistPhotoDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assertSameReviewGraph(current.previousDecision, prior);
+});
+
+// MKT-MERCH-TRANSFER-001: the merch order bank transfer migration (#988) is the next newest append. Protected main
 // appended the event incentive vouchers (#989) while #988 was open, so it follows them. Earlier assertions compare
 // what precedes it.
 const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
@@ -6769,13 +6845,13 @@ const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
 });
 // Corrected in review before any release (transfer expiry decided after the lock), so the reviewed SQL is the corrected revision.
 const MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL = 'beb339023b95bc58afd39231f644a58184dd550d';
-function beforeMerchOrderBankTransfer(manifest) {
+function beforeMerchOrderBankTransfer(current) {
+  const manifest = beforeArtistPhoto(current);
   assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_BANK_TRANSFER_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function merchOrderBankTransferDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = artistPhotoDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'merch-order-bank-transfer-20261223');
   return tip;
 }
@@ -6785,7 +6861,7 @@ test('merch order bank transfers append their reviewed SQL after protected main 
   // Protected main when #988 was synchronised, and the branch head reviewed before it.
   const main = '3bcf5f028cb727711a17b80f4c2e0966d8943e53';
   const branch = '534d6d06863973702ca2f420bc6162f8238305a0';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeArtistPhoto(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_BANK_TRANSFER_ENTRY] });
   const entry = MERCH_ORDER_BANK_TRANSFER_ENTRY;
@@ -6798,7 +6874,7 @@ test('merch order bank transfers append their reviewed SQL after protected main 
   // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
   // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
   const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isManifest)) });
-  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isManifest);
+  const recorded = await recordedBeforeArtistPhoto(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isManifest));
   assert.equal(recorded.id, current.id);
   assert.deepEqual(recorded.previousDecision, await referenceAt(main));
   assert.equal(current.previousDecision.reviewBatch, 'event-incentive-vouchers-20261222');
@@ -6844,10 +6920,10 @@ test('the event incentive vouchers append their original SQL after protected mai
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = eventIncentiveVouchersDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(main));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(main));
   const branchReview = await reviewAt(branch);
   assert.equal(branchReview.reviewBatch, 'event-incentive-vouchers-20261222');
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  assertSameReviewGraph(current.concurrentReviewHistory, [branchReview]);
 });
 
 // MKT-MERCH-PAY-001: the merch order payments migration (#985) precedes it, after discount codes. Earlier assertions compare what precedes it.
