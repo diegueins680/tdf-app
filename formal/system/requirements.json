@@ -9956,6 +9956,7 @@
         "functions/conciertos/[city].js",
         "functions/conciertos/index.js",
         "functions/directorio/[slug].js",
+        "functions/eventos/index.js",
         "functions/sitemap.xml.js",
         "functions/venues/[venueId].js",
         "scripts/quality-repo.sh",
