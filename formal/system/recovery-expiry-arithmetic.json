@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "6adca666d3a3f8dc91447b994a0c82c9bab897bd6c4e0f0f0c3491928eb20ccb",
+    "tdf-hq/tdf-hq.cabal": "8743c02c65711d8e14991a12514752e44f270bb472f46bd83abb70a57852c940",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1744,6 +1744,24 @@
       "change": "Register the library module TDF.Server.MerchProviderPayments and the test module TDF.Commerce.MerchRailSpec.",
       "semanticReview": "Compared with main's reviewed file (which registered the event incentive and bank transfer modules), only one new exposed-module line and one new test other-modules line differ. No dependency, version, flag or compiler option changes. The library module holds the PayPal and Datafast journeys of store orders and the test module their rail decision; neither is read by the authorization or recovery verifiers.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "dedd5862cbe507e099fd04096130cc280e562363 (main after #991)",
+      "previousSha256": "6adca666d3a3f8dc91447b994a0c82c9bab897bd6c4e0f0f0c3491928eb20ccb",
+      "currentSha256": "68bc0178e04a141a6b9aea8ce7787456ca9ba034eb24beb23385c168db7260a5",
+      "change": "Adds the TDF.API.FanAvatar and TDF.Server.FanAvatar exposed modules and the TDF.Fans.FanAvatarSpec test module for the profile photo upload route (PR #947).",
+      "semanticReview": "The combined file differs from main's reviewed file (which registered the store order bank transfer and provider payment modules) only by those three module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "43769599c3047852bf883c9e8ddd327379e3670d",
+      "previousSha256": "68bc0178e04a141a6b9aea8ce7787456ca9ba034eb24beb23385c168db7260a5",
+      "currentSha256": "8743c02c65711d8e14991a12514752e44f270bb472f46bd83abb70a57852c940",
+      "change": "Register the artist profile photo gallery (ART-PROFILE-PHOTOS-001): three exposed library modules, TDF.API.ArtistPhotos, TDF.Profiles.ArtistPhotos and TDF.Server.ArtistPhotos, and one test module, TDF.Profiles.ArtistPhotosSpec.",
+      "semanticReview": "The Cabal file differs from protected main's by exactly those four added module lines. No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The modules implement the gallery contract, storage rules and handlers; they define no authorization or recovery predicate, and the handlers receive TDF.Server.requireArtistAccess from the composition root unchanged. All other reviewed input files match their pinned digests.",
+      "qualification": "Change-author review of the conditional solver source context."
     }
   ]
 }

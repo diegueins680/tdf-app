@@ -158,6 +158,17 @@ instance FromJSON ArtistProfilePhotoUpdate where
       [] -> ArtistProfilePhotoUpdate <$> obj .: "apuHeroImageUrl"
       _  -> fail "ArtistProfilePhotoUpdate contains unexpected keys"
 
+-- | One photo of an artist's profile gallery (ART-PROFILE-PHOTOS-001).
+data ArtistProfilePhotoDTO = ArtistProfilePhotoDTO
+  { appPhotoId   :: Int64
+  , appArtistId  :: Int64
+  , appPublicUrl :: Text
+  , appCreatedAt :: UTCTime
+  } deriving (Show, Eq, Generic)
+instance ToJSON ArtistProfilePhotoDTO
+instance FromJSON ArtistProfilePhotoDTO where
+  parseJSON = genericParseJSON strictDecodeOptions
+
 data ArtistReleaseDTO = ArtistReleaseDTO
   { arArtistId     :: Int64
   , arReleaseId    :: Int64

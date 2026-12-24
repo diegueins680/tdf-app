@@ -640,6 +640,13 @@ export interface ArtistProfileDTO {
   apHasUserAccount?: boolean;
 }
 
+export interface ArtistProfilePhotoDTO {
+  appPhotoId: number;
+  appArtistId: number;
+  appPublicUrl: string;
+  appCreatedAt: string;
+}
+
 export interface ArtistReleaseDTO {
   arArtistId: number;
   arReleaseId: number;
