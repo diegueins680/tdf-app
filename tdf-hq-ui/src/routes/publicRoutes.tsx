@@ -10,6 +10,7 @@ import RouteLoadingFallback from './RouteLoadingFallback';
 const MusicContestPage = lazy(() => import('../pages/MusicContestPage'));
 const MobileAppPage = lazy(() => import('../pages/MobileAppPage'));
 const MyTicketsPage = lazy(() => import('../pages/MyTicketsPage'));
+const TicketPassPage = lazy(() => import('../pages/TicketPassPage'));
 const AccountDeletionPage = lazy(() => import('../pages/AccountDeletionPage'));
 const VideoCampaignsPage = lazy(() => import('../pages/VideoCampaignsPage'));
 const ArtistOnboardingPage = lazy(() => import('../pages/ArtistOnboardingPage'));
@@ -129,6 +130,7 @@ export function renderPublicRoutes() {
         <Route index element={<SocialEventWorkspacePage />} />
       </Route>
       <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
+      <Route path="/eventos/:eventId/entrada" element={<PublicBranding><TicketPassPage /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/conciertos" element={<Navigate to="/social/eventos" replace />} />
       <Route path="/conciertos/:city" element={<PublicBranding><CityEventsPage /></PublicBranding>} />

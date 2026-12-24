@@ -10,6 +10,8 @@ const issueMock = jest.fn<(eventId: string, payload: EventCourtesyTicketDTO) => 
 jest.unstable_mockModule('../../api/socialEvents', () => ({
   SocialEventsAPI: { issueCourtesyTickets: (eventId: string, payload: EventCourtesyTicketDTO) => issueMock(eventId, payload) },
 }));
+// jsdom has no canvas to draw on.
+jest.unstable_mockModule('qrcode', () => ({ default: { toCanvas: () => Promise.resolve() } }));
 
 const { default: EventCourtesyTicketsCard } = await import('./EventCourtesyTicketsCard');
 
@@ -69,6 +71,34 @@ describe('EventCourtesyTicketsCard', () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key, '121'] });
     }
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Nombre de quien recibe/ }).value).toBe('');
+  });
+
+  it('shows a QR and a private link for each courtesy ticket and copies the links', async () => {
+    const writeText = jest.fn<(text: string) => Promise<void>>().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    renderCard([tier('tier-general', 'General')]);
+    fireEvent.change(screen.getByRole('textbox', { name: /Nombre de quien recibe/ }), { target: { value: 'Isa' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Cantidad' }), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir cortesía' }));
+
+    const tickets = await screen.findByRole('list', { name: 'Códigos de las entradas emitidas' });
+    const first = `${window.location.origin}/eventos/121/entrada#TDF-AAA-111`;
+    const second = `${window.location.origin}/eventos/121/entrada#TDF-BBB-222`;
+    expect(within(tickets).getByRole('link', { name: first }).getAttribute('href')).toBe(first);
+    expect(within(tickets).getByRole('link', { name: second })).toBeTruthy();
+    expect(within(tickets).getByRole('img', { name: 'QR de ingreso de la entrada TDF-AAA-111' })).toBeTruthy();
+    expect(within(tickets).getByRole('img', { name: 'QR de ingreso de la entrada TDF-BBB-222' })).toBeTruthy();
+
+    fireEvent.click(within(tickets).getAllByRole('button', { name: 'Copiar enlace' })[1]);
+    expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeTruthy();
+    expect(writeText).toHaveBeenLastCalledWith(second);
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar todos los enlaces' }));
+    expect(await screen.findByRole('button', { name: 'Enlaces copiados' })).toBeTruthy();
+    expect(writeText).toHaveBeenLastCalledWith(`${first}\n${second}`);
+
+    writeText.mockRejectedValue(new Error('denied'));
+    fireEvent.click(within(tickets).getAllByRole('button', { name: 'Copiar enlace' })[0]);
+    expect(await screen.findByText('No se pudo copiar. Selecciona el enlace y cópialo a mano.')).toBeTruthy();
   });
 
   it('defaults to the first tier and sends a null email when none is given', async () => {

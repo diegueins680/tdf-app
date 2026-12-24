@@ -109,7 +109,7 @@ export function publicPage(pathname) {
 }
 
 // Sign-in, payment, order and token pages: useful to one person, never a search result.
-const PRIVATE_PAGE = /^\/(?:login|reset|mis-entradas|mis-clasificados|pagos|reservas|oauth|inventario|apelaciones|cuenta|whatsapp|conversacion|inscripcion)(?:\/|$)|\/(?:orden|pedido|carrito|cotizaciones)(?:\/|$)|\/pago-datafast\/?$/;
+const PRIVATE_PAGE = /^\/(?:login|reset|mis-entradas|mis-clasificados|pagos|reservas|oauth|inventario|apelaciones|cuenta|whatsapp|conversacion|inscripcion)(?:\/|$)|\/(?:orden|entrada|pedido|carrito|cotizaciones)(?:\/|$)|\/pago-datafast\/?$/;
 
 export function isPrivatePage(pathname) {
   return PRIVATE_PAGE.test(pathname);

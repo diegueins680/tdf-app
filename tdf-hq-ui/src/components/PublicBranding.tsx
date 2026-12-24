@@ -52,7 +52,7 @@ const isHeaderRowPath = (path: string) =>
 // A phone has room for two of them under the logo: what is on, and booking the studio.
 const isPhoneHeaderPath = (path: string) => path === EVENTS_PATH || path === '/reservar';
 // Paying, holding a ticket or an order, and booking are tasks to finish, not moments to recruit app testers.
-const TASK_ROUTE = /^\/(?:mis-entradas|reservar|reservas)(?:\/|$)|\/(?:orden|carrito|cotizaciones|pedido)(?:\/|$)|\/pago-datafast$/;
+const TASK_ROUTE = /^\/(?:mis-entradas|reservar|reservas)(?:\/|$)|\/(?:orden|entrada|carrito|cotizaciones|pedido)(?:\/|$)|\/pago-datafast$/;
 
 const CONTACT_EMAIL = 'info@tdfrecords.net';
 const CONTACT_WHATSAPP_URL = 'https://wa.me/593984755301';
