@@ -1,8 +1,12 @@
-import { datafastWidgetOptions, validateDatafastCardHolder } from './datafastWidgetOptions';
+import {
+  datafastWidgetOptions,
+  ensureDatafastRegularCredit,
+  validateDatafastCardHolder,
+} from './datafastWidgetOptions';
 
 const mountWidget = (holderValue: string | null) => {
   document.body.innerHTML = `
-    <form class="wpwl-form">
+    <form class="wpwl-form wpwl-form-card">
       ${holderValue === null ? '' : `<input class="wpwl-control-cardHolder" value="${holderValue}" />`}
       <button class="wpwl-button-pay wpwl-button-pay-disabled" disabled>Pagar</button>
     </form>`;
@@ -50,5 +54,44 @@ describe('Datafast cardholder validation', () => {
     const options = datafastWidgetOptions('es');
     expect(options).toMatchObject({ locale: 'es', style: 'card' });
     expect((options.onBeforeSubmitCard as () => boolean)()).toBe(false);
+  });
+});
+
+describe('Datafast regular credit fields', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const fieldValues = () =>
+    Array.from(document.querySelectorAll<HTMLInputElement>('form.wpwl-form-card input[type="hidden"]')).map(
+      (input) => [input.name, input.value],
+    );
+
+  it('adds credit type 00 and zero installments to the card form when the widget is ready', () => {
+    mountWidget('Ana Pérez');
+    (datafastWidgetOptions('es').onReady as () => void)();
+    expect(fieldValues()).toEqual([
+      ['customParameters[SHOPPER_TIPOCREDITO]', '00'],
+      ['recurring.numberOfInstallments', '0'],
+    ]);
+  });
+
+  it('does not duplicate the fields and restores a changed value before submission', () => {
+    mountWidget('Ana Pérez');
+    const options = datafastWidgetOptions('es');
+    (options.onReady as () => void)();
+    const installments = document.querySelector<HTMLInputElement>('input[name="recurring.numberOfInstallments"]');
+    if (installments) installments.value = '12';
+    expect((options.onBeforeSubmitCard as () => boolean)()).toBe(true);
+    expect(fieldValues()).toEqual([
+      ['customParameters[SHOPPER_TIPOCREDITO]', '00'],
+      ['recurring.numberOfInstallments', '0'],
+    ]);
+  });
+
+  it('blocks submission when no card form is mounted', () => {
+    document.body.innerHTML = '<input class="wpwl-control-cardHolder" value="Ana Pérez" />';
+    expect(ensureDatafastRegularCredit(document)).toBe(false);
+    expect((datafastWidgetOptions('es').onBeforeSubmitCard as () => boolean)()).toBe(false);
   });
 });
