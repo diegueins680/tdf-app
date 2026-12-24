@@ -35529,6 +35529,104 @@
     },
     {
       "domain": "MKT",
+      "authority": "End-to-end run of the invited-brand arrival at phone width on 2026-12-23 and the resulting task of 2026-12-23; ADR 0138.",
+      "source": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "contract": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "critical": false,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally with Jest and a mocked-API browser view; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local Jest execution on 2026-12-23; screens viewed at 390 px with Playwright against the Vite dev server and a mocked API on 2026-12-23.",
+      "id": "MKT-BRAND-ONBOARD-001",
+      "title": "A first-time seller is told why an action was refused and always has a way back to the store",
+      "statement": "On the web, every action an invited brand takes while setting up its store answers in plain Spanish when it is refused, in the place where the action was taken: publishing a profile names what is missing (computed with the same completeness formula the directory uses) or asks for the adult declaration and offers it; sending a product to review names the missing photo, variant or policies; a repeated SKU, an ineligible store request, a refused photo (naming the 10 MB limit) and an email that already has an account each get their own sentence. The guide's profile link opens the create form with the type Marca chosen; a saved profile is not offered the types the directory will not let it become. An account with a merch store or a redeemed merchant invitation has Mi tienda listed in the menu and in the session menu, and a link back to the store on Mis perfiles y anuncios. A new product's first variant starts unnamed; an only variant with no size, colour or name is saved as Única. Team roles, states and permissions and the profile type are shown in words.",
+      "property": "A refused publication, review submission, product save, store request or photo upload always shows a Spanish message and never the raw server text; the store entry is listed only for an account with a store or a redeemed or used merchant invitation and never grants access; failures of the two seller reads are silent and are not retried by the menu; the feature registry entry stays search-only for every other account; with size or colour present the variant name is derived from them, never Única.",
+      "actors": [
+        "Invited merchant",
+        "Store owner",
+        "Profile holder"
+      ],
+      "preconditions": [
+        "Authenticated session on the web"
+      ],
+      "inputs": [
+        "The caller's seller stores and merchant invitation, as the seller panel already reads them",
+        "The caller's managed directory profiles",
+        "Refusals returned by the existing profile publication, product review, product save, store request and photo upload actions",
+        "Query parameter tipo on /mis-clasificados"
+      ],
+      "state": {
+        "storeEntry": [
+          "search-only",
+          "listed"
+        ],
+        "refusal": [
+          "explained in place"
+        ]
+      },
+      "allowedTransitions": [
+        "search-only -> listed (store or redeemed invitation read)",
+        "listed -> search-only (session ends)"
+      ],
+      "forbiddenTransitions": [
+        "refusal without a visible message",
+        "store entry listed for an account with neither store nor invitation",
+        "raw server text shown to the seller"
+      ],
+      "effects": [
+        "No server state changes: wording, navigation and form defaults only",
+        "The adult declaration offered inside a refused publication uses the existing declaration endpoint and then repeats the publication"
+      ],
+      "authorization": "Unchanged: the menu entry is shown only when the viewer may already open /mi-tienda; every action keeps its server check.",
+      "privacy": "No new data is stored or sent; the two seller reads are the caller's own.",
+      "concurrency": "Not applicable: presentation of server answers.",
+      "idempotency": "The two seller reads are cached for the session scope and shared with the seller panel; repeating a refused action shows the same message.",
+      "failure": "If either seller read fails the store entry is not shown and nothing is reported; an unknown refusal gets the general Spanish wording for its kind.",
+      "recovery": "Opening the seller panel re-reads both answers and updates the menu.",
+      "observability": "None added.",
+      "ambiguity": [
+        "The completeness formula is mirrored on the web to name what is missing; if the directory changes it, the message falls back to a general instruction and the mirror must be updated.",
+        "Menu and session-menu labels for the store entry are Spanish only."
+      ],
+      "confidence": "Verified by unit and component tests and viewed at 390 px against a mocked API; not exercised against the real API or by the invited merchant.",
+      "verification": "Jest: directoryProfileHelp.test.ts (score, gaps, refusal wording, type preset and lock), DirectoryManagePage.publish.test.tsx (refusal in the card, adult declaration then publication, type in words, wrapping actions, way back, preset form, locked types), merchSellerMessages.test.ts (refusals, review gaps, photo limit, team wording, access rule), MerchSellerPage.invitation.test.tsx (review refusal, photo field and limit, store request refusal, team wording, guide link), productDraft.test.ts (unnamed first variant, Única only for an only variant), sellerTourSteps.test.ts (profile link, review button), useMerchSellerAccess.test.tsx (one read per answer, no invitation read with a store, silent failures, no session), sidebarMenuRules.test.ts, SidebarNav.test.tsx and SessionMenu.test.tsx (entry listed only with access), authErrorMessage.test.ts (existing email).",
+      "implementation": [
+        "tdf-hq-ui/src/services/directoryProfileHelp.ts",
+        "tdf-hq-ui/src/services/merchSellerMessages.ts",
+        "tdf-hq-ui/src/hooks/useMerchSellerAccess.ts",
+        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+        "tdf-hq-ui/src/components/merch/productDraft.ts",
+        "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "tdf-hq-ui/src/components/sidebarMenuRules.ts",
+        "tdf-hq-ui/src/components/SidebarNav.tsx",
+        "tdf-hq-ui/src/components/SessionMenu.tsx",
+        "tdf-hq-ui/src/utils/authErrorMessage.ts",
+        "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
+        "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
+        "docs/artist-merch/BRAND_STOREFRONTS.md"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/services/directoryProfileHelp.test.ts",
+        "tdf-hq-ui/src/services/merchSellerMessages.test.ts",
+        "tdf-hq-ui/src/hooks/useMerchSellerAccess.test.tsx",
+        "tdf-hq-ui/src/pages/DirectoryManagePage.publish.test.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx",
+        "tdf-hq-ui/src/components/merch/productDraft.test.ts",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts",
+        "tdf-hq-ui/src/components/sidebarMenuRules.test.ts",
+        "tdf-hq-ui/src/components/SidebarNav.test.tsx",
+        "tdf-hq-ui/src/components/SessionMenu.test.tsx",
+        "tdf-hq-ui/src/utils/authErrorMessage.test.ts"
+      ]
+    },
+    {
+      "domain": "MKT",
       "authority": "User decisions of 2026-12-22 (made-to-order with lead times, real size and colour options, several photos with reordering and a buyer gallery; no artwork upload or quotes); ADR 0139.",
       "source": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
       "contract": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
@@ -35823,7 +35921,7 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
       "id": "MKT-MERCH-PAY-001",
       "title": "A store order is paid once through the shared hosted payment runtime, behind its own switch",
-      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment, and unless a merchant invitation opened the order's store and that invitation's pilot is still running (ADR 0140, decision 5). An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold; during that wait no new payment starts, and the order page lets the buyer finish the one already started on the provider's page.",
+      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment, and unless a merchant invitation opened the order's store and that invitation's pilot is still running (ADR 0140, decision 5). An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold; during that wait no new payment starts, and the order page lets the buyer finish the one already started on the provider's page. An order whose buyer chose a bank transfer, or that is being paid with PayPal or Datafast, cannot start a hosted payment.",
       "property": "No payment attempt is recorded for a store order while any of its three switches is off, also in sandbox; no payment attempt is recorded for an order of a store that no merchant invitation opened, whose invitation has no pilot terms, or whose pilot days counted from the store's opening have passed; no payment attempt is recorded for a failed, cancelled, expired or paid order or for one whose stock is no longer held; a refusal records no attempt; an order with an attempt in created, requires_customer_action, processing or requires_review is not cancelled by the buyer and is not expired before hold + 30 minutes, including an attempt committed while expiry waited for the checkout's lock; after that bound the checkout expires and its stock is released exactly once; payable in the order response implies checkout awaiting_payment, not expired, order created and payment pending.",
       "actors": [
         "Buyer holding the order lookup token",
@@ -35867,6 +35965,8 @@
         "a payment attempt while a store switch is off",
         "a payment attempt for a store outside its merchant invitation's payout pilot",
         "a second payment for a failed order",
+        "a hosted payment attempt for an order that chose a bank transfer",
+        "a hosted payment attempt for an order being paid with PayPal or Datafast",
         "cancellation under a payment in progress",
         "expiry under a payment in progress before hold + 30 minutes",
         "paid without a verified successful attempt of the full amount (existing database guard)"
@@ -35886,7 +35986,7 @@
       "recovery": "After a failed payment the buyer starts a new order. An attempt without an answer past the bound is resolved by provider reconciliation; if it later succeeds for an expired order, the existing paid-checkout guard and reconciliation tickets apply.",
       "observability": "commerce_payment_attempt and provider operation records of the shared runtime; merch_audit_event and fulfilment events for cancellations; capabilities report paymentMethods.hosted.",
       "ambiguity": [
-        "Datafast, PayPal and a buyer's direct bank transfer have no store order journey yet.",
+        "PayPal and Datafast are MKT-MERCH-PAYPAL-001 and MKT-MERCH-DATAFAST-001; a buyer's bank transfer is MKT-MERCH-TRANSFER-001.",
         "A payment that succeeds after the bounded wait has released the stock needs an operator decision (fulfil or refund); refunds through the provider are not enabled for store orders.",
         "The processor's cost per order is not captured automatically."
       ],
@@ -35905,6 +36005,359 @@
       ],
       "tests": [
         "scripts/test-merch-order-payments.sh"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User instruction of 2026-12-22 to build what is missing for store orders (a buyer's bank transfer with the journey event tickets use); ADR 0140, addendum of 2026-12-23.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, every merch flag remains off in production, and the legal, tax and operations checklist for external sellers is open."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-TRANSFER-001",
+      "title": "A store order is paid by a bank transfer that a second person confirms, with a bounded stock hold",
+      "statement": "The holder of the order lookup token chooses to pay a store order by bank transfer. The shared payment runtime records a manual_verify attempt and its evidence row, the order shows the transfer instructions with its order number as the reference, and it keeps its stock for 2 hours. The buyer reports the transfer's reference; the order stays unpaid and keeps its stock for 48 hours from the report. A strict administrator who did not buy the order confirms or refuses the transfer with the decision shared with event tickets. Confirmation marks the order paid through the canonical checkout and consumes its stock; refusal fails the order and releases its stock. An order that chose a transfer cannot start a hosted payment, cannot be cancelled by the buyer, and expires only when its transfer hold ends.",
+      "property": "No bank transfer attempt is recorded while merch.checkout, merch.checkout.runtime_ready or merch.checkout.manual is off for the checkout's environment, also in sandbox, or for a failed, cancelled, expired or paid order, or under another payment in progress; choosing again creates no second attempt, choice or buyer contact; a reported reference never changes the payment status; the reviewer is a strict administrator, is never the submitter and never has the buyer's email; paid implies approved evidence bound to the checkout with the full amount; an order with a transfer choice is not expired before its hold ends and is expired, releasing its stock exactly once, after it; a transfer hold is never shortened and never exceeds 7 days; approval after the hold ended, or after the stock was released, pays nothing and records one reconciliation exception; a repeated identical decision records nothing more.",
+      "actors": [
+        "Buyer holding the order lookup token",
+        "Strict administrator",
+        "Reservation worker"
+      ],
+      "preconditions": [
+        "An order created by merch checkout, awaiting payment, with its stock held",
+        "merch.checkout, merch.checkout.runtime_ready and merch.checkout.manual enabled for the checkout environment",
+        "The bank_transfer provider account verified for the merchandise flow and transfer instructions configured"
+      ],
+      "inputs": [
+        "GET /merch/capabilities (paymentMethods.bankTransfer)",
+        "POST /merch/orders/{orderId}/bank-transfer",
+        "POST /merch/orders/{orderId}/bank-transfer/evidence {customerReference}",
+        "GET /merch/admin/bank-transfers",
+        "POST /merch/admin/orders/{orderId}/bank-transfer/review {action, notes}",
+        "GET /merch/orders/{orderId} (bankTransfer)",
+        "merch_release_expired_reservations(now)"
+      ],
+      "state": {
+        "checkout": [
+          "awaiting_payment",
+          "paid",
+          "failed",
+          "expired"
+        ],
+        "evidence": [
+          "awaiting_evidence",
+          "submitted",
+          "under_review",
+          "approved",
+          "rejected"
+        ]
+      },
+      "allowedTransitions": [
+        "no choice -> awaiting_evidence (buyer chooses; hold = choice + 2 hours)",
+        "awaiting_evidence -> submitted (buyer reports a reference; hold = report + 48 hours)",
+        "submitted -> under_review -> approved (independent strict administrator); checkout paid, stock consumed",
+        "submitted -> under_review -> rejected (independent strict administrator); checkout failed, stock released",
+        "awaiting_payment -> expired (transfer hold ended); stock released"
+      ],
+      "forbiddenTransitions": [
+        "a transfer choice while a store switch is off or another payment is in progress",
+        "a hosted payment attempt after a transfer was chosen",
+        "paid from a reported reference without an independent approval",
+        "approval by the submitter or by an account with the buyer's email",
+        "approval after the hold ended or after the stock was released",
+        "a new report or approval after a refusal",
+        "expiry of an order with a transfer choice before its hold ends",
+        "shortening a transfer hold"
+      ],
+      "effects": [
+        "commerce_payment_attempt (bank_transfer, manual_verify) and commerce_manual_payment_evidence through the shared runtime",
+        "merch_order_bank_transfer (buyer contact and stock hold)",
+        "party (an unverified contact record for the buyer)",
+        "commerce_provider_binding and the canonical paid checkout on approval",
+        "merch_order payment and commercial status, merch_inventory_reservation and variant stock through the existing checkout trigger",
+        "commerce_checkout_audit_event, merch_audit_event and a payment_confirmed fulfilment event",
+        "commerce_reconciliation_exception for money confirmed late"
+      ],
+      "authorization": "The buyer acts with the order lookup token. Listing and deciding transfers needs strict administrator access; a store member has no part in confirming payments. The switches are read from the database for the checkout's own environment.",
+      "privacy": "The order response adds the transfer instructions, the reference the buyer reported and the reason of a refusal, visible only with the order lookup token; approval notes stay internal. Strict administrators see the buyer's name and email. The buyer contact record is never matched to an account.",
+      "concurrency": "The refusal check locks the checkout row inside the transaction that records the attempt. The order row serialises concurrent choices. Reporting and deciding lock the checkout, attempt and evidence rows; the decision runs under a savepoint and uses the lock-admission time for the hold.",
+      "idempotency": "Choosing again replays the same attempt under a key derived from the order. Reporting the same reference again and repeating an identical decision change nothing.",
+      "failure": "404 for a wrong token; 400 for an invalid reference, action or notes; 403 without strict administrator access; 409 when a switch is off, the order cannot accept a payment, a transfer was not chosen, a different reference is under review, the transfer was refused, the decision is not allowed or the hold ended; 503 when the bank transfer provider or its instructions are not ready.",
+      "recovery": "After a refusal or an expiry the buyer starts a new order. Money that arrived for a refused or expired order is returned by staff by hand; a late confirmation leaves a reconciliation exception to work from.",
+      "observability": "commerce_checkout_audit_event (selection, report, decision), merch_audit_event (order.bank_transfer_approved, order.bank_transfer_rejected), the admin transfer list, and commerce_reconciliation_exception for late money.",
+      "ambiguity": [
+        "The 2-hour and 48-hour holds are initial values fixed in code and need the product owner's confirmation.",
+        "The buyer reports a reference only; a receipt image is not accepted.",
+        "A transfer that must be returned is returned by hand; refunds are not enabled for store orders.",
+        "Anyone can hold a store's stock for 2 hours by choosing a transfer and not paying; there is no per-buyer limit on open transfer orders."
+      ],
+      "confidence": "Verified through the built API on the production-shaped schema with synthetic data; no bank or provider was involved and the journey has not been run in a deployed environment.",
+      "verification": "scripts/test-merch-order-payments.sh (the migration applied twice; refusal and no attempt while the switch is off; choice, instructions and the 2-hour hold; a single attempt, choice and buyer contact on a repeated choice; hosted payment and cancellation refused after the choice; the hold outlasting the checkout expiry and never shortened; report and the 48-hour hold; the same and a different reference; strict administrator only; own-email refusal; approval paying the order and consuming stock once; refusal failing the order and releasing stock; expiry at the end of each hold; late approval refused with one reconciliation exception); Jest for the buyer and staff components.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/src/TDF/Server/MerchBankTransfer.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
+        "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/merch/MerchOrderBankTransfer.tsx",
+        "tdf-hq-ui/src/components/merch/MerchBankTransfersPanel.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
+        "tdf-hq-ui/src/pages/MerchAdminPage.tsx",
+        "scripts/test-artist-merch-runtime.sh",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/adr/0140-merch-order-payments-and-payout-pilot.md"
+      ],
+      "tests": [
+        "scripts/test-merch-order-payments.sh",
+        "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
+        "tdf-hq-ui/src/components/merch/MerchOrderBankTransfer.test.tsx",
+        "tdf-hq-ui/src/components/merch/MerchBankTransfersPanel.test.tsx"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User instruction of 2026-12-23 to let a buyer pay a store order with PayPal and with Datafast, reusing the event ticket journeys; ADR 0140, second addendum of 2026-12-23.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally without contacting the provider; not deployed, every merch flag remains off in production, no sandbox payment has been made for a store order, and the legal, tax and operations checklist for external sellers is open."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-23; local hspec and Jest execution.",
+      "id": "MKT-MERCH-PAYPAL-001",
+      "title": "A store order is paid with PayPal only after the server captures and verifies the bound PayPal order",
+      "statement": "The holder of the order lookup token chooses PayPal for a store order. The server creates one PayPal order for the checkout's amount and binds it to the store order; asking again returns the same PayPal order. After the buyer approves it at PayPal, the server captures it and reads PayPal's answer. The order is paid, through the canonical checkout, only for a completed capture of the bound PayPal order with the checkout's amount and currency, the store order as its reference and TDF's merchant account, and only while the order still waits for payment and holds its stock. A declined or failed capture fails the order. A capture without a readable answer leaves the order open and records a reconciliation case. A capture confirmed for an order that released its stock leaves the order unpaid and records a reconciliation case. When the provider cannot create the payment, the unused attempt and its payment intent are released without changing the order, so it can be paid another way. A payment opened inside the checkout's payment window and approved up to 25 minutes after it is still captured while the stock is held; no payment is started after the window.",
+      "property": "No PayPal attempt is recorded while merch.checkout, merch.checkout.runtime_ready or merch.checkout.paypal is off for the checkout's environment, also in sandbox; for a store outside its merchant invitation's payout pilot; for a failed, cancelled, expired or paid order or one whose stock is no longer held; for an order that chose a bank transfer; or while a hosted or Datafast payment is under way. A refusal records no attempt. The amount and currency sent to PayPal are the checkout's; the buyer sends only the PayPal order id, which must equal the bound one. Paid implies a verified capture bound to the checkout for the full amount, recorded while the checkout was awaiting_payment or processing with every reservation active. A capture confirmed in any other state changes neither the order nor the stock and leaves exactly one open reconciliation exception. Confirming the same capture again changes nothing. A capture starts only within 25 minutes after the hold ended.",
+      "actors": [
+        "Buyer holding the order lookup token",
+        "PayPal",
+        "Reservation worker"
+      ],
+      "preconditions": [
+        "An order created by merch checkout, awaiting payment, with its stock held",
+        "merch.checkout, merch.checkout.runtime_ready and merch.checkout.paypal enabled for the checkout environment",
+        "The PayPal provider account configured and verified for the merchandise flow"
+      ],
+      "inputs": [
+        "GET /merch/capabilities (paymentMethods.paypal)",
+        "POST /merch/orders/{orderId}/paypal/create",
+        "POST /merch/orders/{orderId}/paypal/capture {paypalOrderId}",
+        "GET /merch/orders/{orderId} (payment.rail)"
+      ],
+      "state": {
+        "checkout": [
+          "awaiting_payment",
+          "processing",
+          "paid",
+          "failed",
+          "expired"
+        ],
+        "paypalOrder": [
+          "not created",
+          "created (awaiting approval)",
+          "captured",
+          "declined",
+          "pending at PayPal",
+          "unverified"
+        ]
+      },
+      "allowedTransitions": [
+        "no PayPal order -> created (buyer chooses PayPal; the order's rail becomes paypal)",
+        "created -> captured (server capture verified); checkout paid, stock consumed",
+        "created -> declined or failed (PayPal's answer); checkout failed, stock released",
+        "created -> pending at PayPal; checkout processing, reconciliation case",
+        "created -> unverified (no readable answer); order unchanged, reconciliation case",
+        "awaiting_payment -> expired (hold ended; with the PayPal order open only after hold + 30 minutes)"
+      ],
+      "forbiddenTransitions": [
+        "a PayPal order while a store switch is off or the store is outside its payout pilot",
+        "a PayPal order for an order that chose a bank transfer or has another online payment under way",
+        "a hosted payment, a Datafast card form or a bank transfer while a PayPal order awaits approval",
+        "paid from the browser's approval without a server capture",
+        "paid from a capture whose amount, currency, merchant or reference differ",
+        "paid after the order released its stock",
+        "failing the order because a request to PayPal got no answer"
+      ],
+      "effects": [
+        "commerce_payment_attempt (paypal create and capture) through the shared runtime",
+        "commerce_provider_binding (the PayPal order, then its capture)",
+        "the canonical paid checkout; merch_order payment and commercial status, merch_inventory_reservation and variant stock through the existing checkout trigger",
+        "a payment_confirmed fulfilment event",
+        "commerce_reconciliation_exception (paypal_capture_unverified, paypal_capture_pending, provider_binding_mismatch, payment_after_merch_hold_expiry)"
+      ],
+      "authorization": "The buyer acts with the order lookup token. The switches are read from the database for the checkout's own environment. PayPal credentials stay on the server.",
+      "privacy": "The buyer's name and email on the order are sent to PayPal with the order, as for event tickets. The order response adds only the rail of a payment under way, visible with the order lookup token.",
+      "concurrency": "The admission check locks the checkout row inside the transaction that records the attempt. Settlement locks the checkout row before it reads the order's state and stock, as expiry does, and binds the capture and records the payment in that same transaction.",
+      "idempotency": "Attempts use keys derived from the order, so choosing PayPal again replays the same attempt and returns the bound PayPal order. Capturing again replays the capture attempt; PayPal does not capture an order twice, and a completed capture read back is recorded once.",
+      "failure": "404 for a wrong token; 400 for a PayPal order id that cannot be one; 409 when a switch is off, the store is outside its pilot, the order cannot accept a payment, another rail is under way, no PayPal order is bound, the id does not match, or the payment arrived after the stock was released; 502 when PayPal's answer cannot be verified; 503 when PayPal is not configured or not verified for merchandise.",
+      "recovery": "After a declined capture the buyer starts a new order. An unverified or pending capture is resolved by staff from the reconciliation case and PayPal's panel; the buyer can ask for the capture again while the order is open. Money confirmed for an order that released its stock is refunded or completed by staff.",
+      "observability": "commerce_payment_attempt and commerce_provider_binding of the shared runtime; commerce_reconciliation_exception; the payment_confirmed fulfilment event; capabilities report paymentMethods.paypal.",
+      "ambiguity": [
+        "PayPal's webhook does not settle store orders: a capture whose confirmation never reached the capture route is not paid by a background job.",
+        "A PayPal order the buyer opened and did not approve keeps the order on PayPal, and uncancellable, until it expires (hold plus up to 30 minutes).",
+        "Refunds through PayPal are not enabled for store orders.",
+        "PayPal's fee per order is not captured automatically."
+      ],
+      "confidence": "The admission rules are verified through the built API and the settlement through the runtime spec, on real PostgreSQL schemas with synthetic data. PayPal was never contacted: creating, approving and capturing a PayPal order for a store order has not been exercised against PayPal's sandbox. The provider calls are the ones live for event tickets.",
+      "verification": "scripts/test-merch-order-payments.sh (wrong and missing token; refusal and no attempt while the switch is off; refusal outside the payout pilot; 503 without a configured provider; invalid PayPal order ids; one rail per order in each direction; refusal for a failed order, after a bank transfer was chosen and after the hold ended); tdf-hq/test/TDF/Commerce/MerchRailSpec.hs (the rail decision and the PayPal order id rule); tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs (a verified capture pays the order and consumes its stock once; a repeat changes nothing; a capture after expiry leaves the order unpaid with one reconciliation exception); Jest for the order page and the provider component.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/MerchProviderPayments.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/merch/MerchOrderProviderPayments.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/adr/0140-merch-order-payments-and-payout-pilot.md",
+        "formal/system/public-routes.json",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs"
+      ],
+      "tests": [
+        "scripts/test-merch-order-payments.sh",
+        "tdf-hq/test/TDF/Commerce/MerchRailSpec.hs",
+        "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
+        "tdf-hq-ui/src/components/merch/MerchOrderProviderPayments.test.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx",
+        "tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql",
+        "scripts/__tests__/compiled-api-surface.test.mjs"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User instruction of 2026-12-23 to let a buyer pay a store order with PayPal and with Datafast, reusing the event ticket journeys; ADR 0140, second addendum of 2026-12-23.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally without contacting the provider; not deployed, every merch flag remains off in production, no sandbox payment has been made for a store order, and the legal, tax and operations checklist for external sellers is open."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-23; local hspec and Jest execution.",
+      "id": "MKT-MERCH-DATAFAST-001",
+      "title": "A store order is paid with the Datafast card form only after the server verifies the bound payment",
+      "statement": "The holder of the order lookup token chooses to pay a store order by card with Datafast and gives the buyer details Datafast requires. The server creates one Datafast card form for the checkout's amount and binds it to the store order; asking again returns the same form. After the buyer pays in the form and returns, the server asks Datafast for the result. The order is paid, through the canonical checkout, only for a successful debit of the bound form with the checkout's amount and currency, and only while the order still waits for payment and holds its stock. An answer that is not a success leaves the order open. A payment confirmed for an order that released its stock leaves the order unpaid and records a reconciliation case. An order with a delivery charge or a discount is refused before anything is recorded, because the certified Datafast projection cannot describe it. When the provider cannot create the payment, the unused attempt and its payment intent are released without changing the order, so it can be paid another way.",
+      "property": "No Datafast attempt is recorded while merch.checkout, merch.checkout.runtime_ready or merch.checkout.datafast is off for the checkout's environment, also in sandbox; for a store outside its merchant invitation's payout pilot; for a failed, cancelled, expired or paid order or one whose stock is no longer held; for an order that chose a bank transfer; while a hosted or PayPal payment is under way; without valid buyer details for a new form; or for a checkout whose lines the Datafast projection refuses. A refusal records no attempt. The amount and currency sent to Datafast are the checkout's. The resource path a browser returns must equal the bound one. Paid implies a verified successful payment bound to the checkout for the full amount, recorded while the checkout was awaiting_payment or processing with every reservation active. A payment confirmed in any other state changes neither the order nor the stock and leaves exactly one open reconciliation exception. A Datafast answer that is not a success never fails the order. datafastEligible in the order response is false for a checkout with a delivery charge, discount, tax or fee.",
+      "actors": [
+        "Buyer holding the order lookup token",
+        "Datafast",
+        "Reservation worker"
+      ],
+      "preconditions": [
+        "An order created by merch checkout, awaiting payment, with its stock held, without a delivery charge or discount",
+        "merch.checkout, merch.checkout.runtime_ready and merch.checkout.datafast enabled for the checkout environment",
+        "The Datafast provider account configured and verified for the merchandise flow"
+      ],
+      "inputs": [
+        "GET /merch/capabilities (paymentMethods.datafast)",
+        "POST /merch/orders/{orderId}/datafast/checkout {buyer}",
+        "GET /merch/orders/{orderId}/datafast/status?resourcePath=",
+        "GET /merch/orders/{orderId} (payment.rail, payment.datafastEligible)"
+      ],
+      "state": {
+        "checkout": [
+          "awaiting_payment",
+          "processing",
+          "paid",
+          "failed",
+          "expired"
+        ],
+        "cardForm": [
+          "not created",
+          "created (awaiting the buyer)",
+          "paid",
+          "pending at Datafast",
+          "not paid"
+        ]
+      },
+      "allowedTransitions": [
+        "no card form -> created (buyer chooses Datafast; the order's rail becomes datafast)",
+        "created -> paid (server status verified); checkout paid, stock consumed",
+        "created -> pending at Datafast; checkout processing",
+        "created -> not paid (any other answer); order unchanged, the same form can be paid again",
+        "awaiting_payment -> expired (hold ended; with the card form open only after hold + 30 minutes)"
+      ],
+      "forbiddenTransitions": [
+        "a card form while a store switch is off or the store is outside its payout pilot",
+        "a card form for an order that chose a bank transfer or has another online payment under way",
+        "a card form for an order with a delivery charge or a discount",
+        "a hosted payment, a PayPal order or a bank transfer while a card form awaits the buyer",
+        "paid from the browser's return without a server status read",
+        "paid from a payment whose amount, currency, merchant or reference differ",
+        "paid after the order released its stock",
+        "failing the order because Datafast declined a card or gave no answer"
+      ],
+      "effects": [
+        "commerce_payment_attempt (datafast create) through the shared runtime",
+        "commerce_provider_binding (the card form, then its payment)",
+        "the canonical paid checkout; merch_order payment and commercial status, merch_inventory_reservation and variant stock through the existing checkout trigger",
+        "a payment_confirmed fulfilment event",
+        "commerce_reconciliation_exception (provider_binding_mismatch, payment_after_merch_hold_expiry)"
+      ],
+      "authorization": "The buyer acts with the order lookup token. The switches are read from the database for the checkout's own environment. Datafast credentials stay on the server.",
+      "privacy": "The buyer's name, email, phone, document and address are sent to Datafast, through the same calls and with the same handling as for event tickets. Card data is typed into Datafast's form and never reaches TDF. The order response adds the rail of a payment under way and whether Datafast can describe the order, visible with the order lookup token.",
+      "concurrency": "The admission check locks the checkout row inside the transaction that records the attempt; a form bound by a concurrent request is read again after admission. Settlement locks the checkout row before it reads the order's state and stock, as expiry does, and binds the payment and records it in that same transaction.",
+      "idempotency": "The attempt uses a key derived from the order, so choosing Datafast again replays the same attempt and returns the bound form. Reading the status again after the order is paid returns the paid order without asking Datafast.",
+      "failure": "404 for a wrong token; 400 for missing or invalid buyer details or an invalid resource path; 409 when a switch is off, the store is outside its pilot, the order cannot accept a payment, another rail is under way, the card form cannot describe the order, no form is bound, the resource path does not match, or the payment arrived after the stock was released; 502 when Datafast's answer cannot be verified; 503 when Datafast is not configured or not verified for merchandise.",
+      "recovery": "After a declined card the buyer pays again in the same form while the order is open, or lets the order expire and starts a new one. A payment whose return never reached the status route is found by staff in Datafast's panel. Money confirmed for an order that released its stock is refunded or completed by staff.",
+      "observability": "commerce_payment_attempt and commerce_provider_binding of the shared runtime; commerce_reconciliation_exception; the payment_confirmed fulfilment event; capabilities report paymentMethods.datafast.",
+      "ambiguity": [
+        "Sending a store's delivery charge or discount to Datafast needs a fiscal decision on the tax base of a third party's sale; until then such orders cannot use Datafast, and every order in the test fixture has a delivery charge.",
+        "The Datafast recovery worker does not settle store orders: it records a reconciliation case for a store payment it finds.",
+        "Datafast answers a repeated status read after a success with an error; a buyer who reloads the return address after paying sees the paid order because the paid state is read first.",
+        "A card form the buyer opened and did not pay keeps the order on Datafast, and uncancellable, until it expires (hold plus up to 30 minutes).",
+        "Refunds through Datafast are not enabled for store orders."
+      ],
+      "confidence": "The admission rules are verified through the built API and the settlement through the runtime spec, on real PostgreSQL schemas with synthetic data. Datafast was never contacted: creating and paying a card form for a store order has not been exercised against Datafast's test environment, and the cart projection for a store order without a delivery charge has not been exercised at all. The provider calls are the ones certified for event tickets.",
+      "verification": "scripts/test-merch-order-payments.sh (wrong and missing token; refusal and no attempt while the switch is off, also with the PayPal switch on; refusal outside the payout pilot; 503 without a configured provider; one rail per order in each direction; refusal for a failed order, after a bank transfer was chosen and after the hold ended; datafastEligible false for an order with a delivery charge); tdf-hq/test/TDF/Commerce/MerchRailSpec.hs (the rail decision); tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs (a verified payment pays the order and consumes its stock once); Jest for the order page and the provider component.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/MerchProviderPayments.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/merch/MerchOrderProviderPayments.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/adr/0140-merch-order-payments-and-payout-pilot.md",
+        "formal/system/public-routes.json"
+      ],
+      "tests": [
+        "scripts/test-merch-order-payments.sh",
+        "tdf-hq/test/TDF/Commerce/MerchRailSpec.hs",
+        "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
+        "tdf-hq-ui/src/components/merch/MerchOrderProviderPayments.test.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx",
+        "tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql",
+        "scripts/__tests__/compiled-api-surface.test.mjs"
       ]
     },
     {

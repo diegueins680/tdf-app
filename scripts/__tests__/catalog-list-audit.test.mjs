@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, promisify } from 'node:util';
-import { DECISIONS_FILE, expandAtRevision, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
+import { DECISIONS_FILE, expandAtRevision, objectHash, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
 
 // Complete retained parent assertions; dated inputs are explicitly projected.
 {
@@ -6759,7 +6759,56 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// EVT-INCENTIVE-001: the event incentive vouchers migration (#989) is the newest append. Protected main
+// MKT-MERCH-TRANSFER-001: the merch order bank transfer migration (#988) is the newest append. Protected main
+// appended the event incentive vouchers (#989) while #988 was open, so it follows them. Earlier assertions compare
+// what precedes it.
+const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
+  id: '2026-12-23_merch_order_bank_transfer',
+  path: 'tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql',
+  introducedBy: '14d60f4d51aff7b3a25a8a9b5e70348350f8c4bd',
+});
+// Corrected in review before any release (transfer expiry decided after the lock), so the reviewed SQL is the corrected revision.
+const MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL = 'beb339023b95bc58afd39231f644a58184dd550d';
+function beforeMerchOrderBankTransfer(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_BANK_TRANSFER_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function merchOrderBankTransferDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'merch-order-bank-transfer-20261223');
+  return tip;
+}
+
+test('merch order bank transfers append their reviewed SQL after protected main and keep both reviews', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when #988 was synchronised, and the branch head reviewed before it.
+  const main = '3bcf5f028cb727711a17b80f4c2e0966d8943e53';
+  const branch = '534d6d06863973702ca2f420bc6162f8238305a0';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(main, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_BANK_TRANSFER_ENTRY] });
+  const entry = MERCH_ORDER_BANK_TRANSFER_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = merchOrderBankTransferDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  // Both earlier reviews are kept whole. The history store is content-addressed and readExpandedDecisions
+  // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
+  // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
+  const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isManifest)) });
+  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isManifest);
+  assert.equal(recorded.id, current.id);
+  assert.deepEqual(recorded.previousDecision, await referenceAt(main));
+  assert.equal(current.previousDecision.reviewBatch, 'event-incentive-vouchers-20261222');
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+  assert.deepEqual(recorded.concurrentReviewHistory, [await referenceAt(branch)]);
+  assert.equal(current.concurrentReviewHistory.length, 1);
+  assert.equal(current.concurrentReviewHistory[0].reviewBatch, 'merch-order-bank-transfer-20261223');
+});
+
+// EVT-INCENTIVE-001: the event incentive vouchers migration (#989) precedes it. Protected main
 // appended the brand storefronts, the merch discount codes and the merch order payments while #989 was open, so it follows them. Earlier assertions compare
 // what precedes it.
 const EVENT_INCENTIVE_VOUCHERS_ENTRY = Object.freeze({
@@ -6767,13 +6816,13 @@ const EVENT_INCENTIVE_VOUCHERS_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql',
   introducedBy: 'a57755f78b07f13cb9d86bf9f5bca2dad56be0d5',
 });
-function beforeEventIncentiveVouchers(manifest) {
+function beforeEventIncentiveVouchers(current) {
+  const manifest = beforeMerchOrderBankTransfer(current);
   assert.deepEqual(manifest.migrations.at(-1), EVENT_INCENTIVE_VOUCHERS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function eventIncentiveVouchersDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = merchOrderBankTransferDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'event-incentive-vouchers-20261222');
   return tip;
 }
@@ -6783,7 +6832,7 @@ test('the event incentive vouchers append their original SQL after protected mai
   // Protected main when #989 was synchronised, and the branch head reviewed before it.
   const main = '6b2e42fad85c20407ef5df894aace0e2e2ceb82c';
   const branch = '60aced5d78b3406935145f4b8e3ea0ab8ce80ebf';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeMerchOrderBankTransfer(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_INCENTIVE_VOUCHERS_ENTRY] });
   const entry = EVENT_INCENTIVE_VOUCHERS_ENTRY;

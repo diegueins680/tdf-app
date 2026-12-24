@@ -146,6 +146,7 @@ import qualified TDF.Commerce.DomoCancellationSpec as DomoCancellationSpec
 import qualified TDF.Commerce.ArtistTipStoreSpec as ArtistTipStoreSpec
 import qualified TDF.Social.AccountOwnershipStoreSpec as AccountOwnershipStoreSpec
 import qualified TDF.Commerce.DepositPolicySpec as DepositPolicySpec
+import qualified TDF.Commerce.MerchRailSpec as MerchRailSpec
 import qualified TDF.Social.AccountOwnershipSpec as AccountOwnershipSpec
 import qualified TDF.Artists.PromotionSpec as ArtistPromotionSpec
 import qualified TDF.Artists.EnrichmentSpec as ArtistEnrichmentSpec
@@ -18886,6 +18887,7 @@ main = hspec $ do
     ArtistTipStoreSpec.spec
     AccountOwnershipStoreSpec.spec
     DepositPolicySpec.spec
+    MerchRailSpec.spec
     AccountOwnershipSpec.spec
     ProviderRetrySpec.spec
     ArtistEnrichmentSpec.spec

@@ -23,7 +23,9 @@ import           Servant.Multipart
   )
 import           Text.Read (readMaybe)
 
-import           TDF.API.Types (strictObjectOptions)
+import           TDF.API.Types (DatafastCheckoutDTO, PaypalCreateDTO, strictObjectOptions)
+import           TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
+import           TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 merchOptions :: Int -> Options
 merchOptions prefixLength = strictObjectOptions
@@ -252,6 +254,29 @@ data MerchPayoutProfileRequest = MerchPayoutProfileRequest
 instance FromJSON MerchPayoutProfileRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchPayoutProfileRequest where toJSON = genericToJSON (merchOptions 3)
 
+-- | MKT-MERCH-TRANSFER-001. The reference of the transfer the buyer made.
+newtype MerchBankTransferEvidenceRequest = MerchBankTransferEvidenceRequest
+  { mbeCustomerReference :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferEvidenceRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferEvidenceRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-TRANSFER-001. Staff decision on a reported transfer.
+data MerchBankTransferReviewRequest = MerchBankTransferReviewRequest
+  { mbrAction :: Text
+  , mbrNotes :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferReviewRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferReviewRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-PAYPAL-001. The PayPal order the buyer approved. It must be the
+-- one bound to the store order; the amount is never read from the buyer.
+newtype MerchPaypalCaptureRequest = MerchPaypalCaptureRequest
+  { mpcPaypalOrderId :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchPaypalCaptureRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPaypalCaptureRequest where toJSON = genericToJSON (merchOptions 3)
+
 -- | The version of the payout details the verifier read. Verification applies
 -- to that version only, never to details saved after the read.
 newtype MerchPayoutProfileVerifyRequest = MerchPayoutProfileVerifyRequest
@@ -450,6 +475,23 @@ type MerchPublicAPI =
   :<|> "merch" :> "carts" :> Capture "cartId" UUID :> "discount-preview"
          :> Header "X-Cart-Lookup-Token" Text
          :> ReqBody '[JSON] MerchDiscountPreviewRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "evidence"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchBankTransferEvidenceRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "paypal" :> "create"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] PaypalCreateDTO
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "paypal" :> "capture"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchPaypalCaptureRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "datafast" :> "checkout"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
+         :> DatafastClientRequest :> Post '[JSON] DatafastCheckoutDTO
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "datafast" :> "status"
+         :> Header "X-Order-Lookup-Token" Text
+         :> QueryParam' '[Required] "resourcePath" Text :> Get '[JSON] Value
 
 type MerchProtectedAPI = "merch" :>
   (    "favorites" :> Capture "productId" UUID :> Put '[JSON] NoContent
@@ -532,4 +574,7 @@ type MerchProtectedAPI = "merch" :>
   :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
   :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> "verify"
          :> ReqBody '[JSON] MerchPayoutProfileVerifyRequest :> Post '[JSON] Value
+  :<|> "admin" :> "bank-transfers" :> QueryParam "status" Text :> Get '[JSON] [Value]
+  :<|> "admin" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "review"
+         :> ReqBody '[JSON] MerchBankTransferReviewRequest :> Post '[JSON] Value
   )

@@ -42,6 +42,7 @@ export default {
   "signupRequired": "Escribe tu correo y una contraseña de al menos 8 caracteres.",
   "consentRequired": "Acepta los términos y la política de privacidad para continuar.",
   "signupError": "No pudimos crear la cuenta. Intenta de nuevo.",
+  "accountExists": "Ya existe una cuenta con este correo. Inicia sesión con ella o, si olvidaste la contraseña, pide una nueva.",
   "darkTheme": "Usar tema oscuro",
   "lightTheme": "Usar tema claro",
   "changeTheme": "Cambiar tema",

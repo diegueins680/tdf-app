@@ -42,6 +42,7 @@ export default {
   "signupRequired": "Enter your email and a password with at least 8 characters.",
   "consentRequired": "Accept the terms and privacy policy to continue.",
   "signupError": "Could not create your account. Please try again.",
+  "accountExists": "An account with this email already exists. Sign in with it or, if you forgot the password, request a new one.",
   "darkTheme": "Use dark theme",
   "lightTheme": "Use light theme",
   "changeTheme": "Change theme",
