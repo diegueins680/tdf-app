@@ -6778,6 +6778,32 @@ function artistPhotoDecision(decisions) {
   return tip;
 }
 
+// The expanded review history is a graph: about 1,100 objects that unfold to ten billion nodes once a
+// concurrent review shares the earlier decisions. assert.deepEqual walks the unfolded tree (twenty minutes
+// per comparison), so compare each pair of objects once. Same rule as assert.deepEqual for parsed JSON.
+const reviewGraphPairs = new WeakMap();
+function reviewGraphDifference(actual, expected, trail = '$') {
+  if (Object.is(actual, expected)) return null;
+  if (!actual || !expected || typeof actual !== 'object' || typeof expected !== 'object') return trail;
+  const proven = reviewGraphPairs.get(actual);
+  if (proven?.has(expected)) return null;
+  if (Array.isArray(actual) !== Array.isArray(expected)) return trail;
+  const keys = Object.keys(actual);
+  if (keys.length !== Object.keys(expected).length) return trail;
+  for (const key of keys) {
+    if (!Object.hasOwn(expected, key)) return `${trail}.${key}`;
+    const found = reviewGraphDifference(actual[key], expected[key], `${trail}.${key}`);
+    if (found) return found;
+  }
+  if (proven) proven.add(expected);
+  else reviewGraphPairs.set(actual, new WeakSet([expected]));
+  return null;
+}
+function assertSameReviewGraph(actual, expected) {
+  const difference = reviewGraphDifference(actual, expected);
+  assert.equal(difference, null, `Review graphs differ at ${difference}`);
+}
+
 test('the artist profile photo table appends its original SQL and keeps the complete protected manifest decision', async () => {
   const file = 'scripts/production-migrations.json';
   // Protected main when the gallery was last synchronised.
@@ -6796,7 +6822,7 @@ test('the artist profile photo table appends its original SQL and keeps the comp
   const current = artistPhotoDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
-  assert.deepEqual(current.previousDecision, prior);
+  assertSameReviewGraph(current.previousDecision, prior);
 });
 
 // EVT-INCENTIVE-001: the event incentive vouchers migration (#989) is the next newest append. Protected main
@@ -6835,10 +6861,10 @@ test('the event incentive vouchers append their original SQL after protected mai
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = eventIncentiveVouchersDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(main));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(main));
   const branchReview = await reviewAt(branch);
   assert.equal(branchReview.reviewBatch, 'event-incentive-vouchers-20261222');
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  assertSameReviewGraph(current.concurrentReviewHistory, [branchReview]);
 });
 
 // MKT-MERCH-PAY-001: the merch order payments migration (#985) precedes it, after discount codes. Earlier assertions compare what precedes it.
