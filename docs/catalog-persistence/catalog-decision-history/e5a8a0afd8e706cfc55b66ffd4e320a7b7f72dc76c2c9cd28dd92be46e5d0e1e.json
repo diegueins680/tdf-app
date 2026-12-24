@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "7d4d915e923171554531",
+  "reviewed": true,
+  "justification": "Preserve the 310 reviewed migrations of protected main dedd5862c in order and every applied SQL byte, ending with 2026-12-23_merch_order_bank_transfer; append after them 2026-12-24_merch_processor_fee_and_refund_execution (MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001), unchanged from the SQL introduced at 46e44c8e9ab4872681214bb5c6e8badf383d0f04. It adds merch_order.processor_fee_status, the append-only merch_order_processor_fee ledger with its admission, apply and immutability triggers, the settlement guard that refuses an order whose processor cost is unknown, and the merch_refund_execution and merch_refund_manual_evidence tables with their guards; it replaces merch_protect_order_snapshots so an order's processor cost changes only through that ledger. It depends only on migrations already in the manifest (merch storefronts, unified checkout core and refund runtime, merch order payments and bank transfer), and redefines no view. It also adds a trigger that copies a checkout's refunded amount to its store order on every change, and repairs orders whose amount already differs (a second partial refund did not update it); no other applied row is rewritten beyond the new column's default. Protected main did not move while the branch was open, so the ordered 311-entry manifest keeps main's 310 entries unchanged and there is no concurrent review.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "merch-refunds-and-fees-20261224",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 311
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:61f98c617b3bb22bbfae9178efa8f96a691b07eb91677c0cfbff41bc885784a1"
+  }
+}

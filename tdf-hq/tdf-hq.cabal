@@ -21,6 +21,7 @@ library
     TDF.App.FailureBoundary
     TDF.App.Readiness
     TDF.API.Admin
+    TDF.API.ArtistPhotos
     TDF.API
     TDF.API.Bands
     TDF.API.Facebook
@@ -287,6 +288,7 @@ library
     TDF.Server.Directory
     TDF.Server.DirectoryStore
     TDF.Server.PayPhoneArtistTips
+    TDF.Server.ArtistPhotos
     TDF.Server.DirectoryFeed
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
@@ -374,6 +376,7 @@ library
     TDF.Routes.DomoRefunds
     TDF.Server.DomoRefunds
     TDF.Profiles.ArtistVisibility
+    TDF.Profiles.ArtistPhotos
     TDF.Social.AccountOwnership
     TDF.Social.AccountOwnershipStore
   other-modules:
@@ -567,6 +570,7 @@ test-suite tdf-hq-test
     TDF.Taxonomy.GenreSuggestionSpec
     TDF.Profiles.ArtistSpec
     TDF.Profiles.ArtistActivationSpec
+    TDF.Profiles.ArtistPhotosSpec
     TDF.Server.MerchRefundRuntimeChecks
     TDF.Server.MerchRuntimeSpec
     TDF.Commerce.ProviderRetrySpec
