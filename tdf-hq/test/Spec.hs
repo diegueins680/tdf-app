@@ -68,6 +68,7 @@ import qualified TDF.EventTicketSaleSpec as EventTicketSaleSpec
 import qualified TDF.EventSeriesSpec as EventSeriesSpec
 import qualified TDF.EventTournamentBracketSpec as EventTournamentBracketSpec
 import qualified TDF.EventTournamentSpec as EventTournamentSpec
+import qualified TDF.EventIncentiveSpec as EventIncentiveSpec
 import qualified TDF.EventOrganizerClaimSpec as EventOrganizerClaimSpec
 import qualified TDF.EventOrganizerSpec as EventOrganizerSpec
 import qualified TDF.InvoiceDatilSpec as InvoiceDatilSpec
@@ -145,6 +146,7 @@ import qualified TDF.Commerce.DomoCancellationSpec as DomoCancellationSpec
 import qualified TDF.Commerce.ArtistTipStoreSpec as ArtistTipStoreSpec
 import qualified TDF.Social.AccountOwnershipStoreSpec as AccountOwnershipStoreSpec
 import qualified TDF.Commerce.DepositPolicySpec as DepositPolicySpec
+import qualified TDF.Commerce.MerchRailSpec as MerchRailSpec
 import qualified TDF.Social.AccountOwnershipSpec as AccountOwnershipSpec
 import qualified TDF.Artists.PromotionSpec as ArtistPromotionSpec
 import qualified TDF.Artists.EnrichmentSpec as ArtistEnrichmentSpec
@@ -701,6 +703,7 @@ import qualified TDF.Social.DiscoverAffinitySpec as DiscoverAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
 import qualified TDF.Fans.ArtistSimilaritySpec as ArtistSimilaritySpec
 import qualified TDF.Fans.EventAffinitySpec as EventAffinitySpec
+import qualified TDF.Fans.FanAvatarSpec as FanAvatarSpec
 import qualified TDF.Social.FollowHandlerSpec as FollowHandlerSpec
 import qualified TDF.Server.EventRelationsSpec as EventRelationsSpec
 import qualified TDF.Server.PublicBookingNotificationsSpec as PublicBookingNotificationsSpec
@@ -969,6 +972,7 @@ main = hspec $ do
     EventSeriesSpec.spec
     EventTournamentBracketSpec.spec
     EventTournamentSpec.spec
+    EventIncentiveSpec.spec
     EventOrganizerClaimSpec.spec
     InvoiceDatilSpec.spec
     TicketManualReviewSpec.spec
@@ -1087,6 +1091,57 @@ main = hspec $ do
             Merch.calculateMerchMoney 0 0 0 0 0 1000 `shouldSatisfy` isLeft
             Merch.calculateMerchMoney 1000 1001 0 0 0 1000 `shouldSatisfy` isLeft
             Merch.calculateMerchMoney 1000 0 0 0 0 10001 `shouldSatisfy` isLeft
+
+        it "refuses a discount that leaves nothing to pay, and only that" $ do
+            -- MKT-MERCH-DISCOUNT-001: there is no zero-total order.
+            Merch.discountLeavesAmountToPay 2550 2550 0 `shouldSatisfy` isLeft
+            Merch.discountLeavesAmountToPay 2550 2550 500 `shouldBe` Right ()
+            Merch.discountLeavesAmountToPay 2550 2549 0 `shouldBe` Right ()
+            Merch.discountLeavesAmountToPay 2550 0 0 `shouldBe` Right ()
+
+        it "computes a merch discount on products only, never above what the seller agreed" $ do
+            -- MKT-MERCH-DISCOUNT-001
+            Merch.discountForTerms (Merch.MerchPercentDiscount 1000) 5100 `shouldBe` Just 510
+            Merch.discountForTerms (Merch.MerchPercentDiscount 1500) 999 `shouldBe` Just 149
+            Merch.discountForTerms (Merch.MerchPercentDiscount 10000) 999 `shouldBe` Just 999
+            Merch.discountForTerms (Merch.MerchFixedDiscount 500) 5100 `shouldBe` Just 500
+            Merch.discountForTerms (Merch.MerchFixedDiscount 9000) 5100 `shouldBe` Just 5100
+            Merch.discountForTerms (Merch.MerchPercentDiscount 0) 5100 `shouldBe` Nothing
+            Merch.discountForTerms (Merch.MerchPercentDiscount 10001) 5100 `shouldBe` Nothing
+            Merch.discountForTerms (Merch.MerchFixedDiscount 0) 5100 `shouldBe` Nothing
+            Merch.discountForTerms (Merch.MerchFixedDiscount 500) 0 `shouldBe` Nothing
+
+        it "splits a merch discount across lines exactly and never past a line" $ do
+            Merch.allocateMerchDiscount 510 [5100] `shouldBe` Right [510]
+            Merch.allocateMerchDiscount 100 [333, 333, 334] `shouldBe` Right [33, 33, 34]
+            Merch.allocateMerchDiscount 1 [100, 100, 100] `shouldBe` Right [1, 0, 0]
+            Merch.allocateMerchDiscount 300 [100, 200] `shouldBe` Right [100, 200]
+            Merch.allocateMerchDiscount 0 [100, 200] `shouldBe` Right [0, 0]
+            Merch.allocateMerchDiscount 7 [0, 10] `shouldBe` Right [0, 7]
+            Merch.allocateMerchDiscount 301 [100, 200] `shouldSatisfy` isLeft
+            Merch.allocateMerchDiscount (-1) [100] `shouldSatisfy` isLeft
+            let subtotals = [1999, 1, 4500, 250, 3333]
+            forM_ [0, 1, 17, 999, 5000, 10083] $ \discount ->
+                case Merch.allocateMerchDiscount discount subtotals of
+                    Left message -> expectationFailure (Data.Text.unpack message)
+                    Right shares -> do
+                        sum shares `shouldBe` discount
+                        and (zipWith (<=) shares subtotals) `shouldBe` True
+                        all (>= 0) shares `shouldBe` True
+
+        it "normalizes merch discount codes and refuses unusable text" $ do
+            Merch.normalizeDiscountCode "  amigos10 " `shouldBe` Right "AMIGOS10"
+            Merch.normalizeDiscountCode "feria-2027" `shouldBe` Right "FERIA-2027"
+            Merch.normalizeDiscountCode "ab" `shouldSatisfy` isLeft
+            Merch.normalizeDiscountCode "-abc" `shouldSatisfy` isLeft
+            Merch.normalizeDiscountCode "diez por ciento" `shouldSatisfy` isLeft
+            Merch.normalizeDiscountCode (Data.Text.replicate 33 "A") `shouldSatisfy` isLeft
+
+        it "returns an edited paused product to sale only through review" $ do
+            -- MKT-MERCH-EDIT-001
+            Merch.validProductTransition "paused" "pending_review" `shouldBe` True
+            Merch.validProductTransition "published" "pending_review" `shouldBe` False
+            Merch.validProductTransition "published" "draft" `shouldBe` False
 
         it "keeps product and fulfillment state machines separate" $ do
             Merch.validProductTransition "draft" "pending_review" `shouldBe` True
@@ -18833,6 +18888,7 @@ main = hspec $ do
     ArtistTipStoreSpec.spec
     AccountOwnershipStoreSpec.spec
     DepositPolicySpec.spec
+    MerchRailSpec.spec
     AccountOwnershipSpec.spec
     ProviderRetrySpec.spec
     ArtistEnrichmentSpec.spec
@@ -18898,6 +18954,7 @@ main = hspec $ do
     ArtistRecommendationsSpec.spec
     ArtistSimilaritySpec.spec
     EventAffinitySpec.spec
+    FanAvatarSpec.spec
     FollowSpec.spec
     SuggestionRankSpec.spec
     SuggestionStoreSpec.spec

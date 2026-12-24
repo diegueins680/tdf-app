@@ -43,7 +43,7 @@ export default function SecurityPage() {
             </Typography>
             <Typography>
               Puedes solicitar acceso, rectificación o eliminación de tus datos escribiendo a{' '}
-              <Link href="mailto:seguridad@tdfrecords.net">seguridad@tdfrecords.net</Link>. Para tokens de
+              <Link href="mailto:info@tdfrecords.net">info@tdfrecords.net</Link>. Para tokens de
               integraciones (Google, etc.) solo almacenamos lo mínimo para proveer la funcionalidad y puedes
               revocar acceso en cualquier momento.
             </Typography>
@@ -82,11 +82,11 @@ export default function SecurityPage() {
             </Typography>
             <Typography>
               Para reportar vulnerabilidades o incidentes de seguridad:{' '}
-              <Link href="mailto:seguridad@tdfrecords.net">seguridad@tdfrecords.net</Link>.
+              <Link href="mailto:info@tdfrecords.net">info@tdfrecords.net</Link>.
             </Typography>
             <Typography>
               Para solicitudes de datos personales (acceso, rectificación, eliminación):{' '}
-              <Link href="mailto:privacidad@tdfrecords.net">privacidad@tdfrecords.net</Link>.
+              <Link href="mailto:info@tdfrecords.net">info@tdfrecords.net</Link>.
             </Typography>
             <Divider />
             <Box>

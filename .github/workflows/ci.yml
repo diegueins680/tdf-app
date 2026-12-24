@@ -666,6 +666,33 @@ jobs:
           createdb -h postgres -U postgres tdf_artist_listings_test
           bash scripts/test-directory-artist-listings.sh
 
+      - name: Verify brand storefronts, merchant invitations and store classifieds
+        env:
+          PGPASSWORD: postgres
+          TDF_BRAND_STOREFRONTS_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_brand_storefronts_test
+          TDF_BRAND_STOREFRONTS_SERVER_BIN: ${{ env.BACKEND_BINARY_OUT }}
+        run: |
+          createdb -h postgres -U postgres tdf_brand_storefronts_test
+          bash scripts/test-brand-storefronts.sh
+
+      - name: Verify merch catalog editing, photo order and store discount codes
+        env:
+          PGPASSWORD: postgres
+          TDF_MERCH_CATALOG_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_merch_catalog_test
+          TDF_MERCH_CATALOG_SERVER_BIN: ${{ env.BACKEND_BINARY_OUT }}
+        run: |
+          createdb -h postgres -U postgres tdf_merch_catalog_test
+          bash scripts/test-merch-catalog-discounts.sh
+
+      - name: Verify store order payments and seller payout details
+        env:
+          PGPASSWORD: postgres
+          TDF_MERCH_PAYMENTS_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_merch_payments_test
+          TDF_MERCH_PAYMENTS_SERVER_BIN: ${{ env.BACKEND_BINARY_OUT }}
+        run: |
+          createdb -h postgres -U postgres tdf_merch_payments_test
+          bash scripts/test-merch-order-payments.sh
+
       - name: Verify canonical provider retry concurrency and compatibility
         env:
           PGPASSWORD: postgres
@@ -729,6 +756,10 @@ jobs:
         env:
           TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
         run: sh scripts/test-event-series.sh
+      - name: Event incentive vouchers
+        env:
+          TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
+        run: sh scripts/test-event-incentive.sh
       - name: Verify reviewed claims on events without an organizer
         env:
           TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test

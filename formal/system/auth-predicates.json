@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1"
+    "tdf-hq/tdf-hq.cabal": "68bc0178e04a141a6b9aea8ce7787456ca9ba034eb24beb23385c168db7260a5"
   },
   "obligations": [
     {
@@ -1548,6 +1548,42 @@
       "currentSha256": "4bc955efef5d4b2e38130e5e919747163e909ef68676d36b34fd677eec8869b3",
       "change": "Add the field sourcePublic (Bool, default FALSE) to the SocialSyncPost entity for the artist social publication migration.",
       "semanticReview": "The only difference from the reviewed file is one new boolean field on SocialSyncPost. No entity used by the authorization predicates (users, roles, sessions, modules, ingestion admission) changes, and no import or binding moves.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "34a56d3c6c7e5a46a9eb757ce552549a2b55ad51",
+      "previousSha256": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1",
+      "currentSha256": "c4224c6a08fb488920e1183de52413a3e019046b03c5300714505be38c89cbf8",
+      "change": "Register the library modules TDF.Server.EventIncentive and TDF.Routes.EventIncentive and the test module TDF.EventIncentiveSpec.",
+      "semanticReview": "Compared with main's reviewed file, only those three module lines differ. No dependency, version, flag or compiler option changes. The new modules serve the incentive voucher routes and are not read by the authorization or recovery verifiers.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "3bcf5f028cb727711a17b80f4c2e0966d8943e53",
+      "previousSha256": "c4224c6a08fb488920e1183de52413a3e019046b03c5300714505be38c89cbf8",
+      "currentSha256": "29c07db8d208d666e3c85ca15d2d1074df857c88f74f6becb0e5a869747dc313",
+      "change": "Register the library module TDF.Server.MerchBankTransfer.",
+      "semanticReview": "Compared with main's reviewed file (which registered the event incentive modules), only that one exposed-module line differs. No dependency, version, flag or compiler option changes. The module holds the bank transfer journey of store orders and is not read by the authorization or recovery verifiers.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "120db1e7c20c985e005ad48ca735a7715438b597",
+      "previousSha256": "29c07db8d208d666e3c85ca15d2d1074df857c88f74f6becb0e5a869747dc313",
+      "currentSha256": "6adca666d3a3f8dc91447b994a0c82c9bab897bd6c4e0f0f0c3491928eb20ccb",
+      "change": "Register the library module TDF.Server.MerchProviderPayments and the test module TDF.Commerce.MerchRailSpec.",
+      "semanticReview": "Compared with main's reviewed file (which registered the event incentive and bank transfer modules), only one new exposed-module line and one new test other-modules line differ. No dependency, version, flag or compiler option changes. The library module holds the PayPal and Datafast journeys of store orders and the test module their rail decision; neither is read by the authorization or recovery verifiers.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "dedd5862cbe507e099fd04096130cc280e562363 (main after #991)",
+      "previousSha256": "6adca666d3a3f8dc91447b994a0c82c9bab897bd6c4e0f0f0c3491928eb20ccb",
+      "currentSha256": "68bc0178e04a141a6b9aea8ce7787456ca9ba034eb24beb23385c168db7260a5",
+      "change": "Adds the TDF.API.FanAvatar and TDF.Server.FanAvatar exposed modules and the TDF.Fans.FanAvatarSpec test module for the profile photo upload route (PR #947).",
+      "semanticReview": "The combined file differs from main's reviewed file (which registered the store order bank transfer and provider payment modules) only by those three module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

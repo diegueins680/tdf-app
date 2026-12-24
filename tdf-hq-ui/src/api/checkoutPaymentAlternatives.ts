@@ -4,6 +4,7 @@ import { Bookings } from './bookings';
 import { Courses } from './courses';
 import { DomoQuotes } from './domoQuotes';
 import { EventTickets } from './eventTickets';
+import { Merch } from './merch';
 import { loadAvailableCheckoutMethods } from './paymentCapabilities';
 import { ServiceStorefront } from './serviceStorefront';
 import { safePaymentReturnPath } from '../utils/providerPaymentResume';
@@ -25,6 +26,7 @@ export async function loadCheckoutPaymentAlternatives(reference: CheckoutReferen
   const tickets = /^\/eventos\/([1-9]\d*)\/orden\/([1-9]\d*)$/.exec(path);
   const domo = /^\/domo-del-pululahua\/cotizaciones\/([^/]+)$/.exec(path);
   const service = /^\/mezcla-mastering\/pedido\/([^/]+)$/.exec(path);
+  const merch = /^\/tienda\/orden\/([^/]+)$/.exec(path);
   const { lookupToken, checkoutId } = reference;
 
   if (course) {
@@ -60,5 +62,24 @@ export async function loadCheckoutPaymentAlternatives(reference: CheckoutReferen
       ...(available.payPhoneWallet ? ['payphone_wallet'] : []),
     ];
   }
+  if (merch) {
+    const order = await Merch.order(decodeURIComponent(merch[1]!), lookupToken);
+    if (order.payment?.checkoutId !== checkoutId || !order.payment.payable) return [];
+    return merchHostedMethods(order.currency, order.totalMinor);
+  }
   return [];
+}
+
+/** Hosted methods ready for a store order of this amount, and only while the store's hosted switch is on. */
+export async function merchHostedMethods(currency: string, amountMinor: number): Promise<string[]> {
+  const capabilities = await Merch.capabilities();
+  if (!capabilities.paymentMethods.hosted) return [];
+  const available = await loadAvailableCheckoutMethods({ currency, amountMinor, productFlow: 'merchandise' });
+  return [
+    ...(available.placeToPayCard ? ['placetopay_card'] : []),
+    ...(available.placeToPayBankRedirect ? ['placetopay_bank_redirect'] : []),
+    ...(available.placeToPayDeunaQr ? ['placetopay_deuna_qr'] : []),
+    ...(available.payPhoneCard ? ['payphone_card'] : []),
+    ...(available.payPhoneWallet ? ['payphone_wallet'] : []),
+  ];
 }

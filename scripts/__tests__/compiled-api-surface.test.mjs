@@ -68,12 +68,13 @@ test('Dataweb network context is an internal input, without a browser field or a
   assert.throws(() => describe(sub(node('TDF.Commerce.DatafastClientIP', 'DatafastClientRequest', textType), verb())));
 });
 
-test('all seven declared Dataweb creation routes carry transport context without a public IP field', () => {
+test('all eight declared Dataweb creation routes carry transport context without a public IP field', () => {
   const snapshot = JSON.parse(readFileSync(new URL('../../formal/system/compiled-api-surface.json', import.meta.url), 'utf8'));
   const paths = [
     '/public/courses/{slug}/registrations/{registrationId}/datafast/checkout',
     '/public/domo/quotes/{quoteId}/datafast/checkout',
     '/public/events/{eventId}/ticket-orders/{orderId}/datafast/checkout',
+    '/merch/orders/{orderId}/datafast/checkout',
     '/music/purchases/{purchaseId}/datafast/checkout',
     '/marketplace/cart/{cartId}/datafast/checkout',
     '/services/storefront/order/{orderId}/datafast/checkout',
