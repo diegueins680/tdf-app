@@ -6,7 +6,9 @@
 # while a payment has no final answer. It also verifies the bank transfer
 # journey (MKT-MERCH-TRANSFER-001: the buyer chooses and reports a transfer,
 # staff confirm or refuse it, and the stock hold is bounded) and the store's tax
-# and payout details (MKT-MERCH-PAYOUT-001). Requires an isolated, empty PostgreSQL
+# and payout details (MKT-MERCH-PAYOUT-001), and what a store order decides
+# before PayPal or Datafast is asked (MKT-MERCH-PAYPAL-001,
+# MKT-MERCH-DATAFAST-001). Requires an isolated, empty PostgreSQL
 # database and a backend binary. No provider is contacted and no funds move.
 set -euo pipefail
 
@@ -357,6 +359,106 @@ expect "a transfer confirmed after its hold is refused" "$(printf '%s' "${refusa
 case "${refusal}" in *"reconciliation"*) ;; *) echo "FAILED: the refusal does not ask for reconciliation: ${refusal}" >&2; exit 1;; esac
 expect "the late transfer is left as a reconciliation case and the order stays unpaid" "$(query "SELECT (SELECT count(*) FROM commerce_reconciliation_exception WHERE exception_type='manual_payment_after_merch_hold_expiry')||'/'||(SELECT payment_status FROM merch_order WHERE id='${order_id}')||'/'||(SELECT stock_sold FROM merch_product_variant WHERE id='${variant_id}');")" "1/failed/1"
 
+# --- Paying with PayPal or Datafast (MKT-MERCH-PAYPAL-001, MKT-MERCH-DATAFAST-001)
+# This server has no PayPal or Datafast credentials and contacts no provider.
+# What is verified here is everything a store order decides before a provider
+# is asked: who may call, the switches, the payout pilot, one rail per order,
+# and that a refusal leaves no trace on the order.
+rail() { # rail <order id> <token> <path> [<body>] -> "<body>\n<status>"
+  curl -s -w '\n%{http_code}' -H 'Content-Type: application/json' -X POST "${api}/merch/orders/$1/$3" -H "X-Order-Lookup-Token: $2" -d "${4:-{\}}"
+}
+rail_status() { rail "$@" | tail -1; }
+datafast_return() { # datafast_return <order id> <token> <resource path> -> status
+  status "${api}/merch/orders/$1/datafast/status?resourcePath=$3" -H "X-Order-Lookup-Token: $2"
+}
+refused_with() { # refused_with <description> <wanted text> <response>
+  expect "$1" "$(printf '%s' "$3" | tail -1)" "409"
+  case "$3" in *"$2"*) ;; *) echo "FAILED: $1 — the refusal does not say '$2': $3" >&2; exit 1;; esac
+}
+attempts() { query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='$1';"; }
+switch() { # switch <flag> <true|false>
+  query "INSERT INTO revenue_feature_flag(flag_key,enabled,environment,reason) VALUES ('$1',$2,'sandbox','Synthetic merch payments test')
+    ON CONFLICT (flag_key,environment) DO UPDATE SET enabled=$2;" >/dev/null
+}
+buyer='{"buyer":{"documentType":"cedula","document":"1710034065","street":"Calle Sintética 123"}}'
+
+order="$(place_order merch-payments-order-0010)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "a new order has no rail under way" "$(printf '%s' "${order}" | field payment.rail)" "null"
+expect "an order with a delivery charge is not offered the Datafast card form" "$(printf '%s' "${order}" | field payment.datafastEligible)" "false"
+expect "the capabilities keep PayPal and Datafast closed while their switches are off" "$(json "${api}/merch/capabilities" | field paymentMethods.paypal)/$(json "${api}/merch/capabilities" | field paymentMethods.datafast)" "false/false"
+expect "a wrong token finds no order to pay with PayPal or Datafast" \
+  "$(rail_status "${order_id}" wrong-token paypal/create)/$(rail_status "${order_id}" wrong-token paypal/capture '{"paypalOrderId":"SYNTHETIC-ORDER"}')/$(rail_status "${order_id}" wrong-token datafast/checkout "${buyer}")/$(datafast_return "${order_id}" wrong-token /v1/checkouts/SYNTHETIC/payment)" "404/404/404/404"
+expect "the calls need the order's token" "$(status -X POST "${api}/merch/orders/${order_id}/paypal/create")/$(status "${api}/merch/orders/${order_id}/datafast/status?resourcePath=/v1/checkouts/SYNTHETIC/payment")" "400/400"
+switch merch.checkout.paypal false; switch merch.checkout.datafast false
+refused_with "PayPal is refused while its switch is off" "PayPal for store orders is not enabled" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "Datafast is refused while its switch is off" "Datafast for store orders is not enabled" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+switch merch.checkout.paypal true
+refused_with "the PayPal switch does not open Datafast" "Datafast for store orders is not enabled" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+switch merch.checkout.datafast true
+expect "the capabilities stay closed without a configured provider" "$(json "${api}/merch/capabilities" | field paymentMethods.paypal)/$(json "${api}/merch/capabilities" | field paymentMethods.datafast)" "false/false"
+
+query "UPDATE merch_merchant_invitation SET store_opened_at=now()-interval '91 days' WHERE store_id='${store_id}';" >/dev/null
+refused_with "PayPal is refused for a store whose pilot has ended" "not open for this store" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "Datafast is refused for a store whose pilot has ended" "not open for this store" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+query "UPDATE merch_merchant_invitation SET store_opened_at=now() WHERE store_id='${store_id}';" >/dev/null
+
+expect "with the switches on, a provider that is not configured is still refused" "$(rail_status "${order_id}" "${token}" paypal/create)/$(rail_status "${order_id}" "${token}" datafast/checkout "${buyer}")" "503/503"
+expect "a PayPal order ID that cannot be one is refused" "$(rail_status "${order_id}" "${token}" paypal/capture '{"paypalOrderId":"x"}')/$(rail_status "${order_id}" "${token}" paypal/capture '{"paypalOrderId":"../v2/other"}')/$(rail_status "${order_id}" "${token}" paypal/capture '{"paypalOrderId":"SYNTHETIC-ORDER","amount":"0.01"}')" "400/400/400"
+expect "nothing is captured or confirmed without a configured provider" "$(rail_status "${order_id}" "${token}" paypal/capture '{"paypalOrderId":"SYNTHETIC-ORDER"}')/$(datafast_return "${order_id}" "${token}" /v1/checkouts/SYNTHETIC/payment)" "503/503"
+expect "no refusal recorded a payment attempt or changed the order" "$(attempts "${checkout_id}")/$(read_order "${order_id}" "${token}" | field payment.payable)/$(reserved)" "0/true/1"
+
+# One rail per order. A PayPal or Datafast request that never reached the
+# provider ('created') holds nothing; one the buyer can pay holds the order.
+attempt() { # attempt <provider> <status> <key>
+  query "INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key)
+    SELECT id,'$1',environment,'create','$2',total_minor,currency,'synthetic-merchant','$3' FROM commerce_checkout_session WHERE id='${checkout_id}';" >/dev/null
+}
+attempt paypal created merch-payments-attempt-0010
+expect "a PayPal request that never reached PayPal is not a rail under way" "$(read_order "${order_id}" "${token}" | field payment.rail)" "null"
+expect "it does not close the other ways to pay" "$(pay_status "${checkout_id}" "${token}" merch-payments-pay-0010)/$(rail_status "${order_id}" "${token}" datafast/checkout "${buyer}")" "503/503"
+query "UPDATE commerce_payment_attempt SET status='requires_customer_action' WHERE idempotency_key='merch-payments-attempt-0010';" >/dev/null
+expect "a PayPal order the buyer can approve is the order's rail" "$(read_order "${order_id}" "${token}" | field payment.rail)" "paypal"
+refused_with "a card payment is refused while PayPal is under way" "Another payment for this order is in progress" "$(pay "${checkout_id}" "${token}" merch-payments-pay-0011)"
+refused_with "Datafast is refused while PayPal is under way" "Another payment for this order is in progress" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+refused_with "a bank transfer is refused while PayPal is under way" "Another payment for this order is in progress" "$(transfer "${order_id}" "${token}")"
+expect "PayPal itself is still admitted and stops at the missing provider" "$(rail_status "${order_id}" "${token}" paypal/create)" "503"
+query "UPDATE commerce_payment_attempt SET provider='datafast' WHERE idempotency_key='merch-payments-attempt-0010';" >/dev/null
+expect "a card form the buyer can pay is the order's rail" "$(read_order "${order_id}" "${token}" | field payment.rail)" "datafast"
+refused_with "PayPal is refused while Datafast is under way" "Another payment for this order is in progress" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "a card payment is refused while Datafast is under way" "Another payment for this order is in progress" "$(pay "${checkout_id}" "${token}" merch-payments-pay-0012)"
+query "UPDATE commerce_payment_attempt SET provider='payphone',status='processing' WHERE idempotency_key='merch-payments-attempt-0010';" >/dev/null
+expect "a card payment on the provider's page is the hosted rail" "$(read_order "${order_id}" "${token}" | field payment.rail)" "hosted"
+refused_with "PayPal is refused while a card payment is under way" "Another payment for this order is in progress" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "Datafast is refused while a card payment is under way" "Another payment for this order is in progress" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+expect "the refusals added no attempt" "$(attempts "${checkout_id}")" "1"
+
+# An order that failed released its stock and is never paid by another rail.
+query "UPDATE commerce_checkout_session SET status='failed',updated_at=now() WHERE id='${checkout_id}';" >/dev/null
+refused_with "a failed order cannot start PayPal" "Start a new order" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "a failed order cannot start Datafast" "Start a new order" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+expect "a failed order reports no rail" "$(read_order "${order_id}" "${token}" | field payment.rail)/$(reserved)" "null/0"
+
+# An order that chose a bank transfer is paid by that transfer.
+order="$(place_order merch-payments-order-0011)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "a buyer chooses a bank transfer first" "$(transfer_status "${order_id}" "${token}")" "200"
+refused_with "PayPal is refused once a transfer was chosen" "bank transfer" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "Datafast is refused once a transfer was chosen" "bank transfer" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+expect "the transfer stays the order's only attempt" "$(attempts "${checkout_id}")/$(read_order "${order_id}" "${token}" | field payment.rail)" "1/null"
+
+# An order past its hold starts no payment, and a paid order is not paid again.
+order="$(place_order merch-payments-order-0012)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '1 minute' WHERE id='${checkout_id}';" >/dev/null
+refused_with "PayPal is refused after the hold ended" "Start a new order" "$(rail "${order_id}" "${token}" paypal/create)"
+refused_with "Datafast is refused after the hold ended" "Start a new order" "$(rail "${order_id}" "${token}" datafast/checkout "${buyer}")"
+expect "the expired hold recorded no attempt" "$(attempts "${checkout_id}")" "0"
+switch merch.checkout.paypal false; switch merch.checkout.datafast false
+
 # --- Tax and payout details ---------------------------------------------------
 payout="${seller}/payout-profile"; admin_payout="${api}/merch/admin/stores/${store_id}/payout-profile"
 payout_body() { # payout_body <account number> <accepted>
@@ -389,4 +491,4 @@ expect "the database refuses a verifier who wrote the details" "$(psql "${databa
 expect "the database refuses deleting the details" "$(psql "${database_url}" -X -qAt -c "DELETE FROM merch_store_payout_profile WHERE store_id='${store_id}';" 2>&1 | grep -c 'never deleted')" "1"
 expect "the audit trail never holds the account number" "$(query "SELECT count(*) FROM merch_audit_event WHERE after_state::text LIKE '%2200%';")" "0"
 
-echo "Merch order payments: checkout exposure, the hosted switch, the payout pilot boundary, single payment, bounded expiry and cancellation under a payment in progress, expiry against a concurrent admission, the bank transfer journey, and payout details verified."
+echo "Merch order payments: checkout exposure, the hosted switch, the payout pilot boundary, single payment, bounded expiry and cancellation under a payment in progress, expiry against a concurrent admission, the bank transfer journey, the PayPal and Datafast admission rules, and payout details verified."

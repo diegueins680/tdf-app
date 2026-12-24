@@ -578,6 +578,30 @@
    "header": "X-Order-Lookup-Token"
   },
   {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/paypal/create",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/paypal/capture",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/datafast/checkout",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "GET",
+   "path": "/merch/orders/{orderId}/datafast/status",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
    "method": "GET",
    "path": "/merch/orders/{orderId}",
    "boundary": "capability-header",

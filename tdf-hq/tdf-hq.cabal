@@ -291,6 +291,7 @@ library
     TDF.Server.Merch
     TDF.Server.Reviews
     TDF.Server.MerchBankTransfer
+    TDF.Server.MerchProviderPayments
     TDF.Server.MerchReputation
     TDF.Server.Catalog
     TDF.Studio.Gallery
@@ -599,6 +600,7 @@ test-suite tdf-hq-test
     TDF.Commerce.ArtistTipSpec
     TDF.Commerce.ArtistTipStoreSpec
     TDF.Commerce.DepositPolicySpec
+    TDF.Commerce.MerchRailSpec
     TDF.Commerce.DomoCancellationSpec
     TDF.Commerce.DomoCancellationRuntimeSpec
     TDF.Commerce.DomoQuotePropertiesSpec

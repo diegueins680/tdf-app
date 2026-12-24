@@ -1,7 +1,7 @@
 # Paying a store order online, and paying the seller
 
 Status: specified and implemented behind flags that are off. Requirements
-MKT-MERCH-PAY-001, MKT-MERCH-TRANSFER-001 and MKT-MERCH-PAYOUT-001; ADR 0140. Nothing here turns a flag
+MKT-MERCH-PAY-001, MKT-MERCH-TRANSFER-001, MKT-MERCH-PAYPAL-001, MKT-MERCH-DATAFAST-001 and MKT-MERCH-PAYOUT-001; ADR 0140. Nothing here turns a flag
 on. External sellers stay blocked by the legal, tax and operations checklist in
 [OPERATIONS.md](./OPERATIONS.md).
 
@@ -40,8 +40,9 @@ on. External sellers stay blocked by the legal, tax and operations checklist in
   approved without an invitation, invited without pilot terms, or past its
   pilot cannot collect online (`merch_store_payout_pilot_open`).
 - **Order response.** `payment` carries `checkoutId`, `checkoutStatus`,
-  `expiresAt`, `inProgress` and `payable`. The order lookup token is also the
-  checkout lookup token.
+  `expiresAt`, `inProgress`, `payable`, `rail` (the rail of a payment under
+  way: `hosted`, `paypal` or `datafast`) and `datafastEligible`. The order
+  lookup token is also the checkout lookup token.
 
 ## Paying by bank transfer
 
@@ -92,6 +93,102 @@ Routes: `POST /merch/orders/{orderId}/bank-transfer`,
 `POST /merch/admin/orders/{orderId}/bank-transfer/review`. The order response
 gains `bankTransfer`.
 
+## Paying with PayPal or Datafast
+
+Requirements MKT-MERCH-PAYPAL-001 and MKT-MERCH-DATAFAST-001. Both journeys use
+the provider calls, the bindings and the server-side verification that event
+tickets use (`TDF.Server.ServiceStorefront`); the store adds its own admission
+and its own rule for what a provider's answer may do to an order
+(`TDF.Server.MerchProviderPayments`). No migration is needed.
+
+**PayPal.**
+
+1. On the order page the buyer chooses **Pay with PayPal**.
+   `POST /merch/orders/{id}/paypal/create` creates one PayPal order for the
+   checkout's amount and binds it to the store order. Asking again returns the
+   same PayPal order.
+2. The buyer approves the payment in PayPal's window.
+3. `POST /merch/orders/{id}/paypal/capture` captures on the server and reads
+   the answer. The order is paid only for a completed capture of the bound
+   PayPal order, with the checkout's amount and currency, this order as the
+   reference and TDF's merchant account.
+
+**Datafast.**
+
+1. The buyer chooses **Card · Datafast** and gives the document and address
+   Datafast requires. `POST /merch/orders/{id}/datafast/checkout` creates one
+   card form for the checkout's amount and binds it to the order. Asking again
+   returns the same form.
+2. The buyer pays in the card form and Datafast sends the browser back to the
+   order page.
+3. `GET /merch/orders/{id}/datafast/status` asks Datafast. The order is paid
+   only for a successful debit of the bound form, with the checkout's amount
+   and currency.
+
+**Rules, beyond the ones above.**
+
+- **Switches.** `merch.checkout.paypal` and `merch.checkout.datafast`, each
+  with `merch.checkout` and `merch.checkout.runtime_ready`, read for the
+  checkout's environment. Both exist already and are off everywhere.
+  `GET /merch/capabilities` reports them as `paymentMethods.paypal` and
+  `paymentMethods.datafast`, true only when the provider is also configured and
+  verified for merchandise.
+- **Pilot stores only**, as for every online payment.
+- **One rail per order.** Once PayPal holds an order the buyer can approve, or
+  Datafast holds a card form the buyer can pay, the order is paid by that rail
+  only: the hosted route, the other provider and the bank transfer answer 409,
+  and the order page offers only that rail. An order that chose a bank
+  transfer, or that has a hosted payment under way, cannot start PayPal or
+  Datafast. A request that never reached the provider holds nothing.
+- **A creation that fails releases its attempt.** When PayPal or Datafast
+  cannot create the payment, the buyer was given nothing to pay with, so no
+  money can move. The attempt and its payment intent are cancelled
+  (`provider_creation_failed`) and the order, its checkout and its stock stay
+  as they were: the buyer can ask again or pay another way. Only an attempt
+  without a provider payment is released, under the checkout's lock. If the
+  server stops between the provider's failure and the release, the unused
+  intent stays until the order expires and the other methods answer 409.
+- **A PayPal payment approved just after the payment window.** A buyer who
+  opened PayPal inside the window can still have the approved payment
+  captured for 25 minutes after it, while the stock is held. The capture joins
+  the payment already bound to the checkout
+  (`beginCaptureContinuationGuarded`). Nothing that starts a payment is
+  admitted after the window, and other products keep the usual admission.
+- **What fails an order.** A store order releases its stock when its checkout
+  fails, so only an answer that proves there was no charge, or a charge that
+  does not match the order, fails it: a declined or failed PayPal capture, and
+  a provider payment whose amount, currency, merchant or reference differ. A
+  request that got no answer, and a Datafast answer that is not a success,
+  leave the order open: Datafast lets the same form be paid again, and the
+  order expires by its own clock.
+- **Money for an order that released its items.** A payment the provider
+  confirms is recorded in one transaction with a check that the order still
+  waits for payment and still holds its stock. Otherwise the order stays
+  unpaid and the payment is one open reconciliation case
+  (`payment_after_merch_hold_expiry`) for staff to refund or complete.
+- **An unconfirmed PayPal capture** (no answer, or an answer that cannot be
+  read) leaves the order open and records a reconciliation case
+  (`paypal_capture_unverified`). The buyer can ask again; PayPal does not
+  capture the same order twice. A capture PayPal holds for its own review
+  marks the order as being processed and records `paypal_capture_pending`.
+- **Datafast describes only plain orders.** The Datafast card form sends each
+  order line with its tax breakdown. The certified projection refuses a
+  checkout with a delivery charge or a discount, so such an order is refused
+  before anything is recorded (409) and the order page does not offer Datafast
+  for it (`payment.datafastEligible`). Sending a store's delivery charge or
+  discount to Datafast needs a fiscal decision first: which tax base a third
+  party's sale and its delivery belong to.
+
+**What is not automatic yet.**
+
+- PayPal's webhook and the Datafast recovery worker do not settle store
+  orders. A payment whose confirmation never reached the two routes above is
+  found in the reconciliation cases or in the provider's panel, not paid by a
+  background job.
+- A PayPal order the buyer opened and did not approve keeps the order on
+  PayPal, uncancellable, until the order expires (its hold plus up to 30
+  minutes).
+
 ## Paying the seller (pilot)
 
 TDF collects as the seller's collection agent and pays her by bank transfer
@@ -135,7 +232,9 @@ invoices her only its commission.
 
 ## Not in this change
 
-- Datafast and PayPal for store orders.
+- Settling a PayPal or Datafast store payment from PayPal's webhook or from
+  the Datafast recovery worker.
+- Datafast for an order with a delivery charge or a discount.
 - Automatic capture of the processor's cost per order. The shared payment
   records hold no provider fee for a paid checkout today (only the quoted
   subtotal is written), so there is nothing to carry into the settlement yet.
@@ -152,7 +251,13 @@ built API: checkout exposure, refusal while the switch is off, refusal outside
 the payout pilot, refusal without a ready provider, payment in progress against
 cancellation and expiry, expiry against a concurrent admission, single payment,
 the bank transfer journey (choice, report, confirmation, refusal, both hold
-limits and money confirmed late), and the payout details rules (including
-verification of a replaced version). `MerchRuntimeSpec` covers a settlement
-approval that races a replacement of the payout details. No provider is
-contacted.
+limits and money confirmed late), what a store order decides before PayPal or
+Datafast is asked (who may call, both switches, the payout pilot, one rail per
+order, and that a refusal records nothing), and the payout details rules
+(including verification of a replaced version). `MerchRuntimeSpec` covers a
+settlement approval that races a replacement of the payout details, and the
+settlement of a payment PayPal or Datafast confirmed: it pays an order that
+holds its items exactly once, and leaves one reconciliation case for an order
+that released them. `MerchRailSpec` covers the rail decision. No provider is
+contacted, so no PayPal or Datafast sandbox payment has been made for a store
+order.
