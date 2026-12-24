@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 603,
-    "named": 514,
+    "total": 604,
+    "named": 515,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 603
+    "covered": 604
   },
   "routes": [
     {
@@ -668,22 +668,6 @@
       "basis": "named",
       "requirements": [
         "ART-SELF-SERVICE-001"
-      ]
-    },
-    {
-      "method": "POST",
-      "path": "/artists/me/photos",
-      "basis": "named",
-      "requirements": [
-        "ART-PROFILE-PHOTOS-001"
-      ]
-    },
-    {
-      "method": "DELETE",
-      "path": "/artists/me/photos/{photoId}",
-      "basis": "named",
-      "requirements": [
-        "ART-PROFILE-PHOTOS-001"
       ]
     },
     {
@@ -2564,10 +2548,34 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/datafast/checkout",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DATAFAST-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/orders/{orderId}/issues",
       "basis": "named",
       "requirements": [
         "MKT-MERCH-BUYER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/capture",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/create",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
       ]
     },
     {

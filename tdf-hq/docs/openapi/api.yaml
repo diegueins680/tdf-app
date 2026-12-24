@@ -10626,6 +10626,82 @@ paths:
         '400': { description: The reference is invalid }
         '404': { description: Order or lookup token not found }
         '409': { description: 'Bank transfer was not chosen, the order expired, the transfer was refused, or a different reference is under review' }
+  /merch/orders/{orderId}/paypal/create:
+    post:
+      tags: [Artist merch checkout]
+      operationId: createMerchOrderPaypalOrder
+      summary: Create or recover the store order's bound PayPal order
+      description: Creates one PayPal order for the checkout's amount and binds it to the store order. Asking again returns the same PayPal order. It is not a payment. While it has no final answer the order can be paid with PayPal only.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      responses:
+        '200': { description: Bound PayPal order awaiting the buyer's approval, content: { application/json: { schema: { $ref: '#/components/schemas/PaypalCreate' } } } }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'The order cannot accept a payment, another payment is in progress, the store''s payout pilot is not open, or the PayPal switch is off' }
+        '502': { description: PayPal could not create the order. Nothing was charged and the request can be sent again }
+        '503': { description: PayPal is not configured in this environment }
+  /merch/orders/{orderId}/paypal/capture:
+    post:
+      tags: [Artist merch checkout]
+      operationId: captureMerchOrderPaypalOrder
+      summary: Capture and verify the store order's bound PayPal order
+      description: Approval in the browser is not success. TDF captures server-to-server, reads the order back from PayPal and verifies capture status, amount, currency, payee merchant, internal order and provider binding before the order is paid. A payment PayPal confirms for an order that no longer holds its items is left for reconciliation and the order is not paid.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPaypalCaptureRequest' } } } }
+      responses:
+        '200': { description: The order in its current server-verified state, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '400': { description: The PayPal order ID is invalid }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'No PayPal order is bound, it does not match, the order cannot accept a payment, or the payment arrived after the items were released' }
+        '502': { description: PayPal capture or immutable payment fields could not be verified }
+        '503': { description: PayPal is not configured in this environment }
+  /merch/orders/{orderId}/datafast/checkout:
+    post:
+      tags: [Artist merch checkout]
+      operationId: createMerchOrderDatafastCheckout
+      summary: Create or recover the store order's bound Datafast card form
+      description: Creates one Datafast checkout for the checkout's amount and binds it to the store order. Asking again returns the same form. It is not a payment. An order with a delivery charge or a discount is refused before anything is recorded, because the card form cannot describe it. While the form has no final answer the order can be paid with Datafast only.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
+      responses:
+        '200': { description: Bound Datafast hosted checkout, content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } } }
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'The order cannot accept a payment, another payment is in progress, the store''s payout pilot is not open, the Datafast switch is off, or the card form cannot describe this order' }
+        '502': { description: Datafast could not create the checkout. Nothing was charged and the request can be sent again }
+        '503': { description: Datafast is not configured in this environment }
+  /merch/orders/{orderId}/datafast/status:
+    get:
+      tags: [Artist merch checkout]
+      operationId: confirmMerchOrderDatafastStatus
+      summary: Verify a bound Datafast store order payment server-to-server
+      description: A browser return is not payment evidence. Amount, currency, merchant, internal order, checkout ID and exact stored resource path must match before the order is paid. An answer that is not a success leaves the order open, because Datafast lets the same form be paid again. A payment Datafast confirms for an order that no longer holds its items is left for reconciliation and the order is not paid.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+        - name: resourcePath
+          in: query
+          required: true
+          schema: { type: string, pattern: '^/v1/checkouts/[A-Za-z0-9._-]+/payment$' }
+      responses:
+        '200': { description: The order in its current server-verified state, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '400': { description: The resource path is invalid }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'No Datafast checkout is bound, the resource path does not match, or the payment arrived after the items were released' }
+        '502': { description: Provider status or immutable payment fields could not be verified }
+        '503': { description: Datafast is not configured in this environment }
   /merch/carts/{cartId}/discount-preview:
     post:
       tags: [Artist merch checkout]
@@ -13867,6 +13943,8 @@ components:
             expiresAt: { type: string, format: date-time }
             inProgress: { type: boolean, description: A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. }
             payable: { type: boolean, description: The order can start an online payment now. False once a bank transfer was chosen. }
+            rail: { type: string, nullable: true, enum: [hosted, paypal, datafast, null], description: 'The rail of a payment that has started and has no final answer yet. While it is set, the order can be paid by that rail only.' }
+            datafastEligible: { type: boolean, description: 'The Datafast card form can describe this order: it has no delivery charge and no discount. Other orders are paid another way.' }
         bankTransfer:
           type: object
           nullable: true
@@ -13910,6 +13988,12 @@ components:
       required: [customerReference]
       properties:
         customerReference: { type: string, minLength: 3, maxLength: 120, description: The reference or receipt number of the transfer. }
+    MerchPaypalCaptureRequest:
+      type: object
+      additionalProperties: false
+      required: [paypalOrderId]
+      properties:
+        paypalOrderId: { type: string, minLength: 6, maxLength: 80, pattern: '^[A-Za-z0-9_-]+$', description: The PayPal order bound to this store order. }
     MerchBankTransferReviewRequest:
       type: object
       additionalProperties: false

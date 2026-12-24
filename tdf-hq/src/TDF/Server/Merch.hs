@@ -41,14 +41,18 @@ import           System.Environment (lookupEnv)
 import           System.FilePath ((</>), addTrailingPathSeparator, normalise, takeExtension)
 
 import           TDF.API.Merch
+import           TDF.API.Types (DatafastCheckoutDTO, PaypalCreateDTO)
 import           TDF.Auth (AuthedUser(..), hasStrictAdminAccess)
 import qualified TDF.CMS.Models as CMS
 import qualified TDF.Commerce.CheckoutStore as Checkout
+import           TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
+import           TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 import           TDF.Commerce.Merch
 import qualified TDF.Commerce.RefundStore as Refund
 import           TDF.Config (assetsRootDir)
 import           TDF.DB (Env(..))
 import qualified TDF.Server.MerchBankTransfer as BankTransfer
+import qualified TDF.Server.MerchProviderPayments as ProviderPayments
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
 
 type AppM = ReaderT Env Handler
@@ -272,6 +276,10 @@ merchPublicServer =
   :<|> previewCartDiscount
   :<|> selectOrderBankTransfer
   :<|> submitOrderBankTransferEvidence
+  :<|> createOrderPaypalOrder
+  :<|> captureOrderPaypalOrder
+  :<|> createOrderDatafastCheckout
+  :<|> confirmOrderDatafastPayment
 
 listPublicStorefronts :: Maybe Text -> Maybe Text -> Maybe Int -> Maybe Int -> AppM [Value]
 listPublicStorefronts rawQuery rawCategory rawLimit rawOffset = do
@@ -731,7 +739,18 @@ loadOrder orderId token exposedToken = do
     \ 'payment',(SELECT jsonb_build_object('checkoutId',checkout.id,'checkoutStatus',checkout.status,'expiresAt',checkout.expires_at,\
     \   'inProgress',merch_checkout_payment_in_flight(checkout.id),\
     \   'payable',checkout.status='awaiting_payment' AND checkout.expires_at>now() AND order_record.commercial_status='created' AND order_record.payment_status='pending'\
-    \     AND NOT EXISTS(SELECT 1 FROM merch_order_bank_transfer chosen WHERE chosen.order_id=order_record.id))\
+    \     AND NOT EXISTS(SELECT 1 FROM merch_order_bank_transfer chosen WHERE chosen.order_id=order_record.id),\
+    \   'rail',(SELECT CASE WHEN attempt.provider IN ('paypal','datafast') THEN attempt.provider ELSE 'hosted' END\
+    \     FROM commerce_payment_attempt attempt WHERE attempt.checkout_id=checkout.id AND attempt.provider<>'bank_transfer'\
+    \     AND checkout.status IN ('awaiting_payment','processing')\
+    \     AND (attempt.status IN ('requires_customer_action','processing','requires_review')\
+    \       OR (attempt.status='created' AND attempt.provider NOT IN ('paypal','datafast')))\
+    \     ORDER BY attempt.created_at,attempt.id LIMIT 1),\
+    \   'datafastEligible',checkout.subtotal_minor=checkout.total_minor AND checkout.discount_minor=0\
+    \     AND checkout.tax_minor=0 AND checkout.fee_minor=0\
+    \     AND NOT EXISTS(SELECT 1 FROM commerce_checkout_line_item item WHERE item.checkout_id=checkout.id\
+    \       AND NOT (item.subtotal_minor::numeric=item.quantity::numeric*item.unit_amount_minor::numeric\
+    \         AND item.total_minor=item.subtotal_minor AND item.discount_minor=0 AND item.tax_minor=0 AND item.fee_minor=0)))\
     \   FROM commerce_checkout_session checkout WHERE checkout.id=order_record.checkout_id),\
     \ 'bankTransfer',(SELECT jsonb_build_object('instructions',?::text,'paymentReference',order_record.order_number,\
     \   'amountMinor',order_record.total_minor,'currency',order_record.currency,'evidenceStatus',evidence.status,\
@@ -853,6 +872,32 @@ submitOrderBankTransferEvidence :: UUID -> Maybe Text -> MerchBankTransferEviden
 submitOrderBankTransferEvidence orderId rawToken payload = do
   token <- requireLookupToken "X-Order-Lookup-Token" rawToken
   BankTransfer.reportTransfer orderId (hashText token) payload
+  loadOrder orderId token Nothing
+
+-- MKT-MERCH-PAYPAL-001 and MKT-MERCH-DATAFAST-001. The journeys live in
+-- "TDF.Server.MerchProviderPayments"; here the caller is checked and the order
+-- is read back.
+createOrderPaypalOrder :: UUID -> Maybe Text -> AppM PaypalCreateDTO
+createOrderPaypalOrder orderId rawToken = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.createPaypalOrder orderId (hashText token)
+
+captureOrderPaypalOrder :: UUID -> Maybe Text -> MerchPaypalCaptureRequest -> AppM Value
+captureOrderPaypalOrder orderId rawToken payload = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.capturePaypalOrder orderId (hashText token) payload
+  loadOrder orderId token Nothing
+
+createOrderDatafastCheckout
+  :: UUID -> Maybe Text -> DatafastCheckoutRequest -> DatafastClientRequest -> AppM DatafastCheckoutDTO
+createOrderDatafastCheckout orderId rawToken payload clientRequest = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.createDatafastCheckout orderId (hashText token) payload clientRequest
+
+confirmOrderDatafastPayment :: UUID -> Maybe Text -> Text -> AppM Value
+confirmOrderDatafastPayment orderId rawToken resourcePath = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.confirmDatafastPayment orderId (hashText token) resourcePath
   loadOrder orderId token Nothing
 
 listAdminBankTransfers :: AuthedUser -> Maybe Text -> AppM [Value]
