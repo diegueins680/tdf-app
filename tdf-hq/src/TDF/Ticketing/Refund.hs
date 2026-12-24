@@ -274,7 +274,7 @@ requestTicketRefundForOrder actor eventKey orderKey requestedAmount reason now =
           "SELECT runtime.checkout_id::text,attempt.id::text,attempt.environment,attempt.merchant_account_ref,\
           \ runtime.checkout_total_minor,runtime.currency,attempt.provider FROM event_ticket_checkout_runtime runtime\
           \ JOIN commerce_payment_attempt attempt ON attempt.checkout_id=runtime.checkout_id\
-          \ WHERE runtime.order_id=? AND runtime.event_id=? AND attempt.provider IN ('paypal','bank_transfer','payphone')\
+          \ WHERE runtime.order_id=? AND runtime.event_id=? AND attempt.provider IN ('paypal','bank_transfer','payphone','placetopay')\
           \ AND attempt.status='succeeded' AND attempt.currency=runtime.currency\
           \ AND attempt.amount_minor=runtime.checkout_total_minor"
           [toPersistValue orderKey,toPersistValue eventKey]
@@ -284,6 +284,7 @@ requestTicketRefundForOrder actor eventKey orderKey requestedAmount reason now =
               "paypal" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderPayPal)
               "bank_transfer" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderBankTransfer)
               "payphone" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderPayPhone)
+              "placetopay" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderPlaceToPay)
               _ -> fail "Refund requires one verified ticket payment"
           _ -> fail "Refund requires one verified ticket payment"
         parsedEnvironment <- case (environment :: Text) of
@@ -313,9 +314,11 @@ requestTicketRefundForOrder actor eventKey orderKey requestedAmount reason now =
         unless (target > 0 && sum (map snd selected) == target &&
             target <= fromIntegral (maxBound :: Int)) $
           fail "Refund must select a whole number of available tickets"
-        -- PayPhone reverses a charge only whole and only on its own day.
-        when (provider == C.ProviderPayPhone && (target /= total || length selected /= length tickets)) $
-          fail "PayPhone can only reverse the whole order"
+        -- PayPhone reverses a charge only whole and only on its own day;
+        -- a Placetopay reverse is of the whole transaction as well.
+        when (provider `elem` [C.ProviderPayPhone, C.ProviderPlaceToPay]
+            && (target /= total || length selected /= length tickets)) $
+          fail "This provider can only reverse the whole order"
         let request = M.TicketRefundRequest orderKey (Just actor) reason (fromIntegral target)
               "pending" Nothing Nothing Nothing Nothing Nothing now now
         requestKey <- insert request
