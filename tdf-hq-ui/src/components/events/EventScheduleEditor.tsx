@@ -10,6 +10,17 @@ const LOCAL_DATE_TIME_FORMAT = "yyyy-LL-dd'T'HH:mm";
 
 export interface EventScheduleDraft { start: string; end: string }
 
+/**
+ * The clock times being edited, kept with the saved schedule they were read
+ * from. A background refresh leaves unsaved edits in place, so the form must
+ * remember which schedule those edits started from.
+ */
+interface EditedSchedule extends EventScheduleDraft {
+  shownStart: string | null;
+  shownEnd: string | null;
+  timezone: string;
+}
+
 const toLocalInput = (value: string | null | undefined, timezone: string): string => {
   if (!value) return '';
   const date = DateTime.fromISO(value, { zone: 'utc' }).setZone(timezone);
@@ -56,21 +67,30 @@ export default function EventScheduleEditor({ event, ownerId, fallbackTimezone }
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const timezone = event.eventTimezone ?? fallbackTimezone;
-  const baseline = useMemo<EventScheduleDraft>(
-    () => ({ start: toLocalInput(event.eventStart, timezone), end: toLocalInput(event.eventEnd, timezone) }),
+  const baseline = useMemo<EditedSchedule>(
+    () => ({
+      start: toLocalInput(event.eventStart, timezone),
+      end: toLocalInput(event.eventEnd, timezone),
+      shownStart: event.eventStart ?? null,
+      shownEnd: event.eventEnd ?? null,
+      timezone,
+    }),
     [event.eventStart, event.eventEnd, timezone],
   );
   const editor = useOwnedSessionDraft({ ownerId, scope: `schedule:${event.eventId}`, baseline, empty: baseline });
   const changed = editor.draft.start !== baseline.start || editor.draft.end !== baseline.end;
+  // Unsaved edits that began on a schedule someone has since replaced.
+  const outdated = !sameInstant(editor.draft.shownStart, baseline.shownStart)
+    || !sameInstant(editor.draft.shownEnd, baseline.shownEnd) || editor.draft.timezone !== baseline.timezone;
   const mutation = useMutation({
-    mutationFn: async (attempt: { draft: EventScheduleDraft; isCurrentOwner: () => boolean }) => {
+    mutationFn: async (attempt: { draft: EditedSchedule; isCurrentOwner: () => boolean }) => {
       const ensureOwner = () => { if (!mounted.current || !attempt.isCurrentOwner()) throw new Error('Tu sesión cambió. Vuelve al evento antes de guardar.'); };
       ensureOwner();
-      const schedule = parseEventSchedule(attempt.draft, timezone);
+      const schedule = parseEventSchedule(attempt.draft, attempt.draft.timezone);
       const latest = await SocialEventsAPI.getEvent(event.eventId!);
       ensureOwner();
-      if (!sameInstant(latest.eventStart, event.eventStart) || !sameInstant(latest.eventEnd, event.eventEnd)
-        || (latest.eventTimezone ?? fallbackTimezone) !== timezone) {
+      if (!sameInstant(latest.eventStart, attempt.draft.shownStart) || !sameInstant(latest.eventEnd, attempt.draft.shownEnd)
+        || (latest.eventTimezone ?? fallbackTimezone) !== attempt.draft.timezone) {
         throw new Error('Alguien más cambió el horario de este evento. Recarga la página y revisa antes de guardar.');
       }
       return SocialEventsAPI.updateEvent(event.eventId!, {
@@ -101,7 +121,7 @@ export default function EventScheduleEditor({ event, ownerId, fallbackTimezone }
   return <Card variant="outlined" component="section" aria-labelledby="event-schedule-title">
     <CardContent><Stack spacing={1.5}>
       <Typography id="event-schedule-title" component="h2" variant="h6">Fecha y horario</Typography>
-      <Typography variant="body2">Cambia cuándo empieza y termina el evento. Las horas están en la zona horaria del evento ({timezone}).</Typography>
+      <Typography variant="body2">Cambia cuándo empieza y termina el evento. Las horas están en la zona horaria del evento ({editor.draft.timezone}).</Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
         <TextField label="Empieza" type="datetime-local" value={editor.draft.start} disabled={!editor.ready || mutation.isPending}
           onChange={(change) => edit('start', change.target.value)} InputLabelProps={{ shrink: true }} />
@@ -109,6 +129,7 @@ export default function EventScheduleEditor({ event, ownerId, fallbackTimezone }
           onChange={(change) => edit('end', change.target.value)} InputLabelProps={{ shrink: true }}
           helperText="Opcional" />
       </Stack>
+      {outdated && <Alert severity="warning">Alguien más cambió el horario de este evento mientras lo editabas. Recarga la página y revisa antes de guardar.</Alert>}
       <Typography variant="caption" color="text.secondary">
         Guardar no envía avisos: cuéntale el cambio a quienes ya confirmaron o compraron entradas, y revisa si el afiche, la descripción o el cronograma mencionan la hora anterior.
       </Typography>

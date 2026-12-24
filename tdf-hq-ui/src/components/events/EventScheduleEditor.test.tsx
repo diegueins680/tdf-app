@@ -122,3 +122,18 @@ it('refuses a clock time that daylight saving skips', () => {
   expect(parseEventSchedule({ start: '2099-12-24T14:00', end: '2099-12-24T18:00' }, 'America/Guayaquil'))
     .toEqual({ eventStart: '2099-12-24T19:00:00.000Z', eventEnd: '2099-12-24T23:00:00.000Z' });
 });
+
+it('refuses unsaved edits after a background refresh brings a schedule someone else saved', async () => {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const page = (shown: SocialEventDTO) => <QueryClientProvider client={client}><EventScheduleEditor event={shown} ownerId={42} fallbackTimezone="UTC" /></QueryClientProvider>;
+  const view = render(page(event));
+  setTimes('2099-12-24T14:00', '2099-12-24T18:00');
+  const moved = { ...jamEvent(), eventStart: '2099-12-24T20:00:00Z', eventEnd: '2099-12-25T00:00:00Z' };
+  read.mockResolvedValue(moved);
+  view.rerender(page(moved));
+  expect(screen.getByLabelText<HTMLInputElement>('Empieza').value).toBe('2099-12-24T14:00');
+  expect(screen.getByText(/mientras lo editabas/)).toBeTruthy();
+  fireEvent.click(saveButton());
+  await screen.findByText('Alguien más cambió el horario de este evento. Recarga la página y revisa antes de guardar.');
+  expect(update).not.toHaveBeenCalled();
+});
