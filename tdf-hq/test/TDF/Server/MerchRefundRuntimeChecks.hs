@@ -7,8 +7,11 @@
 module TDF.Server.MerchRefundRuntimeChecks (runRefundAndFeeChecks) where
 
 import qualified Codec.Picture as Picture
+import           Control.Concurrent (forkIO, threadDelay)
+import           Control.Concurrent.MVar (newEmptyMVar, putMVar, takeMVar)
 import           Control.Exception (SomeException, bracket, bracket_, try)
-import           Control.Monad (forM_, unless)
+import           Control.Monad (forM_, unless, void)
+import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (runReaderT)
 import qualified Data.Aeson as Aeson
 import qualified Data.Aeson.Key as AesonKey
@@ -510,3 +513,32 @@ runRefundAndFeeChecks pool config port paypalOrder datafastOrder awaitingOrder a
         >>= \receipts -> check (receipts == "0") ("a receipt was stored after the " <> what <> " was revoked")
       kept <- doesDirectoryExist stored >>= \present -> if present then listDirectory stored else pure []
       check (null kept) ("the image of a refused receipt was kept after the " <> what <> " was revoked")
+
+    -- Refunds are switched off while a receipt is on its way in (here: the
+    -- handler has passed its first check of the switch and waits on a table
+    -- this transaction holds; the same commit that lets it go turns the
+    -- switch off). The receipt and the refund are not recorded.
+    late <- newEmptyMVar
+    sql $ do
+      rawExecute "LOCK TABLE merch_refund_manual_evidence IN ACCESS EXCLUSIVE MODE" []
+      void (liftIO (forkIO (receiptAs reviewer manual "runtime-manual-receipt-key-2" form >>= putMVar late)))
+      let untilWaiting attempts = do
+            waiting <- rawSql
+              "SELECT count(*)::text FROM pg_locks WHERE NOT granted AND relation='merch_refund_manual_evidence'::regclass" []
+              :: SqlPersistT IO [Single Text]
+            case waiting of
+              [Single "0"] | attempts > (0 :: Int) -> liftIO (threadDelay 50000) >> untilWaiting (attempts - 1)
+              [Single "0"] -> fail "Refund and processor cost checks: the receipt never reached the held table"
+              _ -> pure ()
+      untilWaiting 400
+      rawExecute "UPDATE revenue_feature_flag SET enabled=false WHERE flag_key='merch.refunds' AND environment='sandbox'" []
+    switchedOffMeanwhile <- takeMVar late
+    sql (rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE flag_key='merch.refunds' AND environment='sandbox'" [])
+    check (status switchedOffMeanwhile == 503)
+      ("a refund receipt was recorded after refunds were switched off meanwhile: HTTP " <> show (status switchedOffMeanwhile))
+    refundState manual >>= \state -> check (state == "approved:-:-:-")
+      ("refunds switched off meanwhile still completed the refund: " <> T.unpack state)
+    one "SELECT count(*)::text FROM merch_refund_manual_evidence WHERE refund_id=?::uuid" [PersistText manual]
+      >>= \receipts -> check (receipts == "0") "a receipt was stored after refunds were switched off"
+    keptAfterSwitch <- doesDirectoryExist stored >>= \present -> if present then listDirectory stored else pure []
+    check (null keptAfterSwitch) "the image of a receipt refused by the switch was kept"

@@ -1,4 +1,5 @@
-import { buildMerchOrdersCsv, formatMerchMoney, merchPaymentResumable, merchSellerProcessorFeeLine, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from './merch';
+import { jest } from '@jest/globals';
+import { buildMerchOrdersCsv, formatMerchMoney, localDateTimeInputDefault, localDateTimeInputValue, merchPaymentResumable, merchSellerProcessorFeeLine, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from './merch';
 
 const order = (overrides: Partial<MerchOrderExportRow> = {}): MerchOrderExportRow => ({
   orderNumber: 'TDF-MERCH-100',
@@ -132,5 +133,40 @@ describe('merchSellerProcessorFeeLine', () => {
   it('says a bank transfer has no processor cost', () => {
     expect(merchSellerProcessorFeeLine({ currency: 'USD', processorFeeStatus: 'no_fee', processorFeeMinor: 0, sellerNetMinor: 2295 }, 'es'))
       .toContain('ninguno (transferencia bancaria)');
+  });
+});
+
+describe('date and time fields of payment evidence', () => {
+  it('shows an instant in the browser\'s own time zone, the one the field is read back in', () => {
+    const instant = new Date('2026-12-24T14:05:30.000Z');
+    // Ecuador is five hours behind UTC all year.
+    const offset = jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(300);
+    try {
+      expect(localDateTimeInputValue(instant)).toBe('2026-12-24T09:05');
+    } finally {
+      offset.mockRestore();
+    }
+    // Whatever zone the tests run in, the value reads back as the same minute.
+    expect(new Date(localDateTimeInputValue(instant)).toISOString()).toBe('2026-12-24T14:05:00.000Z');
+  });
+
+  it('starts at this minute when nothing later is required', () => {
+    const now = new Date('2026-12-24T15:20:35.000Z');
+    const read = (value: string) => new Date(value).toISOString();
+    expect(read(localDateTimeInputDefault(now))).toBe('2026-12-24T15:20:00.000Z');
+    expect(read(localDateTimeInputDefault(now, null))).toBe('2026-12-24T15:20:00.000Z');
+    expect(read(localDateTimeInputDefault(now, 'not a date'))).toBe('2026-12-24T15:20:00.000Z');
+    expect(read(localDateTimeInputDefault(now, '2026-12-24T15:19:59.000Z'))).toBe('2026-12-24T15:20:00.000Z');
+    expect(read(localDateTimeInputDefault(now, '2026-12-24T15:20:00.000Z'))).toBe('2026-12-24T15:20:00.000Z');
+  });
+
+  it('never starts before the moment it must not precede', () => {
+    const read = (value: string) => new Date(value).toISOString();
+    // Requested at 15:20:10, form opened at 15:20:35: 15:20 would be refused.
+    expect(read(localDateTimeInputDefault(new Date('2026-12-24T15:20:35.000Z'), '2026-12-24T15:20:10.000Z')))
+      .toBe('2026-12-24T15:21:00.000Z');
+    // A browser clock that runs behind the server's still starts after the request.
+    expect(read(localDateTimeInputDefault(new Date('2026-12-24T15:10:00.000Z'), '2026-12-24T15:20:10.250Z')))
+      .toBe('2026-12-24T15:21:00.000Z');
   });
 });

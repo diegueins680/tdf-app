@@ -166,6 +166,27 @@ export interface MerchOrderExportRow {
  * What a seller with the finance permission reads about an order's processor
  * cost. Null when the server did not send it (no finance permission).
  */
+/**
+ * The value of a `datetime-local` input for an instant, in the browser's own
+ * time zone: a form reads the field back as local time when it is sent.
+ */
+export const localDateTimeInputValue = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+/**
+ * Where a "when was it paid" field starts: this minute, unless that would fall
+ * before the moment it must not precede (the refund request, the settlement
+ * approval). The field shows whole minutes, so within that first minute it
+ * starts at the next whole minute after that moment instead.
+ */
+export const localDateTimeInputDefault = (now: Date, notBefore?: string | null) => {
+  const minute = 60_000;
+  const thisMinute = Math.floor(now.getTime() / minute) * minute;
+  const earliest = notBefore ? Date.parse(notBefore) : Number.NaN;
+  const start = Number.isFinite(earliest) && thisMinute < earliest ? Math.ceil(earliest / minute) * minute : thisMinute;
+  return localDateTimeInputValue(new Date(start));
+};
+
 export const merchSellerProcessorFeeLine = (
   order: { currency: string; processorFeeMinor?: number | null; processorFeeStatus?: string | null; sellerNetMinor?: number | null },
   language: 'es' | 'en',

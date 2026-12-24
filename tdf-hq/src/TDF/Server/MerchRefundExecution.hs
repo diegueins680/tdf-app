@@ -592,7 +592,7 @@ bindProviderReference user refundId (MerchRefundProviderReferenceRequest rawRefe
 recordManualEvidence :: AuthedUser -> UUID -> Maybe Text -> MerchRefundEvidenceForm -> AppM Value
 recordManualEvidence user refundId rawIdempotency MerchRefundEvidenceForm{..} = do
   requireAdmin user
-  _ <- requireRefunds
+  flagEnvironment <- requireRefunds
   idempotency <- safeText "Idempotency-Key" 200 (fromMaybe "" rawIdempotency)
   when (T.length idempotency < 8) $ throwError (badRequest "Idempotency-Key must contain at least 8 characters")
   refundedAt <- maybe (throwError (badRequest "refundedAt must be an ISO-8601 timestamp with timezone")) pure
@@ -670,8 +670,11 @@ recordManualEvidence user refundId rawIdempotency MerchRefundEvidenceForm{..} = 
       pool <- asks envPool
       -- Reading and storing the image took time. The receipt and the refund
       -- are committed only if the caller's session is still valid and they are
-      -- still a strict administrator, read under lock in this transaction.
-      recorded <- liftIO (try (flip runSqlPool pool $ withCurrentAuthorization strictAdmin user $ do
+      -- still a strict administrator, and only while refunds are still switched
+      -- on, all read under lock in this transaction.
+      recorded <- liftIO (try (flip runSqlPool pool $ fmap (either Left id) $ withCurrentAuthorization strictAdmin user $ do
+       switched <- flagOn "merch.refunds" flagEnvironment
+       if not switched then pure (Left (unavailable "Feature merch.refunds is not enabled in this environment")) else fmap Right $ do
         current <- loadRefund True refundText >>= maybe (fail "Refund not found") pure
         either (fail . T.unpack) pure (decideManualReceipt (actorId user) (lFacts current))
         -- The permit is taken here for a refund still only approved; one that

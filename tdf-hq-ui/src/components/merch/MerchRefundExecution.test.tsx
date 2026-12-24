@@ -21,7 +21,7 @@ jest.unstable_mockModule('../../api/merch', () => ({
   createMerchIdempotencyKey: (scope: string) => `${scope}:synthetic-key`,
   Merch: { executeAdminRefund, reconcileAdminRefund, recordAdminRefundProviderReference, recordAdminRefundManualEvidence, recordOrderProcessorFee },
 }));
-const { default: MerchRefundExecution, localDateTimeInputValue, refundNextStep, paypalRefundIdLooksValid, refundReceiptReferenceLooksValid } = await import('./MerchRefundExecution');
+const { default: MerchRefundExecution, refundNextStep, paypalRefundIdLooksValid, refundReceiptReferenceLooksValid } = await import('./MerchRefundExecution');
 const { default: MerchProcessorFeeForm, processorFeeEditable, processorFeeStatusLabel } = await import('./MerchProcessorFeeForm');
 
 const changed = jest.fn();
@@ -120,17 +120,19 @@ describe('executing an approved refund', () => {
     expect(call[5]).toBe('refund-receipt:synthetic-key');
   });
 
-  it('starts the receipt time in the browser\'s own time zone, the one it is read back in', () => {
-    const instant = new Date('2026-12-24T14:05:30.000Z');
-    // Ecuador is five hours behind UTC all year.
-    const offset = jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(300);
-    try {
-      expect(localDateTimeInputValue(instant)).toBe('2026-12-24T09:05');
-    } finally {
-      offset.mockRestore();
-    }
-    // Whatever zone the tests run in, the default reads back as the same minute.
-    expect(new Date(localDateTimeInputValue(instant)).toISOString()).toBe('2026-12-24T14:05:00.000Z');
+  it('never starts the receipt time before the refund request, even within its first minute', async () => {
+    const createdAt = new Date(Math.floor(Date.now() / 60_000) * 60_000 + 59_999).toISOString();
+    mount(refund({ provider: 'bank_transfer', rail: 'manual', executionAvailable: false, receiptRequired: true, createdAt }));
+    const file = new File(['synthetic'], 'comprobante.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Comprobante del reembolso'), { target: { files: [file] } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Referencia del banco o proveedor/ }), { target: { value: 'TRX-124' } });
+    const submit = screen.getByRole('button', { name: 'Registrar comprobante del reembolso' });
+    await waitFor(() => expect(submit.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(recordAdminRefundManualEvidence).toHaveBeenCalledTimes(1));
+    const sent = recordAdminRefundManualEvidence.mock.calls[0]![2];
+    expect(Date.parse(sent)).toBeGreaterThanOrEqual(Date.parse(createdAt));
+    expect(Date.parse(sent) - Date.parse(createdAt)).toBeLessThan(60_000);
   });
 
   it('reports the provider fee only as the provider reported it', () => {

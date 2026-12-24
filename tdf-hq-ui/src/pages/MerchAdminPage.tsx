@@ -7,7 +7,7 @@ import MerchMerchantInvitationsPanel from '../components/merch/MerchMerchantInvi
 import MerchBankTransfersPanel from '../components/merch/MerchBankTransfersPanel';
 import MerchProcessorFeeForm from '../components/merch/MerchProcessorFeeForm';
 import MerchRefundExecution from '../components/merch/MerchRefundExecution';
-import { merchCategoryLabel, formatMerchMoney, merchLanguage, merchStatusLabel, readMerchMoneyInput } from '../utils/merch';
+import { merchCategoryLabel, formatMerchMoney, localDateTimeInputDefault, merchLanguage, merchStatusLabel, readMerchMoneyInput } from '../utils/merch';
 
 const optionalTrimmed = (value?: string) => {
   const trimmed = value?.trim();
@@ -23,11 +23,10 @@ const refundBalance = (total?: number | null, refunded?: number | null): number 
 };
 
 const dateInputValue = (date: Date) => date.toISOString().slice(0, 10);
-const dateTimeInputValue = (date: Date) => date.toISOString().slice(0, 16);
 
-function SettlementPaymentEvidenceForm({ settlementId, language, onRecorded }: { settlementId: string; language: 'es' | 'en'; onRecorded: () => void }) {
+function SettlementPaymentEvidenceForm({ settlementId, approvedAt, language, onRecorded }: { settlementId: string; approvedAt?: string | null; language: 'es' | 'en'; onRecorded: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [paidAt, setPaidAt] = useState(() => dateTimeInputValue(new Date()));
+  const [paidAt, setPaidAt] = useState(() => localDateTimeInputDefault(new Date(), approvedAt));
   const [externalReference, setExternalReference] = useState('');
   const [evidenceNotes, setEvidenceNotes] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(() => createMerchIdempotencyKey('settlement-payment'));
@@ -389,7 +388,7 @@ export default function MerchAdminPage() {
                   {settlement.status === 'under_review' && <Button color="warning" disabled={(settlementReviewNotes[settlement.id]?.trim().length ?? 0) < 3} onClick={() => reviewSettlement.mutate({ id: settlement.id, status: 'held' })}>{language === 'en' ? 'Place on hold' : 'Poner en espera'}</Button>}
                 </Stack>
               </>}
-              {settlement.status === 'approved' && <SettlementPaymentEvidenceForm settlementId={settlement.id} language={language} onRecorded={() => void client.invalidateQueries({ queryKey: ['merch-admin-settlements'] })} />}
+              {settlement.status === 'approved' && <SettlementPaymentEvidenceForm settlementId={settlement.id} approvedAt={settlement.approvedAt} language={language} onRecorded={() => void client.invalidateQueries({ queryKey: ['merch-admin-settlements'] })} />}
               {settlement.status === 'paid' && <Alert severity="success">
                 {language === 'en' ? 'Manual payment recorded from private immutable evidence.' : 'Pago manual registrado con evidencia privada e inmutable.'}
                 {settlement.externalReference ? ` ${language === 'en' ? 'Reference' : 'Referencia'}: ${settlement.externalReference}.` : ''}
