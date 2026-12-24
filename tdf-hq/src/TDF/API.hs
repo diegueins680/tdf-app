@@ -15,6 +15,7 @@ import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
 import TDF.API.EventWatch (EventWatchAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
+import TDF.API.FanAvatar (FanAvatarAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)
 import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI, PhotoWallAPI)
 import TDF.Social.API (SocialV2API)
@@ -56,6 +57,7 @@ import           TDF.API.Pipelines (PipelinesAPI)
 import           TDF.API.Proposals (ProposalsAPI)
 import           TDF.API.Rooms     (RoomsAPI, RoomsPublicAPI)
 import           TDF.API.Sessions  (SessionsAPI)
+import           TDF.API.ArtistPhotos (ArtistPhotoPublicAPI, ArtistPhotoSecureAPI)
 import           TDF.API.Drive     (DriveAPI)
 import           TDF.API.Types     (ArtistTipRequest, ArtistTipResponse, DatafastCheckoutDTO, PaypalCreateDTO, PartyRelatedDTO, RawJSON, UserRoleSummaryDTO)
 import           TDF.API.Radio     (RadioAPI)
@@ -67,6 +69,7 @@ import           TDF.Routes.Academy (AcademyAPI, AcademyAccountAPI)
 import           TDF.Routes.Courses (CoursesPublicAPI, CoursesAdminAPI, WhatsAppHooksAPI, WhatsAppWebhookAPI)
 import           TDF.Routes.EventTickets (PublicEventTicketsAPI)
 import           TDF.Routes.EventTournament (EventTournamentAdminAPI, PublicEventTournamentAPI)
+import           TDF.Routes.EventIncentive (EventIncentiveAPI)
 import           TDF.Routes.DomoQuotes (PublicDomoQuotesAPI)
 import           TDF.API.LiveSessions (LiveSessionsAPI)
 import           TDF.API.Feedback    (FeedbackAPI, InternalFeedbackAPI)
@@ -507,6 +510,7 @@ type FanPublicAPI =
          :> Get '[JSON] Value
   :<|> "clubs" :> Capture "artistId" Int64 :> Get '[JSON] FanClubDTO
   :<|> "clubs" :> Capture "artistId" Int64 :> "events" :> Get '[JSON] [FanClubEventDTO]
+  :<|> "artists" :> Capture "artistId" Int64 :> "photos" :> ArtistPhotoPublicAPI
 
 type ArtistPublicAPI =
        Get '[JSON] [ArtistProfileDTO]
@@ -519,6 +523,7 @@ type FanSecureAPI =
        "me" :> "profile" :>
          ( Get '[JSON] FanProfileDTO
       :<|> ReqBody '[JSON] FanProfileUpdate :> Put '[JSON] FanProfileDTO
+      :<|> FanAvatarAPI
          )
   :<|> "me" :> "follows" :>
          ( Get '[JSON] [FanFollowDTO]
@@ -586,6 +591,7 @@ type ArtistSecureAPI =
          )
   :<|> VideoCampaignAPI
   :<|> "me" :> "photo" :> ReqBody '[JSON] ArtistProfilePhotoUpdate :> Post '[JSON] ArtistProfileDTO
+  :<|> "me" :> "photos" :> ArtistPhotoSecureAPI
 
 type SeedAPI = Header "X-Seed-Token" Text :> Post '[JSON] NoContent
 
@@ -766,6 +772,8 @@ type API =
   -- EVT-TOURNAMENT-001: appended last so no earlier route changes position.
   :<|> PublicEventTournamentAPI
   :<|> AuthProtect "bearer-token" :> EventTournamentAdminAPI
+  -- EVT-INCENTIVE-001: appended last, for the same reason.
+  :<|> EventIncentiveAPI
 
 data HealthStatus = HealthStatus { status :: String, db :: String }
 

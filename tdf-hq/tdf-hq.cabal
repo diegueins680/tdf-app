@@ -21,6 +21,7 @@ library
     TDF.App.FailureBoundary
     TDF.App.Readiness
     TDF.API.Admin
+    TDF.API.ArtistPhotos
     TDF.API
     TDF.API.Bands
     TDF.API.Facebook
@@ -56,6 +57,8 @@ library
     TDF.Fans.ArtistSimilarity
     TDF.Fans.EventAffinity
     TDF.API.FanFollowing
+    TDF.API.FanAvatar
+    TDF.Server.FanAvatar
     TDF.Social.RelationshipWrites
     TDF.Social.RelationshipReads
     TDF.Auth.EmailVerification
@@ -267,6 +270,7 @@ library
     TDF.Server.EventTicketSale
     TDF.Server.EventSeries
     TDF.Server.EventTournament
+    TDF.Server.EventIncentive
     TDF.Events.TournamentBracket
     TDF.Models.EventTournament
     TDF.Server.EventAttendees
@@ -282,6 +286,7 @@ library
     TDF.Server.Directory
     TDF.Server.DirectoryStore
     TDF.Server.PayPhoneArtistTips
+    TDF.Server.ArtistPhotos
     TDF.Server.DirectoryFeed
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
@@ -289,6 +294,8 @@ library
     TDF.Server.DirectoryAgreementText
     TDF.Server.Merch
     TDF.Server.Reviews
+    TDF.Server.MerchBankTransfer
+    TDF.Server.MerchProviderPayments
     TDF.Server.MerchReputation
     TDF.Server.Catalog
     TDF.Studio.Gallery
@@ -311,6 +318,7 @@ library
     TDF.Routes.DomoQuotes
     TDF.Routes.EventTickets
     TDF.Routes.EventTournament
+    TDF.Routes.EventIncentive
     TDF.Trials.API
     TDF.Trials.DTO
     TDF.Trials.Models
@@ -365,6 +373,7 @@ library
     TDF.Routes.DomoRefunds
     TDF.Server.DomoRefunds
     TDF.Profiles.ArtistVisibility
+    TDF.Profiles.ArtistPhotos
     TDF.Social.AccountOwnership
     TDF.Social.AccountOwnershipStore
   other-modules:
@@ -528,6 +537,7 @@ test-suite tdf-hq-test
     TDF.EventSeriesSpec
     TDF.EventTournamentBracketSpec
     TDF.EventTournamentSpec
+    TDF.EventIncentiveSpec
     TDF.EventOrganizerClaimSpec
     TDF.EventOrganizerSpec
     TDF.InvoiceDatilSpec
@@ -557,6 +567,7 @@ test-suite tdf-hq-test
     TDF.Taxonomy.GenreSuggestionSpec
     TDF.Profiles.ArtistSpec
     TDF.Profiles.ArtistActivationSpec
+    TDF.Profiles.ArtistPhotosSpec
     TDF.Server.MerchRuntimeSpec
     TDF.Commerce.ProviderRetrySpec
     TDF.Commerce.RefundSafetySpec
@@ -571,6 +582,7 @@ test-suite tdf-hq-test
     TDF.Fans.ArtistRecommendationsSpec
     TDF.Fans.ArtistSimilaritySpec
     TDF.Fans.EventAffinitySpec
+    TDF.Fans.FanAvatarSpec
     TDF.ServerSpec
     TDF.StartupResponseSpec
     TDF.ServerAdminSpec
@@ -595,6 +607,7 @@ test-suite tdf-hq-test
     TDF.Commerce.ArtistTipSpec
     TDF.Commerce.ArtistTipStoreSpec
     TDF.Commerce.DepositPolicySpec
+    TDF.Commerce.MerchRailSpec
     TDF.Commerce.DomoCancellationSpec
     TDF.Commerce.DomoCancellationRuntimeSpec
     TDF.Commerce.DomoQuotePropertiesSpec

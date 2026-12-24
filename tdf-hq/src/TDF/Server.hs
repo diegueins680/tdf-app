@@ -228,12 +228,15 @@ import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Server.CourseCheckout as CourseCheckoutServer
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckoutServer
 import qualified TDF.Server.EventTournament as EventTournamentServer
+import           TDF.Server.EventIncentive (eventIncentiveServer)
 import qualified TDF.Server.DomoQuoteCheckout as DomoQuoteCheckoutServer
 import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
 import qualified TDF.Commerce.MarketplaceOperations as MarketplaceOperations
 import qualified TDF.Commerce.ServiceBookings as ServiceBookings
+import qualified TDF.Server.ArtistPhotos as ArtistPhotos
 import qualified TDF.Server.Directory as DirectoryServer
+import qualified TDF.Server.FanAvatar as FanAvatar
 import qualified TDF.Server.Taxonomy as TaxonomyServer
 import qualified TDF.Server.Merch as MerchServer
 import qualified TDF.Server.MusicRelease as MusicReleaseServer
@@ -814,6 +817,7 @@ server env@Env{envConfig} =
   :<|> stripeWebhookServer
   :<|> EventTournamentServer.publicEventTournamentServer
   :<|> EventTournamentServer.eventTournamentAdminServer
+  :<|> eventIncentiveServer
 
 versionServer :: ServerT Api.VersionAPI AppM
 versionServer = liftIO getVersionInfo
@@ -1130,6 +1134,7 @@ fanPublicServer =
   :<|> DirectoryServer.payPhoneArtistTipStatus
   :<|> getPublicClub
   :<|> getPublicClubEvents
+  :<|> ArtistPhotos.publicArtistPhotos requirePubliclyListedArtist
   where
     listFanArtists :: AppM [ArtistProfileDTO]
     listFanArtists = do
@@ -3261,7 +3266,7 @@ metaBackfillServer user payload = do
 
 fanSecureServer :: AuthedUser -> ServerT FanSecureAPI AppM
 fanSecureServer user =
-       (fanGetProfile user :<|> fanUpdateProfile user)
+       (fanGetProfile user :<|> fanUpdateProfile user :<|> FanAvatar.uploadFanAvatar requireFanAccess loadFanProfileDTO user)
   :<|> (fanListFollows user :<|> fanFollowArtist user :<|> fanUnfollowArtist user)
   :<|> fanListRecommendations user
   :<|> (artistGetOwnProfile user :<|> artistUpdateOwnProfile user)
@@ -3280,6 +3285,7 @@ artistSecureServer user =
        )
   :<|> VideoCampaigns.campaignServer user
   :<|> artistUpdateOwnPhoto user
+  :<|> ArtistPhotos.artistPhotoSecureServer (requireArtistAccess user) user
 
 socialServer :: AuthedUser -> ServerT SocialAPI AppM
 socialServer user =
@@ -7908,8 +7914,6 @@ health = do
       , errHeaders = [("Content-Type", "application/json"), ("Cache-Control", "no-store"), ("Retry-After", "5")]
       }
 
-
-
 fanGetProfile :: AuthedUser -> AppM FanProfileDTO
 fanGetProfile user = do
   requireFanAccess user
@@ -7921,7 +7925,7 @@ fanUpdateProfile user rawUpdate = do
   requireFanAccess user
   validatedUpdate <- either throwError pure (validateFanProfileUpdate rawUpdate)
   let FanProfileUpdate{..} = validatedUpdate
-  Env pool _ <- ask
+  Env pool cfg <- ask
   now <- liftIO getCurrentTime
   result <- liftIO $ flip runSqlPool pool $ do
     let fanId = auPartyId user
@@ -7929,10 +7933,11 @@ fanUpdateProfile user rawUpdate = do
     case resolvedGenres of
       Left validationError -> pure (Left validationError)
       Right genres -> do
+        avatarUrl <- FanAvatar.reconcileSavedAvatar cfg fanId fpuAvatarUrl -- PROFILE-PHOTO-001: keep a newer upload
         _ <- upsert FanProfile
           { fanProfileFanPartyId     = fanId
           , fanProfileDisplayName    = fpuDisplayName
-          , fanProfileAvatarUrl      = fpuAvatarUrl
+          , fanProfileAvatarUrl      = avatarUrl
           , fanProfileFavoriteGenres = Nothing
           , fanProfileBio            = fpuBio
           , fanProfileCity           = fpuCity
@@ -7940,7 +7945,7 @@ fanUpdateProfile user rawUpdate = do
           , fanProfileUpdatedAt      = Just now
           }
           [ FanProfileDisplayName    =. fpuDisplayName
-          , FanProfileAvatarUrl      =. fpuAvatarUrl
+          , FanProfileAvatarUrl      =. avatarUrl
           , FanProfileBio            =. fpuBio
           , FanProfileCity           =. fpuCity
           , FanProfileUpdatedAt      =. Just now
@@ -8378,29 +8383,9 @@ artistUpdateOwnProfile user payload = do
   either throwBadRequest pure result
 
 artistUpdateOwnPhoto :: AuthedUser -> ArtistProfilePhotoUpdate -> AppM ArtistProfileDTO
-artistUpdateOwnPhoto user ArtistProfilePhotoUpdate{..} = do
+artistUpdateOwnPhoto user payload = do
   requireArtistAccess user
-  let heroImageUrl = T.strip aphuHeroImageUrl
-  when (T.null heroImageUrl) $
-    throwBadRequest "heroImageUrl is required"
-  current <- artistGetOwnProfile user
-  let payload = ArtistProfileUpsert
-        { apuArtistId = fromSqlKey (auPartyId user)
-        , apuDisplayName = Just (apDisplayName current)
-        , apuSlug = apSlug current
-        , apuBio = apBio current
-        , apuCity = apCity current
-        , apuHeroImageUrl = Just heroImageUrl
-        , apuSpotifyArtistId = apSpotifyArtistId current
-        , apuSpotifyUrl = apSpotifyUrl current
-        , apuYoutubeChannelId = apYoutubeChannelId current
-        , apuYoutubeUrl = apYoutubeUrl current
-        , apuWebsiteUrl = apWebsiteUrl current
-        , apuFeaturedVideoUrl = apFeaturedVideoUrl current
-        , apuGenreIds = apGenreIds current
-        , apuHighlights = apHighlights current
-        }
-  artistUpdateOwnProfile user payload
+  ArtistPhotos.updateOwnHeroPhoto (artistGetOwnProfile user) (artistUpdateOwnProfile user) user payload
 
 -- ============================================================================
 -- Notifications
@@ -8604,7 +8589,6 @@ partyFollowEntityToDTO names (Entity _ pf) =
     , pfViaNfc      = partyFollowViaNfc pf
     , pfStartedAt   = utctDay (partyFollowCreatedAt pf)
     }
-
 
 toArtistReleaseDTO :: Entity ArtistRelease -> ArtistReleaseDTO
 toArtistReleaseDTO (Entity releaseId release) =

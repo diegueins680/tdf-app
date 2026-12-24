@@ -41,13 +41,18 @@ import           System.Environment (lookupEnv)
 import           System.FilePath ((</>), addTrailingPathSeparator, normalise, takeExtension)
 
 import           TDF.API.Merch
+import           TDF.API.Types (DatafastCheckoutDTO, PaypalCreateDTO)
 import           TDF.Auth (AuthedUser(..), hasStrictAdminAccess)
 import qualified TDF.CMS.Models as CMS
 import qualified TDF.Commerce.CheckoutStore as Checkout
+import           TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
+import           TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 import           TDF.Commerce.Merch
 import qualified TDF.Commerce.RefundStore as Refund
 import           TDF.Config (assetsRootDir)
 import           TDF.DB (Env(..))
+import qualified TDF.Server.MerchBankTransfer as BankTransfer
+import qualified TDF.Server.MerchProviderPayments as ProviderPayments
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
 
 type AppM = ReaderT Env Handler
@@ -269,6 +274,12 @@ merchPublicServer =
   :<|> createPublicIssue
   :<|> cancelPublicOrder
   :<|> previewCartDiscount
+  :<|> selectOrderBankTransfer
+  :<|> submitOrderBankTransferEvidence
+  :<|> createOrderPaypalOrder
+  :<|> captureOrderPaypalOrder
+  :<|> createOrderDatafastCheckout
+  :<|> confirmOrderDatafastPayment
 
 listPublicStorefronts :: Maybe Text -> Maybe Text -> Maybe Int -> Maybe Int -> AppM [Value]
 listPublicStorefronts rawQuery rawCategory rawLimit rawOffset = do
@@ -712,7 +723,8 @@ previewCartDiscount cartId rawToken MerchDiscountPreviewRequest{..} = do
 -- contact fields. Sellers load those operational details through separately
 -- authorized store-scoped endpoints.
 loadOrder :: UUID -> Text -> Maybe Text -> AppM Value
-loadOrder orderId token exposedToken =
+loadOrder orderId token exposedToken = do
+  instructions <- liftIO (PaymentAvailability.bankTransferInstructions PaymentAvailability.FlowMerchandise)
   jsonOne err404
     "SELECT jsonb_build_object(\
     \ 'id',order_record.id,'orderNumber',order_record.order_number,'storeId',order_record.store_id,\
@@ -726,8 +738,28 @@ loadOrder orderId token exposedToken =
     \ 'discountCode',(SELECT redemption.code FROM merch_discount_redemption redemption WHERE redemption.order_id=order_record.id),\
     \ 'payment',(SELECT jsonb_build_object('checkoutId',checkout.id,'checkoutStatus',checkout.status,'expiresAt',checkout.expires_at,\
     \   'inProgress',merch_checkout_payment_in_flight(checkout.id),\
-    \   'payable',checkout.status='awaiting_payment' AND checkout.expires_at>now() AND order_record.commercial_status='created' AND order_record.payment_status='pending')\
+    \   'payable',checkout.status='awaiting_payment' AND checkout.expires_at>now() AND order_record.commercial_status='created' AND order_record.payment_status='pending'\
+    \     AND NOT EXISTS(SELECT 1 FROM merch_order_bank_transfer chosen WHERE chosen.order_id=order_record.id),\
+    \   'rail',(SELECT CASE WHEN attempt.provider IN ('paypal','datafast') THEN attempt.provider ELSE 'hosted' END\
+    \     FROM commerce_payment_attempt attempt WHERE attempt.checkout_id=checkout.id AND attempt.provider<>'bank_transfer'\
+    \     AND checkout.status IN ('awaiting_payment','processing')\
+    \     AND (attempt.status IN ('requires_customer_action','processing','requires_review')\
+    \       OR (attempt.status='created' AND attempt.provider NOT IN ('paypal','datafast')))\
+    \     ORDER BY attempt.created_at,attempt.id LIMIT 1),\
+    \   'datafastEligible',checkout.subtotal_minor=checkout.total_minor AND checkout.discount_minor=0\
+    \     AND checkout.tax_minor=0 AND checkout.fee_minor=0\
+    \     AND NOT EXISTS(SELECT 1 FROM commerce_checkout_line_item item WHERE item.checkout_id=checkout.id\
+    \       AND NOT (item.subtotal_minor::numeric=item.quantity::numeric*item.unit_amount_minor::numeric\
+    \         AND item.total_minor=item.subtotal_minor AND item.discount_minor=0 AND item.tax_minor=0 AND item.fee_minor=0)))\
     \   FROM commerce_checkout_session checkout WHERE checkout.id=order_record.checkout_id),\
+    \ 'bankTransfer',(SELECT jsonb_build_object('instructions',?::text,'paymentReference',order_record.order_number,\
+    \   'amountMinor',order_record.total_minor,'currency',order_record.currency,'evidenceStatus',evidence.status,\
+    \   'customerReference',evidence.customer_reference,'holdExpiresAt',transfer.hold_expires_at,\
+    \   'reviewNotes',CASE WHEN evidence.status='rejected' THEN evidence.review_notes END)\
+    \   FROM merch_order_bank_transfer transfer\
+    \   JOIN commerce_payment_attempt attempt ON attempt.checkout_id=transfer.checkout_id AND attempt.provider='bank_transfer' AND attempt.operation='manual_verify'\
+    \   JOIN commerce_manual_payment_evidence evidence ON evidence.payment_attempt_id=attempt.id AND evidence.checkout_id=transfer.checkout_id\
+    \   WHERE transfer.order_id=order_record.id),\
     \ 'lookupToken',?::text,'createdAt',order_record.created_at,'updatedAt',order_record.updated_at,\
     \ 'lines',(SELECT jsonb_agg(jsonb_build_object('id',line.id,'quantity',line.quantity,'unitPriceMinor',line.unit_price_minor,'subtotalMinor',line.subtotal_minor,'discountMinor',line.discount_minor,'totalMinor',line.total_minor,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id),\
     \ 'shipment',(SELECT jsonb_build_object('carrier',shipment.carrier,'trackingNumber',shipment.tracking_number,'trackingUrl',shipment.tracking_url,'status',shipment.status,'shippedAt',shipment.shipped_at,'deliveredAt',shipment.delivered_at) FROM merch_shipment shipment WHERE shipment.order_id=order_record.id ORDER BY shipment.created_at DESC LIMIT 1),\
@@ -735,7 +767,7 @@ loadOrder orderId token exposedToken =
     \ 'issues',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',issue.id,'issueType',issue.issue_type,'status',issue.status,'message',issue.public_message,'resolution',issue.resolution,'createdAt',issue.created_at,'updatedAt',issue.updated_at) ORDER BY issue.created_at,issue.id),'[]'::jsonb) FROM merch_order_issue issue WHERE issue.order_id=order_record.id)\
     \) FROM merch_order order_record JOIN merch_store store ON store.id=order_record.store_id\
     \ WHERE order_record.id=?::uuid AND order_record.lookup_token_hash=?"
-    [optionalText exposedToken,PersistText (uuidText orderId),PersistText (hashText token)]
+    [PersistText instructions,optionalText exposedToken,PersistText (uuidText orderId),PersistText (hashText token)]
 
 getPublicOrder :: UUID -> Maybe Text -> AppM Value
 getPublicOrder orderId rawToken = do
@@ -828,6 +860,55 @@ cancelPublicOrder orderId rawToken rawIdempotency MerchCancellationRequest{..} =
     Left _ -> throwError err500 { errBody = "Order cancellation invariant violated" }
     Right () -> loadOrder orderId token Nothing
 
+-- MKT-MERCH-TRANSFER-001. The journey lives in "TDF.Server.MerchBankTransfer";
+-- here the caller is checked and the order is read back.
+selectOrderBankTransfer :: UUID -> Maybe Text -> AppM Value
+selectOrderBankTransfer orderId rawToken = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  BankTransfer.selectTransfer orderId (hashText token)
+  loadOrder orderId token Nothing
+
+submitOrderBankTransferEvidence :: UUID -> Maybe Text -> MerchBankTransferEvidenceRequest -> AppM Value
+submitOrderBankTransferEvidence orderId rawToken payload = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  BankTransfer.reportTransfer orderId (hashText token) payload
+  loadOrder orderId token Nothing
+
+-- MKT-MERCH-PAYPAL-001 and MKT-MERCH-DATAFAST-001. The journeys live in
+-- "TDF.Server.MerchProviderPayments"; here the caller is checked and the order
+-- is read back.
+createOrderPaypalOrder :: UUID -> Maybe Text -> AppM PaypalCreateDTO
+createOrderPaypalOrder orderId rawToken = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.createPaypalOrder orderId (hashText token)
+
+captureOrderPaypalOrder :: UUID -> Maybe Text -> MerchPaypalCaptureRequest -> AppM Value
+captureOrderPaypalOrder orderId rawToken payload = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.capturePaypalOrder orderId (hashText token) payload
+  loadOrder orderId token Nothing
+
+createOrderDatafastCheckout
+  :: UUID -> Maybe Text -> DatafastCheckoutRequest -> DatafastClientRequest -> AppM DatafastCheckoutDTO
+createOrderDatafastCheckout orderId rawToken payload clientRequest = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.createDatafastCheckout orderId (hashText token) payload clientRequest
+
+confirmOrderDatafastPayment :: UUID -> Maybe Text -> Text -> AppM Value
+confirmOrderDatafastPayment orderId rawToken resourcePath = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.confirmDatafastPayment orderId (hashText token) resourcePath
+  loadOrder orderId token Nothing
+
+listAdminBankTransfers :: AuthedUser -> Maybe Text -> AppM [Value]
+listAdminBankTransfers user rawStatus = requireAdmin user >> BankTransfer.listTransfers rawStatus
+
+reviewAdminBankTransfer :: AuthedUser -> UUID -> MerchBankTransferReviewRequest -> AppM Value
+reviewAdminBankTransfer user orderId payload = do
+  requireAdmin user
+  BankTransfer.reviewTransfer user
+    (\storeId action entityId -> appendMerchAudit user "staff" storeId action "order" entityId) orderId payload
+
 merchProtectedServer :: AuthedUser -> ServerT MerchProtectedAPI AppM
 merchProtectedServer user =
        addFavorite user
@@ -879,6 +960,8 @@ merchProtectedServer user =
   :<|> putSellerPayoutProfile user
   :<|> getAdminPayoutProfile user
   :<|> verifyPayoutProfile user
+  :<|> listAdminBankTransfers user
+  :<|> reviewAdminBankTransfer user
 
 addFavorite :: AuthedUser -> UUID -> AppM NoContent
 addFavorite user productId = do

@@ -68,6 +68,7 @@ import qualified TDF.EventTicketSaleSpec as EventTicketSaleSpec
 import qualified TDF.EventSeriesSpec as EventSeriesSpec
 import qualified TDF.EventTournamentBracketSpec as EventTournamentBracketSpec
 import qualified TDF.EventTournamentSpec as EventTournamentSpec
+import qualified TDF.EventIncentiveSpec as EventIncentiveSpec
 import qualified TDF.EventOrganizerClaimSpec as EventOrganizerClaimSpec
 import qualified TDF.EventOrganizerSpec as EventOrganizerSpec
 import qualified TDF.InvoiceDatilSpec as InvoiceDatilSpec
@@ -145,6 +146,7 @@ import qualified TDF.Commerce.DomoCancellationSpec as DomoCancellationSpec
 import qualified TDF.Commerce.ArtistTipStoreSpec as ArtistTipStoreSpec
 import qualified TDF.Social.AccountOwnershipStoreSpec as AccountOwnershipStoreSpec
 import qualified TDF.Commerce.DepositPolicySpec as DepositPolicySpec
+import qualified TDF.Commerce.MerchRailSpec as MerchRailSpec
 import qualified TDF.Social.AccountOwnershipSpec as AccountOwnershipSpec
 import qualified TDF.Artists.PromotionSpec as ArtistPromotionSpec
 import qualified TDF.Artists.EnrichmentSpec as ArtistEnrichmentSpec
@@ -273,6 +275,7 @@ import TDF.Models (ArtistProfile (..), Party (..), RoleEnum (..), SocialSyncPost
 import qualified TDF.ModelsExtra as ME
 import qualified TDF.Profiles.ArtistSpec as ArtistSpec
 import qualified TDF.Profiles.ArtistActivationSpec as ArtistActivationSpec
+import qualified TDF.Profiles.ArtistPhotosSpec as ArtistPhotosSpec
 import qualified TDF.Operations.ModelSpec as OperationsModelSpec
 import qualified TDF.ServerAdminSpec as ServerAdminSpec
 import qualified TDF.DDEX.Detect as DDEXDetect
@@ -701,6 +704,7 @@ import qualified TDF.Social.DiscoverAffinitySpec as DiscoverAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
 import qualified TDF.Fans.ArtistSimilaritySpec as ArtistSimilaritySpec
 import qualified TDF.Fans.EventAffinitySpec as EventAffinitySpec
+import qualified TDF.Fans.FanAvatarSpec as FanAvatarSpec
 import qualified TDF.Social.FollowHandlerSpec as FollowHandlerSpec
 import qualified TDF.Server.EventRelationsSpec as EventRelationsSpec
 import qualified TDF.Server.PublicBookingNotificationsSpec as PublicBookingNotificationsSpec
@@ -969,6 +973,7 @@ main = hspec $ do
     EventSeriesSpec.spec
     EventTournamentBracketSpec.spec
     EventTournamentSpec.spec
+    EventIncentiveSpec.spec
     EventOrganizerClaimSpec.spec
     InvoiceDatilSpec.spec
     TicketManualReviewSpec.spec
@@ -18884,6 +18889,7 @@ main = hspec $ do
     ArtistTipStoreSpec.spec
     AccountOwnershipStoreSpec.spec
     DepositPolicySpec.spec
+    MerchRailSpec.spec
     AccountOwnershipSpec.spec
     ProviderRetrySpec.spec
     ArtistEnrichmentSpec.spec
@@ -18909,6 +18915,7 @@ main = hspec $ do
     VenueSearchSpec.spec
     ArtistSpec.spec
     ArtistActivationSpec.spec
+    ArtistPhotosSpec.spec
     ServerAuthSpec.spec
     AppleSignInSpec.spec
     OperationsInboundCaptureSpec.spec
@@ -18949,6 +18956,7 @@ main = hspec $ do
     ArtistRecommendationsSpec.spec
     ArtistSimilaritySpec.spec
     EventAffinitySpec.spec
+    FanAvatarSpec.spec
     FollowSpec.spec
     SuggestionRankSpec.spec
     SuggestionStoreSpec.spec
