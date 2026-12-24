@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 609,
-    "named": 520,
+    "total": 610,
+    "named": 521,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 609
+    "covered": 610
   },
   "routes": [
     {
@@ -1757,6 +1757,14 @@
       "basis": "named",
       "requirements": [
         "COMMUNITY-FAN-PROFILE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/fans/me/profile/avatar",
+      "basis": "named",
+      "requirements": [
+        "PROFILE-PHOTO-001"
       ]
     },
     {

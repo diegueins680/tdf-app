@@ -1,3 +1,12 @@
+// Static pages in tdf-hq-ui/public. Every fixed page links them in the HTML that is
+// readable without JavaScript: payment processors review a shop for its terms,
+// its privacy policy and a way to contact it.
+export const LEGAL_LINKS = [
+  { path: '/terminos-y-condiciones', label: 'Términos y Condiciones' },
+  { path: '/politica-de-privacidad', label: 'Política de Privacidad' },
+  { path: '/contacto', label: 'Contacto' },
+];
+
 // Titles match what each page sets for itself in the browser.
 const home = {
   title: 'Conciertos, artistas y música en Ecuador',
@@ -13,6 +22,9 @@ const home = {
         url: 'https://www.tdfrecords.net/inicio',
         logo: 'https://www.tdfrecords.net/tdf-app-icon-1024.png',
         sameAs: ['https://www.instagram.com/tdf.records.label/'],
+        email: 'info@tdfrecords.net',
+        address: { '@type': 'PostalAddress', streetAddress: 'Félix Oralabal N45-55', addressLocality: 'Quito', addressCountry: 'EC' },
+        contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', email: 'info@tdfrecords.net', telephone: '+593984755301', availableLanguage: ['es', 'en'] },
       },
       {
         '@type': 'WebSite',
@@ -91,7 +103,9 @@ const pages = {
 
 export function publicPage(pathname) {
   const path = pathname === '/' ? pathname : pathname.replace(/\/+$/, '');
-  return Object.hasOwn(pages, path) ? { path, ...pages[path] } : null;
+  if (!Object.hasOwn(pages, path)) return null;
+  const page = pages[path];
+  return { path, ...page, links: [...(page.links ?? []), ...LEGAL_LINKS] };
 }
 
 // Sign-in, payment, order and token pages: useful to one person, never a search result.
