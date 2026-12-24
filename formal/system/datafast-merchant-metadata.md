@@ -66,10 +66,17 @@ This first projection accepts canonical parents and lines whose stored subtotal
 equals their total and whose adjustment columns are zero. Nonzero discount, tax or fee
 adjustments require their own qualified economic projection and are refused;
 they are never absorbed into a fictitious item. Zero adjustment columns in this
-generic checkout schema do not establish a zero VAT rate. The renderer does not
-emit `SHOPPER_VAL_BASE0`, `SHOPPER_VAL_BASEIMP` or `SHOPPER_VAL_IVA`, because the
-authoritative fiscal classification is still pending. This cart work does not
-establish a complete certifiable Dataweb payload.
+generic checkout schema do not establish a zero VAT rate. By default the renderer
+does not emit `SHOPPER_VAL_BASE0`, `SHOPPER_VAL_BASEIMP` or `SHOPPER_VAL_IVA`,
+because the authoritative fiscal classification is still pending. Only when the
+owner declares these untaxed sales 0% VAT with
+`DATAFAST_TAX_PROJECTION=untaxed_base0` does the reader add the guide's
+mandatory breakdown: the whole amount as `SHOPPER_VAL_BASE0` and `0.00` for
+`SHOPPER_VAL_BASEIMP` and `SHOPPER_VAL_IVA`. That projection is reachable only
+after the parent and every line have proved zero tax, discount and fee, so a
+taxed checkout is still refused rather than reported as base 0. Any other value
+of the variable refuses new checkouts as a configuration error. This cart work
+does not establish a complete certifiable Dataweb payload.
 
 Persisted provider checkout reuse and existing payment status verification do
 not read or require this new cart projection. Removing or changing an editable
@@ -97,6 +104,40 @@ laboratory evidence is not proof of application checkout readiness. Do not infer
 tax allocation from a gross total or replace missing buyer data with fictitious
 defaults.
 
+
+## Phase-two buyer fields
+
+Datafast's guide marks the phase-two customer, billing and shipping fields
+mandatory and forbids placeholder values such as `SN`, `NA` or `0999999999`.
+Every fresh Dataweb checkout in the seven creation paths therefore requires
+buyer details in the request body (`buyer`, or `mcrDatafastBuyer` for the
+marketplace cart). They are validated before any provider attempt is allocated;
+a missing or invalid value is refused with HTTP 400 and a Spanish message that
+does not echo the value. Reopening a saved checkout accepts `{}` and never needs
+them. Nothing is persisted: the details are projected into the one gateway
+request and discarded.
+
+- `customer.identificationDocType` is `IDCARD`; the guide documents no other
+  type, so passports are not accepted for Datafast.
+- `customer.identificationDocId` is a cédula (nine or ten digits; a dropped
+  leading zero is restored to ten) or the first ten digits of a 13-digit RUC.
+- `customer.middleName` is sent only when the buyer supplies 2 to 50 characters.
+- `customer.merchantCustomerId` is the first 16 hexadecimal characters of the
+  SHA-256 of the trimmed, lower-cased buyer email: stable per buyer, never the
+  raw address.
+- `billing.street1` and `shipping.street1` carry the same 1–100 character
+  address without control characters; `billing.country` and `shipping.country`
+  are an ISO 3166-1 alpha-2 code, `EC` when omitted; `billing.postcode` is sent
+  only when supplied (up to 10 letters, digits or hyphens).
+
+The web checkout asks for these details in one shared dialog before starting a
+Datafast payment. Sandbox evidence (eu-test.oppwa.com, phase-two credentials,
+`testMode=EXTERNAL`, 2026-12-17) with the complete guide field set:
+`TDFF2-20261217025014-8570` approved `000.100.112` and
+`TDFF2-20261217025115-8570` declined `800.100.152` at a reserved amount. That
+run used an operator laboratory page, not this application, and the gateway
+also accepted checkout creation without these fields, so creation success is
+not evidence of certification readiness.
 
 ## Per-attempt provider reference and legacy verification
 

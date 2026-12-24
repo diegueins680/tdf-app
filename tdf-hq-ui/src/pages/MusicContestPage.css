@@ -1,0 +1,17 @@
+.music-contest { max-width: 64rem; margin: auto; padding: 1.25rem clamp(1rem,4vw,3rem) 5rem; }
+.contest-cover { display:flex; align-items:flex-end; min-height:18rem; border-radius:1rem; background:linear-gradient(0deg,#10151af5,transparent),url('/assets/tdf-ui/domo-pululahua-terrace-evening.jpg') center/cover; color:white; padding:clamp(1rem,5vw,3rem); }
+.contest-cover h1 { font-size:clamp(3rem,8vw,6rem); line-height:1; margin:.4rem 0; letter-spacing:-.045em; }
+.contest-cover p { margin:.75rem 0 0; }
+.music-contest section,.contest-panel { margin:2.5rem 0; }
+.music-contest h2 { font-size:1.65rem; margin:0 0 .65rem; }
+.music-contest form { display:grid; gap:.9rem; max-width:38rem; margin:1rem 0; }
+.music-contest label { display:block; }
+.music-contest input:not([type=checkbox]),.music-contest textarea,.music-contest select { display:block; width:100%; max-width:38rem; margin-top:.25rem; padding:.65rem; border:1px solid #888; border-radius:.4rem; font:inherit; box-sizing:border-box; }
+.music-contest button { cursor:pointer; padding:.6rem 1rem; border-radius:.45rem; border:1px solid currentColor; font:inherit; }
+.music-contest button:disabled { cursor:default; opacity:.6; }
+.music-contest summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+.contest-entry { margin:1.25rem 0; padding:1.25rem; border:1px solid #8888; border-radius:.8rem; }
+.contest-entry h3 { margin:.4rem 0; font-size:1.4rem; }
+.contest-entry video,.contest-entry audio { width:100%; max-height:25rem; }
+.contest-actions { display:flex; gap:.6rem; flex-wrap:wrap; }
+.contest-terms { white-space:pre-wrap; padding:.75rem 0; }

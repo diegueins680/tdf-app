@@ -61,11 +61,17 @@ type PrivateTrialsAPI =
   :<|> "students" :> Get '[JSON] [StudentDTO]
   :<|> "students" :> Header "Idempotency-Key" Text :> ReqBody '[JSON] StudentCreate :> PostCreated '[JSON] StudentDTO
   :<|> "students" :> Capture "id" Int :> ReqBody '[JSON] StudentUpdate :> Patch '[JSON] StudentDTO
-
   :<|> "trial-requests" :> "mine" :> Get '[JSON] [TrialQueueItem]
   :<|> "trial-requests" :> Capture "id" Int :> "detail" :> Get '[JSON] TrialContactDetail
   :<|> "trial-requests" :> Capture "id" Int :> "follow-up" :> Capture "key" UUID
         :> ReqBody '[JSON] TrialFollowUpInput :> Put '[JSON] NoContent
+  -- Last on purpose: tests destructure this API by position.
+  :<|> "class-sessions" :> "suggestions"
+        :> QueryParam "teacherId" Int :> QueryParam "studentId" Int :> QueryParam "subjectId" Int
+        :> QueryParam "roomId" Int :> QueryParam "durationMinutes" Int
+        :> QueryParam "from" UTCTime :> QueryParam "days" Int :> QueryParam "limit" Int
+        :> QueryParams "preferredStart" UTCTime :> QueryParams "preferredEnd" UTCTime
+        :> Get '[JSON] SlotSuggestionsDTO
 
 data TrialContactDetail = TrialContactDetail
   { contactEmail :: Maybe Text, contactPhone :: Maybe Text, followUp :: [TrialFollowUpEntry] }

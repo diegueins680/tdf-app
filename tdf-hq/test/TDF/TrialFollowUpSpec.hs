@@ -22,7 +22,7 @@ handlers who roles =
       _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
         :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
         :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
-        :<|> mine :<|> detail :<|> save = privateTrialsServer actor
+        :<|> mine :<|> detail :<|> save :<|> _ = privateTrialsServer actor
   in (mine, detail, save)
 
 spec :: SpecWith ConnectionPool

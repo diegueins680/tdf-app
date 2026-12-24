@@ -58,6 +58,11 @@ interface HostedProviderCheckoutProps {
   availabilityUnknown?: boolean;
   paymentFailure?: { method?: string | null; needsVerification: boolean } | null;
   disabled?: boolean;
+  /**
+   * Lets the buyer return to a provider page they already opened while
+   * `disabled` refuses new attempts. Starting or changing a payment stays off.
+   */
+  allowExistingSession?: boolean;
   english?: boolean;
   initialBuyerPhone?: string | null;
   /** Known buyer details used to prefill the Placetopay form. */
@@ -89,7 +94,9 @@ const methodCopy = (
   english: boolean,
 ): string => {
   const copy: Record<HostedPaymentMethodLabel, [string, string]> = {
-    placetopay_card: ['Card · Placetopay', 'Tarjeta · Placetopay'],
+    // One Placetopay choice: the buyer picks card, bank transfer or DeUna! on
+    // Placetopay's page (no paymentMethod restriction is sent).
+    placetopay_card: ['Card, bank transfer or DeUna! · Placetopay', 'Tarjeta, transferencia o DeUna! · Placetopay'],
     placetopay_bank_redirect: ['Online bank payment · Placetopay', 'Pago bancario en línea · Placetopay'],
     placetopay_deuna_qr: ['DeUna! QR · Placetopay', 'QR DeUna! · Placetopay'],
     payphone_card: ['Card · PayPhone', 'Tarjeta · PayPhone'],
@@ -311,6 +318,7 @@ export default function HostedProviderCheckout({
   availabilityUnknown = false,
   paymentFailure,
   disabled = false,
+  allowExistingSession = false,
   english = false,
   initialBuyerPhone,
   initialBuyer,
@@ -1008,7 +1016,7 @@ export default function HostedProviderCheckout({
         ? 'Status could not be refreshed. TDF will check this payment again.'
         : 'No pudimos actualizar el estado. Volveremos a consultar este pago.'}</Alert>}
       {statusCheck !== 'unavailable' && existingRedirect && session?.state === 'requires_customer_action' && (
-        <Button variant="contained" onClick={() => navigate(session.provider, existingRedirect)} disabled={disabled || busy || statusCheck === 'checking'}>
+        <Button variant="contained" onClick={() => navigate(session.provider, existingRedirect)} disabled={(disabled && !allowExistingSession) || busy || statusCheck === 'checking'}>
           {english ? 'Continue on the secure provider page' : 'Continuar con el pago'}
         </Button>
       )}

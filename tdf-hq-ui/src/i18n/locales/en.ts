@@ -6,6 +6,17 @@ import marketplace from './marketplace.en';
 import authEntry from './authEntry.en';
 const en = {
   app: mobileApp,
+  artistSocial: {
+    platform: 'Platform',
+    allPlatforms: 'All platforms',
+    exports: 'Export up to 30 posts',
+    copyLinks: 'Copy links',
+    copied: 'Links copied.',
+    copyError: 'Could not copy links.',
+    heading: 'Artist posts',
+    openPost: 'View post on {{platform}}',
+    loadError: 'Artist posts could not be loaded.',
+  },
   accountDeletion,
   eventTask: {
     title: 'Task and responsibilities', back: 'Back to events', open: 'View RACI',

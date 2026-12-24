@@ -12,7 +12,7 @@ test('event money fields accept currency units and associate errors without a fi
     // Signed-in shell lifecycle calls are synthetic too; they are independent
     // of submitting these forms. Every other non-GET is captured and refused.
     if (request.method() === 'POST' && [
-      '/session/onboarding/reconcile', '/radio/presence', '/navigation/preferences/social.events/visit',
+      '/session/onboarding/reconcile', '/radio/presence', '/navigation/preferences/social.events/visit', '/navigation/preferences/social.event.detail/visit',
     ].includes(path)) return route.fulfill({ json: {} });
     if (request.method() === 'DELETE' && path === '/radio/presence') return route.fulfill({ status: 204 });
     if (request.method() !== 'GET') {
@@ -25,10 +25,15 @@ test('event money fields accept currency units and associate errors without a fi
     } });
     if (path === '/session/preferences') return route.fulfill({ json: preferences });
     if (path === '/health') return route.fulfill({ json: { status: 'ok', db: 'ok' } });
-    if (path === '/social-events/events') return route.fulfill({ json: [{
+    const event = {
       eventId: '7', eventOrganizerPartyId: '42', eventTitle: 'Importes sintéticos',
       eventStart: '2099-05-03T20:00:00Z', eventCurrency: 'EUR', eventArtists: [],
-    }] });
+      eventImageUrl: '/event-fallback.svg', eventVenueId: '14', eventDescription: 'Descripción de prueba',
+    };
+    if (path === '/social-events/venues/14') return route.fulfill({ json: { venueName: 'Sala Central', venueCity: 'Quito' } });
+    if (path === '/social-events/events') return route.fulfill({ json: [event] });
+    if (path === '/social-events/events/7') return route.fulfill({ json: event });
+    if (path === '/social-events/events/7/ticket-sale') return route.fulfill({ status: 403, json: {} });
     if (path === '/social-events/events/7/finance-summary') return route.fulfill({ json: {
       efsEventId: '7', efsCurrency: 'EUR', efsPlannedIncomeCents: 0, efsPlannedExpenseCents: 0,
       efsActualIncomeCents: 0, efsActualExpenseCents: 0, efsNetCents: 0,
@@ -38,8 +43,23 @@ test('event money fields accept currency units and associate errors without a fi
     if (path.startsWith('/catalogs/')) return route.fulfill({ json: { items: [], states: [] } });
     return route.fulfill({ json: [] });
   });
-  await page.goto('/social/eventos');
-  const price = page.getByRole('textbox', { name: 'Precio (USD)', exact: true });
+  await page.goto('/social/eventos?city=Quito');
+  const card = page.getByRole('link', { name: 'Ver evento Importes sintéticos', exact: true });
+  await expect(card).toBeVisible();
+  await expect(page.getByText('Invitar', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Comprar con tarjeta' })).toHaveCount(0);
+  await expect(page.getByText('Finanzas del evento', { exact: true })).toHaveCount(0);
+  await expect(card).toContainText('Sala Central');
+  await expect(card.getByRole('img')).toHaveAttribute('alt', 'Afiche de Importes sintéticos');
+  await expect(page.getByText('Descripción de prueba')).toHaveCount(0);
+  await card.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await card.screenshot({ path: testInfo.outputPath('event-summary.png') });
+  await card.click();
+  await expect(page).toHaveURL(/\/social\/eventos\/7$/);
+  await expect(page.locator('a[href="/social/eventos?city=Quito"]')).toHaveAccessibleName('Eventos');
+  await expect(page.getByText('Descripción de prueba')).toBeVisible();
+  await expect(page.getByText('Órdenes del evento', { exact: true })).toBeVisible();
+  const price = page.getByRole('textbox', { name: 'Precio (EUR)', exact: true });
   const budget = page.getByRole('textbox', { name: 'Plan (EUR)', exact: true });
   const contract = page.getByRole('textbox', { name: 'Monto (EUR)', exact: true }).nth(0);
   const finance = page.getByRole('textbox', { name: 'Monto (EUR)', exact: true }).nth(1);
@@ -58,7 +78,7 @@ test('event money fields accept currency units and associate errors without a fi
   for (const concept of await page.getByRole('textbox', { name: 'Concepto', exact: true }).all()) await concept.fill('Concepto sintético');
   for (const name of ['Crear tipo de entrada', 'Agregar línea', 'Crear contrato', 'Registrar']) {
     await page.getByRole('button', { name, exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'El precio debe tener como máximo dos decimales.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'El precio debe tener como máximo dos decimales.' }).first()).toBeVisible();
   }
   expect(writes).toEqual([]);
   await page.addScriptTag({ content: axe.source });

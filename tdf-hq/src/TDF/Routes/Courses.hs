@@ -30,6 +30,7 @@ module TDF.Routes.Courses
   , WhatsAppWebhookAPI
   ) where
 
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import           Data.Char (isAlphaNum)
@@ -424,6 +425,7 @@ type CoursesPublicAPI =
   :<|> "public" :> "courses" :> Capture "slug" Text :> "registrations" :> Capture "registrationId" Int64
          :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] APITypes.DatafastCheckoutDTO
   :<|> "public" :> "courses" :> Capture "slug" Text :> "registrations" :> Capture "registrationId" Int64
          :> "datafast" :> "status"

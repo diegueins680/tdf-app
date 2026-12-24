@@ -83,6 +83,8 @@ import qualified TDF.Config as Config
 import TDF.DB (Env (..))
 import TDF.Models (Party (..), RoleEnum (Admin, Fan))
 import TDF.Models.SocialEventsModels
+import TDF.Ticketing.Issuance (issueMissingTicketsForOrder)
+import TDF.Ticketing.ParticipantArtist (isParticipantTierCode, participantArtistName)
 import TDF.Server.SocialEventsHandlers
     ( assignMissingEventOrganizer
     , postgresVisibleImportedMetadataClause
@@ -165,6 +167,116 @@ spec = describe "social event handler helpers" $ do
                 BL8.unpack (errBody err) `shouldContain` "Multiple RSVP rows exist"
             Right value ->
                 expectationFailure ("Expected duplicate RSVP rows to be rejected, got: " <> show value)
+
+    it "lists paying buyers of musician tiers as event artists, once, and only for those tiers" $ do
+        pool <- runNoLoggingT $ createSqlitePool ":memory:" 1
+        runSqlPool initializeSocialSchema pool
+        now <- getCurrentTime
+        let eventKey :: SocialEventId
+            eventKey = toSqlKey 91
+            musicianTier :: EventTicketTierId
+            musicianTier = toSqlKey 61
+            audienceTier :: EventTicketTierId
+            audienceTier = toSqlKey 62
+            tier code =
+                EventTicketTier
+                    { eventTicketTierEventId = eventKey
+                    , eventTicketTierCode = code
+                    , eventTicketTierName = code
+                    , eventTicketTierDescription = Nothing
+                    , eventTicketTierPriceCents = 500
+                    , eventTicketTierCurrency = "USD"
+                    , eventTicketTierCurrencyId = Nothing
+                    , eventTicketTierQuantityTotal = 12
+                    , eventTicketTierQuantitySold = 0
+                    , eventTicketTierSalesStart = Nothing
+                    , eventTicketTierSalesEnd = Nothing
+                    , eventTicketTierIsActive = True
+                    , eventTicketTierPosition = Nothing
+                    , eventTicketTierEnableWaitlist = False
+                    , eventTicketTierAllowTransfers = True
+                    , eventTicketTierRequiresRecordingConsent = False
+                    , eventTicketTierRefundPolicy = "full"
+                    , eventTicketTierRefundDeadline = Nothing
+                    , eventTicketTierCreatedAt = now
+                    , eventTicketTierUpdatedAt = now
+                    }
+            paidOrder tierKey buyer name =
+                EventTicketOrder
+                    { eventTicketOrderEventId = eventKey
+                    , eventTicketOrderTierId = tierKey
+                    , eventTicketOrderBuyerPartyId = buyer
+                    , eventTicketOrderBuyerName = name
+                    , eventTicketOrderBuyerEmail = Just "musico@example.com"
+                    , eventTicketOrderQuantity = 1
+                    , eventTicketOrderAmountCents = 500
+                    , eventTicketOrderCurrency = "USD"
+                    , eventTicketOrderStatus = "paid"
+                    , eventTicketOrderMetadata = Nothing
+                    , eventTicketOrderCheckoutIdempotencyKey = Nothing
+                    , eventTicketOrderPurchasedAt = now
+                    , eventTicketOrderStripePaymentIntentId = Nothing
+                    , eventTicketOrderPromoCodeId = Nothing
+                    , eventTicketOrderOriginalAmountCents = Nothing
+                    , eventTicketOrderPaymentMethod = Nothing
+                    , eventTicketOrderCreatedAt = now
+                    , eventTicketOrderUpdatedAt = now
+                    }
+            issue order = do
+                orderKey <- insert order
+                void (issueMissingTicketsForOrder now orderKey order)
+            listedArtists =
+                map (eventArtistArtistId . entityVal)
+                    <$> selectList [EventArtistEventId ==. eventKey] []
+        runSqlPool
+            (do
+                rawExecute "INSERT INTO party (id,display_name,is_org,created_at) VALUES (501,'Cuenta Nueva',0,CURRENT_TIMESTAMP)" []
+                rawExecute "INSERT INTO party (id,display_name,is_org,created_at) VALUES (502,'Ana',0,CURRENT_TIMESTAMP)" []
+                rawExecute "INSERT INTO party (id,display_name,is_org,created_at) VALUES (503,'Solo Público',0,CURRENT_TIMESTAMP)" []
+                insertKey eventKey (seedSocialEvent "1" "Jueves de Jam" now)
+                insertKey musicianTier (tier "MUSICO")
+                insertKey audienceTier (tier "PUBLICO")
+            )
+            pool
+        existingKey <-
+            runSqlPool
+                (insert
+                    ArtistProfile
+                        { artistProfilePartyId = Just "502"
+                        , artistProfileName = "Ana Trío"
+                        , artistProfileBio = Nothing
+                        , artistProfileAvatarUrl = Nothing
+                        , artistProfileGenres = Nothing
+                        , artistProfileSocialLinks = Nothing
+                        , artistProfileCountryCode = Nothing
+                        , artistProfileCountryId = Nothing
+                        , artistProfileCreatedAt = now
+                        , artistProfileUpdatedAt = now
+                        })
+                pool
+        runSqlPool
+            (do
+                -- New buyer: a basic profile named from checkout is created and listed.
+                issue (paidOrder musicianTier (Just "501") (Just "  Luis Bajo  "))
+                -- Paying twice does not list the same artist twice.
+                issue (paidOrder musicianTier (Just "501") (Just "Luis Bajo"))
+                -- Buyer with a profile: the existing one is listed, none created.
+                issue (paidOrder musicianTier (Just "502") Nothing)
+                -- Audience tier and guest checkout list nobody.
+                issue (paidOrder audienceTier (Just "503") (Just "Solo Público"))
+                issue (paidOrder musicianTier Nothing (Just "Invitado"))
+            )
+            pool
+        created <- runSqlPool (selectList [ArtistProfilePartyId ==. Just "501"] []) pool
+        map (artistProfileName . entityVal) created `shouldBe` ["Luis Bajo"]
+        audienceProfiles <- runSqlPool (count [ArtistProfilePartyId ==. Just "503"]) pool
+        audienceProfiles `shouldBe` 0
+        listed <- runSqlPool listedArtists pool
+        sort (map fromSqlKey listed)
+            `shouldBe` sort (map (fromSqlKey . entityKey) created ++ [fromSqlKey existingKey])
+        participantNameExamples `shouldBe` [Just "Checkout", Just "Cuenta", Nothing]
+        map isParticipantTierCode ["MUSICO", " musico ", "MUSICO-2", "GENERAL"]
+            `shouldBe` [True, True, False, False]
 
     it "creates, updates, reads, summarizes, and idempotently deletes only the session Party RSVP" $ do
         pool <- runNoLoggingT $ createSqlitePool ":memory:" 1
@@ -1077,6 +1189,10 @@ spec = describe "social event handler helpers" $ do
                         , socialEventWorkflowStateId = Just socialEventWorkflowStateFixtureId
                         }
                     )
+                -- EVT-LIST-VISIBILITY-001: ordinary viewers list only publicly listable states.
+                rawExecute
+                    "INSERT INTO workflow_state_capability(state_id,capability_code,enabled) VALUES (?, 'public-listable', 1)"
+                    [toPersistValue socialEventWorkflowStateFixtureId]
                 _ <- insert (sourceRef "ticketmaster" "pilot-private-13" hiddenEventKey "missing" "https://tickets.example.com/private-pilot")
                 _ <- insert (sourceRef "ticketmaster" "public-14" publicEventKey "on_sale" "https://tickets.example.com/public")
                 _ <- insert (sourceRef "buenplan" "draft-merge-14" publicEventKey "draft:on_sale" "https://tickets.example.com/draft-option")
@@ -1843,6 +1959,68 @@ spec = describe "social event handler helpers" $ do
                     expectationFailure
                         ("Expected retry cleanup for a committed deletion, got: " <> show err)
             doesDirectoryExist orphanedEventDir `shouldReturn` False
+
+    it "lists only owned, delegated, invited, or public listable events to an ordinary viewer" $ do
+        cfg <- Config.loadConfig
+        pool <- runNoLoggingT $ createSqlitePool ":memory:" 1
+        runSqlPool initializeSocialSchema pool
+        now <- getCurrentTime
+        let listable owner title metadata =
+                (seedSocialEvent owner title now)
+                    { socialEventMetadata = metadata
+                    , socialEventWorkflowStateId = Just socialEventWorkflowStateFixtureId
+                    }
+            planning owner title metadata =
+                (seedSocialEvent owner title now)
+                    { socialEventMetadata = metadata
+                    , socialEventWorkflowStateId = UUID.fromString "00000000-0000-4000-8000-000000000236"
+                    }
+            cancelled owner title metadata =
+                (seedSocialEvent owner title now)
+                    { socialEventMetadata = metadata
+                    , socialEventWorkflowStateId = UUID.fromString "00000000-0000-4000-8000-000000000239"
+                    }
+            invitation eventKey toParty status =
+                EventInvitation eventKey (Just "1") (Just toParty) status Nothing now now
+        runSqlPool
+            ( do
+                rawExecute
+                    "INSERT INTO workflow_state_capability(state_id,capability_code,enabled) VALUES (?, 'public-listable', 1)"
+                    [toPersistValue socialEventWorkflowStateFixtureId]
+                insertKey (toSqlKey 61) (listable "1" "Public on sale" (Just "{\"isPublic\":true}"))
+                insertKey (toSqlKey 62) (planning "1" "Public in planning" (Just "{\"isPublic\":true}"))
+                insertKey (toSqlKey 63) (listable "1" "Private on sale" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 64) (listable "1" "No visibility metadata" Nothing)
+                insertKey (toSqlKey 65) (planning "2" "Viewer's own private plan" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 66) (planning "1" "Invited private plan" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 67) (planning "1" "Declined private plan" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 68) (planning "1" "Pending invitation without status" Nothing)
+                insertKey (toSqlKey 69) (cancelled "1" "Public cancelled" (Just "{\"isPublic\":true}"))
+                insertKey (toSqlKey 70) (cancelled "1" "Private cancelled" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 71) (planning "1" "Delegated private plan" (Just "{\"isPublic\":false}"))
+                _ <- insert (EventAdminMember (toSqlKey 71) "2" "1" now)
+                _ <- insert (invitation (toSqlKey 66) "2" (Just "pending"))
+                _ <- insert (invitation (toSqlKey 67) "2" (Just "declined"))
+                _ <- insert (invitation (toSqlKey 68) "2" Nothing)
+                _ <- insert (invitation (toSqlKey 62) "3" (Just "accepted"))
+                pure ()
+            )
+            pool
+        let env = Env{envPool = pool, envConfig = cfg}
+            listFor user =
+                runHandler $
+                    runReaderT
+                        (socialEventListHandlerFor user Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing)
+                        env
+        viewer <- listFor (socialEventUser 2)
+        fmap (map eventId) viewer
+            `shouldSatisfy` either (const False) (`sameIds` ["61", "65", "66", "68", "69", "71"])
+        stranger <- listFor (socialEventUser 4)
+        fmap (map eventId) stranger
+            `shouldSatisfy` either (const False) (`sameIds` ["61", "69"])
+        admin <- listFor (strictAdminSocialEventUser 9)
+        fmap (map eventId) admin
+            `shouldSatisfy` either (const False) (`sameIds` map (T.pack . show) [61 .. 71 :: Int])
 
     it "excludes suppressed imports inside strict-admin pagination" $ do
         cfg <- Config.loadConfig
@@ -2928,6 +3106,9 @@ socialEventUnavailableWorkflowStateFixtureId =
         Just workflowStateId -> workflowStateId
         Nothing -> error "Invalid unavailable social-event workflow-state fixture UUID"
 
+sameIds :: [Maybe T.Text] -> [T.Text] -> Bool
+sameIds actual expected = sort actual == sort (map Just expected)
+
 seedSocialEvent :: T.Text -> T.Text -> UTCTime -> SocialEvent
 seedSocialEvent owner title now =
     SocialEvent
@@ -3363,3 +3544,10 @@ currencyReject (Left err) = do
     errHTTPCode err `shouldBe` 500
     BL8.unpack (errBody err) `shouldContain` "currency"
 currencyReject (Right value) = expectationFailure ("Expected currency refusal, got " <> show value)
+
+participantNameExamples :: [Maybe T.Text]
+participantNameExamples =
+    [ participantArtistName [Just " Checkout ", Just "Cuenta"]
+    , participantArtistName [Just "   ", Just "Cuenta"]
+    , participantArtistName [Just "Bad\tName", Nothing]
+    ]

@@ -19,6 +19,7 @@ import type {
   MarketplaceDepositSettlementDTO,
   MarketplaceDepositSettlementSubmitPayload,
 } from './types';
+import type { DatafastBuyerDetails } from './datafastBuyer';
 
 export interface CartItemUpdate {
   mciuListingId: string;
@@ -36,6 +37,8 @@ export interface CheckoutRequest {
   mcrRentalTermsAccepted?: boolean;
   mcrIdentityDocumentType?: 'cedula' | 'passport' | 'ruc';
   mcrIdentityDocumentNumber?: string;
+  /** Read only by the Datafast route; required for a fresh Dataweb checkout. */
+  mcrDatafastBuyer?: DatafastBuyerDetails;
 }
 
 const lookupStorageKey = (orderId: string) => `tdf-marketplace-order-lookup:${orderId}`;

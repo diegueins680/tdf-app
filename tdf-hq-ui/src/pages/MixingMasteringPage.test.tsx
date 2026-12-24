@@ -153,6 +153,10 @@ describe('MixingMasteringPage commercial truthfulness', () => {
     createOrderMock.mockRejectedValueOnce(new Error('API unavailable; no order was created'));
     await reachPaymentStep();
     fireEvent.click(await screen.findByRole('button', { name: /Datafast/ }));
+    // Datafast asks for the buyer's document and address before any order exists.
+    fireEvent.change(await screen.findByLabelText(/Número de documento/), { target: { value: '1710034065' } });
+    fireEvent.change(screen.getByLabelText(/Dirección/), { target: { value: 'Av. Amazonas N34' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByText('API unavailable; no order was created')).toBeTruthy();
     expect(screen.queryByText('Pedido creado')).toBeNull();

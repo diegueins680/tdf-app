@@ -66,7 +66,7 @@ it.each(['', '0', '-1', '25.505', '1e2', '90071992547409.92'])('blocks product a
 
 it('converts delivery fees exactly and allows explicit free delivery', async () => {
   await mount();
-  fireEvent.click(screen.getByRole('tab', { name: 'Políticas y entrega' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Políticas, entrega y descuentos' }));
   const rate = screen.getByLabelText(/^Tarifa \(USD\)/);
   change(rate, '5,25');
   fireEvent.click(screen.getByRole('button', { name: 'Agregar zona' }));
@@ -78,7 +78,7 @@ it('converts delivery fees exactly and allows explicit free delivery', async () 
 
 it('blocks invalid delivery amounts, keeps the input, and supports correction', async () => {
   await mount();
-  fireEvent.click(screen.getByRole('tab', { name: 'Políticas y entrega' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Políticas, entrega y descuentos' }));
   const rate = screen.getByLabelText(/^Tarifa \(USD\)/);
   change(rate, '5,255');
   expect(rate.getAttribute('aria-invalid')).toBe('true');

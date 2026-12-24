@@ -3,18 +3,22 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-import type { SocialArtistDTO, SocialEventDTO } from '../api/socialEvents';
+import { DateTime } from 'luxon';
+
+import type { EventSeriesDTO, SocialArtistDTO, SocialEventDTO } from '../api/socialEvents';
 
 const EVENT_TYPE_ID = '41000000-0000-4000-8000-000000000001';
+const JAM_TYPE_ID = '41000000-0000-4000-8000-000000000002';
 const createEvent = jest.fn<(payload: SocialEventDTO) => Promise<SocialEventDTO>>();
 const getEvent = jest.fn<(eventId: string) => Promise<SocialEventDTO>>();
 const updateEvent = jest.fn<(eventId: string, payload: SocialEventDTO) => Promise<SocialEventDTO>>();
 const uploadEventImage = jest.fn<(eventId: string, file: File, name?: string) => Promise<unknown>>();
 const listArtists = jest.fn<() => Promise<SocialArtistDTO[]>>(async () => []);
+const repeatEvent = jest.fn<(eventId: string, starts: string[]) => Promise<EventSeriesDTO>>();
 
 jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: {
-    createEvent, getEvent, updateEvent, uploadEventImage, listArtists,
+    createEvent, getEvent, updateEvent, uploadEventImage, listArtists, repeatEvent,
     listVenues: async () => [],
     createLogisticsMember: jest.fn(),
   },
@@ -30,7 +34,7 @@ jest.unstable_mockModule('../api/catalogs', () => ({
     listPublicBatch: async () => ({
       catalogs: [{
         catalog: { code: 'event-types' },
-        items: [{ id: EVENT_TYPE_ID, name: 'Concierto' }],
+        items: [{ id: EVENT_TYPE_ID, code: 'concert', name: 'Concierto' }, { id: JAM_TYPE_ID, code: 'jam', name: 'Jam' }],
         defaults: [{ scopeKind: 'social-event', scopeId: 'global', entityId: EVENT_TYPE_ID }],
       }],
     }),
@@ -83,6 +87,13 @@ beforeEach(() => {
     eventPublicListable: payload.eventWorkflowStateId === 'announced',
   }));
   uploadEventImage.mockResolvedValue({});
+  repeatEvent.mockImplementation(async (eventId, starts) => ({
+    esSeriesId: '9',
+    esDates: [eventId, ...starts.map((_, index) => String(43 + index))].map((id, index) => ({
+      esdEventId: id,
+      esdStart: index === 0 ? '2026-12-17T01:00:00.000Z' : starts[index - 1]!,
+    })),
+  }));
 });
 afterEach(() => { cleanup(); });
 
@@ -94,11 +105,36 @@ describe('CollaborativeEventCreatorPage', () => {
     renderPage('/social/eventos/nuevo?circuito=jams');
     expect(screen.getByRole('heading', { name: 'Registrar una jam' })).toBeTruthy();
     fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Jam del café' } });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
     await keepPlanning();
-    expect(createEvent.mock.calls[0]?.[0]).toMatchObject({ eventTitle: 'Jam del café', eventDescription: 'Circuito de Jams' });
+    expect(createEvent.mock.calls[0]?.[0]).toMatchObject({
+      eventTitle: 'Jam del café', eventDescription: 'Circuito de Jams', eventTypeId: JAM_TYPE_ID,
+    });
     expect(localStorage.getItem(key)).toBe(saved);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear otro' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps the catalog default for an ordinary event', async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lets a jam organiser choose another type and keeps that choice after a reload', async () => {
+    const view = renderPage('/social/eventos/nuevo?circuito=jams');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Concierto' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    view.unmount();
+    renderPage('/social/eventos/nuevo?circuito=jams');
+    await screen.findByRole('button', { name: 'Jam' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('keeps a typed place that is not a listed venue as the public address', async () => {
@@ -222,7 +258,8 @@ describe('CollaborativeEventCreatorPage', () => {
     const lineup = screen.getByRole('combobox', { name: 'Artistas que se presentan' });
     fireEvent.change(lineup, { target: { value: 'Banda Invitada' } });
     fireEvent.keyDown(lineup, { key: 'Enter' });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    const expectedType = entry.includes('circuito=jams') ? 'Jam' : 'Concierto';
+    await waitFor(() => expect(screen.getByRole('button', { name: expectedType }).getAttribute('aria-pressed')).toBe('true'));
     fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
 
     const dialog = await publishDialog();
@@ -292,6 +329,61 @@ describe('CollaborativeEventCreatorPage', () => {
       eventWorkflowStateId: 'announced',
     }));
     expect(createEvent).toHaveBeenCalledTimes(1);
+  });
+
+  // EVT-SERIES-001
+  it('repeats the event every week and publishes all its dates together', async () => {
+    renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Jueves de Jam' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Se repite' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Cada semana' }));
+    const start = DateTime.now().setZone('America/Guayaquil').plus({ hours: 1 }).startOf('hour');
+    fireEvent.change(screen.getByLabelText(/Hasta/), { target: { value: start.plus({ days: 14 }).toFormat('yyyy-MM-dd') } });
+    expect(screen.getByText(/2 fechas más/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '¿Publicar las 3 fechas?' });
+    expect(repeatEvent).toHaveBeenCalledWith('42', [
+      start.plus({ weeks: 1 }).toUTC().toISO(),
+      start.plus({ weeks: 2 }).toUTC().toISO(),
+    ]);
+    const publish = within(dialog).getByRole('button', { name: 'Publicar ahora' });
+    await waitFor(() => expect(publish.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(publish);
+    await screen.findByText(/Tus fechas son públicas/);
+    expect(updateEvent.mock.calls.map(([eventId]) => eventId)).toEqual(['42', '43', '44']);
+    expect(screen.getByText(/También se crearon 2 fechas más/)).toBeTruthy();
+    expect(screen.getByText('3 fechas')).toBeTruthy();
+  });
+
+  it('creates the other dates only once the art is in, and keeps them when publishing them cannot start', async () => {
+    uploadEventImage.mockRejectedValueOnce(new Error('Sin conexión'));
+    renderPage();
+    chooseArt(art());
+    fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Jueves de Jam' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Se repite' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Cada semana' }));
+    const start = DateTime.now().setZone('America/Guayaquil').plus({ hours: 1 }).startOf('hour');
+    fireEvent.change(screen.getByLabelText(/Hasta/), { target: { value: start.plus({ days: 14 }).toFormat('yyyy-MM-dd') } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
+    await keepPlanning();
+
+    const createDates = screen.getByRole('button', { name: 'Crear las demás fechas' });
+    expect(createDates.hasAttribute('disabled')).toBe(true);
+    expect(repeatEvent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await screen.findByText('Arte cargado');
+    await waitFor(() => expect(createDates.hasAttribute('disabled')).toBe(false));
+
+    getEvent.mockRejectedValueOnce(new Error('Sin conexión'));
+    fireEvent.click(createDates);
+    await screen.findByText(/También se crearon 2 fechas más/);
+    expect(await screen.findByText(/2 de las fechas quedaron en planificación/)).toBeTruthy();
+    expect(repeatEvent).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Crear las demás fechas' })).toBeNull();
   });
 
   it('starts another event without the previous unlisted place', async () => {

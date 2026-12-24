@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/MusicRelease/Money.hs": "009e99d0b79677e2eb8c3c8753db3f5842b142adcebef509e1093aee27abec49",
+    "tdf-hq/sql/2026-10-15_music_exact_minor_units.sql": "d80703d04d4508c3a3e0b47ffe6eb2583bc1a29e84a6b05f3f09f1afe17e2782"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MUSIC-NUMERIC-WIRE-001",
+      "category": "source-derived-numericwire-SMT",
+      "implementation": "TDF.MusicRelease.Money.musicMinorUnitsJSON; public.music_minor_units_json",
+      "method": "Z3 QF_BVFP UNSAT of the negated claim; SAT boundary and text-branch witnesses; source mutation controls; serialized replay",
+      "mapping": "The encoder guard and the bound it names are read from the pinned Haskell source and the BETWEEN bounds from the pinned SQL function, lowered to signed 64-bit comparisons; binary64 conversion is IEEE 754 round-to-nearest-even",
+      "assumptions": [
+        "Defined signed Int64 amount; Int64 negation as in the source",
+        "A JSON number consumer holds the value in IEEE 754 binary64",
+        "PostgreSQL BETWEEN on bigint is inclusive on both ends",
+        "Restricted source translator is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Guard range contract only. No compiler or translator refinement, no claim about Aeson, jsonb or decimal text rendering, the decoder, price admission or any client.",
+      "id": "numeric-exact",
+      "claim": "Every amount the encoder guard sends to the JSON number branch equals its nearest binary64 value."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MUSIC-NUMERIC-WIRE-001",
+      "category": "source-derived-numericwire-SMT",
+      "implementation": "TDF.MusicRelease.Money.musicMinorUnitsJSON; public.music_minor_units_json",
+      "method": "Z3 QF_BVFP UNSAT of the negated claim; SAT boundary and text-branch witnesses; source mutation controls; serialized replay",
+      "mapping": "The encoder guard and the bound it names are read from the pinned Haskell source and the BETWEEN bounds from the pinned SQL function, lowered to signed 64-bit comparisons; binary64 conversion is IEEE 754 round-to-nearest-even",
+      "assumptions": [
+        "Defined signed Int64 amount; Int64 negation as in the source",
+        "A JSON number consumer holds the value in IEEE 754 binary64",
+        "PostgreSQL BETWEEN on bigint is inclusive on both ends",
+        "Restricted source translator is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Guard range contract only. No compiler or translator refinement, no claim about Aeson, jsonb or decimal text rendering, the decoder, price admission or any client.",
+      "id": "sql-agreement",
+      "claim": "The SQL function takes its number branch for exactly the amounts the Haskell guard admits."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/MusicRelease/Money.hs",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "009e99d0b79677e2eb8c3c8753db3f5842b142adcebef509e1093aee27abec49",
+      "semanticReview": "maxNumericMinor is one top-level Int64 constant; musicMinorUnitsJSON has one definition with the recognized two-branch shape; the module defines no comparison operator or negate.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and their imports before the pin is updated."
+    },
+    {
+      "source": "tdf-hq/sql/2026-10-15_music_exact_minor_units.sql",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "d80703d04d4508c3a3e0b47ffe6eb2583bc1a29e84a6b05f3f09f1afe17e2782",
+      "semanticReview": "The file contains only the definition of public.music_minor_units_json with one CASE over an inclusive BETWEEN.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and their imports before the pin is updated."
+    }
+  ]
+}

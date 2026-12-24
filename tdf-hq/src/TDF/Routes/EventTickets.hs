@@ -19,6 +19,7 @@ module TDF.Routes.EventTickets
   , PublicEventTicketsAPI
   ) where
 
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import           Data.Aeson
@@ -209,6 +210,9 @@ type PublicEventTicketsAPI =
          :> Get '[JSON] PublicEventTicketStorefrontDTO
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Header "Idempotency-Key" Text
+         -- Optional: a signed-in buyer's bearer session links the order to
+         -- their account. Session cookies are not read on this public route.
+         :> Header "Authorization" Text
          :> ReqBody '[JSON] PublicEventTicketCheckoutRequest
          :> PostCreated '[JSON] PublicEventTicketCheckoutResponse
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
@@ -218,6 +222,7 @@ type PublicEventTicketsAPI =
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Capture "orderId" Int64 :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] APITypes.DatafastCheckoutDTO
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Capture "orderId" Int64 :> "datafast" :> "status"

@@ -13,6 +13,7 @@ module TDF.Server.CourseCheckout
   , loadPublicCourseCheckoutTerms
   ) where
 
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import           Control.Exception
@@ -1067,9 +1068,10 @@ createPublicCourseDatafastCheckout
   :: Text
   -> Int64
   -> Maybe Text
+  -> DatafastBuyer.DatafastCheckoutRequest
   -> ClientIP.DatafastClientRequest
   -> AppM APITypes.DatafastCheckoutDTO
-createPublicCourseDatafastCheckout rawSlug rawRegistrationId mLookupToken clientRequest = do
+createPublicCourseDatafastCheckout rawSlug rawRegistrationId mLookupToken datafastRequest clientRequest = do
   context <- requireCoursePaymentContext rawSlug rawRegistrationId mLookupToken
   when (cpcCheckoutStatus context == "paid") $
     throwError (conflictError "This course registration is already paid")
@@ -1080,7 +1082,8 @@ createPublicCourseDatafastCheckout rawSlug rawRegistrationId mLookupToken client
   existing <- loadCourseProviderBinding context Checkout.ProviderDatafast
     (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest)
+    (pure . Left) existing
   attempt <- beginCoursePaymentAttempt context Checkout.ProviderDatafast
     Checkout.OperationCreate (ServiceStorefront.sdfEntityId datafast) "create"
   checkoutRequest <- ServiceStorefront.recheckDatafastCheckout
@@ -1092,9 +1095,9 @@ createPublicCourseDatafastCheckout rawSlug rawRegistrationId mLookupToken client
       , dropWhileEndSlash (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (cpcCheckout context)
-      attempt clientIP
+      attempt fresh
       (fromIntegral (cpcDueNowMinor context))
       (cpcCurrency context)
       (cpcBuyerName context)

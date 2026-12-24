@@ -1,4 +1,5 @@
 import { StudioFeed } from '../components/directory/StudioFeed';
+import { isPastEvent } from './eventDiscoveryFilters';
 import MarkdownText from '../components/MarkdownText';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import {
@@ -36,6 +37,7 @@ import { Link as RouterLink, Navigate, useLocation, useParams } from 'react-rout
 import { Directory, type DirectoryEntityType, type DirectoryReviewEligibility, type DirectoryReviewPage } from '../api/directory';
 import { describeTerms } from '../features/marketplace/offers';
 import { SocialEventsAPI } from '../api/socialEvents';
+import { Merch } from '../api/merch';
 import { friendlyErrorMessage } from '../api/errorMessage';
 import { EventTickets } from '../api/eventTickets';
 import { findExternalTicketLink, localizeTicketUnavailableReason } from '../utils/externalTicketing';
@@ -51,6 +53,7 @@ import EventRsvpControls from '../components/events/EventRsvpControls';
 import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
 import EventTournamentSection from '../components/events/EventTournamentSection';
+import EventIncentiveSection from '../components/events/EventIncentiveSection';
 import { jamCircuitPath, jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canonicalEventUrl } from '../utils/eventSharing';
 import { resolveDirectoryPreviewImage } from '../services/directoryPreviewImage';
@@ -150,6 +153,18 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
     staleTime: 60_000,
   });
   const value = detail.data ?? {};
+  // A brand's storefront (MKT-STORE-LISTING-001). Only an internal store path
+  // is ever linked, and only while the public catalog is switched on.
+  const storefrontCandidate = text(record(value['sourceProfile'])?.['storefrontUrl']) ?? text(value['storefrontUrl']);
+  const merchCapabilities = useQuery({
+    queryKey: ['merch-capabilities'],
+    queryFn: Merch.capabilities,
+    enabled: Boolean(storefrontCandidate),
+    retry: false,
+    staleTime: 60_000,
+  });
+  const merchCatalogOpen = merchCapabilities.data?.features.storefronts === true
+    && merchCapabilities.data.features.publicCatalog === true;
   // The app's own language (Spanish unless the visitor chose another), never the browser's.
   const { i18n } = useTranslation(undefined, { i18n: appI18n });
   const displayLocale = i18n.resolvedLanguage ?? i18n.language ?? 'es';
@@ -174,13 +189,18 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
   }
   const title = text(value['name']) ?? text(value['title']) ?? 'Directorio musical';
   const description = text(value['bio']) ?? text(value['description']) ?? text(value['creditsSummary']) ?? 'Perfil público en TDF.';
-  const externalTickets = kind === 'event' ? findExternalTicketLink(text(value['description'])) : null;
+  const pastEvent = kind === 'event' && (value['workflowStateCode'] === 'completed' || isPastEvent({
+    eventStart: text(value['startTime']) ?? '',
+    eventEnd: text(value['endTime']),
+  }, Date.now()));
+  const externalTickets = kind === 'event' && !pastEvent ? findExternalTicketLink(text(value['description'])) : null;
   const checkoutOpen = storefront.data?.checkoutAvailable === true;
   // The backend resolves the canonical preview image for every entity kind.
   const absolutePreviewImage = resolveDirectoryPreviewImage(
     kind === 'profile' ? value['previewImageUrl'] : value['imageUrl'],
   );
   const sourceProfile = kind === 'classified' ? record(value['sourceProfile']) : undefined;
+  const storefrontUrl = merchCatalogOpen && storefrontCandidate?.startsWith('/tienda/') ? storefrontCandidate : undefined;
   const eventDate = kind === 'event' ? formatEventDate(value['startTime'], displayLocale, text(value['timezone'])) : undefined;
   const eventCancelled = kind === 'event' && text(value['workflowStateCode']) === 'cancelled';
   const canonicalPath = text(value['canonicalUrl']) ?? location.pathname;
@@ -199,7 +219,7 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
       : kind === 'classified' && categoryCode === 'paid-work' ? 'JobPosting'
         : kind === 'classified' && ['offering-services', 'equipment-sale-rental', 'room-studio-available', 'classes'].includes(categoryCode ?? '') ? 'Offer'
           : kind === 'classified' ? 'CreativeWork'
-            : ['organization', 'company', 'venue', 'studio', 'agency', 'label', 'distributor', 'school', 'band', 'project'].includes(profileKind ?? '') ? 'Organization'
+            : ['organization', 'company', 'venue', 'studio', 'agency', 'label', 'distributor', 'school', 'band', 'project', 'brand'].includes(profileKind ?? '') ? 'Organization'
               : 'Person';
 
   useEffect(() => {
@@ -235,22 +255,43 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
   // The shell stops promoting TDF Mobile beside "this is not here".
   useQuietPublicShell(failed);
 
+  const metaLocation = record(value['location']);
+  const city = text(metaLocation?.['city']);
+  const venueName = text(record(value['venue'])?.['name']);
+  const countryCode = text(metaLocation?.['countryCode']);
+  const address = city
+    ? { address: { '@type': 'PostalAddress', addressLocality: city, ...(countryCode ? { addressCountry: countryCode } : {}) } }
+    : {};
+  const namesCity = Boolean(city && title.toLocaleLowerCase('es').includes(city.toLocaleLowerCase('es')));
+  const metaTitle = kind === 'venue' && city && !namesCity ? `${title}, ${city}` : title;
+  const metaDescription = kind === 'venue' && detail.data
+    ? `Próximos conciertos y eventos en ${city ? `${title}, ${city}` : title}. Consulta fechas y entradas en TDF Records.`
+    : description;
+
   useMetaTags({
-    title: failed ? (kind === 'event' ? 'Evento no encontrado' : 'Contenido no disponible') : title,
-    description: eventSummary ?? description,
+    pending: detail.isLoading,
+    title: failed ? (kind === 'event' ? 'Evento no encontrado' : 'Contenido no disponible') : metaTitle,
+    description: eventSummary ?? metaDescription,
     ...(failed ? { robots: 'noindex,follow' } : {}),
     canonical,
     ogImage: absolutePreviewImage,
     ogType: kind === 'profile' ? 'profile' : 'website',
-    structuredData: {
+    structuredData: detail.data && !failed ? {
       '@context': 'https://schema.org',
       '@type': schemaType,
       name: title,
-      description,
+      description: metaDescription,
       url: canonical,
+      ...(kind === 'event' ? {
+        startDate: text(value['startTime']),
+        ...(text(value['endTime']) ? { endDate: text(value['endTime']) } : {}),
+        eventStatus: `https://schema.org/${eventCancelled ? 'EventCancelled' : 'EventScheduled'}`,
+        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+        ...(venueName || city ? { location: { '@type': 'Place', name: venueName ?? city, ...address } } : {}),
+      } : kind === 'venue' ? address : {}),
       ...(absolutePreviewImage ? { image: absolutePreviewImage } : {}),
       ...(reviewAverage && reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: reviewAverage, reviewCount } } : {}),
-    },
+    } : undefined,
   });
 
   const share = async () => {
@@ -431,6 +472,11 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                         Ver perfil
                       </Button>
                     )}
+                    {storefrontUrl && (
+                      <Button component={RouterLink} to={storefrontUrl} variant="contained" sx={{ mt: 2, ml: sourceProfile ? 1 : 0 }}>
+                        Ver tienda
+                      </Button>
+                    )}
                     {venue && <Typography variant="h6" component="p" color="text.secondary" mt={{ xs: 0.5, md: 1 }}>{text(venue['name'])}</Typography>}
                   </Box>
                 </Stack>
@@ -478,6 +524,11 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 // Holds the place of the ticket block, so the description below does not jump when it arrives.
                 <Skeleton variant="rounded" aria-hidden sx={{ height: { xs: 88, md: 104 }, borderRadius: 3 }} />
               ) : null)}
+
+              {kind === 'event' && !eventCancelled && (
+                <EventIncentiveSection key={`incentive:${identifier}:${accountScope}`} eventId={identifier} eventTitle={title} timeZone={text(value['timezone'])}
+                  accountId={session?.partyId ?? null} canManage={Boolean(canManageEvent)} momentPath={composePath} />
+              )}
 
               {kind === 'event' && !eventCancelled && (
                 <EventTournamentSection key={identifier} english={english} eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />

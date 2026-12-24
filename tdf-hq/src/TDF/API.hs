@@ -6,12 +6,16 @@
 
 module TDF.API where
 
+import TDF.MusicContest (MusicContestAPI)
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import qualified TDF.API.Chat as Chat
 import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
+import TDF.API.EventWatch (EventWatchAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
+import TDF.API.FanAvatar (FanAvatarAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)
 import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI, PhotoWallAPI)
 import TDF.Social.API (SocialV2API)
@@ -53,6 +57,7 @@ import           TDF.API.Pipelines (PipelinesAPI)
 import           TDF.API.Proposals (ProposalsAPI)
 import           TDF.API.Rooms     (RoomsAPI, RoomsPublicAPI)
 import           TDF.API.Sessions  (SessionsAPI)
+import           TDF.API.ArtistPhotos (ArtistPhotoPublicAPI, ArtistPhotoSecureAPI)
 import           TDF.API.Drive     (DriveAPI)
 import           TDF.API.Types     (ArtistTipRequest, ArtistTipResponse, DatafastCheckoutDTO, PaypalCreateDTO, PartyRelatedDTO, RawJSON, UserRoleSummaryDTO)
 import           TDF.API.Radio     (RadioAPI)
@@ -64,6 +69,7 @@ import           TDF.Routes.Academy (AcademyAPI, AcademyAccountAPI)
 import           TDF.Routes.Courses (CoursesPublicAPI, CoursesAdminAPI, WhatsAppHooksAPI, WhatsAppWebhookAPI)
 import           TDF.Routes.EventTickets (PublicEventTicketsAPI)
 import           TDF.Routes.EventTournament (EventTournamentAdminAPI, PublicEventTournamentAPI)
+import           TDF.Routes.EventIncentive (EventIncentiveAPI)
 import           TDF.Routes.DomoQuotes (PublicDomoQuotesAPI)
 import           TDF.API.LiveSessions (LiveSessionsAPI)
 import           TDF.API.Feedback    (FeedbackAPI, InternalFeedbackAPI)
@@ -71,10 +77,12 @@ import           TDF.API.Calendar    (CalendarAPI)
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
 import           TDF.API.Merch (MerchPublicAPI, MerchProtectedAPI)
 import           TDF.API.MusicRelease (MusicReleasePublicAPI, MusicReleaseProtectedAPI)
+import           TDF.API.Production (ProductionAPI)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Services (ServiceCatalogAPI, ServiceCatalogPublicAPI)
 import           TDF.API.SocialEventsAPI (SocialEventsAPI)
 import           TDF.API.SocialEventsAPI (PublicUpcomingEventsAPI)
+import           TDF.DTO.SocialSyncDTO (ArtistSocialPost)
 import           TDF.API.SocialSyncAPI (SocialSyncAPI)
 import           TDF.API.SocialDiscoveryAPI (SocialDiscoveryAPI)
 import           TDF.Contracts.API (ContractsAPI)
@@ -89,6 +97,7 @@ import           TDF.API.Taxonomy (TaxonomyPublicAPI, TaxonomyProtectedAPI)
 import           TDF.API.Reviews (ReviewsPublicAPI, ReviewsProtectedAPI)
 import           TDF.Operations.API (OperationsAPI)
 import           TDF.EventOperations.API (EventOperationsAPI)
+import           TDF.EventOperations.CrmAPI (EventCrmAPI)
 
 -- Compiler-derived API syntax, not a claim about handler authorization or JSON
 -- instance behavior. No custom parser of Haskell source or catch-all route rule.
@@ -391,6 +400,7 @@ type BookingPublicAPI =
   :<|> "bookings" :> "public" :> "orders" :> Capture "bookingId" Int64
          :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] DatafastCheckoutDTO
   :<|> "bookings" :> "public" :> "orders" :> Capture "bookingId" Int64
          :> "datafast" :> "status"
@@ -500,17 +510,20 @@ type FanPublicAPI =
          :> Get '[JSON] Value
   :<|> "clubs" :> Capture "artistId" Int64 :> Get '[JSON] FanClubDTO
   :<|> "clubs" :> Capture "artistId" Int64 :> "events" :> Get '[JSON] [FanClubEventDTO]
+  :<|> "artists" :> Capture "artistId" Int64 :> "photos" :> ArtistPhotoPublicAPI
 
 type ArtistPublicAPI =
        Get '[JSON] [ArtistProfileDTO]
   :<|> "search" :> QueryParam "q" Text :> QueryParam "genreId" UUID :> QueryParam "genre" Text :> Get '[JSON] [ArtistProfileDTO]
   :<|> Capture "artistRef" Text :> "public" :> Get '[JSON] ArtistProfileDTO
   :<|> Capture "artistId" Int64 :> Get '[JSON] ArtistProfileDTO
+  :<|> Capture "artistId" Int64 :> "social-posts" :> Get '[JSON] [ArtistSocialPost]
 
 type FanSecureAPI =
        "me" :> "profile" :>
          ( Get '[JSON] FanProfileDTO
       :<|> ReqBody '[JSON] FanProfileUpdate :> Put '[JSON] FanProfileDTO
+      :<|> FanAvatarAPI
          )
   :<|> "me" :> "follows" :>
          ( Get '[JSON] [FanFollowDTO]
@@ -578,6 +591,7 @@ type ArtistSecureAPI =
          )
   :<|> VideoCampaignAPI
   :<|> "me" :> "photo" :> ReqBody '[JSON] ArtistProfilePhotoUpdate :> Post '[JSON] ArtistProfileDTO
+  :<|> "me" :> "photos" :> ArtistPhotoSecureAPI
 
 type SeedAPI = Header "X-Seed-Token" Text :> Post '[JSON] NoContent
 
@@ -666,7 +680,8 @@ type ProtectedAPI =
   :<|> NotificationDeliveryAPI
   :<|> ChatKitSessionAPI
   :<|> TidalAgentAPI
-  :<|> "social-sync" :> SocialSyncAPI
+  :<|> "social-sync" :> SocialSyncAPI -- historical double-prefix routes
+  :<|> SocialSyncAPI
   :<|> SocialDiscoveryAPI
   :<|> MetaBackfillAPI
   :<|> "social-events" :> SocialEventsAPI
@@ -676,6 +691,7 @@ type ProtectedAPI =
   :<|> AdsAdminAPI
   :<|> AcademyAccountAPI
   :<|> "admin" :> CoursesAdminAPI
+  :<|> ProductionAPI
   :<|> "label" :> LabelAPI
   :<|> "calendar" :> CalendarAPI
   :<|> CmsAdminAPI
@@ -694,6 +710,7 @@ type ProtectedAPI =
   :<|> MerchProtectedAPI
   :<|> OperationsAPI
   :<|> EventOperationsAPI
+  :<|> EventCrmAPI
   :<|> CommerceOperationsAPI
   :<|> ReviewsProtectedAPI
   :<|> MusicReleaseProtectedAPI
@@ -701,8 +718,10 @@ type ProtectedAPI =
 
 type API =
        VersionAPI
+  :<|> MusicContestAPI
   :<|> "health" :> HealthAPI
   :<|> "mcp" :> McpAPI
+  :<|> EventWatchAPI
   :<|> SessionAPI
   :<|> "login"  :> LoginAPI
   :<|> "login"  :> "google" :> GoogleLoginAPI
@@ -753,6 +772,8 @@ type API =
   -- EVT-TOURNAMENT-001: appended last so no earlier route changes position.
   :<|> PublicEventTournamentAPI
   :<|> AuthProtect "bearer-token" :> EventTournamentAdminAPI
+  -- EVT-INCENTIVE-001: appended last, for the same reason.
+  :<|> EventIncentiveAPI
 
 data HealthStatus = HealthStatus { status :: String, db :: String }
 

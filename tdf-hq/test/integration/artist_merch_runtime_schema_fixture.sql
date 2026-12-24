@@ -28,3 +28,13 @@ CREATE TABLE directory_verification (
   profile_id UUID NOT NULL REFERENCES directory_profile(id),
   status TEXT NOT NULL
 );
+
+-- The shared payment ledger reads a rental's charge and deposit whenever a
+-- checkout is paid. No rental exists in this runtime; only the columns that
+-- read needs are declared.
+CREATE TABLE marketplace_rental_order_runtime (
+  order_id UUID PRIMARY KEY,
+  checkout_id UUID NOT NULL UNIQUE,
+  rental_charge_usd_cents BIGINT NOT NULL,
+  security_deposit_usd_cents BIGINT NOT NULL
+);

@@ -88,6 +88,8 @@ import {
   type CheckoutRequest,
 } from '../api/marketplace';
 import { formatLastSavedTimestamp, getOrderStatusMeta, isPaidOrderStatus } from '../utils/marketplace';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import type { DatafastBuyerDetails } from '../api/datafastBuyer';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import { Inventory } from '../api/inventory';
 import GoogleDriveUploadWidget from '../components/GoogleDriveUploadWidget';
@@ -105,6 +107,7 @@ import {
   writeSessionPersonalData,
 } from '../utils/sessionPersonalData';
 import { friendlyErrorMessage } from '../api/errorMessage';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const API_BASE = resolveApiBase();
 const normalizeGoogleDriveUrl = (url: string): string | null => {
@@ -719,10 +722,7 @@ export default function MarketplacePage() {
     if (datafastFormRef.current) {
       datafastFormRef.current.innerHTML = '';
     }
-    window.wpwlOptions = {
-      locale: 'es',
-      style: 'card',
-    };
+    window.wpwlOptions = datafastWidgetOptions('es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -874,12 +874,13 @@ export default function MarketplacePage() {
     },
   });
 
-  const datafastCheckoutMutation = useMutation<DatafastCheckoutDTO, Error, void>({
-    mutationFn: async () => {
+  const datafastBuyerPrompt = useDatafastBuyerPrompt();
+  const datafastCheckoutMutation = useMutation<DatafastCheckoutDTO, Error, DatafastBuyerDetails>({
+    mutationFn: async (buyer) => {
       const ensuredCart = await ensureCart();
       return Marketplace.datafastCheckout(
         ensuredCart,
-        checkoutRequest(),
+        { ...checkoutRequest(), mcrDatafastBuyer: buyer },
         getMarketplaceCheckoutIdempotencyKey(ensuredCart, 'datafast'),
       );
     },
@@ -1398,13 +1399,15 @@ export default function MarketplacePage() {
     checkoutMutation.mutate();
   };
 
-  const handleDatafastCheckout = () => {
+  const handleDatafastCheckout = async () => {
     setDatafastError(null);
     if (checkoutDisabledReason) {
       setDatafastError(checkoutDisabledReason);
       return;
     }
-    datafastCheckoutMutation.mutate();
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
+    datafastCheckoutMutation.mutate(buyer);
   };
 
   const handleStripeCheckout = () => {
@@ -1454,7 +1457,7 @@ export default function MarketplacePage() {
     if (paymentMethod === 'stripe') {
       handleStripeCheckout();
     } else if (paymentMethod === 'card') {
-      handleDatafastCheckout();
+      void handleDatafastCheckout();
     } else if (paymentMethod === 'paypal') {
       handlePaypalCheckout();
     } else {
@@ -2699,7 +2702,7 @@ export default function MarketplacePage() {
                                   variant="contained"
                                   onClick={() => {
                                     setDatafastError(null);
-                                    handleDatafastCheckout();
+                                    void handleDatafastCheckout();
                                   }}
                                 >
                                   Reintentar pago
@@ -2708,7 +2711,7 @@ export default function MarketplacePage() {
                                   size="small"
                                   variant="text"
                                   component="a"
-                                  href="mailto:dev@tdfrecords.net"
+                                  href="mailto:info@tdfrecords.net"
                                 >
                                   Necesito ayuda
                                 </Button>
@@ -2738,7 +2741,7 @@ export default function MarketplacePage() {
                                   size="small"
                                   variant="text"
                                   component="a"
-                                  href="mailto:dev@tdfrecords.net"
+                                  href="mailto:info@tdfrecords.net"
                                 >
                                   Necesito ayuda
                                 </Button>
@@ -2983,6 +2986,7 @@ export default function MarketplacePage() {
           </Button>
         </DialogActions>
       </Dialog>
+      {datafastBuyerPrompt.dialog}
       <Dialog
         open={datafastDialogOpen}
         onClose={() => {

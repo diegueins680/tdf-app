@@ -86,7 +86,8 @@ export const markThreadSeen = (threadId: number, lastSeenAt: string, partyId?: n
   window.dispatchEvent(new Event(CHAT_READ_STATE_EVENT));
 };
 
-export const isThreadUnread = (thread: ChatThreadDTO, map: ChatReadMap): boolean => {
+export const isThreadUnread = (thread: ChatThreadDTO, map: ChatReadMap, partyId?: number | null): boolean => {
+  if (thread.ctOtherPartyId === partyId) return false;
   const threadId = parsePositiveSafeThreadId(thread.ctThreadId);
   if (threadId === null) return false;
   const lastMessageAtMs = parseDateMs(thread.ctLastMessageAt);
@@ -97,8 +98,8 @@ export const isThreadUnread = (thread: ChatThreadDTO, map: ChatReadMap): boolean
   return lastMessageAtMs > lastSeenAtMs;
 };
 
-export const countUnreadThreads = (threads: ChatThreadDTO[], map: ChatReadMap): number => {
-  return threads.reduce((acc, thread) => (isThreadUnread(thread, map) ? acc + 1 : acc), 0);
+export const countUnreadThreads = (threads: ChatThreadDTO[], map: ChatReadMap, partyId?: number | null): number => {
+  return threads.reduce((acc, thread) => (isThreadUnread(thread, map, partyId) ? acc + 1 : acc), 0);
 };
 
 export const subscribeToChatReadState = (onChange: () => void, partyId?: number): (() => void) => {

@@ -43,9 +43,14 @@ export default function SecurityPage() {
             </Typography>
             <Typography>
               Puedes solicitar acceso, rectificación o eliminación de tus datos escribiendo a{' '}
-              <Link href="mailto:seguridad@tdfrecords.net">seguridad@tdfrecords.net</Link>. Para tokens de
+              <Link href="mailto:info@tdfrecords.net">info@tdfrecords.net</Link>. Para tokens de
               integraciones (Google, etc.) solo almacenamos lo mínimo para proveer la funcionalidad y puedes
               revocar acceso en cualquier momento.
+            </Typography>
+            <Typography>
+              Cuando pagas con tarjeta a través de Datafast, el procesador de tarjetas exige tu número de
+              cédula o RUC y una dirección de facturación. Los enviamos solo a Datafast para autorizar ese
+              pago; TDF no los guarda en tu cuenta ni en el pedido.
             </Typography>
           </LegalDisclosure>
         </Box>
@@ -77,18 +82,18 @@ export default function SecurityPage() {
             </Typography>
             <Typography>
               Para reportar vulnerabilidades o incidentes de seguridad:{' '}
-              <Link href="mailto:seguridad@tdfrecords.net">seguridad@tdfrecords.net</Link>.
+              <Link href="mailto:info@tdfrecords.net">info@tdfrecords.net</Link>.
             </Typography>
             <Typography>
               Para solicitudes de datos personales (acceso, rectificación, eliminación):{' '}
-              <Link href="mailto:privacidad@tdfrecords.net">privacidad@tdfrecords.net</Link>.
+              <Link href="mailto:info@tdfrecords.net">info@tdfrecords.net</Link>.
             </Typography>
             <Divider />
             <Box>
               <Typography variant="subtitle2" color="text.secondary">
                 Última actualización:
               </Typography>
-              <Typography>02 de diciembre de 2025</Typography>
+              <Typography>17 de diciembre de 2026</Typography>
             </Box>
           </Stack>
         </CardContent>

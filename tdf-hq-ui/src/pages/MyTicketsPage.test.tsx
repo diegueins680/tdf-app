@@ -259,4 +259,15 @@ describe('MyTicketsPage', () => {
     expect(container.textContent).toMatch(/Reembolso de [^.]*12[.,]00 solicitado/);
     expect(container.textContent).toContain('quedan suspendidas');
   });
+
+  it('does not offer a second refund request while one is in progress', async () => {
+    sessionValue = { partyId: 7 };
+    listMyTicketOrdersMock.mockResolvedValue([{
+      ...accountOrder('TDF-HELD'),
+      ticketOrderTickets: [{ ticketCode: 'TDF-HELD', ticketStatus: 'refund_pending' }],
+    }]);
+    await render();
+    expect(container.textContent).toContain('Reembolso en proceso');
+    expect(container.textContent).not.toContain('Solicitar reembolso');
+  });
 });
