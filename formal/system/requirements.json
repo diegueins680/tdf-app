@@ -37219,6 +37219,83 @@
         ],
         "parent": "MKT-AGREEMENT-PAYMENT-001"
       }
+    },
+    {
+      "id": "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001",
+      "title": "Marketplace agreement payment split function",
+      "statement": "agreementPaymentSplit returns no split when the amount is not positive, the processor fee is negative or the commission due is negative; otherwise it returns three non-negative parts that add up to the amount, where the processing part is the fee capped at the amount, the platform part never exceeds the commission due, and the provider receives the amount less the fee and the commission when the provider bears the fee, or the amount less the larger of the two when the platform bears it.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Who bears the processor fee: the provider or the platform",
+        "Signed 64-bit processor fee in minor units",
+        "Signed 64-bit commission due in minor units",
+        "Signed 64-bit charge amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementPaymentSplit with the ProcessingFeePayer and AgreementPaymentSplit types; the processor fee estimate, the commission due, the stored split, the payment rows and the provider payout are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Split for a non-positive amount, a negative processor fee or a negative commission due",
+        "Negative part",
+        "Parts that do not add up to the amount",
+        "Processing part above the amount",
+        "Platform part above the commission due",
+        "Provider part reduced by the fee when the platform bears it and the commission covers it"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-payment-split.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function splits whatever fee and commission it is given; whether those are the right fee and commission for the charge belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit fee, commission, amount and both payers: result = Nothing iff not (amount > 0 and fee >= 0 and commission >= 0); otherwise platform, processing, provider >= 0; platform + processing + provider = amount; processing = min(amount, fee); platform <= commission; provider = max(0, amount - processing - commission) when the provider bears the fee and max(0, amount - max(commission, processing)) when the platform bears it",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementPaymentSplit with the ProcessingFeePayer and AgreementPaymentSplit types; the processor fee estimate, the commission due, the stored split, the payment rows and the provider payout are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-admission",
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-parts",
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-provider-bears-fee",
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-platform-bears-fee"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
     }
   ]
 }

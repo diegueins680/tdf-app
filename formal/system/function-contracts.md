@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The fourteen requirements below are different in kind. Each
+no proof covers that much. The fifteen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -28,6 +28,7 @@ completely, for every input in the declared domain.
 | PAY-AUTHORIZATION-VOID-FUNCTION-001 | guards of `TDF.Commerce.StateMachine.transitionPayment`; `authorize`, `voidAuthorization` | `lifecycle-validation`, `authorize-contract`, `void-admission`, `void-release` | SYS-MONEY-001 |
 | PAY-TIP-PLATFORM-FEE-FUNCTION-001 | `TDF.Commerce.ArtistTip.artistTipPlatformFeeBps`, `artistTipPlatformFeeCents` | `fee-exact`, `fee-bounds` | PAY-TIP-001 |
 | MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001 | `TDF.Directory.Policy.agreementProcessingFee` | `fee-admission`, `fee-exact`, `fee-bounds` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001 | `TDF.Directory.Policy.agreementPaymentSplit` | `split-admission`, `split-parts`, `split-provider-bears-fee`, `split-platform-bears-fee` | MKT-AGREEMENT-PAYMENT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -230,6 +231,34 @@ admitted, rounding down, the fixed part dropped, the cap removed. The contract d
 not cover the split of the charge, the commission, the stored fee rule or what the
 processor really charges.
 
+## Marketplace agreement payment split — MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001
+
+Contract [agreement-payment-split-function.json](agreement-payment-split-function.json),
+producer `scripts/verify-agreement-payment-split.py`. The rejecting guard, the three
+local bindings, both payer alternatives and the three record fields are read from the
+source; the producer also checks that the payer type has exactly two constructors and
+the split record exactly three `Int64` fields. The fee, the commission due and the
+amount range over every signed 64-bit value, with wrapping arithmetic.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| split-admission | result is Nothing iff not (amount > 0 and fee >= 0 and commission >= 0) |
+| split-parts | accepted inputs: platform, processing, provider >= 0; platform + processing + provider = amount; processing = min(amount, fee); platform <= commission |
+| split-provider-bears-fee | provider bears the fee: provider = max(0, amount - min(amount, fee) - commission) |
+| split-platform-bears-fee | platform bears the fee: provider = max(0, amount - max(commission, min(amount, fee))) |
+
+The last two state what the provider receives, not how the source computes the
+platform part. Witnesses: three positive parts, a provider that pays the fee, a
+platform that absorbs it, a fee above the commission, a fee that takes the whole
+charge, and the largest inputs. Controls: a zero amount admitted, a negative
+commission admitted, the fee not capped, the commission not capped, the provider
+paid before the commission, the platform keeping its full commission while bearing
+the fee, and the provider spared the fee it bears.
+
+The function splits the fee and commission it is given. Whether those are right for
+the charge is decided by `agreementProcessingFee`, `agreementCommissionDue` and the
+callers, and the stored split and the payout are outside the contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -253,7 +282,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the twenty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the twenty-eight obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -278,7 +307,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the fourteen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the fifteen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

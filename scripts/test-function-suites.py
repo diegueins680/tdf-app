@@ -31,6 +31,7 @@ cart = load('cart', 'scripts/verify-cart-amount.py')
 lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 tip = load('tip', 'scripts/verify-artist-tip-fee.py')
 agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
+agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-split.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -327,6 +328,24 @@ class MoneyFunctionTests(unittest.TestCase):
             'second clause': ('agreementProcessingFee feeBps feeFixed amount\n', 'agreementProcessingFee 0 0 _ = Just 0\nagreementProcessingFee feeBps feeFixed amount\n'),
         })
 
+    def test_agreement_payment_split(self):
+        self.check(agreement_split, 'agreementsplit', {
+            'negative fee admitted': ('|| processingFee < 0 || commissionDue < 0 = Nothing', '|| commissionDue < 0 = Nothing', 'split-admission'),
+            'platform part taken before the fee': ('afterProcessing = amount - processing\n', 'afterProcessing = amount\n', 'split-parts'),
+            'fee charged twice to the provider': ('splitProviderAmountMinor = afterProcessing - platform', 'splitProviderAmountMinor = afterProcessing - platform - processing', 'split-parts'),
+            'payers swapped': ('FeePaidByProvider -> min commissionDue afterProcessing\n            FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing',
+                               'FeePaidByProvider -> min (max 0 (commissionDue - processing)) afterProcessing\n            FeePaidByPlatform -> min commissionDue afterProcessing', 'split-provider-bears-fee'),
+            'platform loses the whole commission': ('min (max 0 (commissionDue - processing)) afterProcessing', 'min 0 afterProcessing', 'split-platform-bears-fee'),
+        }, {
+            'third payer': ('data ProcessingFeePayer = FeePaidByProvider | FeePaidByPlatform\n', 'data ProcessingFeePayer = FeePaidByProvider | FeePaidByPlatform | FeeShared\n'),
+            'fourth field': ('  , splitProviderAmountMinor :: Int64\n', '  , splitProviderAmountMinor :: Int64\n  , splitReserveMinor :: Int64\n'),
+            'alternatives in another order': ('FeePaidByProvider -> min commissionDue afterProcessing\n            FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing',
+                                              'FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing\n            FeePaidByProvider -> min commissionDue afterProcessing'),
+            'fourth binding': ('          afterProcessing = amount - processing\n', '          afterProcessing = amount - processing\n          reserve = 0\n'),
+            'field from an unknown name': ('{ splitPlatformFeeMinor = platform', '{ splitPlatformFeeMinor = reserve'),
+            'fee returned for a rejected input': ('|| commissionDue < 0 = Nothing', '|| commissionDue < 0 = Just (AgreementPaymentSplit 0 0 0)'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -385,7 +404,8 @@ class ProducerTests(unittest.TestCase):
                                   ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
                                   ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
                                   ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
-                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001')):
+                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001'),
+                                  ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

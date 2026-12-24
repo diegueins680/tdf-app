@@ -35,6 +35,7 @@ CART_AMOUNT_CLAIMS = ('subtotal-admission', 'subtotal-exact', 'narrow-exact')
 PAYMENT_AUTHORIZATION_CLAIMS = ('lifecycle-validation', 'authorize-contract', 'void-admission', 'void-release')
 TIP_FEE_CLAIMS = ('fee-exact', 'fee-bounds')
 AGREEMENT_FEE_CLAIMS = ('fee-admission', 'fee-exact', 'fee-bounds')
+AGREEMENT_SPLIT_CLAIMS = ('split-admission', 'split-parts', 'split-provider-bears-fee', 'split-platform-bears-fee')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -66,6 +67,8 @@ FUNCTION_CONTRACTS = {
                                                for claim in TIP_FEE_CLAIMS),
     'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001': tuple('MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:' + claim
                                                        for claim in AGREEMENT_FEE_CLAIMS),
+    'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001': tuple('MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:' + claim
+                                                      for claim in AGREEMENT_SPLIT_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -189,6 +192,21 @@ SUITES = {
             **{'control-' + identity: 'sat' for identity in
                ('zero-amount-admitted', 'rate-above-whole-admitted', 'negative-fixed-admitted',
                 'rounded-down', 'fixed-part-dropped', 'cap-removed')},
+        },
+    },
+    'agreementsplit': {
+        'contract': 'formal/system/agreement-payment-split-function.json',
+        'script': 'scripts/verify-agreement-payment-split.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_SPLIT_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_SPLIT_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('three-positive-parts', 'payer-changes-provider-part', 'platform-absorbs-fee',
+                'fee-above-commission', 'fee-takes-whole-charge', 'largest-inputs')},
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-amount-admitted', 'negative-commission-admitted', 'fee-not-capped', 'commission-not-capped',
+                'provider-gets-remainder-before-commission', 'platform-keeps-full-commission',
+                'provider-spared-the-fee')},
         },
     },
 }
@@ -321,7 +339,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee and payment split can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
