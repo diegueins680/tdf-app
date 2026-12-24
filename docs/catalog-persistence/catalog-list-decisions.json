@@ -14471,6 +14471,9 @@
       "evidence": {
         "file": "tdf-hq-ui/src/pages/DavidCelayaReportPage.test.tsx",
         "line": 16
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:ef55639ac21f4e09a96a9a6cffd62a07c595a2ce940bbcc7e4d04359b7498a1c"
       }
     },
     {
@@ -18109,6 +18112,9 @@
       "evidence": {
         "file": "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.tsx",
         "line": 68
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:2b452f054f7f871f734eeb789b038e417124a95c1eab2b5034507c28742e4aca"
       }
     },
     {
@@ -18125,6 +18131,9 @@
       "evidence": {
         "file": "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.tsx",
         "line": 72
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:d2486d9e4f41a31789499306d70b90e1737bae11b1dc0c6eb2f614abc97c5425"
       }
     },
     {
