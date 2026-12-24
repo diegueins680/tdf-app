@@ -21,5 +21,9 @@ export function authErrorMessage(error: unknown, t: TFunction, fallback: string)
       case 'starting': return t('authEntry.servicePreparing');
     }
   }
+  // The sign-up API answers an already registered email in English.
+  if (error instanceof Error && /^account already exists for this email\.?$/i.test(error.message.trim())) {
+    return t('authEntry.accountExists');
+  }
   return error instanceof Error && error.message.trim() ? error.message : t(fallback);
 }

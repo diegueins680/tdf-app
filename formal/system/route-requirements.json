@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 594,
-    "named": 505,
+    "total": 604,
+    "named": 515,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 594
+    "covered": 604
   },
   "routes": [
     {
@@ -2392,6 +2392,14 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/bank-transfer/review",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2515,6 +2523,22 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/orders/{orderId}/cancel",
       "basis": "named",
       "requirements": [
@@ -2524,10 +2548,34 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/datafast/checkout",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DATAFAST-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/orders/{orderId}/issues",
       "basis": "named",
       "requirements": [
         "MKT-MERCH-BUYER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/capture",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/create",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
       ]
     },
     {
@@ -3956,6 +4004,38 @@
       "basis": "named",
       "requirements": [
         "EVT-FINANCE-ENTRY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/claim",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code/confirm",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/redeem",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
       ]
     },
     {

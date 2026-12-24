@@ -68,6 +68,7 @@ import qualified TDF.EventTicketSaleSpec as EventTicketSaleSpec
 import qualified TDF.EventSeriesSpec as EventSeriesSpec
 import qualified TDF.EventTournamentBracketSpec as EventTournamentBracketSpec
 import qualified TDF.EventTournamentSpec as EventTournamentSpec
+import qualified TDF.EventIncentiveSpec as EventIncentiveSpec
 import qualified TDF.EventOrganizerClaimSpec as EventOrganizerClaimSpec
 import qualified TDF.EventOrganizerSpec as EventOrganizerSpec
 import qualified TDF.InvoiceDatilSpec as InvoiceDatilSpec
@@ -145,6 +146,7 @@ import qualified TDF.Commerce.DomoCancellationSpec as DomoCancellationSpec
 import qualified TDF.Commerce.ArtistTipStoreSpec as ArtistTipStoreSpec
 import qualified TDF.Social.AccountOwnershipStoreSpec as AccountOwnershipStoreSpec
 import qualified TDF.Commerce.DepositPolicySpec as DepositPolicySpec
+import qualified TDF.Commerce.MerchRailSpec as MerchRailSpec
 import qualified TDF.Social.AccountOwnershipSpec as AccountOwnershipSpec
 import qualified TDF.Artists.PromotionSpec as ArtistPromotionSpec
 import qualified TDF.Artists.EnrichmentSpec as ArtistEnrichmentSpec
@@ -969,6 +971,7 @@ main = hspec $ do
     EventSeriesSpec.spec
     EventTournamentBracketSpec.spec
     EventTournamentSpec.spec
+    EventIncentiveSpec.spec
     EventOrganizerClaimSpec.spec
     InvoiceDatilSpec.spec
     TicketManualReviewSpec.spec
@@ -18884,6 +18887,7 @@ main = hspec $ do
     ArtistTipStoreSpec.spec
     AccountOwnershipStoreSpec.spec
     DepositPolicySpec.spec
+    MerchRailSpec.spec
     AccountOwnershipSpec.spec
     ProviderRetrySpec.spec
     ArtistEnrichmentSpec.spec
