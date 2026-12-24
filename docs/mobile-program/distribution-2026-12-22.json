@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-23T01:25:00Z",
+  "previousEvidence": "distribution-2026-12-17.json",
+  "publishedManifest": "https://www.tdfrecords.net/mobile-distribution.json",
+  "ios": {
+    "method": "Anonymous HTTPS GET of the public App Store listing with an iPhone user agent",
+    "listingUrl": "https://apps.apple.com/app/tdf-records-mobile/id6779786470",
+    "listingChecks": {
+      "ec": "200, title 'App TDF Records Mobile - App Store', version 1.0.1",
+      "us": "200, title 'TDF Records Mobile App - App Store', version 1.0.1"
+    },
+    "validUntil": "2026-12-30T01:25:00Z"
+  },
+  "android": {
+    "method": "Google Play Console dashboard, signed in as the developer account owner",
+    "release": "1.0.1 (24) on Closed testing - Alpha and Closed testing - Testers Community (released 2026-12-21)",
+    "optedInTesters": "at least 12 (Play marks 'Have at least 12 testers opted-in to your closed test' as completed; the exact count is no longer shown)",
+    "testersNeededForProductionAccess": 12,
+    "productionAccess": "not yet available: the 14-day closed-test period is still running",
+    "optInUrl": "https://play.google.com/apps/testing/com.tdf.records",
+    "validUntil": "2026-12-30T01:25:00Z"
+  }
+}

@@ -85,6 +85,7 @@ import TDF.ServerAdmin (
     validateAdminWhatsAppMessageBody,
     resolveAdminWhatsAppSendPhone,
     resolveAdminWhatsAppResendPhone,
+    resolveAdminWhatsAppResendBody,
     validateAdminEmailSubject,
     validateOptionalAdminEmailName,
     validateAdminEmailCtaUrl,
@@ -888,6 +889,25 @@ spec = describe "TDF.ServerAdmin email broadcast helpers" $ do
                         `shouldContain` "ambiguo"
                 Right phone ->
                     expectationFailure ("Expected ambiguous reply phone to be rejected, got " <> show phone)
+
+    describe "resolveAdminWhatsAppResendBody" $ do
+        it "resends the stored text, or the replacement when one is given" $ do
+            resolveAdminWhatsAppResendBody "  Hola de nuevo  " Nothing
+                `shouldBe` Right "Hola de nuevo"
+            resolveAdminWhatsAppResendBody "Hola" (Just " Texto nuevo ")
+                `shouldBe` Right "Texto nuevo"
+
+        it "refuses to resend a template placeholder as text unless a replacement is given" $ do
+            case resolveAdminWhatsAppResendBody "[template tdf_staff_booking_alert/es]" Nothing of
+                Left err -> do
+                    errHTTPCode err `shouldBe` 409
+                    BL8.unpack (errBody err) `shouldContain` "plantilla de WhatsApp"
+                Right value ->
+                    expectationFailure ("Expected a refused template resend, got " <> show value)
+            resolveAdminWhatsAppResendBody "[template tdf_staff_booking_alert/es]" (Just "Nueva solicitud de prueba")
+                `shouldBe` Right "Nueva solicitud de prueba"
+            resolveAdminWhatsAppResendBody "[template] no es un marcador\nsino texto" Nothing
+                `shouldBe` Right "[template] no es un marcador\nsino texto"
 
     describe "resolveAdminWhatsAppResendPhone" $ do
         it "validates stored resend phones before falling back to sender ids" $ do

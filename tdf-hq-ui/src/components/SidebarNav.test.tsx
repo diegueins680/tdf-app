@@ -28,6 +28,13 @@ jest.unstable_mockModule('../hooks/useChatUnreadCount', () => ({
   useChatUnreadCount: () => chatUnreadCount,
 }));
 
+// The store entry depends on two cached reads of the seller API; here the
+// answer is given directly (the reads themselves: useMerchSellerAccess.test.tsx).
+const sellerAccess = { value: false };
+jest.unstable_mockModule('../hooks/useMerchSellerAccess', () => ({
+  useMerchSellerAccess: () => sellerAccess.value,
+}));
+
 jest.unstable_mockModule('../hooks/useNavigationPreferences', () => ({
   useNavigationPreferences: () => ({
     query: { data: [] },
@@ -346,6 +353,25 @@ describe('SidebarNav', () => {
       await setSearchFilter(container, '/mi-tienda');
       expect(container.querySelector('a[href="/mi-tienda"]')).not.toBeNull();
     } finally { await cleanup(); }
+  });
+
+  it('lists "Mi tienda" after "Mis perfiles y anuncios" for an account that sells, without a search', async () => {
+    const roles = session.roles; const modules = session.modules;
+    session.roles = ['fan']; session.modules = [];
+    const container = document.createElement('div'); document.body.appendChild(container);
+    const without = await renderNav(container, '/mis-clasificados');
+    try {
+      expect(container.querySelector('a[href="/mis-clasificados"]')).not.toBeNull();
+      expect(container.querySelector('a[href="/mi-tienda"]')).toBeNull();
+    } finally { await without.cleanup(); }
+    sellerAccess.value = true;
+    const withStore = document.createElement('div'); document.body.appendChild(withStore);
+    const { cleanup } = await renderNav(withStore, '/mis-clasificados');
+    try {
+      const links = Array.from(withStore.querySelectorAll('a[href]')).map((link) => link.getAttribute('href'));
+      expect(links.indexOf('/mi-tienda')).toBe(links.indexOf('/mis-clasificados') + 1);
+      expect(withStore.querySelector('a[href="/mi-tienda"]')?.textContent).toContain('Mi tienda');
+    } finally { sellerAccess.value = false; session.roles = roles; session.modules = modules; await cleanup(); }
   });
 
   it('keeps support and tool links collapsed away from the active admin section', async () => {

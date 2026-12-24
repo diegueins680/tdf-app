@@ -14,6 +14,14 @@ module TDF.Commerce.ProviderExecutionStore
   , loadAuthorizedCheckout
   , lockCheckoutSplit
   , loadReadyMerchantAccount
+  , merchOrderPaymentRefusal
+  , merchOrderBankTransferRefusal
+  , merchOrderRailRefusal
+  , merchRailDecision
+  , merchRailSwitch
+  , MerchRail(..)
+  
+  , MerchRailFacts(..)
   , loadAttemptProviderReference
   , prepareProviderOperation
   , claimProviderOperation
@@ -478,6 +486,168 @@ loadAuthorizedCheckout checkoutId lookupTokenHash now = do
           }
     [] -> Left "Checkout was not found, is expired, or cannot accept payment"
     _ -> Left "Checkout authorization lookup was ambiguous"
+
+-- | The payment rails of a store order. Each has its own switch and its own
+-- place in the rule that an order is paid by one rail only.
+data MerchRail
+  = MerchRailHosted
+    -- ^ A hosted card or wallet page run by the provider (MKT-MERCH-PAY-001).
+  | MerchRailBankTransfer
+    -- ^ A transfer that staff confirm (MKT-MERCH-TRANSFER-001).
+  | MerchRailPayPal
+    -- ^ PayPal: creating the order the buyer approves (MKT-MERCH-PAYPAL-001).
+  | MerchRailPayPalCapture
+    -- ^ PayPal: taking the money of an order the buyer approved.
+  | MerchRailDatafast
+    -- ^ The Datafast card form (MKT-MERCH-DATAFAST-001).
+  deriving (Eq, Show)
+
+-- | What the database says about a store order when a rail asks to be used.
+data MerchRailFacts = MerchRailFacts
+  { mrfCheckoutStatus    :: Text
+  , mrfCommercialStatus  :: Text
+  , mrfPaymentStatus     :: Text
+  , mrfSwitchesOn        :: Int64
+    -- ^ How many of the checkout switch, the runtime switch and the rail's own
+    -- switch are on in the checkout's environment.
+  , mrfStockHeld         :: Bool
+  , mrfTransferChosen    :: Bool
+  , mrfOtherRailInFlight :: Bool
+    -- ^ A payment on another rail has started and has no final answer.
+  , mrfWithinHold        :: Bool
+    -- ^ The order's hold has not ended (for a transfer, its own longer hold).
+  , mrfPilotOpen         :: Bool
+  , mrfCaptureWindowOpen :: Bool
+    -- ^ The stock stays held long enough to take an approved payment.
+  } deriving (Eq, Show)
+
+merchRailSwitch :: MerchRail -> Text
+merchRailSwitch rail = case rail of
+  MerchRailHosted -> "merch.checkout.hosted"
+  MerchRailBankTransfer -> "merch.checkout.manual"
+  MerchRailPayPal -> "merch.checkout.paypal"
+  MerchRailPayPalCapture -> "merch.checkout.paypal"
+  MerchRailDatafast -> "merch.checkout.datafast"
+
+-- | The provider whose own attempts never block the rail. A hosted payment
+-- has several providers and is fenced by the shared payment runtime instead.
+merchRailProvider :: MerchRail -> Text
+merchRailProvider rail = case rail of
+  MerchRailHosted -> ""
+  MerchRailBankTransfer -> "bank_transfer"
+  MerchRailPayPal -> "paypal"
+  MerchRailPayPalCapture -> "paypal"
+  MerchRailDatafast -> "datafast"
+
+-- | The decision of 'merchOrderRailRefusal', apart from its reads. The same
+-- rules hold for every rail: the switches, the payout pilot (ADR 0140,
+-- decision 5), one payment per order, held stock, and one rail per order.
+merchRailDecision :: MerchRail -> MerchRailFacts -> Maybe Text
+merchRailDecision rail MerchRailFacts{..}
+  | mrfSwitchesOn /= 3 = Just $ case rail of
+      MerchRailHosted -> "Online payment for store orders is not enabled"
+      MerchRailBankTransfer -> "Bank transfer for store orders is not enabled"
+      MerchRailPayPal -> "PayPal for store orders is not enabled"
+      MerchRailPayPalCapture -> "PayPal for store orders is not enabled"
+      MerchRailDatafast -> "Datafast for store orders is not enabled"
+  | not mrfPilotOpen = Just "Online payment is not open for this store"
+  | mrfCheckoutStatus == "failed" || mrfPaymentStatus == "failed" =
+      Just "The payment for this order failed and its items were released. Start a new order"
+  | mrfCheckoutStatus `notElem` ["awaiting_payment", "processing"]
+      || mrfCommercialStatus /= "created" || mrfPaymentStatus /= "pending" =
+      Just "This order cannot accept a payment"
+  | not mrfStockHeld = Just "The items of this order are no longer reserved. Start a new order"
+  | rail /= MerchRailBankTransfer && mrfTransferChosen =
+      Just "This order is being paid by bank transfer"
+  | rail /= MerchRailHosted && mrfOtherRailInFlight =
+      Just "Another payment for this order is in progress. Wait for its result"
+  | rail == MerchRailHosted && mrfOtherRailInFlight =
+      Just "Another payment for this order is in progress. Finish it or wait for its result"
+  | otherwise = case rail of
+      MerchRailHosted -> Nothing
+      MerchRailPayPalCapture
+        | mrfCaptureWindowOpen -> Nothing
+        | otherwise -> Just "This order expired before PayPal was confirmed. Start a new order"
+      _ | mrfWithinHold -> Nothing
+        | otherwise -> Just "This order expired. Start a new order"
+
+-- | MKT-MERCH-PAY-001. Why a merch order cannot start a hosted payment now, or
+-- 'Nothing' when it can. A merch order is payable once: when a payment fails,
+-- the database releases its stock and marks the order failed, so a second
+-- attempt on the same order would sell stock that is no longer reserved. The
+-- buyer starts a new order instead. The switches are read for the checkout's
+-- own environment and have no sandbox bypass. TDF collects for a store only
+-- while its merchant invitation's payout pilot lasts (ADR 0140, decision 5).
+-- An order whose buyer chose a bank transfer is paid by that transfer only
+-- (MKT-MERCH-TRANSFER-001), and an order being paid with PayPal or Datafast
+-- is paid by that rail only.
+merchOrderPaymentRefusal :: Text -> SqlPersistT IO (Maybe Text)
+merchOrderPaymentRefusal = merchOrderRailRefusal MerchRailHosted
+
+-- | MKT-MERCH-TRANSFER-001. Why a merch order cannot be paid by bank transfer
+-- now, or 'Nothing' when it can. The same rules as a hosted payment, with the
+-- transfer's own switch. Choosing the transfer again is allowed while its hold
+-- lasts; choosing it under another payment that has no final answer is not.
+merchOrderBankTransferRefusal :: Text -> SqlPersistT IO (Maybe Text)
+merchOrderBankTransferRefusal = merchOrderRailRefusal MerchRailBankTransfer
+
+-- | Why a store order cannot use a rail now, or 'Nothing' when it can. It
+-- locks the checkout row, so run inside the transaction that records the
+-- payment attempt nothing it read can change before the attempt exists.
+--
+-- A payment on another rail blocks this one once the buyer can act on it
+-- (the provider holds an order or a card form for it) or it is being
+-- processed or reviewed. A hosted attempt also blocks from the moment it is
+-- recorded, as before. A PayPal or Datafast attempt that never reached the
+-- provider blocks nothing: the provider holds nothing the buyer could pay.
+merchOrderRailRefusal :: MerchRail -> Text -> SqlPersistT IO (Maybe Text)
+merchOrderRailRefusal rail checkoutId = do
+  rows <- rawSql
+    "SELECT checkout.status, placed.commercial_status, placed.payment_status,\
+    \ (SELECT count(*) FROM revenue_feature_flag flag\
+    \   WHERE flag.environment = checkout.environment AND flag.enabled\
+    \   AND flag.flag_key IN ('merch.checkout','merch.checkout.runtime_ready',?)),\
+    \ NOT EXISTS (SELECT 1 FROM merch_inventory_reservation reservation\
+    \   WHERE reservation.checkout_id = checkout.id AND reservation.status <> 'active'),\
+    \ EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer WHERE transfer.checkout_id = checkout.id),\
+    \ EXISTS (SELECT 1 FROM commerce_payment_attempt attempt\
+    \   WHERE attempt.checkout_id = checkout.id AND attempt.provider <> ?\
+    \   AND (? OR attempt.provider IN ('paypal','datafast'))\
+    \   AND (attempt.status IN ('requires_customer_action','processing','requires_review')\
+    \     OR (attempt.status = 'created' AND attempt.provider NOT IN ('paypal','datafast')))),\
+    \ checkout.expires_at > now() OR EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer\
+    \   WHERE transfer.checkout_id = checkout.id AND transfer.hold_expires_at > now()),\
+    \ merch_store_payout_pilot_open(placed.store_id, now()),\
+    \ checkout.expires_at + interval '25 minutes' > now()\
+    \ FROM commerce_checkout_session checkout\
+    \ JOIN merch_order placed ON placed.checkout_id = checkout.id AND placed.id::text = checkout.domain_order_id\
+    \ WHERE checkout.id = ?::uuid AND checkout.domain_type = 'merch_order'\
+    \ FOR UPDATE OF checkout"
+    [ PersistText (merchRailSwitch rail)
+    , PersistText (merchRailProvider rail)
+    , PersistBool (rail /= MerchRailHosted)
+    , PersistText checkoutId
+    ]
+    :: SqlPersistT IO
+      [( Single Text, Single Text, Single Text, Single Int64, Single Bool
+       , Single Bool, Single Bool, Single Bool, Single Bool, Single Bool )]
+  pure $ case rows of
+    [( Single status, Single commercial, Single payment, Single switches, Single stockHeld
+     , Single transferChosen, Single otherRailInFlight, Single withinHold, Single pilotOpen
+     , Single captureWindowOpen )] ->
+      merchRailDecision rail MerchRailFacts
+        { mrfCheckoutStatus = status
+        , mrfCommercialStatus = commercial
+        , mrfPaymentStatus = payment
+        , mrfSwitchesOn = switches
+        , mrfStockHeld = stockHeld
+        , mrfTransferChosen = transferChosen
+        , mrfOtherRailInFlight = otherRailInFlight
+        , mrfWithinHold = withinHold
+        , mrfPilotOpen = pilotOpen
+        , mrfCaptureWindowOpen = captureWindowOpen
+        }
+    _ -> Just "This order cannot accept a payment"
 
 loadReadyMerchantAccount
   :: Checkout.CheckoutEnvironment

@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 584,
-    "named": 495,
+    "total": 607,
+    "named": 518,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 584
+    "covered": 607
   },
   "routes": [
     {
@@ -672,6 +672,22 @@
     },
     {
       "method": "POST",
+      "path": "/artists/me/photos",
+      "basis": "named",
+      "requirements": [
+        "ART-PROFILE-PHOTOS-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/artists/me/photos/{photoId}",
+      "basis": "named",
+      "requirements": [
+        "ART-PROFILE-PHOTOS-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/artists/me/profile",
       "basis": "named",
       "requirements": [
@@ -1056,6 +1072,7 @@
       "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAY-001",
         "PAY-HOSTED-SESSION-001",
         "PAY-PAYPHONE-CARD-001",
         "PAY-TIP-003"
@@ -1760,6 +1777,14 @@
     },
     {
       "method": "POST",
+      "path": "/fans/me/profile/avatar",
+      "basis": "named",
+      "requirements": [
+        "PROFILE-PHOTO-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/fans/me/role-request",
       "basis": "named",
       "requirements": [
@@ -2375,6 +2400,30 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/merchant-invitations",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/merchant-invitations/{invitationId}/revoke",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/bank-transfer/review",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2386,7 +2435,8 @@
       "path": "/merch/admin/products/{productId}/review",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-ADMIN-REVIEW-001"
+        "MKT-MERCH-ADMIN-REVIEW-001",
+        "MKT-MERCH-EDIT-001"
       ]
     },
     {
@@ -2418,7 +2468,16 @@
       "path": "/merch/admin/settlements/{settlementId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAYOUT-001",
         "PAY-MERCH-SETTLEMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/stores/{storeId}/payout-profile/verify",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {
@@ -2442,7 +2501,16 @@
       "path": "/merch/carts/{cartId}/checkout",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-DISCOUNT-001",
         "PAY-MERCH-CHECKOUT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/carts/{cartId}/discount-preview",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
       ]
     },
     {
@@ -2479,10 +2547,35 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/orders/{orderId}/cancel",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-BUYER-001"
+        "MKT-MERCH-BUYER-001",
+        "MKT-MERCH-PAY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/datafast/checkout",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DATAFAST-001"
       ]
     },
     {
@@ -2495,10 +2588,35 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/capture",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/create",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/seller/applications",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-INVITE-001",
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/invitation/redeem",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
       ]
     },
     {
@@ -2507,6 +2625,22 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/stores/{storeId}/discount-codes",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/merch/seller/stores/{storeId}/discount-codes/{codeId}",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
       ]
     },
     {
@@ -2542,6 +2676,14 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/payout-profile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/merch/seller/stores/{storeId}/policies",
       "basis": "named",
@@ -2554,6 +2696,7 @@
       "path": "/merch/seller/stores/{storeId}/products",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-GALLERY-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2562,6 +2705,8 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-EDIT-001",
+        "MKT-MERCH-GALLERY-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2570,7 +2715,24 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/images",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-TOUR-001",
         "MKT-MERCH-SELLER-CATALOG-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/products/{productId}/images/order",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-GALLERY-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/merch/seller/stores/{storeId}/products/{productId}/images/{imageId}",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-GALLERY-001"
       ]
     },
     {
@@ -2578,6 +2740,7 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-EDIT-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -3865,6 +4028,38 @@
       "basis": "named",
       "requirements": [
         "EVT-FINANCE-ENTRY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/claim",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code/confirm",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/redeem",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
       ]
     },
     {
