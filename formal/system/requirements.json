@@ -36949,6 +36949,80 @@
         ],
         "parent": "PAY-TIP-001"
       }
+    },
+    {
+      "id": "MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001",
+      "title": "Marketplace agreement processing fee function",
+      "statement": "agreementProcessingFee returns no fee when the amount is not positive, the rate is outside 0 to 10000 basis points or the fixed part is negative; otherwise it returns the rate applied to the amount rounded up to a whole minor unit, plus the fixed part, capped at the amount, so the fee is never negative and never above the charge.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit rate in basis points",
+        "Signed 64-bit fixed part in minor units",
+        "Signed 64-bit charge amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementProcessingFee; the split of a charge, the commission, the stored fee rule, the payment rows and the processor's real fee are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Fee for a non-positive amount, a rate outside 0 to 10000 basis points or a negative fixed part",
+        "Proportional part rounded down",
+        "Fixed part left out",
+        "Fee above the charge",
+        "Negative fee"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-processing-fee.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The fee is the platform's estimate from the stored rule; the contract says nothing about what the processor actually charges."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit rate, fixed, amount: result = Nothing iff not (amount > 0 and 0 <= rate <= 10000 and fixed >= 0); otherwise fee = min(amount, ceil(amount * rate / 10000) + fixed) and 0 <= fee <= amount",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementProcessingFee; the split of a charge, the commission, the stored fee rule, the payment rows and the processor's real fee are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:fee-admission",
+          "MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:fee-exact",
+          "MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:fee-bounds"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
     }
   ]
 }

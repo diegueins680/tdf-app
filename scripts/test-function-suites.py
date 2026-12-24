@@ -30,6 +30,7 @@ hs = deposit.hs
 cart = load('cart', 'scripts/verify-cart-amount.py')
 lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 tip = load('tip', 'scripts/verify-artist-tip-fee.py')
+agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -311,6 +312,21 @@ class MoneyFunctionTests(unittest.TestCase):
             'guarded fee': ('artistTipPlatformFeeCents amountCents =\n', 'artistTipPlatformFeeCents amountCents\n  | amountCents < 0 = 0\n  | otherwise =\n'),
         })
 
+    def test_agreement_processing_fee(self):
+        self.check(agreement_fee, 'agreementfee', {
+            'negative rate admitted': ('| feeBps < 0 || feeBps > 10000 = Nothing', '| feeBps > 10000 = Nothing', 'fee-admission'),
+            'rounded half up': ('toInteger feeBps + 9999) `div` 10000', 'toInteger feeBps + 5000) `div` 10000', 'fee-exact'),
+            'fixed part doubled': ('(proportional + toInteger feeFixed)', '(proportional + toInteger feeFixed + toInteger feeFixed)', 'fee-exact'),
+            'fixed part alone': ('(min (toInteger amount) (proportional + toInteger feeFixed))', '(toInteger feeFixed)', 'fee-bounds'),
+        }, {
+            'fee returned for a rejected input': ('  | feeFixed < 0 = Nothing\n', '  | feeFixed < 0 = Just 0\n'),
+            'quot': ('toInteger feeBps + 9999) `div` 10000', 'toInteger feeBps + 9999) `quot` 10000'),
+            'product of an Int64 and an Int': ('(toInteger amount * toInteger feeBps + 9999)', '(toInteger (amount * feeBps) + 9999)'),
+            'second binding': ('      in Just (fromInteger', '          extra = proportional\n      in Just (fromInteger'),
+            'Int amount': ('agreementProcessingFee :: Int -> Int64 -> Int64 -> Maybe Int64\n', 'agreementProcessingFee :: Int -> Int64 -> Int -> Maybe Int64\n'),
+            'second clause': ('agreementProcessingFee feeBps feeFixed amount\n', 'agreementProcessingFee 0 0 _ = Just 0\nagreementProcessingFee feeBps feeFixed amount\n'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -368,7 +384,8 @@ class ProducerTests(unittest.TestCase):
                                   ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001'),
                                   ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
                                   ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
-                                  ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001')):
+                                  ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
+                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

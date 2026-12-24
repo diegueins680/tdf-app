@@ -34,6 +34,7 @@ DOMO_CANCEL_CLAIMS = ('policy-validation', 'retention-rate', 'refund-exact',
 CART_AMOUNT_CLAIMS = ('subtotal-admission', 'subtotal-exact', 'narrow-exact')
 PAYMENT_AUTHORIZATION_CLAIMS = ('lifecycle-validation', 'authorize-contract', 'void-admission', 'void-release')
 TIP_FEE_CLAIMS = ('fee-exact', 'fee-bounds')
+AGREEMENT_FEE_CLAIMS = ('fee-admission', 'fee-exact', 'fee-bounds')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -63,6 +64,8 @@ FUNCTION_CONTRACTS = {
                                                  for claim in PAYMENT_AUTHORIZATION_CLAIMS),
     'PAY-TIP-PLATFORM-FEE-FUNCTION-001': tuple('PAY-TIP-PLATFORM-FEE-FUNCTION-001:' + claim
                                                for claim in TIP_FEE_CLAIMS),
+    'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001': tuple('MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:' + claim
+                                                       for claim in AGREEMENT_FEE_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -173,6 +176,19 @@ SUITES = {
             'witness-rounds-down': 'sat', 'witness-exact-tenth': 'sat', 'witness-unsafe-amount-wraps': 'sat',
             **{'control-' + identity: 'sat' for identity in
                ('higher-rate', 'whole-amount-as-fee', 'rounded-up')},
+        },
+    },
+    'agreementfee': {
+        'contract': 'formal/system/agreement-processing-fee-function.json',
+        'script': 'scripts/verify-agreement-processing-fee.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_FEE_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_FEE_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('rounds-up', 'fixed-part-added', 'capped-at-amount', 'zero-fee', 'largest-inputs')},
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-amount-admitted', 'rate-above-whole-admitted', 'negative-fixed-admitted',
+                'rounded-down', 'fixed-part-dropped', 'cap-removed')},
         },
     },
 }
@@ -305,7 +321,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void and the artist tip platform fee can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),

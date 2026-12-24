@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The thirteen requirements below are different in kind. Each
+no proof covers that much. The fourteen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -27,6 +27,7 @@ completely, for every input in the declared domain.
 | PAY-CART-SUBTOTAL-FUNCTION-001 | `TDF.Commerce.Money.checkedCartSubtotal`, `narrowCartAmount` | `subtotal-admission`, `subtotal-exact`, `narrow-exact` | PAY-CHECKOUT-001 |
 | PAY-AUTHORIZATION-VOID-FUNCTION-001 | guards of `TDF.Commerce.StateMachine.transitionPayment`; `authorize`, `voidAuthorization` | `lifecycle-validation`, `authorize-contract`, `void-admission`, `void-release` | SYS-MONEY-001 |
 | PAY-TIP-PLATFORM-FEE-FUNCTION-001 | `TDF.Commerce.ArtistTip.artistTipPlatformFeeBps`, `artistTipPlatformFeeCents` | `fee-exact`, `fee-bounds` | PAY-TIP-001 |
+| MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001 | `TDF.Directory.Policy.agreementProcessingFee` | `fee-admission`, `fee-exact`, `fee-bounds` | MKT-AGREEMENT-PAYMENT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -207,6 +208,28 @@ amount that rounds down and one that divides exactly. Controls: rate 1001, the w
 amount as fee, rounding up. The contract does not cover amount validation, the
 PayPhone split, the stored row or the transfer.
 
+## Marketplace agreement processing fee — MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001
+
+Contract [agreement-processing-fee-function.json](agreement-processing-fee-function.json),
+producer `scripts/verify-agreement-processing-fee.py`. The three rejecting guards and
+the fee expression are read from the source. All three arguments range over every
+signed 64-bit value; the product is computed in unbounded `Integer`, as written, so
+this contract needs no upper limit on the amount.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fee-admission | result is Nothing iff not (amount > 0 and 0 <= rate <= 10000 and fixed >= 0) |
+| fee-exact | accepted inputs: for the whole number p with 10000 * (p - 1) < amount * rate <= 10000 * p, fee = min(amount, p + fixed) |
+| fee-bounds | accepted inputs: 0 <= fee <= amount |
+
+The rounding is stated as the least whole number of minor units that covers the
+proportional part, not as the source's `+ 9999` division. Witnesses: a fee rounded up,
+a fixed part added, a fee capped at the amount, a zero fee, and the largest inputs.
+Controls: a zero amount admitted, a rate of 10001 admitted, a fixed part of -1
+admitted, rounding down, the fixed part dropped, the cap removed. The contract does
+not cover the split of the charge, the commission, the stored fee rule or what the
+processor really charges.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -230,7 +253,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the four obligations of the two newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the twenty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -255,7 +278,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the thirteen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the fourteen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

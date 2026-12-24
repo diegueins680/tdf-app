@@ -80,7 +80,7 @@ initially UNPROVEN. The register's existing PARTIAL/PASS/test labels cannot disc
 either. The only exception is a registered
 [function contract](function-contracts.md): a requirement that is exactly the
 contract of one pure function, discharged by its complete set of source-derived
-obligations on the same run. Thirteen exist; their parent requirements stay UNPROVEN. All `critical: true` requirements are conservatively prioritized P0; other
+obligations on the same run. Fourteen exist; their parent requirements stay UNPROVEN. All `critical: true` requirements are conservatively prioritized P0; other
 registered requirements are P1. Fine-grained risk scoring and exhaustive derivation
 of each transition's initialization, preservation, termination and liveness
 obligations remain UNPROVEN work. Ambiguities remain visible from the authority
@@ -132,7 +132,7 @@ serialized formula, using the same solver; it is not independent solver validati
 No new axioms or admitted theorems are introduced.
 
 The separate [CPC certificate runner](proof-certificates.md) adds CVC5 cross-checks
-of all 114 inputs and independent Ethos checks of sixteen formula obligations
+of all 128 inputs and independent Ethos checks of sixteen formula obligations
 (fourteen distinct inputs). Its receipt links certificate obligations to the
 source-derived report. Complete requirements and refinement remain UNPROVEN;
 this report's release decision is unchanged.
@@ -154,7 +154,7 @@ have 180-second deadlines. The separate CPC step has the longer generation and
 checker budgets documented in `proof-certificates.md`. CI's
 job deadline is the outer limit. Unknown, unsupported source, timeouts and changed
 fingerprints never become PROVEN. Every run conservatively regenerates all four
-arithmetic, three authorization predicate, four recovery-time, two interval-overlap, two numeric-wire, three deposit-policy, five cancellation-refund, three cart-amount, four payment-authorization and two tip-fee obligations; no unsafe incremental dependency assumption is made.
+arithmetic, three authorization predicate, four recovery-time, two interval-overlap, two numeric-wire, three deposit-policy, five cancellation-refund, three cart-amount, four payment-authorization, two tip-fee and three agreement-fee obligations; no unsafe incremental dependency assumption is made.
 
 Release decision: **BLOCKED**. When the requirement register is readable, every unresolved critical requirement is enumerated
 in `release.criticalUnprovenRequirements`; accepted risks is empty. This initial
@@ -188,7 +188,7 @@ probes validate assumptions and remain test evidence, never universal proofs.
 ## Receipt admission and replay
 
 [Receipt admission](receipt-admission.md) specifies the consumer boundary for all
-114 SMT inputs. Authorization and recovery require independent consumer expectation
+128 SMT inputs. Authorization and recovery require independent consumer expectation
 inventories, source/manifest correspondence, fresh solver replay, complete witnesses
 and controls, and successful producer execution before PROVEN labels are admitted.
 Supporting lemmas are downgraded with failed suites. Arithmetic REFUTED labels also
