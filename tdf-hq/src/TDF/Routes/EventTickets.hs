@@ -210,6 +210,9 @@ type PublicEventTicketsAPI =
          :> Get '[JSON] PublicEventTicketStorefrontDTO
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Header "Idempotency-Key" Text
+         -- Optional: a signed-in buyer's bearer session links the order to
+         -- their account. Session cookies are not read on this public route.
+         :> Header "Authorization" Text
          :> ReqBody '[JSON] PublicEventTicketCheckoutRequest
          :> PostCreated '[JSON] PublicEventTicketCheckoutResponse
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"

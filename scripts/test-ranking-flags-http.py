@@ -298,8 +298,10 @@ def main():
         check('flags on: the answer differs from the follows-only ranking',
               [(row['arecArtistId'], row['arecReason']) for row in on[0]]
               != [(row['arecArtistId'], row['arecReason']) for row in off[0]])
+        # Migrations may seed events of their own (the SpaceTrip production
+        # edition), so compare only the order of the events this test created.
         def listed(rows):
-            return [int(row['eventId']) for row in rows]
+            return [int(row['eventId']) for row in rows if int(row['eventId']) in events]
 
         check('flags off: the three events are listed latest first', listed(off[1]) == events[::-1], listed(off[1]))
         check('flags on: the event list is a permutation of the list with the flag off',

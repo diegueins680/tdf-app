@@ -454,6 +454,31 @@ spec = describe "ticket-payment-gate-postgresql" $ do
           [PersistInt64 (Routes.orderId consented)]) pool
           `shouldReturn` [Single (Just EventTickets.ticketRecordingConsentVersion)]
 
+      it "links an order to a current bearer session and keeps other checkouts as guest orders" $ \pool -> do
+        (eventId,tierId) <- newOrderFixture pool "buyer-session"
+        parties <- runSqlPool (rawSql
+          "INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic signed-in buyer',FALSE,now()) RETURNING id" []) pool
+        party <- case parties of
+          [Single key] -> pure (key :: Int64)
+          _ -> fail "Expected one party"
+        runSqlPool (rawExecute
+          "INSERT INTO api_token(token,party_id,label,active) VALUES ('ticket-gate-buyer-session',?,'ticket-gate-spec',TRUE)"
+          [PersistInt64 party]) pool
+        let request = Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
+              "buyer-session@example.test" Nothing Nothing True Nothing Nothing Nothing Nothing
+            create n authorization = run pool (createOrderAs eventId
+              (Just ("ticket-payment-gate-buyer-session-000" <> T.pack (show (n :: Int)))) authorization request)
+            buyerOf response = runSqlPool (rawSql "SELECT buyer_party_id FROM event_ticket_order WHERE id=?"
+              [PersistInt64 (Routes.orderId response)]) pool
+        Right signedIn <- create 1 (Just "Bearer ticket-gate-buyer-session")
+        buyerOf signedIn `shouldReturn` [Single (Just (T.pack (show party)))]
+        -- The same email without a session, or with a session that is not
+        -- current, stays a guest order: the email never selects the account.
+        Right guest <- create 2 Nothing
+        buyerOf guest `shouldReturn` [Single (Nothing :: Maybe Text)]
+        Right stale <- create 3 (Just "Bearer ticket-gate-unknown-session")
+        buyerOf stale `shouldReturn` [Single (Nothing :: Maybe Text)]
+
       it "serves the recording consent wording when only a free tier requires it" $ \pool -> do
         (eventId,_) <- newOrderFixture pool "consent-free"
         runSqlPool (rawExecute
@@ -492,10 +517,14 @@ data Order = Order
 type App = ReaderT Env Handler
 
 getOrder :: Int64 -> Int64 -> Maybe Text -> App Routes.PublicEventTicketCheckoutResponse
-createOrder :: Int64 -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
+createOrderAs :: Int64 -> Maybe Text -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
 storefront :: Int64 -> App Routes.PublicEventTicketStorefrontDTO
-storefront :<|> createOrder :<|> getOrder :<|> datafastCreate :<|> _ :<|> paypalCreate :<|> paypalCapture
+storefront :<|> createOrderAs :<|> getOrder :<|> datafastCreate :<|> _ :<|> paypalCreate :<|> paypalCapture
   :<|> bankSelect :<|> bankEvidence = publicEventTicketsServer
+
+-- | A guest checkout: no Authorization header.
+createOrder :: Int64 -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
+createOrder eventId key = createOrderAs eventId key Nothing
 
 manualReceiptFor :: AuthedUser -> Text -> Text -> App (Headers '[Header "Cache-Control" Text] Receipt.TicketPaymentReceipt)
 manualReceiptFor user = case socialEventsServer user of

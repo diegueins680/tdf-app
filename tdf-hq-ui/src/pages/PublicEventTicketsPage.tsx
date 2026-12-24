@@ -1,3 +1,5 @@
+import { contests } from '../features/contests/contest';
+import { isPastEvent } from './eventDiscoveryFilters';
 import PaymentMethodChoices, { PaymentMethodButton } from '../components/payments/PaymentMethodChoices';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 import MarkdownText from '../components/MarkdownText';
@@ -185,6 +187,9 @@ export default function PublicEventTicketsPage() {
     enabled: validEventId,
     retry: false,
   });
+  const pastEvent = storefront.data && isPastEvent({
+    eventStart: storefront.data.startsAt, eventEnd: storefront.data.endsAt,
+  }, Date.now());
   const externalTickets = useMemo(() => findExternalTicketLink(storefront.data?.description), [storefront.data?.description]);
 
   useEffect(() => {
@@ -383,10 +388,23 @@ export default function PublicEventTicketsPage() {
     setSubmitting(true);
     setMessage(null);
     try {
+      let checkoutKey = idempotency.current.key;
+      if (chosenTier.code.toLowerCase() === 'contest-registration') {
+        const search = new URLSearchParams(location.search);
+        const edition = search.get('concurso');
+        if (!edition || selectedQuantity !== 1 || promoCode.trim()) {
+          setMessage('Inicia la inscripción desde tu candidatura. Se admite una inscripción por proyecto.');
+          return;
+        }
+        const entries = (await contests.desk(edition)).entries;
+        const entry = entries.find(item => item.id === Number(search.get('candidatura')) && item.checkoutKey);
+        if (!entry?.checkoutKey) { setMessage('Abre tu candidatura para continuar el pago.'); return; }
+        checkoutKey = entry.checkoutKey;
+      }
       const response = await EventTickets.createCheckout(
         eventId,
         payload,
-        idempotency.current.key,
+        checkoutKey,
       );
       if (!response.lookupToken) throw new Error('Secure lookup token missing');
       liveLookup.current = { eventId: response.eventId, orderId: response.orderId, token: response.lookupToken };
@@ -681,7 +699,7 @@ export default function PublicEventTicketsPage() {
             </Box>
           </Stack> : <Typography component="h1" variant="h4">{english ? 'Your ticket order' : 'Tu orden de entradas'}</Typography>}
 
-          {!checkout && storefront.data && !storefront.data.checkoutAvailable && (
+          {!checkout && storefront.data && !storefront.data.checkoutAvailable && !pastEvent && (
             <Card variant="outlined" data-testid="ticket-checkout-unavailable">
               <CardContent>
                 <Stack spacing={2}>

@@ -13,6 +13,7 @@ import           Data.Char (toLower)
 import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
+import           Data.Time (UTCTime)
 import           Data.UUID (UUID)
 import           GHC.Generics (Generic)
 import           Servant
@@ -22,7 +23,9 @@ import           Servant.Multipart
   )
 import           Text.Read (readMaybe)
 
-import           TDF.API.Types (strictObjectOptions)
+import           TDF.API.Types (DatafastCheckoutDTO, PaypalCreateDTO, strictObjectOptions)
+import           TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
+import           TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 merchOptions :: Int -> Options
 merchOptions prefixLength = strictObjectOptions
@@ -59,6 +62,23 @@ data MerchStoreReviewRequest = MerchStoreReviewRequest
   } deriving (Show, Generic)
 instance FromJSON MerchStoreReviewRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchStoreReviewRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | Staff issues a single-use merchant invitation (MKT-BRAND-INVITE-001).
+-- The pilot commission and its length travel together or not at all.
+data MerchMerchantInvitationCreateRequest = MerchMerchantInvitationCreateRequest
+  { mmcInviteeLabel       :: Text
+  , mmcExpiresInDays      :: Maybe Int
+  , mmcPilotCommissionBps :: Maybe Int
+  , mmcPilotDays          :: Maybe Int
+  } deriving (Show, Generic)
+instance FromJSON MerchMerchantInvitationCreateRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchMerchantInvitationCreateRequest where toJSON = genericToJSON (merchOptions 3)
+
+data MerchMerchantInvitationRedeemRequest = MerchMerchantInvitationRedeemRequest
+  { mmrToken :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchMerchantInvitationRedeemRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchMerchantInvitationRedeemRequest where toJSON = genericToJSON (merchOptions 3)
 
 data MerchMemberPermissions = MerchMemberPermissions
   { mmpCatalog     :: Bool
@@ -139,6 +159,7 @@ data MerchProductRequest = MerchProductRequest
   , mpuUnpublishAt      :: Maybe Text
   , mpuBuyerLimit       :: Maybe Int
   , mpuPolicyId         :: Maybe UUID
+  , mpuLeadTimeDays     :: Maybe Int
   , mpuVariants         :: [MerchVariantRequest]
   } deriving (Show, Generic)
 instance FromJSON MerchProductRequest where parseJSON = genericParseJSON (merchOptions 3)
@@ -193,9 +214,89 @@ data MerchCheckoutRequest = MerchCheckoutRequest
   , mcoShippingZoneId :: UUID
   , mcoCreateAccount  :: Maybe Bool
   , mcoLocale         :: Maybe Text
+  , mcoDiscountCode   :: Maybe Text
   } deriving (Show, Generic)
 instance FromJSON MerchCheckoutRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchCheckoutRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-DISCOUNT-001. Terms are fixed at creation.
+data MerchDiscountCodeRequest = MerchDiscountCodeRequest
+  { mdcCode             :: Text
+  , mdcKind             :: Text
+  , mdcPercentBps       :: Maybe Int
+  , mdcAmountMinor      :: Maybe Int64
+  , mdcStartsAt         :: Maybe UTCTime
+  , mdcEndsAt           :: Maybe UTCTime
+  , mdcMaxRedemptions   :: Maybe Int
+  , mdcMinSubtotalMinor :: Maybe Int64
+  } deriving (Show, Generic)
+instance FromJSON MerchDiscountCodeRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchDiscountCodeRequest where toJSON = genericToJSON (merchOptions 3)
+
+newtype MerchDiscountCodeStateRequest = MerchDiscountCodeStateRequest
+  { mdsActive :: Bool
+  } deriving (Show, Generic)
+instance FromJSON MerchDiscountCodeStateRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchDiscountCodeStateRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-PAYOUT-001. Who invoices the buyer and which account TDF pays.
+data MerchPayoutProfileRequest = MerchPayoutProfileRequest
+  { mppTaxRegime :: Text
+  , mppTaxId :: Text
+  , mppLegalName :: Text
+  , mppBankName :: Text
+  , mppAccountType :: Text
+  , mppAccountNumber :: Text
+  , mppAccountHolderName :: Text
+  , mppAccountHolderId :: Text
+  , mppSellerOfRecordAccepted :: Bool
+  } deriving (Show, Generic)
+instance FromJSON MerchPayoutProfileRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPayoutProfileRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-TRANSFER-001. The reference of the transfer the buyer made.
+newtype MerchBankTransferEvidenceRequest = MerchBankTransferEvidenceRequest
+  { mbeCustomerReference :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferEvidenceRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferEvidenceRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-TRANSFER-001. Staff decision on a reported transfer.
+data MerchBankTransferReviewRequest = MerchBankTransferReviewRequest
+  { mbrAction :: Text
+  , mbrNotes :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferReviewRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferReviewRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-PAYPAL-001. The PayPal order the buyer approved. It must be the
+-- one bound to the store order; the amount is never read from the buyer.
+newtype MerchPaypalCaptureRequest = MerchPaypalCaptureRequest
+  { mpcPaypalOrderId :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchPaypalCaptureRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPaypalCaptureRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | The version of the payout details the verifier read. Verification applies
+-- to that version only, never to details saved after the read.
+newtype MerchPayoutProfileVerifyRequest = MerchPayoutProfileVerifyRequest
+  { mpvExpectedVersion :: Int64
+  } deriving (Show, Generic)
+instance FromJSON MerchPayoutProfileVerifyRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPayoutProfileVerifyRequest where toJSON = genericToJSON (merchOptions 3)
+
+newtype MerchDiscountPreviewRequest = MerchDiscountPreviewRequest
+  { mdpCode :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchDiscountPreviewRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchDiscountPreviewRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-GALLERY-001. Every current photo of the product, in the order wanted.
+newtype MerchImageOrderRequest = MerchImageOrderRequest
+  { mioImageIds :: [UUID]
+  } deriving (Show, Generic)
+instance FromJSON MerchImageOrderRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchImageOrderRequest where toJSON = genericToJSON (merchOptions 3)
 
 data MerchIssueRequest = MerchIssueRequest
   { mirIssueType :: Text
@@ -371,6 +472,26 @@ type MerchPublicAPI =
   :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "cancel"
          :> Header "X-Order-Lookup-Token" Text :> Header "Idempotency-Key" Text
          :> ReqBody '[JSON] MerchCancellationRequest :> Post '[JSON] Value
+  :<|> "merch" :> "carts" :> Capture "cartId" UUID :> "discount-preview"
+         :> Header "X-Cart-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchDiscountPreviewRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "evidence"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchBankTransferEvidenceRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "paypal" :> "create"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] PaypalCreateDTO
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "paypal" :> "capture"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchPaypalCaptureRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "datafast" :> "checkout"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
+         :> DatafastClientRequest :> Post '[JSON] DatafastCheckoutDTO
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "datafast" :> "status"
+         :> Header "X-Order-Lookup-Token" Text
+         :> QueryParam' '[Required] "resourcePath" Text :> Get '[JSON] Value
 
 type MerchProtectedAPI = "merch" :>
   (    "favorites" :> Capture "productId" UUID :> Put '[JSON] NoContent
@@ -430,4 +551,30 @@ type MerchProtectedAPI = "merch" :>
   :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "settlement-orders" :> Get '[JSON] [Value]
   :<|> "admin" :> "settlements" :> Capture "settlementId" UUID :> "payment-evidence"
          :> Header "Idempotency-Key" Text :> MultipartForm Tmp MerchSettlementPaymentForm :> Post '[JSON] Value
+  :<|> "seller" :> "invitation" :> Get '[JSON] Value
+  :<|> "seller" :> "invitation" :> "redeem"
+         :> ReqBody '[JSON] MerchMerchantInvitationRedeemRequest :> Post '[JSON] Value
+  :<|> "admin" :> "merchant-invitations" :> Get '[JSON] [Value]
+  :<|> "admin" :> "merchant-invitations"
+         :> ReqBody '[JSON] MerchMerchantInvitationCreateRequest :> PostCreated '[JSON] Value
+  :<|> "admin" :> "merchant-invitations" :> Capture "invitationId" UUID :> "revoke"
+         :> Post '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "products" :> Capture "productId" UUID
+         :> "images" :> "order" :> ReqBody '[JSON] MerchImageOrderRequest :> Put '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "products" :> Capture "productId" UUID
+         :> "images" :> Capture "imageId" UUID :> Delete '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes" :> Get '[JSON] [Value]
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes"
+         :> ReqBody '[JSON] MerchDiscountCodeRequest :> PostCreated '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes" :> Capture "codeId" UUID
+         :> ReqBody '[JSON] MerchDiscountCodeStateRequest :> Patch '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "payout-profile"
+         :> ReqBody '[JSON] MerchPayoutProfileRequest :> Put '[JSON] Value
+  :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
+  :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> "verify"
+         :> ReqBody '[JSON] MerchPayoutProfileVerifyRequest :> Post '[JSON] Value
+  :<|> "admin" :> "bank-transfers" :> QueryParam "status" Text :> Get '[JSON] [Value]
+  :<|> "admin" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "review"
+         :> ReqBody '[JSON] MerchBankTransferReviewRequest :> Post '[JSON] Value
   )

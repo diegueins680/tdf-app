@@ -11,7 +11,14 @@ let language = 'es', hasCapability = true, serial = 0;
 let data: MerchOrder;
 const read = jest.fn<(id: string, token: string) => Promise<MerchOrder>>();
 const initial = (id = 'order-a') => ({ id, orderNumber: id === 'order-a' ? 'SYNTHETIC-A' : 'SYNTHETIC-B', commercialStatus: 'created', paymentStatus: 'pending', fulfillmentStatus: 'pending', refundStatus: 'none', currency: 'USD', totalMinor: 3000, lines: [], timeline: [], issues: [] } as MerchOrder);
-jest.unstable_mockModule('../api/merch', () => ({ Merch: { order: read, reportIssue: report, cancelUnpaidOrder: cancel }, createMerchIdempotencyKey: (scope: string) => `${scope}-synthetic-${++serial}`, readStoredMerchOrder: (id: string) => hasCapability ? { id, token: 'synthetic-private-token' } : null }));
+const capabilities = jest.fn<() => Promise<{ paymentMethods: Record<string, boolean> }>>();
+const confirmDatafastStatus = jest.fn<(id: string, token: string, resourcePath: string) => Promise<MerchOrder>>();
+jest.unstable_mockModule('../api/merch', () => ({ Merch: { order: read, reportIssue: report, cancelUnpaidOrder: cancel, capabilities, confirmDatafastStatus }, createMerchIdempotencyKey: (scope: string) => `${scope}-synthetic-${++serial}`, readStoredMerchOrder: (id: string) => hasCapability ? { id, token: 'synthetic-private-token' } : null }));
+const hosted = jest.fn<(props: { disabled?: boolean; allowExistingSession?: boolean; offeredMethods: readonly string[] }) => null>(() => null);
+jest.unstable_mockModule('../components/payments/HostedProviderCheckout', () => ({ default: hosted }));
+jest.unstable_mockModule('../components/payments/DatafastBuyerFields', () => ({ useDatafastBuyerPrompt: () => ({ requestBuyer: async () => null, dialog: null }) }));
+jest.unstable_mockModule('../utils/env', () => ({ env: { read: () => 'synthetic-paypal-client' } }));
+jest.unstable_mockModule('../api/checkoutPaymentAlternatives', () => ({ merchHostedMethods: async () => ['payphone_card'] }));
 jest.unstable_mockModule('../api/merchReputation', () => ({ MerchReputation: { claimBuyer: claim } }));
 jest.unstable_mockModule('../session/SessionContext', () => ({ getStoredSessionToken: () => null, getActiveSession: () => null }));
 jest.unstable_mockModule('react-i18next', () => ({ useTranslation: () => ({ i18n: { resolvedLanguage: language } }) }));
@@ -24,13 +31,13 @@ const submitCancel = () => fireEvent.submit(document.querySelector<HTMLFormEleme
 const submitReport = () => fireEvent.submit(document.querySelector<HTMLFormElement>('form[aria-label="Reportar un problema"]')!);
 const confirm = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar orden sin pagar' }));
 function Navigation() { const navigate = useNavigate(); return <button onClick={() => { data = initial('order-b'); navigate('/tienda/orden/order-b'); }}>Other order</button>; }
-async function mount() {
+async function mount(entry = '/tienda/orden/order-a') {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/tienda/orden/order-a']}><Navigation /><Routes><Route path="/tienda/orden/:orderId" element={<Tracking />} /></Routes></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[entry]}><Navigation /><Routes><Route path="/tienda/orden/:orderId" element={<Tracking />} /></Routes></MemoryRouter></QueryClientProvider>);
   if (hasCapability) await screen.findByText('SYNTHETIC-A');
   await waitFor(() => expect(client.isFetching()).toBe(0));
 }
-beforeEach(() => { language = 'es'; hasCapability = true; serial = 0; data = initial(); read.mockReset().mockImplementation(async id => id === data.id ? data : initial(id)); report.mockReset(); cancel.mockReset(); claim.mockReset(); });
+beforeEach(() => { language = 'es'; hasCapability = true; serial = 0; data = initial(); read.mockReset().mockImplementation(async id => id === data.id ? data : initial(id)); report.mockReset(); cancel.mockReset(); claim.mockReset(); capabilities.mockReset().mockRejectedValue(new Error('synthetic')); confirmDatafastStatus.mockReset(); });
 afterEach(() => { cleanup(); client.clear(); });
 
 it.each([
@@ -137,4 +144,56 @@ it('uses readable English recovery and confirmation labels without exposing a pr
 
 it('does not fetch or show mutation forms without the original private order access', async () => {
   hasCapability = false; await mount(); expect(screen.getByText('Abre este pedido en el navegador donde lo hiciste o contacta a soporte.')).toBeTruthy(); expect(read).not.toHaveBeenCalled(); expect(screen.queryByRole('form')).toBeNull();
+});
+
+it.each([
+  ['inside the grace period', 5, true],
+  ['after the grace period', 31, false],
+])('keeps new payments refused and lets a started one continue only %s', async (_case, minutesSinceHoldEnded, allowed) => {
+  data = { ...initial(), payment: { checkoutId: 'checkout-a', checkoutStatus: 'processing', inProgress: true, payable: false,
+    expiresAt: new Date(Date.now() - minutesSinceHoldEnded * 60_000).toISOString() } } as MerchOrder;
+  hosted.mockClear(); await mount();
+  await waitFor(() => expect(hosted).toHaveBeenCalled());
+  const props = hosted.mock.calls.at(-1)![0];
+  expect(props.disabled).toBe(true); expect(props.offeredMethods).toEqual([]); expect(props.allowExistingSession).toBe(allowed);
+  expect(Boolean(screen.queryByText(/Ya iniciaste el pago de este pedido/))).toBe(allowed);
+  expect(screen.queryByRole('form', { name: 'Cancelar orden sin pagar' })).toBeNull();
+});
+
+const payable = (payment: Record<string, unknown> = {}) => ({ ...initial(), payment: { checkoutId: 'checkout-a', checkoutStatus: 'awaiting_payment', inProgress: false, payable: true,
+  expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(), rail: null, datafastEligible: true, ...payment } } as MerchOrder);
+const everythingReady = () => capabilities.mockResolvedValue({ paymentMethods: { datafast: true, paypal: true, bankTransfer: true, hosted: true } });
+
+it('offers PayPal and Datafast beside the other ways to pay only when the server reports them ready', async () => {
+  data = payable(); await mount();
+  expect(screen.queryByRole('button', { name: 'Pagar con PayPal' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Tarjeta · Datafast' })).toBeNull();
+  cleanup(); client.clear(); everythingReady();
+  hosted.mockClear(); await mount();
+  expect(await screen.findByRole('button', { name: 'Pagar con PayPal' })).toBeTruthy(); expect(screen.getByRole('button', { name: 'Tarjeta · Datafast' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Pagar por transferencia' })).toBeTruthy();
+  expect(hosted.mock.calls.at(-1)![0].offeredMethods).toEqual(['payphone_card']);
+});
+
+it('leaves out the Datafast card form for an order it cannot describe', async () => {
+  data = payable({ datafastEligible: false }); everythingReady(); await mount();
+  expect(await screen.findByRole('button', { name: 'Pagar con PayPal' })).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Tarjeta · Datafast' })).toBeNull();
+});
+
+it('keeps an order being paid with PayPal on PayPal', async () => {
+  data = payable({ rail: 'paypal', inProgress: true }); everythingReady();
+  hosted.mockClear(); await mount();
+  expect(await screen.findByRole('button', { name: 'Pagar con PayPal' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Tarjeta · Datafast' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Pagar por transferencia' })).toBeNull();
+  const props = hosted.mock.calls.at(-1)![0];
+  expect(props.disabled).toBe(true); expect(props.offeredMethods).toEqual([]); expect(props.allowExistingSession).toBe(false);
+  expect(screen.queryByRole('form', { name: 'Cancelar orden sin pagar' })).toBeNull();
+});
+
+it('confirms a return from the Datafast card form with the server and clears it from the address', async () => {
+  data = payable({ rail: 'datafast', inProgress: true }); everythingReady();
+  confirmDatafastStatus.mockImplementation(async () => { data = { ...payable(), paymentStatus: 'paid', commercialStatus: 'confirmed' } as MerchOrder; return data; });
+  await mount('/tienda/orden/order-a?id=SYNTHETIC&resourcePath=%2Fv1%2Fcheckouts%2FSYNTHETIC%2Fpayment');
+  await waitFor(() => expect(confirmDatafastStatus).toHaveBeenCalledWith('order-a', 'synthetic-private-token', '/v1/checkouts/SYNTHETIC/payment'));
+  await waitFor(() => expect(screen.queryByText(/Esta orden aún no está pagada/)).toBeNull());
+  expect(confirmDatafastStatus).toHaveBeenCalledTimes(1);
 });

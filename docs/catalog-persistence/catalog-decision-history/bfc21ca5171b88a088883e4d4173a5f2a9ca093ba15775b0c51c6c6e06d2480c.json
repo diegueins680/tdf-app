@@ -1,0 +1,19 @@
+{
+  "id": "f4792aec45df7f71d7c4",
+  "classification": "security-system-registry",
+  "disposition": "canonical-contract",
+  "specializedModel": "notification_destination_registry",
+  "priority": "P1-integrity",
+  "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
+  "justification": "Existing generated notification destination registry adds course_registration: a positive registration ID opens the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path; the registrations page keeps its own authorization.",
+  "reviewed": true,
+  "evidence": {
+    "file": "tdf-hq-ui/src/components/notificationTarget.ts",
+    "line": 14
+  },
+  "reviewBatch": "course-registration-notification-destination-20261201",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "previousDecision": {
+    "$historyRef": "sha256:5ab24e2057e0b78de143e83224ed0c11f3cde30ee768483adaa250390242a6ef"
+  }
+}

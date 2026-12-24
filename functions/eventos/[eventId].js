@@ -1,4 +1,5 @@
 import { injectEventPreview, isSafeEventId, renderEventMetadata } from '../_shared/event-preview.mjs';
+import { fetchPublicApi } from '../_shared/page-preview.mjs';
 
 // A wrong or withdrawn event link still gets the app, which shows its own
 // "No encontramos este evento" page with a way back to the events list. The
@@ -14,21 +15,28 @@ export async function onRequest(context) {
   const eventId = String(context.params.eventId ?? '').trim();
   if (!isSafeEventId(eventId)) return appShell(await context.next(), 404);
 
-  const apiBase = String(context.env.PUBLIC_API_BASE ?? 'https://api.tdfrecords.net').replace(/\/$/, '');
   const [assetResponse, eventResponse] = await Promise.all([
     context.next(),
-    fetch(`${apiBase}/directory/events/${eventId}`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'tdf-pages-event-preview/1.0' },
-    }),
+    fetchPublicApi(context.env, `/directory/events/${eventId}`, 'tdf-pages-event-preview/1.0').catch(() => null),
   ]);
 
+  if (!eventResponse) return appShell(assetResponse, 503);
   if (!eventResponse.ok) {
     return appShell(assetResponse, eventResponse.status === 404 || eventResponse.status === 403 ? 404 : 503);
   }
 
+  // A body that never arrives (timeout, dropped connection) or is not JSON is
+  // the API failing, not the event going away: say "try again", not "gone".
+  let event;
+  try {
+    event = await eventResponse.json();
+  } catch {
+    return appShell(assetResponse, 503);
+  }
+
   let preview;
   try {
-    preview = renderEventMetadata(await eventResponse.json(), eventId);
+    preview = renderEventMetadata(event, eventId);
   } catch {
     return appShell(assetResponse, 404);
   }

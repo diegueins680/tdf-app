@@ -3,7 +3,6 @@
 module TDF.Ticketing.Inventory (reserveTicketInventory, ticketReservationTime) where
 
 import Control.Monad.IO.Class (liftIO)
-import Data.Int (Int64)
 import Data.Time (UTCTime)
 import Database.Persist
 import Database.Persist.Sql
@@ -28,6 +27,17 @@ reserveTicketInventory :: M.SocialEventId -> M.EventTicketTierId -> Int -> UTCTi
 reserveTicketInventory eventKey tierKey quantity now
   | quantity <= 0 || quantity > 100 = pure False
   | otherwise = do
+      tables <- rawSql "SELECT to_regclass('public.event_crm_control') IS NOT NULL" []
+        :: SqlPersistT IO [Single Bool]
+      blocked <- case tables of
+        [Single True] -> do
+          rows <- rawSql "SELECT EXISTS(SELECT 1 FROM event_crm_control WHERE event_id=? AND transport_required AND NOT combination_sales_enabled)"
+            [toPersistValue eventKey] :: SqlPersistT IO [Single Bool]
+          pure (rows /= [Single False])
+        _ -> pure False
+      if blocked then pure False else reserveCurrent
+  where
+    reserveCurrent = do
       events <- rawSql "SELECT ?? FROM social_event WHERE id=? FOR UPDATE" [toPersistValue eventKey]
       tiers <- rawSql "SELECT ?? FROM event_ticket_tier WHERE id=? AND event_id=? FOR UPDATE"
         [toPersistValue tierKey, toPersistValue eventKey]
@@ -39,14 +49,14 @@ reserveTicketInventory eventKey tierKey quantity now
           , maybe True (now <) (M.socialEventEndTime event)
           , maybe True (<= now) (M.eventTicketTierSalesStart tier)
           , maybe True (now <=) (M.eventTicketTierSalesEnd tier) -> do
-              soldRows <- rawSql
-                "SELECT COALESCE(sum(quantity_sold),0)::bigint FROM event_ticket_tier WHERE event_id=?"
-                [toPersistValue eventKey]
-              let capacityAvailable = case soldRows of
-                    [Single sold] -> maybe True
-                      (\capacity -> toInteger (sold :: Int64) + toInteger quantity <= toInteger capacity)
-                      (M.socialEventCapacity event)
-                    _ -> False
+              -- Sales across tiers can exceed BIGINT even when every row fits.
+              capacityAvailable <- case M.socialEventCapacity event of
+                Nothing -> pure True
+                Just capacity -> do
+                  rows <- rawSql
+                    "SELECT COALESCE(sum(quantity_sold::numeric),0) + ?::numeric <= ?::numeric FROM event_ticket_tier WHERE event_id=?"
+                    [toPersistValue quantity, toPersistValue capacity, toPersistValue eventKey]
+                  pure (rows == [Single True])
               if not capacityAvailable then pure False else do
                 changed <- updateWhereCount
                   [ M.EventTicketTierId ==. tierKey

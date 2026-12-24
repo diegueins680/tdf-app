@@ -30,6 +30,8 @@ const directorySearch = {
   "welcomeEyebrow": "Studio · School · Community",
   entityArtist: 'Artists and projects',
   allCities: 'All cities',
+  "homeTitle": "Concerts, artists and music in Ecuador",
+  "homeDescription": "Concert listings, artist profiles, studios and music services in Ecuador. Buy tickets, discover music and publish your profile on TDF Records.",
   "title": "Music directory and classifieds",
   "description": "Find musicians, professionals, bands, services, events, venues and opportunities by city in Ecuador and Latin America.",
   "structuredName": "TDF Music Directory and Classifieds",

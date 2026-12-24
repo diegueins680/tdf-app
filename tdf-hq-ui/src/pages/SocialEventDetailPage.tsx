@@ -1,4 +1,5 @@
 import EventActions from './EventActions';
+import EventIncentiveSection from '../components/events/EventIncentiveSection';
 import { currencyAmountError } from '../utils/priceInput';
 import { formatEventMoney } from '../utils/eventFinanceMoney';
 import { PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from '../player/types';
@@ -23,8 +24,10 @@ import { ApiError } from '../api/client';
 import { friendlyErrorMessage } from '../api/errorMessage';
 import { SocialEventsAPI, type SocialEventMomentCreateDTO, type SocialTicketTierDTO } from '../api/socialEvents';
 import { EventTickets } from '../api/eventTickets';
+import { getEventCrm } from '../api/eventCrm';
 import { Catalogs } from '../api/catalogs';
 import { useSession } from '../session/SessionContext';
+import { isEventAgreementsEnabled } from '../config/eventAgreementsRollout';
 import { canAccessPath, hasStrictAdminAccess } from '../utils/accessControl';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { formatCurrency } from '../utils/formatters';
@@ -58,8 +61,11 @@ const inferredMediaType = (url: string): 'image' | 'video' => /\.(mp4|mov|webm|m
 
 interface MomentDraft { caption: string; mediaKind: 'media' | 'audio' | 'text'; mediaUrl: string; file: File | null }
 const emptyMomentDraft: MomentDraft = { caption: '', mediaKind: 'media', mediaUrl: '', file: null };
+const MUSICIAN_TIER_CODE = 'MUSICO';
+const isMusicianTierCode = (code: string) => code.trim().toUpperCase() === MUSICIAN_TIER_CODE;
 const emptyTicketDraft = {
   code: '', currency: null as string | null, name: 'General', price: '', quantity: '100', editing: null as SocialTicketTierDTO | null, active: true,
+  participant: false,
   recordingConsent: false,
 };
 interface PublicationAttempt { eventId: string; scope: string; draft: MomentDraft; extended: boolean; ready: boolean; isCurrentOwner: () => boolean }
@@ -241,6 +247,8 @@ export default function SocialEventDetailPage() {
       composer.setDraft({ ...emptyMomentDraft, mediaKind: attempt.draft.mediaKind });
       if (fileInputRef.current) fileInputRef.current.value = '';
       void queryClient.invalidateQueries({ queryKey: ['social-event-moments', attempt.eventId] });
+      // EVT-INCENTIVE-001: a first moment can earn a voucher; read the account's vouchers again.
+      void queryClient.invalidateQueries({ queryKey: ['event-incentive-mine'] });
     },
     onSettled: (_value, _error, attempt) => { if (attempt.isCurrentOwner()) setPublishingPhase(''); },
   });
@@ -258,6 +266,7 @@ export default function SocialEventDetailPage() {
       quantity: String(tier.ticketTierQuantityTotal),
       editing: tier,
       active: tier.ticketTierActive,
+      participant: isMusicianTierCode(tier.ticketTierCode),
       recordingConsent: tier.ticketTierRequiresRecordingConsent === true,
     });
   };
@@ -272,9 +281,15 @@ export default function SocialEventDetailPage() {
       if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error('Ingresa una cantidad válida.');
       const name = ticketName.trim();
       if (!name) throw new Error('El nombre del ticket es obligatorio.');
+      const nameCode = name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'GENERAL';
+      const requestedCode = ticketDraft.code.trim() || nameCode;
       return {
         ...original,
-        ticketTierCode: original?.ticketTierCode ?? (ticketDraft.code.trim() || name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'GENERAL'),
+        // The backend lists buyers of the MUSICO tier as event artists.
+        ticketTierCode: original?.ticketTierCode
+          ?? (ticketDraft.participant === true ? MUSICIAN_TIER_CODE : undefined)
+          // With the switch off, a typed code or a name that is merely "Musico" must not take the reserved code.
+          ?? (isMusicianTierCode(requestedCode) ? `${requestedCode}-GENERAL` : requestedCode),
         ticketTierName: name,
         ticketTierPriceCents: priceCents,
         ticketTierCurrency: original?.ticketTierCurrency ?? ticketCurrency,
@@ -309,6 +324,14 @@ export default function SocialEventDetailPage() {
   // Organizer or delegated administrator: event editing, poster, ticket tiers
   // and courtesies. Memory campaigns and moderation stay with `isOrganizer`.
   const canManageEvent = isOrganizer || adminAccess === 'admin';
+  // The CRM is enabled event by event and older API versions lack it: offer the
+  // link only once the server has admitted this manager.
+  const crmQuery = useQuery({
+    queryKey: ['event-crm-access', session?.partyId, eventId],
+    queryFn: () => getEventCrm(eventId ?? '').then(() => true),
+    enabled: Boolean(session && eventId && canManageEvent),
+    retry: false,
+  });
   // The planning workspace is a separate, access-controlled section: without
   // access its links only lead to a 403 page.
   const canPlanLogistics = canAccessPath(`/social/eventos/${eventId ?? ''}/logistica`, session?.roles, session?.modules, session?.featureFlags);
@@ -497,6 +520,7 @@ export default function SocialEventDetailPage() {
       loading={eventQuery.isLoading}
       actions={<Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         <Button component={RouterLink} to={listPath} startIcon={<ArrowBackIcon />}>Eventos</Button>
+        {session && isEventAgreementsEnabled() && <Button component={RouterLink} to={`/social/eventos/${eventId}/acuerdos`} variant="outlined">Acuerdos y plan</Button>}
         {canShareTickets && (
           <Button
             onClick={() => { void shareTicketPurchaseLink(); }}
@@ -506,6 +530,7 @@ export default function SocialEventDetailPage() {
             Compartir entradas
           </Button>
         )}
+        {canManageEvent && crmQuery.isSuccess && <Button component={RouterLink} to={`/social/eventos/${eventId}/crm`}>Equipo y CRM</Button>}
         {session && showPlanningLink && <Button component={RouterLink} to={`/social/eventos/${eventId}/logistica`} startIcon={<RouteIcon />} variant="contained">Logística</Button>}
       </Stack>}
     >
@@ -563,6 +588,10 @@ export default function SocialEventDetailPage() {
 
         {event && canManageEvent && session?.partyId && <EventPreparationPanel key={editorScope} event={event} ownerId={session.partyId} canPlanLogistics={canPlanLogistics} />}
         {event && canManageEvent && session?.partyId && <EventLineupEditor key={`lineup:${editorScope}`} event={event} ownerId={session.partyId} />}
+        {event && event.eventWorkflowStateCode !== 'cancelled' && (
+          <EventIncentiveSection key={`incentive:${editorScope}`} eventId={eventId} eventTitle={event.eventTitle} timeZone={event.eventTimezone ?? timezone}
+            accountId={session?.partyId ?? null} canManage={canManageEvent} momentPath={`/social/eventos/${eventId}?compose=1#momentos`} />
+        )}
         {eventEnded && memories}
         {event && <Card variant="outlined">
           <CardContent>
@@ -626,6 +655,14 @@ export default function SocialEventDetailPage() {
                     resetTicketForm();
                   }} disabled={!ticketFormReady || ticketTierMutation.isPending}>Cancelar edición</Button>}
                 </Stack>
+                <FormControlLabel
+                  label="Entrada de músico: quien la paga aparece como artista del evento"
+                  control={<Switch
+                    checked={ticketDraft.participant === true}
+                    disabled={Boolean(editing)}
+                    onChange={(_, participant) => setTicketDraft({ ...ticketDraft, participant })}
+                  />}
+                />
                 {editing && <FormControlLabel label="Categoría activa" control={<Switch
                   checked={ticketDraft.active}
                   onChange={(_, active) => setTicketDraft({ ...ticketDraft, active })}

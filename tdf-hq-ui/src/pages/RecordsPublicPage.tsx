@@ -1,7 +1,9 @@
 import MediaFrame from '../components/MediaFrame';
 import RecordDescription from '../features/records/RecordDescription';
 import SessionVideoPreview from '../components/SessionVideoPreview';
+import { NativeRecordingPlayer } from '../features/sessions/NativeRecordingPlayer';
 import { PublicationAnchor, usePublicationSelection, type PublicationSelection } from '../features/interactions/PublicationSelection';
+import { premiereEntry, usePremiereEngagement, type PremiereEntry } from '../features/contests/premiereEngagement';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import RecordThumbnail from '../features/records/RecordThumbnail';
 import { SelectedRecordPublication } from '../features/records/SelectedRecordPublication';
@@ -37,7 +39,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import PublicBrandBar from '../components/PublicBrandBar';
 import {
-  Records,
+  Records, nativeSessionMedia, type NativeSessionMedia,
   type RecordsRecordingDTO,
   type RecordsReleaseDTO,
   type RecordsResourceDTO,
@@ -624,6 +626,8 @@ interface RecordingItem {
   artist: string;
   description: string;
   resource: RecordsResourceDTO;
+  media?: NativeSessionMedia;
+  youtubeUrl?: string;
   recordedAt: string;
   vibe: string;
   youtubeId?: string;
@@ -653,9 +657,10 @@ interface SessionItem {
   id: string;
   title: string;
   guests: string;
-  youtubeId: string;
+  media?: NativeSessionMedia;
   embedUrl?: string;
   resource: RecordsResourceDTO;
+  premiere?: PremiereEntry;
   duration: string;
   description: string;
   url: string;
@@ -707,19 +712,24 @@ const mapRecordsRelease = (release: RecordsReleaseDTO): ReleaseItem => {
 };
 
 const mapRecordsRecording = (recording: RecordsRecordingDTO): RecordingItem | null => {
-  const resource = primaryResource(recording.resources, 'video');
+  // A recording hosted by TDF plays here even when it also has a YouTube copy.
+  const hosted = recording.resources.find((candidate) => candidate.kind === 'video' && nativeSessionMedia(candidate));
+  const resource = hosted ?? primaryResource(recording.resources, 'video');
   if (!resource) return null;
-  const duration = formatDurationMs(recording.durationMs ?? resource.durationMs);
+  const media = hosted && nativeSessionMedia(hosted);
+  const duration = formatDurationMs(media?.range ? media.range.endMs - media.range.startMs : recording.durationMs ?? resource.durationMs);
   return {
     id: recording.id,
     title: recording.title,
-    artist: recording.contributors.map((contributor) => contributor.name).join(', '),
+    artist: recording.contributors.map((contributor) => contributor.name).join(', ') || (media?.artist ?? ''),
     description: recording.description ?? '',
+    media,
+    youtubeUrl: media && recording.resources.find((candidate) => candidate.providerCode === 'youtube' && candidate.availability !== 'unavailable')?.url,
     resource,
     recordedAt: duration,
     vibe: 'Video',
     youtubeId: resource.providerCode === 'youtube' ? resource.externalCode : undefined,
-    url: resource.url,
+    url: media ? `/records?recording=${encodeURIComponent(recording.id)}` : resource.url,
     duration: duration || undefined,
     sortOrder: recording.sortOrder,
   };
@@ -727,24 +737,30 @@ const mapRecordsRecording = (recording: RecordsRecordingDTO): RecordingItem | nu
 
 const mapRecordsSession = (session: RecordsSessionDTO): SessionItem | null => {
   const resource = primaryResource(session.resources, 'video');
-  if (resource?.providerCode !== 'youtube') return null;
+  if (!resource) return null;
+  const media = nativeSessionMedia(resource);
+  if (resource.providerCode !== 'youtube' && !media) return null;
   return {
     id: session.id,
     title: session.title,
     guests: session.contributors.map((contributor) => contributor.name).join(', '),
-    youtubeId: resource.externalCode,
+    media,
     resource,
-    embedUrl: resource.availability === 'unavailable' || resource.providerMetadata?.['embeddable'] === false
+    premiere: media ? premiereEntry(resource.providerMetadata) : undefined,
+    embedUrl: media || resource.availability === 'unavailable' || resource.providerMetadata?.['embeddable'] === false
       ? undefined : `https://www.youtube.com/embed/${resource.externalCode}`,
     duration: formatDurationMs(resource.durationMs),
     description: session.description ?? '',
-    url: resource.url,
+    url: media ? `/records?session=${encodeURIComponent(session.id)}` : resource.url,
     sortOrder: session.sortOrder,
   };
 };
 
 const sortReleases = (items: ReleaseItem[]): ReleaseItem[] =>
   [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
+
+// A hosted recording already plays on its card, so only its YouTube copy is worth a button.
+const externalUrl = (item: RecordingItem) => item.media ? item.youtubeUrl : item.url;
 
 const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selection: PublicationSelection }) => (
   <LazyPaginatedList
@@ -765,7 +781,7 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
             flexDirection: 'column',
           }}
         >
-          <Box
+          {item.media ? <NativeRecordingPlayer media={item.media} title={item.title} poster={item.resource.thumbnailUrl} /> : <Box
             component={item.url ? MuiLink : 'div'}
             aria-label={item.url ? `${item.resource.availability === 'unavailable' ? 'Consultar fuente de' : 'Reproducir'} ${item.title}` : undefined}
             href={item.url}
@@ -774,9 +790,9 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
             sx={{ height: 220, display: 'block', textDecoration: 'none' }}
           >
             <RecordThumbnail resource={item.resource} title={item.title} />
-          </Box>
+          </Box>}
           <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {item.url && item.resource.availability !== 'unavailable' && item.resource.providerMetadata?.['embeddable'] !== false && <SessionVideoPreview url={item.url} title={item.title} />}
+            {!item.media && item.url && item.resource.availability !== 'unavailable' && item.resource.providerMetadata?.['embeddable'] !== false && <SessionVideoPreview url={item.url} title={item.title} />}
             <Stack direction="row" spacing={1} alignItems="center">
               <Chip label={item.vibe} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />
               {(item.duration ?? item.recordedAt) && (
@@ -804,11 +820,11 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
               {item.artist}
             </Typography>
             <RecordDescription text={item.description} title={item.title} />
-            {item.url && (
+            {externalUrl(item) && (
               <Box sx={{ mt: 'auto' }}>
                 <Button
                   component={MuiLink}
-                  href={item.url}
+                  href={externalUrl(item)}
                   target="_blank"
                   rel="noopener noreferrer"
                   variant="outlined"
@@ -816,7 +832,7 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
                   startIcon={<PlayCircleOutlineIcon />}
                   sx={{ textTransform: 'none' }}
                 >
-                  {item.resource.availability === 'unavailable' ? 'Consultar en YouTube' : 'Ver video'}
+                  {item.resource.availability === 'unavailable' ? 'Consultar en YouTube' : item.media ? 'Ver en YouTube' : 'Ver video'}
                 </Button>
               </Box>
             )}
@@ -927,17 +943,14 @@ const ReleasesGrid = ({ items, selection }: { items: ReleaseItem[]; selection: P
   />
 );
 
-const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: PublicationSelection }) => (
-  <LazyPaginatedList
-    items={items}
-    pagination={{ itemLabel: 'sesiones', initialRowsPerPage: 6, selectedIndex: selection.index, resetKey: selection.requested }}
-    renderItems={(visibleItems) => (
-      <Grid container spacing={3}>
-        {visibleItems.map((video) => {
-      const sessionHref = video.url ?? `https://www.youtube.com/watch?v=${video.youtubeId}`;
-      return (
-        <Grid item xs={12} md={4} key={video.youtubeId}>
-          <Card component={PublicationAnchor} selected={selection.requested === video.id}
+// A contest premiere counts the fan's return and listen on its canonical Records link too.
+const SessionCard = ({ video, selected, signedIn }: { video: SessionItem; selected: boolean; signedIn: boolean }) => {
+  const sessionHref = video.url;
+  const engagement = usePremiereEngagement(video.premiere, signedIn, selected && !!video.media);
+  const handlers = video.premiere ? engagement : {};
+  return (
+        <Grid item xs={12} md={4}>
+          <Card component={PublicationAnchor} selected={selected}
             sx={{
               height: '100%',
               bgcolor: 'rgba(255,255,255,0.03)',
@@ -949,7 +962,9 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
             }}
           >
             <Box sx={{ position: 'relative', pt: '56.25%', backgroundColor: '#0f1117' }}>
-              {video.embedUrl ? <MediaFrame
+              {video.media ? <Box component="video" controls preload="metadata" src={video.media.video} {...handlers}
+                aria-label={video.title} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+                : video.embedUrl ? <MediaFrame
                 src={video.embedUrl}
                 title={video.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -987,13 +1002,25 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
               <Typography variant="subtitle2" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                 {video.guests}
               </Typography>
+              {video.media && <Box component="audio" controls preload="none" src={video.media.audio} {...handlers}
+                aria-label={`Audio · ${video.title}`} sx={{ width: '100%' }} />}
               <RecordDescription text={video.description} title={video.title} />
               <InteractionPanel kind="recording_session" entityKey={video.id} />
             </CardContent>
           </Card>
         </Grid>
-      );
-        })}
+  );
+};
+
+const SessionsGrid = ({ items, selection, signedIn }: { items: SessionItem[]; selection: PublicationSelection; signedIn: boolean }) => (
+  <LazyPaginatedList
+    items={items}
+    pagination={{ itemLabel: 'sesiones', initialRowsPerPage: 6, selectedIndex: selection.index, resetKey: selection.requested }}
+    renderItems={(visibleItems) => (
+      <Grid container spacing={3}>
+        {visibleItems.map((video) => (
+          <SessionCard key={video.id} video={video} selected={selection.requested === video.id} signedIn={signedIn} />
+        ))}
       </Grid>
     )}
   />
@@ -1179,7 +1206,7 @@ export default function RecordsPublicPage() {
                 {sessions.slice(0, 2).map((video) => {
                   const sessionHref = video.url;
                   return (
-                    <Stack key={video.youtubeId} direction="row" spacing={1} alignItems="center">
+                    <Stack key={video.id} direction="row" spacing={1} alignItems="center">
                       <Chip label="Sesión" size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
                         <MuiLink
@@ -1354,7 +1381,7 @@ export default function RecordsPublicPage() {
           ) : sessionsError ? (
             <Alert severity="warning">No pudimos cargar las sesiones publicadas.</Alert>
           ) : sessions.length > 0 ? (
-            <SessionsGrid items={sessions} selection={sessionSelection} />
+            <SessionsGrid items={sessions} selection={sessionSelection} signedIn={!!session} />
           ) : (
             <Alert severity="info">
               No hay sesiones publicadas en esta colección todavía.

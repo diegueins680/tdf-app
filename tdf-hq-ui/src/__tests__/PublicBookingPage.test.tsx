@@ -554,7 +554,7 @@ describe('PublicBookingPage', () => {
       const headings = container.querySelectorAll('h1');
       expect(headings).toHaveLength(1);
       expect(headings[0]?.textContent).toContain('Reserva un servicio con TDF');
-      expect(document.title).toBe('Reservar · TDF Records');
+      expect(document.title).toBe('Reservar una sesión · TDF Records');
       const autofill = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`);
       expect(autofill('name')?.autocomplete).toBe('name');
       expect(autofill('email')?.autocomplete).toBe('email');

@@ -73,6 +73,11 @@
  "routes": [
   {
    "method": "POST",
+   "path": "/integrations/event-watch/token",
+   "boundary": "credential-intake"
+  },
+  {
+   "method": "POST",
    "path": "/NotificacionPago",
    "boundary": "signed-provider-callback"
   },
@@ -99,6 +104,11 @@
   {
    "method": "GET",
    "path": "/artists/{artistId}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/artists/{artistId}/social-posts",
    "boundary": "public-read"
   },
   {
@@ -237,6 +247,11 @@
   },
   {
    "method": "GET",
+   "path": "/contests/{edition}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/directory/classifieds/{slug}",
    "boundary": "public-read"
   },
@@ -325,6 +340,13 @@
    "method": "GET",
    "path": "/fans/artists/{artistId}/fans",
    "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/fans/artists/{artistId}/photos",
+   "boundary": "public-read",
+   "requirement": "ART-PROFILE-PHOTOS-001",
+   "note": "Lists only artists the public directory lists; a hidden artist answers like an absent one."
   },
   {
    "method": "GET",
@@ -533,6 +555,12 @@
    "header": "X-Cart-Lookup-Token"
   },
   {
+   "method": "POST",
+   "path": "/merch/carts/{cartId}/discount-preview",
+   "boundary": "capability-header",
+   "header": "X-Cart-Lookup-Token"
+  },
+  {
    "method": "PUT",
    "path": "/merch/carts/{cartId}/items",
    "boundary": "capability-header",
@@ -543,6 +571,42 @@
    "path": "/merch/carts/{cartId}/items/{variantId}",
    "boundary": "capability-header",
    "header": "X-Cart-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/bank-transfer",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/paypal/create",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/paypal/capture",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/datafast/checkout",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "GET",
+   "path": "/merch/orders/{orderId}/datafast/status",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
   },
   {
    "method": "GET",
@@ -791,6 +855,11 @@
    "path": "/public/events/{eventId}/ticket-orders/{orderId}/paypal/create",
    "boundary": "capability-header",
    "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "GET",
+   "path": "/public/events/{eventId}/incentive",
+   "boundary": "public-read"
   },
   {
    "method": "GET",

@@ -326,6 +326,9 @@ export function buildMigrationBatchSql(migrations, options = {}) {
   // DIR-SEMANTIC-SEARCH-001 (2026-11-21) adds the directory embedding tables
   // and their guard trigger; same opt-out rule.
   const directorySemanticSearchIncluded = options.directorySemanticSearchIncluded !== false;
+  // SOCIAL-STAFF-TOOLS-001 (2026-12-07_artist_social_publication) adds
+  // social_sync_post.source_public; same opt-out rule.
+  const artistSocialPublicationIncluded = options.artistSocialPublicationIncluded !== false;
   const body = entries.map((entry, index) => {
     const applyVariable = `apply_migration_${index + 1}`;
     return [
@@ -378,7 +381,7 @@ export function buildMigrationBatchSql(migrations, options = {}) {
     '  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     ');',
     body,
-    buildSchemaVerificationSql({ includePsqlHeader: false, socialDesignationIncluded, marketplaceOffersIncluded, marketplaceAgreementsIncluded, marketplaceAgreementPaymentsIncluded, directorySemanticSearchIncluded }),
+    buildSchemaVerificationSql({ includePsqlHeader: false, socialDesignationIncluded, marketplaceOffersIncluded, marketplaceAgreementsIncluded, marketplaceAgreementPaymentsIncluded, directorySemanticSearchIncluded, artistSocialPublicationIncluded }),
     "SELECT pg_advisory_unlock(hashtextextended('tdf-production-schema-migrations', 0));",
     '\\else',
     '\\echo Another production schema migration is active; refusing to wait',
@@ -579,6 +582,9 @@ export const MUSIC_RUNTIME_FUNCTION_SIGNATURES = Object.freeze([
   'music_neighborhood(bigint,bigint,text)',
   'music_neighborhood_save(bigint,text,text,text,boolean,boolean)',
   'music_preview_spec(bigint,bigint,bigint)',
+  'music_contest_page(text)',
+  'music_contest_desk(text,bigint,boolean)',
+  'music_contest_act(text,bigint,boolean,text,jsonb)',
   'music_public_asset_accessible(uuid,text)',
   'music_publish_due(integer)',
   'music_queue_preview_jobs(integer)',
@@ -606,6 +612,8 @@ export function buildSchemaVerificationSql(options = {}) {
   const marketplaceAgreementPaymentsIncluded = options.marketplaceAgreementPaymentsIncluded !== false;
   // And for the DIR-SEMANTIC-SEARCH-001 embedding schema (2026-11-21_directory_semantic_search).
   const directorySemanticSearchIncluded = options.directorySemanticSearchIncluded !== false;
+  // And for social_sync_post.source_public (2026-12-07_artist_social_publication).
+  const artistSocialPublicationIncluded = options.artistSocialPublicationIncluded !== false;
   return `${header}DO $verify$
 DECLARE
   campaign_table TEXT;
@@ -624,6 +632,15 @@ BEGIN
   -- forward migration does: rollback keeps its ledger row, so verify the live
   -- column and validated exact allowlist before starting the newer application.
   IF to_regclass('public.tdf_schema_migration') IS NOT NULL THEN
+    IF EXISTS (SELECT FROM public.tdf_schema_migration WHERE migration_id='2026-11-18_production_workspace')
+      AND (to_regprocedure('public.production_command(bigint,boolean,uuid,jsonb)') IS NULL
+        OR to_regprocedure('public.production_workspace(bigint)') IS NULL
+        OR to_regprocedure('public.production_visible_version(bigint,uuid)') IS NULL
+        OR to_regclass('public.production_one_decision') IS NULL
+        OR NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid=to_regclass('public.content_storage_upload')
+          AND tgname='production_version_retention' AND tgenabled IN ('O','A'))) THEN
+      RAISE EXCEPTION 'Production workspace migration is incomplete';
+    END IF;
     IF EXISTS (SELECT 1 FROM public.tdf_schema_migration
       WHERE migration_id='2026-11-07_apple_provider_identity_issuer') THEN
       IF NOT EXISTS (SELECT 1 FROM pg_attribute
@@ -1697,7 +1714,7 @@ ${directorySemanticSearchIncluded ? `
   ) <> ${socialDesignationIncluded ? 17 : 13} OR (
     SELECT COUNT(*) FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'social_sync_post'
-  ) <> 20 OR (
+  ) <> ${artistSocialPublicationIncluded ? 21 : 20} OR (
     SELECT COUNT(*) FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'social_sync_run'
   ) <> 9 OR (
@@ -1730,7 +1747,8 @@ ${directorySemanticSearchIncluded ? `
         ('social_sync_post', 'ingest_source', 'character varying', 'NO'),
         ('social_sync_post', 'like_count', 'bigint', 'YES'),
         ('social_sync_post', 'created_at', 'timestamp with time zone', 'NO'),
-        ('social_sync_post', 'updated_at', 'timestamp with time zone', 'NO'),
+        ('social_sync_post', 'updated_at', 'timestamp with time zone', 'NO'),${artistSocialPublicationIncluded ? `
+        ('social_sync_post', 'source_public', 'boolean', 'NO'),` : ''}
         ('social_sync_run', 'platform', 'character varying', 'NO'),
         ('social_sync_run', 'new_posts', 'bigint', 'NO'),
         ('social_discovery_review', 'social_sync_post_id', 'bigint', 'NO'),

@@ -2,8 +2,8 @@
   "ios": {
     "status": "public",
     "capacity": "available",
-    "verifiedAt": "2026-12-17T16:12:00Z",
-    "validUntil": "2026-12-24T16:12:00Z",
+    "verifiedAt": "2026-12-23T01:25:00Z",
+    "validUntil": "2026-12-30T01:25:00Z",
     "url": "https://apps.apple.com/app/tdf-records-mobile/id6779786470",
     "version": "1.0.1",
     "build": "35"
@@ -11,8 +11,8 @@
   "android": {
     "status": "closed_testing",
     "capacity": "available",
-    "verifiedAt": "2026-12-17T14:15:00Z",
-    "validUntil": "2026-12-24T14:15:00Z",
+    "verifiedAt": "2026-12-23T01:25:00Z",
+    "validUntil": "2026-12-30T01:25:00Z",
     "admission": "approval_required",
     "url": "https://play.google.com/apps/testing/com.tdf.records",
     "version": "1.0.1",

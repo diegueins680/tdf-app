@@ -153,3 +153,35 @@ export function defaultMenuGroups<Item extends MenuItemLike>(
     }))
     .filter((group) => group.items.length > 0);
 }
+
+/** The seller panel and the page it is listed next to once the account sells. */
+export const SELLER_STORE_PATH = '/mi-tienda';
+export const SELLER_STORE_LABEL = 'Mi tienda';
+const SELLER_STORE_NEIGHBOUR_PATH = '/mis-clasificados';
+
+/**
+ * MKT-BRAND-TOUR-001: an account with a merch store, or with a redeemed
+ * merchant invitation, gets "Mi tienda" listed right after "Mis perfiles y
+ * anuncios". For every other account the store panel stays search-only, as the
+ * feature registry declares it. Nothing here grants access: the entry is only
+ * moved and listed when the viewer may already open it.
+ * @precondition `groups` holds only destinations the viewer may open.
+ */
+export function withSellerStoreEntry<Item extends MenuItemLike, Group extends MenuGroupLike<Item>>(
+  groups: readonly Group[],
+  hasSellerStore: boolean,
+): Group[] {
+  const entry = groups.flatMap((group) => group.items).find((item) => item.path === SELLER_STORE_PATH);
+  if (!hasSellerStore || !entry) return [...groups];
+  const listed: Item = { ...entry, label: SELLER_STORE_LABEL, searchOnly: false };
+  const hasNeighbour = groups.some((group) => group.items.some((item) => item.path === SELLER_STORE_NEIGHBOUR_PATH));
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.flatMap((item) => {
+        if (item.path === SELLER_STORE_PATH) return hasNeighbour ? [] : [listed];
+        return item.path === SELLER_STORE_NEIGHBOUR_PATH ? [item, listed] : [item];
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+}
