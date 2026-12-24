@@ -6,7 +6,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type ReputationRightsView = 'privacy' | 'appeal' | 'calculation';
 
-const privacyEmail = 'privacidad@tdfrecords.net';
+const privacyEmail = 'info@tdfrecords.net';
 
 function mailto(subject: string) {
   return `mailto:${privacyEmail}?subject=${encodeURIComponent(subject)}`;

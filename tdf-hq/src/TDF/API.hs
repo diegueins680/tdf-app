@@ -15,6 +15,7 @@ import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
 import TDF.API.EventWatch (EventWatchAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
+import TDF.API.FanAvatar (FanAvatarAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)
 import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI, PhotoWallAPI)
 import TDF.Social.API (SocialV2API)
@@ -520,6 +521,7 @@ type FanSecureAPI =
        "me" :> "profile" :>
          ( Get '[JSON] FanProfileDTO
       :<|> ReqBody '[JSON] FanProfileUpdate :> Put '[JSON] FanProfileDTO
+      :<|> FanAvatarAPI
          )
   :<|> "me" :> "follows" :>
          ( Get '[JSON] [FanFollowDTO]

@@ -9956,10 +9956,14 @@
         "functions/conciertos/[city].js",
         "functions/conciertos/index.js",
         "functions/directorio/[slug].js",
+        "functions/eventos/index.js",
         "functions/sitemap.xml.js",
         "functions/venues/[venueId].js",
         "scripts/quality-repo.sh",
+        "tdf-hq-ui/public/contacto.html",
+        "tdf-hq-ui/public/politica-de-privacidad.html",
         "tdf-hq-ui/public/sitemap.xml",
+        "tdf-hq-ui/public/terminos-y-condiciones.html",
         "tdf-hq-ui/src/hooks/useEdgeMetadataReset.ts",
         "tdf-hq-ui/src/hooks/useMetaTags.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
@@ -33941,6 +33945,90 @@
         "classification": "PARTIAL",
         "reason": "Sandbox certification run pending."
       }
+    },
+    {
+      "id": "PROFILE-PHOTO-001",
+      "title": "Profile photo request and upload",
+      "domain": "Identity",
+      "statement": "Named fans and customers without a profile photo are asked to add one, and the photo they frame is stored as a file instead of inside the profile row.",
+      "authority": "Account owner instruction, December 2026.",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "contract": "tdf-hq/src/TDF/API.hs",
+      "property": "POST /fans/me/profile/avatar lets only a Fan or Customer session set its own photo. The upload is one JPEG, PNG or WebP file of at most 5 MB whose bytes match its declared type. The stored URL becomes that party's avatar, and only a previous file this route stored for the same party is deleted.",
+      "actors": [
+        "Fan or customer",
+        "Other account",
+        "Anonymous visitor"
+      ],
+      "preconditions": [
+        "The person has replaced the placeholder account name.",
+        "The fan profile has no photo."
+      ],
+      "inputs": [
+        "Authenticated session",
+        "Cropped square photo"
+      ],
+      "state": {
+        "authority": "fan_profile.avatar_url and the assets directory."
+      },
+      "allowedTransitions": [
+        "Add or replace the session's own profile photo.",
+        "Postpone the request for seven days on this browser."
+      ],
+      "forbiddenTransitions": [
+        "Change another party's photo.",
+        "Store GIF, SVG or files whose bytes do not match the declared image type.",
+        "Delete a file the route did not store for the same party.",
+        "Make a stored photo the avatar again through an ordinary profile save once an upload has replaced it."
+      ],
+      "effects": [
+        "Writes one public image file and updates fan_profile.avatar_url; creates the fan profile when missing."
+      ],
+      "authorization": "The existing fan access rule: Fan or Customer role with coherent grants.",
+      "privacy": "The photo is public, like the profile it belongs to. Files are named by random UUID under the party's folder.",
+      "concurrency": "The previous URL is read and replaced in one locked statement; the file is published under its final name only when complete. A profile save locks the stored avatar and keeps it when the request names a replaced photo of this route, so a stale copy of the profile in another tab or device cannot point the profile at a deleted file.",
+      "idempotency": "Each upload creates a new file and replaces the previous one; repeating an upload leaves one current photo.",
+      "failure": "Invalid uploads are refused before any write. If the profile update fails, the new file is deleted.",
+      "recovery": "Retry the upload from the dialog; the cropped photo stays selected after a failure.",
+      "observability": "HTTP 400, 403, 413 and 415 distinguish the refusals; the client shows a specific message for each.",
+      "implementation": [
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/API/FanAvatar.hs",
+        "tdf-hq/src/TDF/Server/FanAvatar.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/api/fans.ts",
+        "tdf-hq-ui/src/features/profilePhoto/profilePhoto.ts",
+        "tdf-hq-ui/src/features/profilePhoto/ProfilePhotoDialog.tsx",
+        "tdf-hq-ui/src/features/profilePhoto/AccountPhotoPrompt.tsx",
+        "tdf-hq-ui/src/routes/AppShell.tsx",
+        "tdf-hq-ui/src/features/fans/FanProfileEditor.tsx",
+        "tdf-hq-ui/src/features/fans/useFanProfile.ts",
+        "tdf-hq-ui/src/pages/FanHubPage.tsx",
+        "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
+        "tdf-hq-ui/src/i18n/locales/authEntry.en.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Fans/FanAvatarSpec.hs",
+        "tdf-hq-ui/src/features/profilePhoto/profilePhoto.test.ts",
+        "tdf-hq-ui/src/features/profilePhoto/ProfilePhotoDialog.test.tsx",
+        "tdf-hq-ui/src/features/profilePhoto/AccountPhotoPrompt.test.tsx",
+        "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Hspec checks of type detection, size bounds, upload form shape, owned-file deletion and the stale-save rule; Jest checks of who is asked, the snooze, crop geometry, upload errors and the profile editor.",
+      "evidence": "tdf-hq/test/TDF/Fans/FanAvatarSpec.hs",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Production rollout requires a backend release.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented with unit evidence; not deployed."
+      },
+      "historicalStatus": null
     },
     {
       "id": "GROWTH-VERIFIED-REFERRALS-001",
