@@ -17980,6 +17980,7 @@
       "tests": [
         "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
         "tdf-hq/test/TDF/Services/EventDiscoverySpec.hs",
+        "tdf-hq/test/EventPilotCountMain.hs",
         "scripts/lib/event_publication_conformance.py",
         "scripts/test-booking-conformance.py"
       ],
