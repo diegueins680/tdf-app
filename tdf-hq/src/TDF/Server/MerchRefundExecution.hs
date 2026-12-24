@@ -391,7 +391,10 @@ executeRefund manager user refundId = do
       -- A token is not a refund: failing here leaves the refund approved.
       token <- paypalAccessTokenForService manager clientId secret baseUrl
       now <- liftIO getCurrentTime
-      admitted <- runGuarded "This refund changed meanwhile; reload it" $ do
+      -- The token request above took time. The permit is claimed only if the
+      -- caller's session is still valid and they are still a strict
+      -- administrator, read under lock in the transaction that claims it.
+      claimed <- runGuarded "This refund changed meanwhile; reload it" $ withCurrentAuthorization strictAdmin user $ do
         current <- loadRefund True (refundIdOf loaded) >>= maybe (fail "Refund not found") pure
         switched <- flagOn "merch.refunds" flagEnvironment
         gate <- flagOn "checkout.paypal.refunds" (Refund.rrEnvironment record)
@@ -412,6 +415,7 @@ executeRefund manager user refundId = do
                 (object ["rail" .= refundRailText RailPayPal, "amountMinor" .= Refund.rrAmountMinor record])
             pure permit
           _ -> pure (Right False)
+      admitted <- either throwError pure claimed
       permitted <- either (throwError . unavailable) pure admitted
       when permitted $ do
         outcome <- issuePaypalRefundWithTokenRemote manager token baseUrl capture record
@@ -664,7 +668,10 @@ recordManualEvidence user refundId rawIdempotency MerchRefundEvidenceForm{..} = 
       storedBytes <- liftIO (BS.readFile destination)
       let storedChecksum = T.pack (show (hash storedBytes :: Digest SHA256))
       pool <- asks envPool
-      recorded <- liftIO (try (flip runSqlPool pool $ do
+      -- Reading and storing the image took time. The receipt and the refund
+      -- are committed only if the caller's session is still valid and they are
+      -- still a strict administrator, read under lock in this transaction.
+      recorded <- liftIO (try (flip runSqlPool pool $ withCurrentAuthorization strictAdmin user $ do
         current <- loadRefund True refundText >>= maybe (fail "Refund not found") pure
         either (fail . T.unpack) pure (decideManualReceipt (actorId user) (lFacts current))
         -- The permit is taken here for a refund still only approved; one that
@@ -697,9 +704,13 @@ recordManualEvidence user refundId rawIdempotency MerchRefundEvidenceForm{..} = 
         audit user (Just (lStoreId current)) "refund.manual_receipt_recorded" "refund" refundText
           (object ["rail" .= refundRailText RailManual, "externalReference" .= externalReference,
             "evidenceChecksum" .= storedChecksum, "amountMinor" .= Refund.rrAmountMinor (lRecord current)])
-        ) :: IO (Either SomeException ()))
+        ) :: IO (Either SomeException (Either ServerError ())))
       case recorded of
-        Right () -> refundView refundText
+        Right (Right ()) -> refundView refundText
+        Right (Left rejected) -> do
+          -- Nothing was written: the stored image has no receipt to belong to.
+          liftIO (void (try (removeFile destination) :: IO (Either SomeException ())))
+          throwError rejected
         Left failure -> do
           liftIO (logRefusal "A refund receipt was not recorded" failure)
           liftIO (void (try (removeFile destination) :: IO (Either SomeException ())))

@@ -6,8 +6,9 @@
 -- on store orders that spec paid through the real settlement path.
 module TDF.Server.MerchRefundRuntimeChecks (runRefundAndFeeChecks) where
 
+import qualified Codec.Picture as Picture
 import           Control.Exception (SomeException, bracket, bracket_, try)
-import           Control.Monad (forM_, unless, void)
+import           Control.Monad (forM_, unless)
 import           Control.Monad.Reader (runReaderT)
 import qualified Data.Aeson as Aeson
 import qualified Data.Aeson.Key as AesonKey
@@ -18,17 +19,23 @@ import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
 import           Data.Time (getCurrentTime)
+import           Data.Time.Format.ISO8601 (iso8601Show)
 import qualified Data.UUID as UUID
 import           Database.Persist (PersistValue(..))
 import           Database.Persist.Sql (ConnectionPool, Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool)
 import qualified Network.HTTP.Client as HC
 import qualified Network.HTTP.Types as HTTPTypes
 import           Servant (ServerError(..), (:<|>)(..))
+import           Servant.Multipart (FileData(..))
 import           Servant.Server (runHandler)
-import           System.Environment (getEnvironment, setEnv, unsetEnv)
+import           System.Directory (doesDirectoryExist, listDirectory)
+import           System.Environment (getEnvironment, lookupEnv, setEnv, unsetEnv)
+import           System.FilePath ((</>))
+import           System.IO.Temp (withSystemTempDirectory)
 
-import           TDF.API.Merch (MerchPaypalCaptureRequest(..), MerchProcessorFeeRequest(..), MerchRefundProviderReferenceRequest(..))
+import           TDF.API.Merch (MerchPaypalCaptureRequest(..), MerchProcessorFeeRequest(..), MerchRefundEvidenceForm(..), MerchRefundProviderReferenceRequest(..))
 import           TDF.Auth (AuthedUser, loadAuthedUser)
+import           TDF.Config (AppConfig)
 import qualified TDF.Commerce.ProviderAdapter.Http as Http
 import qualified TDF.Commerce.RefundStore as Refund
 import           TDF.DB (Env(..))
@@ -100,9 +107,9 @@ boolAt _ _ = Nothing
 -- | The checks. @paypalOrder@ and @datafastOrder@ are paid store orders;
 -- @awaitingOrder@ waits for payment and holds the bound PayPal order
 -- @awaitingPaypalOrder@. @port@ serves the real API.
-runRefundAndFeeChecks :: ConnectionPool -> Int -> Text -> Text -> Text -> Text -> IO ()
-runRefundAndFeeChecks pool port paypalOrder datafastOrder awaitingOrder awaitingPaypalOrder = do
-  let env = Env pool (error "Refund and processor cost checks read no application config")
+runRefundAndFeeChecks :: ConnectionPool -> AppConfig -> Int -> Text -> Text -> Text -> Text -> IO ()
+runRefundAndFeeChecks pool config port paypalOrder datafastOrder awaitingOrder awaitingPaypalOrder = do
+  let env = Env pool config
       sql :: SqlPersistT IO a -> IO a
       sql action = runSqlPool action pool
       one :: Text -> [PersistValue] -> IO Text
@@ -146,6 +153,17 @@ runRefundAndFeeChecks pool port paypalOrder datafastOrder awaitingOrder awaiting
            , runHandler (runReaderT (reconcile (uuid refund)) env)
            , \providerRefund -> runHandler (runReaderT (reference (uuid refund) (MerchRefundProviderReferenceRequest providerRefund)) env) )
       executeAs manager user refund = let (_, run, _, _) = execution manager user refund in run
+      receiptAs user refund key form = withWire [] $ \manager _ ->
+        let _ :<|> _ :<|> _ :<|> _ :<|> evidence = merchRefundExecutionServerWithManager manager user
+        in runHandler (runReaderT (evidence (uuid refund) (Just key) form) env)
+      -- What an administrator loses while a request of theirs is in flight:
+      -- the session, or the role. Both are put back afterwards.
+      whileSessionRevoked token = bracket_
+        (sql (rawExecute "UPDATE api_token SET active=FALSE WHERE token=?" [PersistText token]))
+        (sql (rawExecute "UPDATE api_token SET active=TRUE WHERE token=?" [PersistText token]))
+      whileRoleRevoked party = bracket_
+        (sql (rawExecute "UPDATE party_security_role SET active=FALSE WHERE party_id=?" [PersistInt64 party]))
+        (sql (rawExecute "UPDATE party_security_role SET active=TRUE WHERE party_id=?" [PersistInt64 party]))
       reconcileAs manager user refund = let (_, _, run, _) = execution manager user refund in run
       referenceAs manager user refund providerRefund = let (_, _, _, run) = execution manager user refund in run providerRefund
       recordFeeAs :: AuthedUser -> Text -> Int64 -> Text -> IO Int
@@ -287,6 +305,21 @@ runRefundAndFeeChecks pool port paypalOrder datafastOrder awaitingOrder awaiting
     check (sendRefunds requests == 0) "a refund was sent to PayPal before it was allowed"
   refundState first >>= \state -> check (state == "approved:-:-:-") ("a refused execution changed the refund: " <> T.unpack state)
   sql (rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE flag_key='checkout.paypal.refunds' AND environment='sandbox'" [])
+
+  -- An administrator whose session or role was revoked after the request was
+  -- admitted (here: before PayPal's token came back) claims nothing and sends
+  -- nothing. `reviewer` holds the grants captured when it was loaded.
+  forM_ [ (whileSessionRevoked "runtime-independent-admin-token", 401, "session")
+        , (whileRoleRevoked 900008, 403, "administrator role") ] $ \(revoked, expected, what) ->
+    withPaypalConfig $ withWire [tokenAnswer, sent "RUNTIME-REFUND-1" 1000, tokenAnswer, record "RUNTIME-REFUND-1" "COMPLETED" 1000 ""]
+        $ \manager written -> do
+      refusedRevoked <- revoked (executeAs manager reviewer first)
+      check (status refusedRevoked == (expected :: Int))
+        ("a refund was executed by an administrator whose " <> what <> " was revoked meanwhile: HTTP " <> show (status refusedRevoked))
+      requests <- written
+      check (sendRefunds requests == 0) ("a refund was sent to PayPal after the " <> what <> " was revoked")
+      refundState first >>= \state -> check (state == "approved:-:-:-")
+        ("a revoked " <> what <> " still claimed the refund: " <> T.unpack state)
 
   -- 2. The approved refund is sent once, read back, and completes. Repeating
   --    the request sends nothing.
@@ -453,3 +486,27 @@ runRefundAndFeeChecks pool port paypalOrder datafastOrder awaitingOrder awaiting
   refusedByDatabase
     "INSERT INTO merch_refund_execution(refund_id,order_id,rail,state,claimed_by) VALUES(?::uuid,?::uuid,'manual','executing',900008)"
     [PersistText manual, PersistText datafastOrder] >>= \refused -> check refused "an execution started without the provider permit"
+
+  -- The receipt of a refund made outside TDF is not recorded for an
+  -- administrator whose session or role was revoked while the image was
+  -- being read and stored: no receipt, no refund, no stored image.
+  priorEvidenceDir <- lookupEnv "MERCH_SETTLEMENT_EVIDENCE_DIR"
+  withSystemTempDirectory "merch-refund-receipt-checks" $ \scratch -> bracket_
+    (setEnv "MERCH_SETTLEMENT_EVIDENCE_DIR" (scratch </> "evidence"))
+    (maybe (unsetEnv "MERCH_SETTLEMENT_EVIDENCE_DIR") (setEnv "MERCH_SETTLEMENT_EVIDENCE_DIR") priorEvidenceDir) $ do
+    let source = scratch </> "receipt.png"
+        stored = scratch </> "evidence" </> "refunds" </> T.unpack manual
+    Picture.writePng source (Picture.generateImage (\_ _ -> Picture.PixelRGB8 40 80 120) 4 4)
+    refundedAt <- T.pack . iso8601Show <$> getCurrentTime
+    let form = MerchRefundEvidenceForm (FileData "file" "receipt.png" "image/png" source) refundedAt "RUNTIME-MANUAL-RECEIPT-1" Nothing
+    forM_ [ (whileSessionRevoked "runtime-independent-admin-token", 401, "session")
+          , (whileRoleRevoked 900008, 403, "administrator role") ] $ \(revoked, expected, what) -> do
+      refusedRevoked <- revoked (receiptAs reviewer manual "runtime-manual-receipt-key-1" form)
+      check (status refusedRevoked == (expected :: Int))
+        ("a refund receipt was recorded by an administrator whose " <> what <> " was revoked meanwhile: HTTP " <> show (status refusedRevoked))
+      refundState manual >>= \state -> check (state == "approved:-:-:-")
+        ("a revoked " <> what <> " still completed the refund: " <> T.unpack state)
+      one "SELECT count(*)::text FROM merch_refund_manual_evidence WHERE refund_id=?::uuid" [PersistText manual]
+        >>= \receipts -> check (receipts == "0") ("a receipt was stored after the " <> what <> " was revoked")
+      kept <- doesDirectoryExist stored >>= \present -> if present then listDirectory stored else pure []
+      check (null kept) ("the image of a refused receipt was kept after the " <> what <> " was revoked")

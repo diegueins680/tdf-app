@@ -731,7 +731,7 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     feePaid <- placeSettlementOrder "runtime-processor-fee-paypal-001"
     feeCreate <- beginSettlementAttempt feePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
     bindCustomerResource feePaid feeCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-FEE" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-FEE"
-    runRefundAndFeeChecks pool port (providerPaidOrderId paypalPaid) (providerPaidOrderId datafastPaid)
+    runRefundAndFeeChecks pool cfg port (providerPaidOrderId paypalPaid) (providerPaidOrderId datafastPaid)
       (providerPaidOrderId feePaid) "RUNTIME-PAYPAL-ORDER-FEE"
 
     runSqlPool (rawExecute

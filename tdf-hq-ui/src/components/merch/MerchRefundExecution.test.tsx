@@ -21,7 +21,7 @@ jest.unstable_mockModule('../../api/merch', () => ({
   createMerchIdempotencyKey: (scope: string) => `${scope}:synthetic-key`,
   Merch: { executeAdminRefund, reconcileAdminRefund, recordAdminRefundProviderReference, recordAdminRefundManualEvidence, recordOrderProcessorFee },
 }));
-const { default: MerchRefundExecution, refundNextStep, paypalRefundIdLooksValid, refundReceiptReferenceLooksValid } = await import('./MerchRefundExecution');
+const { default: MerchRefundExecution, localDateTimeInputValue, refundNextStep, paypalRefundIdLooksValid, refundReceiptReferenceLooksValid } = await import('./MerchRefundExecution');
 const { default: MerchProcessorFeeForm, processorFeeEditable, processorFeeStatusLabel } = await import('./MerchProcessorFeeForm');
 
 const changed = jest.fn();
@@ -118,6 +118,19 @@ describe('executing an approved refund', () => {
     expect(call[3]).toBe('TRX-123');
     expect(call[4]).toBeNull();
     expect(call[5]).toBe('refund-receipt:synthetic-key');
+  });
+
+  it('starts the receipt time in the browser\'s own time zone, the one it is read back in', () => {
+    const instant = new Date('2026-12-24T14:05:30.000Z');
+    // Ecuador is five hours behind UTC all year.
+    const offset = jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(300);
+    try {
+      expect(localDateTimeInputValue(instant)).toBe('2026-12-24T09:05');
+    } finally {
+      offset.mockRestore();
+    }
+    // Whatever zone the tests run in, the default reads back as the same minute.
+    expect(new Date(localDateTimeInputValue(instant)).toISOString()).toBe('2026-12-24T14:05:00.000Z');
   });
 
   it('reports the provider fee only as the provider reported it', () => {

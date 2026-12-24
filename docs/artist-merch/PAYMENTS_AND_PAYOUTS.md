@@ -276,6 +276,11 @@ who is not the requester executes it. Approval reserves the amount; it does
 not return money. Partial refunds are allowed while the sum of completed and
 reserved refunds stays within what was paid.
 
+The executor's authorization is read again, under lock, inside the transaction
+that takes the PayPal permit and inside the one that records a receipt. A
+session or administrator role revoked while PayPal's token was being requested
+or the receipt image was being stored sends nothing and records nothing.
+
 **PayPal** (`POST /merch/admin/refunds/{refundId}/execute`). Besides
 `merch.refunds`, it needs `checkout.paypal.refunds`,
 `checkout.paypal.refund_reconciliation`, a ready PayPal account with verified

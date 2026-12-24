@@ -21,7 +21,12 @@ export const refundNextStep = (refund: RefundProgress): RefundNextStep => {
 export const paypalRefundIdLooksValid = (value: string) => /^[A-Za-z0-9._-]{1,256}$/.test(value.trim());
 export const refundReceiptReferenceLooksValid = (value: string) => /^[A-Za-z0-9._-]{3,160}$/.test(value.trim());
 
-const dateTimeInputValue = (date: Date) => date.toISOString().slice(0, 16);
+/**
+ * The value of a `datetime-local` input for an instant, in the browser's own
+ * time zone: the form reads the field back as local time when it is sent.
+ */
+export const localDateTimeInputValue = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const failure = (error: unknown) => (error instanceof Error ? error.message : '');
 
 export default function MerchRefundExecution({ refund, language, onChanged }: { refund: MerchRefund; language: 'es' | 'en'; onChanged: () => void }) {
@@ -30,7 +35,7 @@ export default function MerchRefundExecution({ refund, language, onChanged }: { 
   const amount = formatMerchMoney(refund.amountMinor, refund.currency);
   const [providerRefundId, setProviderRefundId] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [refundedAt, setRefundedAt] = useState(() => dateTimeInputValue(new Date()));
+  const [refundedAt, setRefundedAt] = useState(() => localDateTimeInputValue(new Date()));
   const [externalReference, setExternalReference] = useState('');
   const [notes, setNotes] = useState('');
   const [idempotencyKey] = useState(() => createMerchIdempotencyKey('refund-receipt'));
