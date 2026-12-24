@@ -32,6 +32,7 @@ lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 tip = load('tip', 'scripts/verify-artist-tip-fee.py')
 agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
 agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-split.py')
+agreement_commission = load('agreement_commission', 'scripts/verify-agreement-commission-due.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -370,6 +371,21 @@ class MoneyFunctionTests(unittest.TestCase):
             'fee returned for a rejected input': ('|| commissionDue < 0 = Nothing', '|| commissionDue < 0 = Just (AgreementPaymentSplit 0 0 0)'),
         })
 
+    def test_agreement_commission_due(self):
+        self.check(agreement_commission, 'agreementcommission', {
+            'deposit due is the whole deposit': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 deposit', 'due-on-deposit'),
+            'balance due is the whole commission less one': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (commission - 1)', 'due-on-balance'),
+            'balance due may exceed the commission': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (commission + commission - max 0 collected)', 'due-bounds'),
+            'balance collects the commission again': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (min commission (commission - max 0 collected + 1))', 'due-total'),
+        }, {
+            'third kind': ('data AgreementPaymentKind = AgreementDeposit | AgreementBalance\n', 'data AgreementPaymentKind = AgreementDeposit | AgreementBalance | AgreementTopUp\n'),
+            'alternatives in another order': ('  AgreementDeposit -> max 0 (min commission deposit)\n  AgreementBalance -> max 0 (commission - max 0 collected)',
+                                              '  AgreementBalance -> max 0 (commission - max 0 collected)\n  AgreementDeposit -> max 0 (min commission deposit)'),
+            'wildcard alternative': ('  AgreementBalance -> max 0 (commission - max 0 collected)', '  _ -> max 0 (commission - max 0 collected)'),
+            'Int commission': ('agreementCommissionDue :: AgreementPaymentKind -> Int64 -> Int64 -> Int64 -> Int64\n', 'agreementCommissionDue :: AgreementPaymentKind -> Int -> Int64 -> Int64 -> Int64\n'),
+            'unknown name': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 (min commission nominalDeposit)'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -429,7 +445,8 @@ class ProducerTests(unittest.TestCase):
                                   ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
                                   ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
                                   ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001'),
-                                  ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001')):
+                                  ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001'),
+                                  ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

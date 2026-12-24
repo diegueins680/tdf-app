@@ -37296,6 +37296,83 @@
         ],
         "parent": "MKT-AGREEMENT-PAYMENT-001"
       }
+    },
+    {
+      "id": "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001",
+      "title": "Marketplace agreement commission due function",
+      "statement": "For a frozen commission that is not negative, agreementCommissionDue returns, on the deposit charge, the commission capped at the deposit and, on the balance charge, the commission less what was already collected for the platform; neither is negative or above the commission, and when the deposit charge collects exactly its due the two add up to the commission.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Which charge: the deposit or the balance",
+        "Signed 64-bit frozen commission in minor units, not negative",
+        "Signed 64-bit deposit in minor units",
+        "Signed 64-bit amount already collected for the platform, in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementCommissionDue with the AgreementPaymentKind type; how the commission and the deposit are frozen, what a paid deposit really collected, the split of a charge and the stored payment rows are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Commission due above the frozen commission",
+        "Negative commission due",
+        "Deposit due above the deposit",
+        "Balance due that ignores what was already collected",
+        "Dues over both charges above the frozen commission"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-commission-due.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "A negative frozen commission makes the balance subtraction wrap for a large collected amount. agreementAmounts never freezes a negative commission, so the contract assumes it is not negative.",
+        "The total holds when the deposit charge collects exactly its due. When the processor fee ate into that, the caller passes the smaller amount really collected and the balance due grows by the difference; that case is covered by the balance claim, not by the total."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for commission >= 0 and all signed 64-bit deposit, collected: due(deposit) = min(commission, max(0, deposit)); due(balance) = commission - min(commission, max(0, collected)); 0 <= due <= commission; due(deposit) + due(balance with collected = due(deposit)) = commission",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementCommissionDue with the AgreementPaymentKind type; how the commission and the deposit are frozen, what a paid deposit really collected, the split of a charge and the stored payment rows are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-on-deposit",
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-on-balance",
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-bounds",
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-total"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
     }
   ]
 }

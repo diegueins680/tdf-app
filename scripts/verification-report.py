@@ -36,6 +36,7 @@ PAYMENT_AUTHORIZATION_CLAIMS = ('lifecycle-validation', 'authorize-contract', 'v
 TIP_FEE_CLAIMS = ('fee-exact', 'fee-bounds')
 AGREEMENT_FEE_CLAIMS = ('fee-admission', 'fee-exact', 'fee-bounds')
 AGREEMENT_SPLIT_CLAIMS = ('split-admission', 'split-parts', 'split-provider-bears-fee', 'split-platform-bears-fee')
+AGREEMENT_COMMISSION_CLAIMS = ('due-on-deposit', 'due-on-balance', 'due-bounds', 'due-total')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -69,6 +70,8 @@ FUNCTION_CONTRACTS = {
                                                        for claim in AGREEMENT_FEE_CLAIMS),
     'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001': tuple('MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:' + claim
                                                       for claim in AGREEMENT_SPLIT_CLAIMS),
+    'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001': tuple('MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:' + claim
+                                                       for claim in AGREEMENT_COMMISSION_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -209,6 +212,20 @@ SUITES = {
                 'provider-spared-the-fee')},
         },
     },
+    'agreementcommission': {
+        'contract': 'formal/system/agreement-commission-due-function.json',
+        'script': 'scripts/verify-agreement-commission-due.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_COMMISSION_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_COMMISSION_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('deposit-covers-commission', 'deposit-below-commission', 'shortfall-carried-to-balance',
+                'nothing-left-for-balance', 'largest-inputs', 'negative-commission-wraps')},
+            **{'control-' + identity: 'sat' for identity in
+               ('deposit-due-not-capped', 'negative-deposit-due', 'balance-ignores-collected',
+                'negative-collected-raises-due', 'balance-due-below-zero', 'balance-assumes-nominal-deposit')},
+        },
+    },
 }
 
 
@@ -339,7 +356,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee and payment split can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split and commission due can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
