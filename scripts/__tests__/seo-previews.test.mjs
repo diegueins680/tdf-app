@@ -7,6 +7,8 @@ import { onRequestGet as cityRequest } from '../../functions/conciertos/[city].j
 import { onRequestGet as directoryRequest } from '../../functions/directorio/[slug].js';
 import { onRequestGet as venueRequest } from '../../functions/venues/[venueId].js';
 import { onRequest as eventRequest } from '../../functions/eventos/[eventId].js';
+import { onRequestGet as eventsIndexRequest } from '../../functions/eventos/index.js';
+import { onRequestGet as concertsIndexRequest } from '../../functions/conciertos/index.js';
 import { onRequestGet as sitemapRequest } from '../../functions/sitemap.xml.js';
 import { onRequestGet as classifiedRequest } from '../../functions/clasificados/[slug].js';
 import { citySlug } from '../../functions/_shared/city-events.mjs';
@@ -114,6 +116,14 @@ test('a city page lists its events in date order; a city with nothing on is not 
   assert.match(empty, /name="robots" content="noindex,follow"/);
   // The city is filtered by the API before its 200-event limit.
   assert.deepEqual(asked, ['samborondon', 'loja']);
+});
+
+test('the bare /eventos and /conciertos addresses lead to the public agenda', () => {
+  for (const [request, path] of [[eventsIndexRequest, '/eventos'], [concertsIndexRequest, '/conciertos']]) {
+    const response = request(context(path));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('Location'), 'https://www.tdfrecords.net/social/eventos');
+  }
 });
 
 test('a listing derived from a long profile slug still has its page', async () => {
