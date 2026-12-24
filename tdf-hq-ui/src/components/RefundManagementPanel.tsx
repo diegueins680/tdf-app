@@ -205,8 +205,13 @@ export function RefundManagementPanel({ eventId }: RefundManagementPanelProps) {
                     <TableRow key={refund.refundId ?? refund.refundOrderId ?? refund.refundCreatedAt}>
                       <TableCell>
                         <Typography variant="body2" fontFamily="monospace">
-                          {(refund.refundOrderId ?? '').slice(0, 8)}...
+                          {refund.refundOrderId ? `#${refund.refundOrderId}` : '-'}
                         </Typography>
+                        {refund.refundId && (
+                          <Typography variant="caption" color="text.secondary" display="block">
+                            {`${t('refunds.requestId', { defaultValue: 'Solicitud' })} #${refund.refundId}`}
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell>{formatMoney(refund.refundAmountCents, refund.refundCurrency)}</TableCell>
                       <TableCell>
