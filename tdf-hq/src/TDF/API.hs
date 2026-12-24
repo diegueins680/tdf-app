@@ -67,6 +67,7 @@ import           TDF.Routes.Academy (AcademyAPI, AcademyAccountAPI)
 import           TDF.Routes.Courses (CoursesPublicAPI, CoursesAdminAPI, WhatsAppHooksAPI, WhatsAppWebhookAPI)
 import           TDF.Routes.EventTickets (PublicEventTicketsAPI)
 import           TDF.Routes.EventTournament (EventTournamentAdminAPI, PublicEventTournamentAPI)
+import           TDF.Routes.EventIncentive (EventIncentiveAPI)
 import           TDF.Routes.DomoQuotes (PublicDomoQuotesAPI)
 import           TDF.API.LiveSessions (LiveSessionsAPI)
 import           TDF.API.Feedback    (FeedbackAPI, InternalFeedbackAPI)
@@ -766,6 +767,8 @@ type API =
   -- EVT-TOURNAMENT-001: appended last so no earlier route changes position.
   :<|> PublicEventTournamentAPI
   :<|> AuthProtect "bearer-token" :> EventTournamentAdminAPI
+  -- EVT-INCENTIVE-001: appended last, for the same reason.
+  :<|> EventIncentiveAPI
 
 data HealthStatus = HealthStatus { status :: String, db :: String }
 

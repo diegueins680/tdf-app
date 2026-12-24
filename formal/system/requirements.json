@@ -30692,6 +30692,111 @@
       }
     },
     {
+      "id": "EVT-INCENTIVE-001",
+      "title": "Incentive vouchers of an event: one single-use QR voucher per completed action",
+      "domain": "EVT",
+      "statement": "An event may have one incentive campaign that names what a voucher is worth, the instant from which actions count, the redemption window and which actions earn a voucher: creating an account, following a named party and sharing a moment of the event. A signed-in account with a verified email claims its vouchers; the server reads what the account has already done and issues one voucher per completed action, once per account, from the campaign's start until the window closes. An account created before the campaign cannot earn the account action. An account is verified by a Google or Apple identity, a completed password reset, or a six-digit code emailed by this feature. The event's stored organizer, an administrator delegated by the organizer, or a strict administrator redeems a voucher by its code, once, inside the window, and reads the vouchers issued and redeemed per action. Anyone reads the campaign of a public event. Routes: GET /public/events/{eventId}/incentive; POST /social-events/events/{eventId}/incentive/claim; POST /social-events/events/{eventId}/incentive/email-code; POST /social-events/events/{eventId}/incentive/email-code/confirm; POST /social-events/events/{eventId}/incentive/redeem; GET /social-events/events/{eventId}/incentive/summary.",
+      "authority": "Owner request and answers of 2026-12-22 for BLUE NIGHT, the Blue Records anniversary of 26 December 2026: a QR voucher for each incentivized action (account, follow Blue Records, event moment; app install later), one free drink each served by TDF from its own stock, no cap on vouchers, valid only that night, redeemed by a TDF staff scan, web only, and 'use recommended settings' for a verified email and for accounts older than the campaign earning only the other actions. The owner was told that each action counts once per account and did not object. Issuing by claim instead of hooks in sign-up, following and moments, the email code's lifetime (15 minutes), attempts (5) and resend delay (60 seconds), the code format and the absence of a campaign editor are implementation choices of formal/system/event-incentive-vouchers.md.",
+      "source": "formal/system/event-incentive-vouchers.md",
+      "contract": "formal/system/event-incentive-vouchers.md",
+      "property": "For a campaign, an account and an action there is at most one voucher. A voucher is issued only when the account is verified, the instant is within [starts_at, valid_until), the action is enabled and the account completed it; the account action only when the account was created at or after starts_at. A voucher is redeemed at most once, only by the event team, only for its own event and only within [valid_from, valid_until). A voucher code is returned only to its account.",
+      "actors": [
+        "Visitor",
+        "Signed-in account",
+        "Event organizer",
+        "Delegated event administrator",
+        "Strict administrator"
+      ],
+      "preconditions": [
+        "A campaign row for the event, inserted by an operator",
+        "The event is public for the public read and the account routes",
+        "Authenticated bearer session for every route but the public read"
+      ],
+      "inputs": [
+        "GET /public/events/{eventId}/incentive",
+        "POST /social-events/events/{eventId}/incentive/claim",
+        "POST /social-events/events/{eventId}/incentive/email-code",
+        "POST /social-events/events/{eventId}/incentive/email-code/confirm",
+        "POST /social-events/events/{eventId}/incentive/redeem",
+        "GET /social-events/events/{eventId}/incentive/summary"
+      ],
+      "state": {
+        "boundary": "event_incentive_campaign, event_incentive_voucher and event_incentive_email_code rows; reads of party, fan_follow, event_moment, auth_provider_identity and party_email_verification; one insert into party_email_verification",
+        "authority": "PostgreSQL rows; the unique constraint on campaign, account and action; the voucher row lock at redemption"
+      },
+      "allowedTransitions": [
+        "no voucher -> issued, by the account's claim, for a completed action",
+        "issued -> redeemed, by the event team, inside the window",
+        "unverified account -> verified, by confirming the emailed code"
+      ],
+      "forbiddenTransitions": [
+        "Issue a second voucher for the same campaign, account and action",
+        "Issue a voucher to an unverified account",
+        "Issue a voucher before the campaign starts or once the window closed",
+        "Issue the account voucher to an account created before the campaign",
+        "Redeem a voucher twice",
+        "Redeem a voucher before or after the window, or for another event",
+        "Redeem a voucher without being the event's organizer, a delegated administrator or a strict administrator",
+        "Confirm an email with a wrong, expired or exhausted code"
+      ],
+      "effects": [
+        "Insert event_incentive_voucher rows with a random code",
+        "Set redeemed_at and redeemed_by_party_id on a voucher",
+        "Upsert and delete the account's event_incentive_email_code row; count wrong attempts",
+        "Insert the account's party_email_verification row",
+        "Send one transactional email with the code"
+      ],
+      "authorization": "The public read needs no session. Claim and the email code act only on the authenticated account. Redeem and summary require the event's stored organizer, a delegated administrator of the event (eventManagerPartyFor) or hasStrictAdminAccess.",
+      "privacy": "The public read returns the offer and the display name of the party to follow. Voucher codes are returned only to the account that holds them. A redemption answers the holder's display name to the event team. The email code is stored as a SHA-256 bound to the account and is sent only to the account's own address.",
+      "concurrency": "Claim inserts with ON CONFLICT DO NOTHING on the unique constraint, so simultaneous claims issue one voucher. Redeem locks the voucher row FOR UPDATE, so two scans give one redemption and one refusal. The email code row is locked while it is checked.",
+      "idempotency": "Claim is safe to repeat and answers the same vouchers. Redeem is not idempotent: the second request is refused with 409.",
+      "failure": "400 invalid event id; 401 no session; 403 not the event team; 404 event not public, no campaign, or no voucher of the event with that code; 409 voucher used, early or expired, email already verified, account without email, wrong or expired code; 429 another code requested within 60 seconds; 502 or 503 when the email cannot be sent.",
+      "recovery": "A refused request changes nothing, except a wrong email code, which is counted. When the email cannot be sent the pending code is deleted so the account can ask again at once. A redemption cannot be undone through the API.",
+      "observability": "HTTP status and refusal code; the voucher rows with issued_at, redeemed_at and redeemed_by_party_id; the summary route. No metric or audit entry is added.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/EventIncentive.hs",
+        "tdf-hq/src/TDF/Routes/EventIncentive.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+        "tdf-hq/sql/2026-12-22_event_incentive_vouchers_rollback.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/api/eventIncentive.ts",
+        "tdf-hq-ui/src/components/events/EventIncentiveSection.tsx",
+        "tdf-hq-ui/src/components/events/eventIncentive.logic.ts",
+        "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "scripts/test-event-incentive.sh"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/EventIncentiveSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "scripts/test-event-incentive.sh",
+        "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "tdf-hq-ui/src/components/events/eventIncentive.logic.test.ts",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        ".github/workflows/ci.yml"
+      ],
+      "formalModels": [],
+      "verification": "Hspec checks the rule without a database: which actions earn a voucher, the older and unverified account, the campaign and redemption windows and the code format. The disposable PostgreSQL runner covers one voucher per action, no second voucher after unfollowing and following again, the email code with its wait, wrong attempt and expiry, redemption once inside the window and for its own event, the counts, and an event without a campaign. Jest covers the wording and the visitor, account, unverified and event-team views of the web section.",
+      "evidence": "formal/system/event-incentive-vouchers.md; on 2026-12-22 the PostgreSQL runner passed 11 examples on a local database migrated by scripts/test-automatic-migrations-production-schema.sh, and Jest passed the two web suites. The HTTP handlers' event checks, the email delivery, the camera scanner with vouchers and the saved voucher image have no automated test; nothing has been exercised on production.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "The transactions were run against PostgreSQL with the real schema. The route wiring, the public-event check and the team check were compiled and read, and copy the tournament module's checks; they were not exercised over HTTP.",
+      "ambiguity": [
+        "Each action counts once per account; the owner asked for 'as many free drinks as incentivized actions completed' and was told of this reading without answering it.",
+        "An account that signs up anywhere after the campaign starts earns the account voucher, not only one that came from the printed QR.",
+        "There is no phone verification, although the owner's instruction mentions email or phone.",
+        "The 'install the app' action is planned and not built."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The issue, verification and redemption transactions are exercised on PostgreSQL in CI and the web section by Jest; the HTTP authorization checks, email delivery and scanner are covered by reading only."
+      }
+    },
+    {
       "id": "COURSE-FOLLOWUP-REMINDER-001",
       "title": "Course registration follow-ups can schedule bell reminders and calendar entries",
       "statement": "An admin can schedule a reminder on a course registration follow-up. When it is due the author receives one in-app notification, and the follow-up offers Google Calendar and .ics calendar entries with an alarm that link back to the registration dossier.",
@@ -35417,6 +35522,104 @@
         "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts",
         "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx",
         "scripts/test-brand-storefronts.sh"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "End-to-end run of the invited-brand arrival at phone width on 2026-12-23 and the resulting task of 2026-12-23; ADR 0138.",
+      "source": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "contract": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "critical": false,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally with Jest and a mocked-API browser view; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local Jest execution on 2026-12-23; screens viewed at 390 px with Playwright against the Vite dev server and a mocked API on 2026-12-23.",
+      "id": "MKT-BRAND-ONBOARD-001",
+      "title": "A first-time seller is told why an action was refused and always has a way back to the store",
+      "statement": "On the web, every action an invited brand takes while setting up its store answers in plain Spanish when it is refused, in the place where the action was taken: publishing a profile names what is missing (computed with the same completeness formula the directory uses) or asks for the adult declaration and offers it; sending a product to review names the missing photo, variant or policies; a repeated SKU, an ineligible store request, a refused photo (naming the 10 MB limit) and an email that already has an account each get their own sentence. The guide's profile link opens the create form with the type Marca chosen; a saved profile is not offered the types the directory will not let it become. An account with a merch store or a redeemed merchant invitation has Mi tienda listed in the menu and in the session menu, and a link back to the store on Mis perfiles y anuncios. A new product's first variant starts unnamed; an only variant with no size, colour or name is saved as Única. Team roles, states and permissions and the profile type are shown in words.",
+      "property": "A refused publication, review submission, product save, store request or photo upload always shows a Spanish message and never the raw server text; the store entry is listed only for an account with a store or a redeemed or used merchant invitation and never grants access; failures of the two seller reads are silent and are not retried by the menu; the feature registry entry stays search-only for every other account; with size or colour present the variant name is derived from them, never Única.",
+      "actors": [
+        "Invited merchant",
+        "Store owner",
+        "Profile holder"
+      ],
+      "preconditions": [
+        "Authenticated session on the web"
+      ],
+      "inputs": [
+        "The caller's seller stores and merchant invitation, as the seller panel already reads them",
+        "The caller's managed directory profiles",
+        "Refusals returned by the existing profile publication, product review, product save, store request and photo upload actions",
+        "Query parameter tipo on /mis-clasificados"
+      ],
+      "state": {
+        "storeEntry": [
+          "search-only",
+          "listed"
+        ],
+        "refusal": [
+          "explained in place"
+        ]
+      },
+      "allowedTransitions": [
+        "search-only -> listed (store or redeemed invitation read)",
+        "listed -> search-only (session ends)"
+      ],
+      "forbiddenTransitions": [
+        "refusal without a visible message",
+        "store entry listed for an account with neither store nor invitation",
+        "raw server text shown to the seller"
+      ],
+      "effects": [
+        "No server state changes: wording, navigation and form defaults only",
+        "The adult declaration offered inside a refused publication uses the existing declaration endpoint and then repeats the publication"
+      ],
+      "authorization": "Unchanged: the menu entry is shown only when the viewer may already open /mi-tienda; every action keeps its server check.",
+      "privacy": "No new data is stored or sent; the two seller reads are the caller's own.",
+      "concurrency": "Not applicable: presentation of server answers.",
+      "idempotency": "The two seller reads are cached for the session scope and shared with the seller panel; repeating a refused action shows the same message.",
+      "failure": "If either seller read fails the store entry is not shown and nothing is reported; an unknown refusal gets the general Spanish wording for its kind.",
+      "recovery": "Opening the seller panel re-reads both answers and updates the menu.",
+      "observability": "None added.",
+      "ambiguity": [
+        "The completeness formula is mirrored on the web to name what is missing; if the directory changes it, the message falls back to a general instruction and the mirror must be updated.",
+        "Menu and session-menu labels for the store entry are Spanish only."
+      ],
+      "confidence": "Verified by unit and component tests and viewed at 390 px against a mocked API; not exercised against the real API or by the invited merchant.",
+      "verification": "Jest: directoryProfileHelp.test.ts (score, gaps, refusal wording, type preset and lock), DirectoryManagePage.publish.test.tsx (refusal in the card, adult declaration then publication, type in words, wrapping actions, way back, preset form, locked types), merchSellerMessages.test.ts (refusals, review gaps, photo limit, team wording, access rule), MerchSellerPage.invitation.test.tsx (review refusal, photo field and limit, store request refusal, team wording, guide link), productDraft.test.ts (unnamed first variant, Única only for an only variant), sellerTourSteps.test.ts (profile link, review button), useMerchSellerAccess.test.tsx (one read per answer, no invitation read with a store, silent failures, no session), sidebarMenuRules.test.ts, SidebarNav.test.tsx and SessionMenu.test.tsx (entry listed only with access), authErrorMessage.test.ts (existing email).",
+      "implementation": [
+        "tdf-hq-ui/src/services/directoryProfileHelp.ts",
+        "tdf-hq-ui/src/services/merchSellerMessages.ts",
+        "tdf-hq-ui/src/hooks/useMerchSellerAccess.ts",
+        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+        "tdf-hq-ui/src/components/merch/productDraft.ts",
+        "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "tdf-hq-ui/src/components/sidebarMenuRules.ts",
+        "tdf-hq-ui/src/components/SidebarNav.tsx",
+        "tdf-hq-ui/src/components/SessionMenu.tsx",
+        "tdf-hq-ui/src/utils/authErrorMessage.ts",
+        "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
+        "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
+        "docs/artist-merch/BRAND_STOREFRONTS.md"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/services/directoryProfileHelp.test.ts",
+        "tdf-hq-ui/src/services/merchSellerMessages.test.ts",
+        "tdf-hq-ui/src/hooks/useMerchSellerAccess.test.tsx",
+        "tdf-hq-ui/src/pages/DirectoryManagePage.publish.test.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx",
+        "tdf-hq-ui/src/components/merch/productDraft.test.ts",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts",
+        "tdf-hq-ui/src/components/sidebarMenuRules.test.ts",
+        "tdf-hq-ui/src/components/SidebarNav.test.tsx",
+        "tdf-hq-ui/src/components/SessionMenu.test.tsx",
+        "tdf-hq-ui/src/utils/authErrorMessage.test.ts"
       ]
     },
     {

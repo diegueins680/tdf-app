@@ -4,7 +4,18 @@ The repository uses the **TDF Records** organization on **US1**
 (`https://app.datadoghq.com`, action setting `datadog_site: datadoghq.com`).
 The organization was verified in the signed-in dashboard on September 14, 2026.
 
-The `Run Datadog Synthetic tests` workflow selects `tag:e2e-tests`:
+The `Run Datadog Synthetic tests` workflow runs **only the API health test**,
+selected by its id (`public_ids: 'r2d-i82-3jy'`). Since 2026-12-23 it no longer
+uses `tag:e2e-tests`, which also selected the web test below. That web test asserts
+the exact body `<title>TDF Records</title>`. The home page has been titled
+"Conciertos, artistas y música en Ecuador · TDF Records" since #942 (2026-12-19),
+so it failed on every push. It could not be corrected because the Datadog Pro
+trial has ended and the organization can no longer edit tests. The home page's
+title, description and preview are checked by `scripts/__tests__/seo-previews.test.mjs`
+instead. To bring the web test back, change its assertion to "contains `TDF Records`",
+point it at `https://www.tdfrecords.net/`, and add its id to `public_ids`.
+
+Tests tagged `e2e-tests`:
 
 | Test | Public endpoint | Datadog ID |
 | --- | --- | --- |
