@@ -37,7 +37,7 @@ import           Data.ByteArray (constEq)
 import qualified Data.ByteArray.Encoding as BAE
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BL
-import           Data.Char (isAlphaNum, isControl)
+import           Data.Char (isAlphaNum)
 import           Data.Either (isRight)
 import           Data.Int (Int64)
 import           Data.Maybe (fromMaybe, isJust, isNothing)
@@ -74,6 +74,7 @@ import           TDF.Ticketing.LookupToken (deriveTicketLookupToken)
 import qualified TDF.Ticketing.Transfer as Transfer
 import qualified TDF.Server.ServiceStorefront as ServiceStorefront
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
+import qualified TDF.Server.TicketManualPayments as ManualPayments
 import qualified TDF.Server.SocialEventsHandlers as SocialEvents
 import qualified TDF.Server.TicketPaymentReceipt as Receipt
 
@@ -1814,9 +1815,8 @@ manualSettlementMerchantRef :: Text
 manualSettlementMerchantRef = "tdf-manual-settlement"
 
 loadBankTransferInstructions :: IO Text
-loadBankTransferInstructions = do
-  configured <- lookupEnv "COMMERCE_BANK_TRANSFER_INSTRUCTIONS"
-  pure . T.take 2000 . T.strip . T.replace "\\n" "\n" $ maybe "" T.pack configured
+loadBankTransferInstructions =
+  PaymentAvailability.bankTransferInstructions PaymentAvailability.FlowEventTicket
 
 ticketPaymentReference :: Int64 -> Text
 ticketPaymentReference orderId = "TDF-" <> T.pack (show orderId)
@@ -1945,14 +1945,8 @@ selectPublicEventTicketBankTransfer rawEventId rawOrderId mLookupToken = do
   loadTicketCheckoutDTO (tpcOrderKey context) Nothing
 
 validateBankTransferReference :: Text -> Either ServerError Text
-validateBankTransferReference raw
-  | T.length clean < 3 || T.length clean > 120 =
-      Left (badRequest "Bank transfer reference must contain 3 to 120 characters")
-  | T.any isControl clean =
-      Left (badRequest "Bank transfer reference contains unsupported characters")
-  | otherwise = Right clean
-  where
-    clean = T.strip raw
+validateBankTransferReference =
+  either (Left . badRequest) Right . ManualPayments.validateTransferReference
 
 submitPublicEventTicketBankTransferEvidence
   :: Int64
