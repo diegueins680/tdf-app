@@ -34,6 +34,7 @@ import { Admin } from '../api/admin';
 import { Fans } from '../api/fans';
 import { Records } from '../api/records';
 import { musicReleases } from '../api/musicReleases';
+import { ApiError } from '../api/client';
 import { useSession } from '../session/SessionContext';
 import ReleaseArtwork from '../features/releases/ReleaseArtwork';
 import { getReleaseArtworkSources } from '../features/releases/resolveReleaseArtwork';
@@ -148,6 +149,9 @@ export default function LabelReleasesPage() {
   });
   const studioReady = studioQuery.isSuccess;
   const showLegacyForm = partyId <= 0 || studioQuery.isError;
+  // A 403 means the studio is on but this account has no releases of its own to list. It may
+  // still manage another artist there, so it keeps the studio link next to the form.
+  const showStudioLink = studioReady || (studioQuery.error instanceof ApiError && studioQuery.error.status === 403);
 
   const recordsQuery = useQuery({
     queryKey: ['records-feed', 'es'],
@@ -313,7 +317,7 @@ export default function LabelReleasesPage() {
       <Stack spacing={0.5}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }}>
           <Typography variant="h4" fontWeight={700} flex={1}>Label / Releases</Typography>
-          {studioReady && <Button component={RouterLink} to="/label/releases/nuevo" variant="contained" startIcon={<AddIcon />}>Crear en el estudio</Button>}
+          {showStudioLink && <Button component={RouterLink} to="/label/releases/nuevo" variant="contained" startIcon={<AddIcon />}>Crear en el estudio</Button>}
         </Stack>
         <Typography variant="body1" color="text.secondary">
           {studioReady

@@ -22,6 +22,7 @@ jest.unstable_mockModule('../api/records', () => ({ Records: { getFeed: jest.fn(
 jest.unstable_mockModule('../components/SessionGate', () => ({ SessionGate: ({ children }: { children: ReactNode }) => children }));
 jest.unstable_mockModule('../components/StreamingPlayer', () => ({ default: () => null }));
 const { default: LabelReleasesPage } = await import('./LabelReleasesPage');
+const { ApiError } = await import('../api/client');
 beforeEach(() => { listMine.mockReset().mockRejectedValue(new Error('Feature music_releases.authoring is not enabled in this environment')); });
 afterEach(() => { cleanup(); jest.restoreAllMocks(); });
 it('shows published and legacy releases through the same label catalog without converting legacy identity', async () => {
@@ -130,6 +131,15 @@ it('keeps the form while the studio is unavailable, so a release can still be ad
   render(<QueryClientProvider client={client}><MemoryRouter><LabelReleasesPage /></MemoryRouter></QueryClientProvider>);
   expect(await screen.findByRole('button', { name: 'Agregar release' })).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Crear en el estudio' })).toBeNull();
+  client.clear();
+});
+
+it('keeps both the studio link and the form for a member who only manages another artist', async () => {
+  listMine.mockReset().mockRejectedValue(new ApiError('Forbidden', 403));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><LabelReleasesPage /></MemoryRouter></QueryClientProvider>);
+  expect((await screen.findByRole('link', { name: 'Crear en el estudio' })).getAttribute('href')).toBe('/label/releases/nuevo');
+  expect(screen.getByRole('button', { name: 'Agregar release' })).toBeTruthy();
   client.clear();
 });
 
