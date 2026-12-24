@@ -59,6 +59,7 @@ providerExecutionServer =
   :<|> placeToPayNotification
   :<|> payPhoneNotification
   :<|> payPhoneNotification
+  :<|> listPaymentSessions
 
 createPaymentSessionRoute
   :: Text -> Maybe Text -> Maybe Text -> Maybe Text
@@ -321,16 +322,49 @@ getPaymentSession rawCheckoutId rawAttemptId rawLookupToken = do
       (Store.expediteWatchedPlaceToPayQuery (Store.porReference operation)) envPool
   -- The return page shows reference, amount, currency and last change
   -- (Placetopay certification 7.3); only this authorized read carries them.
-  receipt <- liftIO $ runSqlPool
+  liftIO (sessionWithReceipt envPool checkoutId operation)
+
+-- The stored session with its receipt fields and, for an approved payment,
+-- the provider's authorization code. The code is optional display evidence:
+-- failing to read it must not hide the stored status.
+sessionWithReceipt
+  :: ConnectionPool -> Text -> Store.ProviderOperationRecord -> IO PaymentSessionDTO
+sessionWithReceipt envPool checkoutId operation = do
+  receipt <- runSqlPool
     (Store.loadOperationReceipt (Store.porReference operation)) envPool
+  authorization <- either (const Nothing) id <$> tryAny (runSqlPool
+    (Store.loadProviderAuthorizationCode (Store.porAttempt operation)) envPool)
+  let session = (operationToDTO checkoutId operation) { pssAuthorization = authorization }
   pure $ case receipt of
-    Just (reference, amountMinor, currency, updatedAt) -> (operationToDTO checkoutId operation)
+    Just (reference, amountMinor, currency, updatedAt) -> session
       { pssReference = Just reference
       , pssAmountMinor = Just amountMinor
       , pssCurrency = Just currency
       , pssUpdatedAt = Just updatedAt
       }
-    Nothing -> operationToDTO checkoutId operation
+    Nothing -> session
+
+-- | The buyer's payment history of one checkout (Placetopay certification:
+-- approved, pending and rejected transactions with reference, date, status,
+-- amount and authorization). Each entry is the same stored state the single
+-- session read returns, without the provider page address. It only reads.
+listPaymentSessions :: Text -> Maybe Text -> AppM [PaymentSessionDTO]
+listPaymentSessions rawCheckoutId rawLookupToken = do
+  Env{envPool} <- ask
+  checkoutId <- either (throwError . badRequest) pure (validatedUuid "checkoutId" rawCheckoutId)
+  lookupToken <- requireLookupToken rawLookupToken
+  let lookupHash = sha256Text lookupToken
+  listed <- liftIO $ runSqlPool (Store.listCheckoutCreateAttempts checkoutId lookupHash) envPool
+  attempts <- maybe (throwError err404) pure listed
+  encryptionKey <- liftIO loadProviderOperationEncryptionKey
+    >>= either (throwError . unavailableText) pure
+  sessions <- liftIO $ mapM (\attemptId -> do
+    loaded <- runSqlPool
+      (Store.loadAuthorizedCreateOperation checkoutId attemptId lookupHash encryptionKey) envPool
+    either (const (pure Nothing))
+      (fmap (\session -> Just session { pssRedirectUrl = Nothing })
+        . sessionWithReceipt envPool checkoutId) loaded) attempts
+  pure [session | Just session <- sessions]
 
 placeToPayNotification :: BL.ByteString -> AppM NoContent
 placeToPayNotification rawBody = do
@@ -479,6 +513,7 @@ operationToDTO checkoutId operation = PaymentSessionDTO
   , pssAmountMinor = Nothing
   , pssCurrency = Nothing
   , pssUpdatedAt = Nothing
+  , pssAuthorization = Nothing
   }
 
 checkoutMoneyBreakdown :: Store.CheckoutExecution -> MoneyBreakdown

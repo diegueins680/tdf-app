@@ -34,7 +34,7 @@ import           Data.UUID (toText)
 import           Data.UUID.V4 (nextRandom)
 import           Database.Persist (PersistValue(..))
 import           Database.Persist.Sql
-  ( Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool, toSqlKey )
+  ( ConnectionPool, Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool, toSqlKey )
 import           System.Entropy (getEntropy)
 import           System.Environment (lookupEnv)
 import           System.IO (hPutStrLn, stderr)
@@ -44,6 +44,7 @@ import qualified TDF.Commerce.CheckoutStore as Checkout
 import qualified TDF.Commerce.PaymentIntentStore as Intent
 import           TDF.Commerce.ProviderAdapter
 import           TDF.Commerce.ProviderAdapter.PayPhone (payPhoneButtonReferencePrefix)
+import           TDF.Commerce.ProviderAdapter.PlaceToPay (placeToPayApprovedAuthorization)
 import           TDF.Commerce.ProviderAdapter.Http
   ( AdapterTransportError(..), executeAdapterRequest, sharedProviderManager )
 import qualified TDF.Commerce.ProviderEventStore as ProviderEvent
@@ -155,7 +156,8 @@ queryAndApply fetch appliedAt Env{envPool} adapter payload assessment payment no
     then pure (retry "Authoritative query budget is temporarily unavailable" review)
       { prrBudgetDeferred = True }
     else do
-      queried <- queryProviderWith fetch adapter payment (Just assessment) now
+      evidence <- queryProviderWithEvidence fetch adapter payment (Just assessment) now
+      let queried = fst <$> evidence
       observedAt <- appliedAt
       case queried of
         Left QueryBindingMismatch | Nothing <- review ->
@@ -171,6 +173,7 @@ queryAndApply fetch appliedAt Env{envPool} adapter payload assessment payment no
         Right result -> do
           applied <- runSqlPool (applyQueryResult payment result
             (ProviderEvent.providerEventReferenceId (ProviderEvent.pepReference payload)) observedAt) envPool
+          keepAuthorizationCode envPool payment evidence
           -- A committed dead letter recorded its own exception and a processed
           -- event needs none. A refused application, and a payment the provider
           -- still reports as pending or unknown, keep the binding: if the event
@@ -181,11 +184,15 @@ queryAndApply fetch appliedAt Env{envPool} adapter payload assessment payment no
 
 data QueryFailure = QueryUnsupported | QueryUnavailable | QueryBindingMismatch | QueryAwaitingReturn
 
-queryProviderWith
+-- | The authoritative provider query, with the authorization code a
+-- Placetopay answer names for its approved transaction. The code is display
+-- evidence for the buyer's payment history and never takes part in admitting
+-- the payment.
+queryProviderWithEvidence
   :: (AdapterRequest -> IO (Either AdapterTransportError A.Value))
   -> ProviderAdapter -> Execution.BoundProviderPayment -> Maybe NotificationAssessment -> UTCTime
-  -> IO (Either QueryFailure AdapterResult)
-queryProviderWith fetch adapter payment assessment now = do
+  -> IO (Either QueryFailure (AdapterResult, Maybe Text))
+queryProviderWithEvidence fetch adapter payment assessment now = do
   nonce <- getEntropy 32
   let locator = PaymentLocator
         { plExternalId = Execution.bppProviderResourceId payment
@@ -203,8 +210,28 @@ queryProviderWith fetch adapter payment assessment now = do
       response <- fetch (statusRequest query)
       pure $ case response of
         Left AdapterTransportError{} -> Left QueryUnavailable
-        Right value -> either (const (Left QueryBindingMismatch)) Right
+        Right value -> either (const (Left QueryBindingMismatch))
+          (\result -> Right (result, authorizationCode value))
           (parseStatusResponse query value)
+  where
+    authorizationCode value
+      | Execution.bppProvider payment == Checkout.ProviderPlaceToPay =
+          placeToPayApprovedAuthorization value
+      | otherwise = Nothing
+
+-- | After the query result was applied in its own transaction, keep the
+-- authorization code of an approved payment. The store accepts it only for an
+-- attempt already recorded as succeeded. A failure here is ignored: the code
+-- is display evidence and must never undo or block reconciliation.
+keepAuthorizationCode
+  :: ConnectionPool -> Execution.BoundProviderPayment
+  -> Either QueryFailure (AdapterResult, Maybe Text) -> IO ()
+keepAuthorizationCode pool payment evidence = case evidence of
+  Right (result, Just code) | adapterResultState result == AdapterSucceeded ->
+    void $ tryAny $ runSqlPool
+      (Execution.recordProviderAuthorizationCode (Execution.bppAttempt payment)
+        (Execution.bppProvider payment) code) pool
+  _ -> pure ()
 
 -- No thread is started by default. The process switch is also reread each
 -- tick; the database gate and account qualification remain independently required.
@@ -269,7 +296,8 @@ processQueryClaimWith fetch Env{envPool} adapter claim = do
     Nothing -> pure ()
     Just payment -> do
       now <- getCurrentTime
-      queried <- queryProviderWith fetch adapter payment Nothing now
+      evidence <- queryProviderWithEvidence fetch adapter payment Nothing now
+      let queried = fst <$> evidence
       observedAt <- getCurrentTime
       processEnabled <- queryWorkerEnabled
       runSqlPool (do
@@ -293,6 +321,7 @@ processQueryClaimWith fetch Env{envPool} adapter claim = do
                     Right ReconciliationRetry -> finish "retry" "provider_nonterminal"
                     Right ReconciliationDeadLetter -> finish "dead_letter" "provider_requires_review"
         ) envPool
+      keepAuthorizationCode envPool payment evidence
   where finish = Execution.finishProviderQuery claim
 
 validateQueryClaim

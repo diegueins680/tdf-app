@@ -8477,6 +8477,32 @@ paths:
             cannot accept payment. This is not no-charge evidence for an earlier transmitted request.
         '409': { description: Idempotency conflict or another active canonical payment intent exists }
         '503': { description: Provider/configuration is unavailable or an ambiguous result requires reconciliation }
+    get:
+      tags: [Payments]
+      summary: List the payment history of a checkout
+      description: >-
+        Every payment attempt of the checkout that reached a provider, newest first, with the
+        same stored state as the single-session read: reference, last change, amount, currency
+        and, for an approved payment, the provider authorization code. The hosted provider URL
+        is never included. Read-only.
+      operationId: listProviderPaymentSessions
+      security: []
+      parameters:
+        - name: X-Checkout-Lookup-Token
+          in: header
+          required: true
+          schema: { type: string, minLength: 16, maxLength: 512 }
+      responses:
+        '200':
+          description: Lookup-token-scoped payment history without provider payloads or credentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaymentSession' }
+        '400': { description: Invalid checkout identifier }
+        '404': { description: Checkout absent or lookup token invalid }
+        '503': { description: Encrypted operation storage is unavailable }
   /commerce/checkouts/{checkoutId}/payment-sessions/{attemptId}:
     parameters:
       - name: checkoutId
@@ -14419,6 +14445,7 @@ components:
         amountMinor: { type: integer, format: int64, nullable: true }
         currency: { type: string, nullable: true }
         updatedAt: { type: string, format: date-time, nullable: true }
+        authorization: { type: string, maxLength: 64, nullable: true, description: Provider authorization code of an approved payment; present on the authorized reads once the provider reported it. }
     PayPhoneNotificationAck:
       type: object
       additionalProperties: false

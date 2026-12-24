@@ -81,6 +81,16 @@ export const getProviderPaymentSession = (
   { headers: checkoutHeaders(lookupToken) },
 );
 
+/**
+ * The buyer's payment history of one checkout: every attempt that reached a
+ * provider, newest first, with the same stored state as the single read.
+ */
+export const listProviderPaymentSessions = (checkoutId: string, lookupToken: string) =>
+  get<ProviderPaymentSession[]>(
+    `/commerce/checkouts/${requireUuid(checkoutId, 'checkoutId')}/payment-sessions`,
+    { headers: checkoutHeaders(lookupToken) },
+  );
+
 export const submitPayPhoneButtonReturn = (transactionId: number, clientReference: string) =>
   post<{ Response: boolean; ErrorCode: string }>('/commerce/provider-notifications/payphone', {
     TransactionId: transactionId,

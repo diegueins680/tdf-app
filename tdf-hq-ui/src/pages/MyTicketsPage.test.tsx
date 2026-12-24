@@ -17,6 +17,10 @@ const requestRefundMock = jest.fn<(eventId: string, orderId: string, data: unkno
 jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: { requestRefund: requestRefundMock },
 }));
+const listPaymentSessionsMock = jest.fn<(checkoutId: string, token: string) => Promise<unknown>>();
+jest.unstable_mockModule('../api/providerPaymentSessions', () => ({
+  listProviderPaymentSessions: listPaymentSessionsMock,
+}));
 jest.unstable_mockModule('../api/myTicketOrders', () => ({
   listMyTicketOrders: listMyTicketOrdersMock,
 }));
@@ -70,6 +74,8 @@ describe('MyTicketsPage', () => {
     getCheckoutMock.mockReset();
     getStorefrontMock.mockReset();
     listMyTicketOrdersMock.mockReset();
+    listPaymentSessionsMock.mockReset();
+    listPaymentSessionsMock.mockResolvedValue([]);
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     getStorefrontMock.mockResolvedValue({
       eventId: 41, title: 'Noche Patch', startsAt: '2030-01-10T01:00:00Z', timezone: 'America/Guayaquil', venueName: 'Domo',
@@ -110,6 +116,30 @@ describe('MyTicketsPage', () => {
     expect(container.textContent).toContain('Pago pendiente');
     expect(linkTo('/eventos/41/orden/92')?.textContent).toBe('Completar pago');
     expect(linkTo('/login?redirect=%2Fmis-entradas')).not.toBeNull();
+  });
+
+  it('lists approved, rejected and pending payments of a saved order, newest first', async () => {
+    window.localStorage.setItem('tdf:event-ticket-checkout:41:92', 'secure-lookup-token');
+    getCheckoutMock.mockResolvedValue(guestCheckout(92, 'paid'));
+    const payment = (attemptId: string, state: string, updatedAt: string, authorization: string | null) => ({
+      checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', attemptId, state, updatedAt, authorization,
+      reference: `TDF-${attemptId.slice(0, 4)}`, amountMinor: 1150, currency: 'USD',
+    });
+    listPaymentSessionsMock.mockResolvedValue([
+      payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'confirmed_no_charge', '2030-01-01T15:00:00Z', null),
+      payment('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'succeeded', '2030-01-01T15:10:00Z', '004521'),
+      payment('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'processing', '2030-01-01T15:05:00Z', null),
+    ]);
+    await render();
+    expect(listPaymentSessionsMock).toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'secure-lookup-token');
+    const rows = [...container.querySelectorAll('[data-testid="payment-history-row"]')].map((row) => row.textContent ?? '');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('TDF-cccc');
+    expect(rows[0]).toContain('Aprobada');
+    expect(rows[0]).toContain('USD 11,50');
+    expect(rows[0]).toContain('004521');
+    expect(rows[1]).toContain('Pendiente');
+    expect(rows[2]).toContain('Rechazada');
   });
 
   it('shows an empty state with the events list when nothing is saved', async () => {

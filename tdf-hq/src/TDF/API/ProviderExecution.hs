@@ -55,6 +55,8 @@ data PaymentSessionDTO = PaymentSessionDTO
   , pssAmountMinor     :: Maybe Int64
   , pssCurrency        :: Maybe Text
   , pssUpdatedAt       :: Maybe UTCTime
+  , pssAuthorization   :: Maybe Text
+    -- ^ Provider authorization code of an approved payment, for the buyer's history.
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PaymentSessionDTO where
@@ -97,3 +99,9 @@ type ProviderExecutionAPI =
   :<|> "NotificacionPago"
          :> ReqBody '[RawJSON] BL.ByteString
          :> Post '[JSON] PayPhoneNotificationAck
+  -- The buyer's payment history of one checkout: every attempt that reached a
+  -- provider, newest first. Kept last so earlier handlers keep their position.
+  :<|> "commerce" :> "checkouts" :> Capture "checkoutId" Text
+         :> "payment-sessions"
+         :> Header "X-Checkout-Lookup-Token" Text
+         :> Get '[JSON] [PaymentSessionDTO]

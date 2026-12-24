@@ -6433,7 +6433,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List the payment history of a checkout
+         * @description Every payment attempt of the checkout that reached a provider, newest first, with the same stored state as the single-session read: reference, last change, amount, currency and, for an approved payment, the provider authorization code. The hosted provider URL is never included. Read-only.
+         */
+        get: operations["listProviderPaymentSessions"];
         put?: never;
         /**
          * Create or recover a hosted provider payment session
@@ -13523,6 +13527,8 @@ export interface components {
             currency?: string | null;
             /** Format: date-time */
             updatedAt?: string | null;
+            /** @description Provider authorization code of an approved payment; present on the authorized reads once the provider reported it. */
+            authorization?: string | null;
         };
         PayPhoneNotificationAck: {
             Response: boolean;
@@ -34919,6 +34925,51 @@ export interface operations {
             };
             /** @description Provider status could not be read */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listProviderPaymentSessions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Checkout-Lookup-Token": string;
+            };
+            path: {
+                checkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lookup-token-scoped payment history without provider payloads or credentials */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSession"][];
+                };
+            };
+            /** @description Invalid checkout identifier */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Checkout absent or lookup token invalid */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Encrypted operation storage is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1516,6 +1516,11 @@
       "id": "2026-12-02_event_production_studio",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
       "introducedBy": "c049e44036f048e2ec38674ff2bce9baa0427ba1"
+    },
+    {
+      "id": "2026-12-24_commerce_provider_authorization_code",
+      "path": "tdf-hq/sql/2026-12-24_commerce_provider_authorization_code.sql",
+      "introducedBy": "baae45164515ee6b99a73cfe02a4e3f990fb882f"
     }
   ]
 }

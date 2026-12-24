@@ -21,6 +21,9 @@ module TDF.Commerce.ProviderExecutionStore
   , recordAmbiguousOperation
   , authorizeCreateOperation
   , loadOperationReceipt
+  , listCheckoutCreateAttempts
+  , recordProviderAuthorizationCode
+  , loadProviderAuthorizationCode
   , expediteWatchedPlaceToPayQuery
   , watchedPlaceToPayQueryAttempts
   , watchedPlaceToPayQuerySpacingSeconds
@@ -1160,6 +1163,52 @@ loadOperationReceipt operationRef = do
   pure $ case rows of
     [(Single reference, Single amount, Single currency, Single updatedAt)] ->
       Just (reference, amount, currency, updatedAt)
+    _ -> Nothing
+
+-- | Every payment attempt of a checkout that reached a provider, newest
+-- first, for the buyer's payment history. Nothing when the lookup token does
+-- not open this checkout.
+listCheckoutCreateAttempts :: Text -> Text -> SqlPersistT IO (Maybe [Text])
+listCheckoutCreateAttempts checkoutId lookupTokenHash = do
+  checkouts <- rawSql
+    "SELECT id::text FROM commerce_checkout_session\
+    \ WHERE id = ?::uuid AND lookup_token_hash = ?"
+    [PersistText checkoutId, PersistText lookupTokenHash] :: SqlPersistT IO [Single Text]
+  case checkouts of
+    [_] -> do
+      attempts <- rawSql
+        "SELECT attempt.id::text FROM commerce_payment_attempt attempt\
+        \ JOIN commerce_provider_operation operation\
+        \   ON operation.payment_attempt_id = attempt.id AND operation.operation = 'create'\
+        \ WHERE attempt.checkout_id = ?::uuid\
+        \ GROUP BY attempt.id, attempt.created_at HAVING count(*) = 1\
+        \ ORDER BY attempt.created_at DESC, attempt.id LIMIT 50"
+        [PersistText checkoutId] :: SqlPersistT IO [Single Text]
+      pure (Just [attemptId | Single attemptId <- attempts])
+    _ -> pure Nothing
+
+-- | Keep the provider's authorization code of a payment that is already
+-- recorded as succeeded. The first code stands; the code changes no state.
+recordProviderAuthorizationCode
+  :: Checkout.PaymentAttemptReference -> Checkout.PaymentProvider -> Text -> SqlPersistT IO ()
+recordProviderAuthorizationCode attempt provider code = rawExecute
+  "INSERT INTO commerce_provider_authorization_code(payment_attempt_id, authorization_code)\
+  \ SELECT attempt.id, ? FROM commerce_payment_attempt attempt\
+  \ WHERE attempt.id = ?::uuid AND attempt.status = 'succeeded' AND attempt.provider = ?\
+  \ ON CONFLICT (payment_attempt_id) DO NOTHING"
+  [ PersistText code
+  , PersistText (Checkout.paymentAttemptReferenceId attempt)
+  , PersistText (Checkout.paymentProviderText provider)
+  ]
+
+loadProviderAuthorizationCode :: Checkout.PaymentAttemptReference -> SqlPersistT IO (Maybe Text)
+loadProviderAuthorizationCode attempt = do
+  rows <- rawSql
+    "SELECT authorization_code FROM commerce_provider_authorization_code\
+    \ WHERE payment_attempt_id = ?::uuid"
+    [PersistText (Checkout.paymentAttemptReferenceId attempt)] :: SqlPersistT IO [Single Text]
+  pure $ case rows of
+    [Single code] -> Just code
     _ -> Nothing
 
 loadOperationByPreparation
