@@ -36786,7 +36786,7 @@
       "id": "EVT-TICKET-PASS-LINK-001",
       "title": "A courtesy ticket comes with its admission QR and a link that opens it",
       "domain": "EVT",
-      "statement": "After a courtesy issue the event page shows, for each ticket, its admission QR, its code and a link that opens that QR on a page that needs no account, with buttons that copy one link or all of them. The link carries the ticket code in its fragment; the page draws the QR in the browser from it and adds the event's public title, date and venue when they can be read. The page does not ask the server about the code and is kept out of search.",
+      "statement": "After a courtesy issue the event page shows, for each ticket, its admission QR, its code and a link that opens that QR on a page that needs no account, with buttons that copy one link or all of them. The link is the event's existing ticket page address with the ticket code in its fragment; the page draws the QR in the browser from it and adds the event's public title, date and venue when they can be read. The page does not ask the server about the code and is kept out of search.",
       "authority": "Product owner correction on 2026-12-24 after two courtesy tickets were issued for event 243 ('Deberían mostrar QR y links a la entrada'). Carrying the code in the fragment, drawing the QR without a server lookup and the address of the page are implementation choices.",
       "source": "formal/system/event-ticket-pass-link.md",
       "contract": "formal/system/event-ticket-pass-link.md",
@@ -36815,9 +36815,9 @@
       ],
       "forbiddenTransitions": [
         "Put the ticket code in the path or the query of the link",
-        "Draw a QR for a fragment that is not a ticket code",
+        "Draw a QR for a fragment that is not a named ticket code",
         "Send the ticket code to the server from the ticket page",
-        "Let search engines index the ticket page"
+        "Show the ticket instead of the storefront when the address carries no ticket"
       ],
       "effects": [
         "Text copied to the clipboard when the organizer asks for it",
@@ -36834,19 +36834,17 @@
         "tdf-hq-ui/src/utils/ticketPassLink.ts",
         "tdf-hq-ui/src/pages/TicketPassPage.tsx",
         "tdf-hq-ui/src/components/events/EventCourtesyTicketsCard.tsx",
-        "tdf-hq-ui/src/routes/publicRoutes.tsx",
-        "tdf-hq-ui/src/components/PublicBranding.tsx",
-        "functions/_shared/public-pages.mjs"
+        "tdf-hq-ui/src/routes/publicRoutes.tsx"
       ],
       "tests": [
         "tdf-hq-ui/src/utils/ticketPassLink.test.ts",
         "tdf-hq-ui/src/pages/TicketPassPage.test.tsx",
         "tdf-hq-ui/src/components/events/EventCourtesyTicketsCard.test.tsx",
-        "scripts/__tests__/seo-previews.test.mjs"
+        "tdf-hq-ui/src/routes/EventTicketsEntry.test.tsx"
       ],
       "formalModels": [],
-      "verification": "Jest covers the link format and that its path and query carry no code, refused fragments, the card's QR, links and copy buttons including a refused copy, and the page with event details, without them and without a code. The edge test covers the noindex header for the page.",
-      "evidence": "formal/system/event-ticket-pass-link.md; Jest run of ticketPassLink.test.ts, TicketPassPage.test.tsx, EventCourtesyTicketsCard.test.tsx and PublicBranding.test.tsx, and node --test of seo-previews.test.mjs, on 2026-12-24. Not exercised on production.",
+      "verification": "Jest covers the link format and that its path and query carry no code, refused fragments including the order page's access fragment, the card's QR, links and copy buttons including a refused copy, the page with event details, without them and without a code, and that the ticket page address shows the storefront unless the fragment names a ticket.",
+      "evidence": "formal/system/event-ticket-pass-link.md; Jest run of ticketPassLink.test.ts, TicketPassPage.test.tsx, EventCourtesyTicketsCard.test.tsx, EventTicketsEntry.test.tsx, publicRoutes.test.tsx and featureRegistry.test.ts on 2026-12-24. An earlier build of the page was opened on a preview deployment; not exercised on production.",
       "critical": false,
       "status": "specified and implemented",
       "confidence": "The door scanner and the two existing QR components were read: all encode and expect the bare code, and the analytics client removes fragments before sending an address.",

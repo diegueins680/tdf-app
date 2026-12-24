@@ -243,7 +243,7 @@ test('a sitemap that cannot be complete is not published', async (t) => {
 test('fixed pages describe themselves, private pages stay out of search, others are untouched', async () => {
   const home = await (await middleware(context('/'))).text();
   assert.match(home, /rel="canonical" href="https:\/\/www\.tdfrecords\.net\/inicio"/);
-  for (const path of ['/login?redirect=%2Fx', '/mis-entradas', '/eventos/1/orden/2', '/eventos/1/entrada', '/tienda/a/carrito']) {
+  for (const path of ['/login?redirect=%2Fx', '/mis-entradas', '/eventos/1/orden/2', '/tienda/a/carrito']) {
     const response = await middleware(context(path));
     assert.match(response.headers.get('X-Robots-Tag'), /noindex/, path);
     assert.equal(await response.text(), shell);

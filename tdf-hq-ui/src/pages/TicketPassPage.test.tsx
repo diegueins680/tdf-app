@@ -26,7 +26,7 @@ function open(path: string) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <Routes><Route path="/eventos/:eventId/entrada" element={<TicketPassPage />} /></Routes>
+        <Routes><Route path="/eventos/:eventId/entradas" element={<TicketPassPage />} /></Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -36,7 +36,7 @@ describe('TicketPassPage', () => {
   beforeEach(() => { getStorefront.mockReset().mockResolvedValue(storefront()); });
 
   it('shows the QR of the ticket in the link with the event it admits to, and keeps the page out of search', async () => {
-    open(`/eventos/243/entrada#${CODE}`);
+    open(`/eventos/243/entradas#entrada=${CODE}`);
     expect(screen.getByRole('img', { name: `QR de ingreso de la entrada ${CODE}` })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Jueves de Jam en TDF Estudios' })).toBeTruthy();
     expect(screen.getByText('TDF Records · Quito')).toBeTruthy();
@@ -49,13 +49,13 @@ describe('TicketPassPage', () => {
 
   it('still shows the QR when the event cannot be read', async () => {
     getStorefront.mockRejectedValue(new Error('offline'));
-    open(`/eventos/243/entrada#${CODE}`);
+    open(`/eventos/243/entradas#entrada=${CODE}`);
     expect(await screen.findByRole('img', { name: `QR de ingreso de la entrada ${CODE}` })).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 
   it('says so when the link carries no ticket and asks the server for nothing', () => {
-    open('/eventos/243/entrada');
+    open('/eventos/243/entradas#acceso=abc');
     expect(screen.getByText(/Este enlace no trae una entrada/)).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
     expect(getStorefront).not.toHaveBeenCalled();

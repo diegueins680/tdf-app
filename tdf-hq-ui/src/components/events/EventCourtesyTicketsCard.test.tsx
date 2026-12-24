@@ -82,8 +82,8 @@ describe('EventCourtesyTicketsCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Emitir cortesía' }));
 
     const tickets = await screen.findByRole('list', { name: 'Códigos de las entradas emitidas' });
-    const first = `${window.location.origin}/eventos/121/entrada#TDF-AAA-111`;
-    const second = `${window.location.origin}/eventos/121/entrada#TDF-BBB-222`;
+    const first = `${window.location.origin}/eventos/121/entradas#entrada=TDF-AAA-111`;
+    const second = `${window.location.origin}/eventos/121/entradas#entrada=TDF-BBB-222`;
     expect(within(tickets).getByRole('link', { name: first }).getAttribute('href')).toBe(first);
     expect(within(tickets).getByRole('link', { name: second })).toBeTruthy();
     expect(within(tickets).getByRole('img', { name: 'QR de ingreso de la entrada TDF-AAA-111' })).toBeTruthy();

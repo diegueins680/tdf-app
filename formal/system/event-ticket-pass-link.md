@@ -13,9 +13,11 @@ made by hand that day; this requirement gives the organizer both in the product.
    its code, a link to the ticket and a button that copies the link. With more
    than one ticket, one button copies all the links, one per line. A copy that
    the browser refuses is reported, so the organizer selects the link by hand.
-2. The link is `/eventos/{eventId}/entrada#{code}`. The code is in the
-   fragment, which a browser does not send to the server, to the analytics
-   client (it removes fragments) or in the Referer header.
+2. The link is `/eventos/{eventId}/entradas#entrada={code}`: the event's
+   existing ticket page with the code in the fragment, which a browser does
+   not send to the server, to the analytics client (it removes fragments) or
+   in the Referer header. Without that fragment the address shows the ticket
+   storefront as before.
 3. The page at that link draws the QR in the browser from the fragment, with
    the same encoding as the order page and "Mis entradas" (the bare code), so
    the door scanner reads it. It needs no account.
@@ -24,8 +26,8 @@ made by hand that day; this requirement gives the organizer both in the product.
    them when it cannot.
 5. A link whose fragment is missing or is not a ticket code shows a message
    and no QR, and asks the server for nothing.
-6. The page is kept out of search (robots meta and the edge header) and does
-   not show the mobile-app promotion.
+6. The page is kept out of search by its robots meta, and it adds no route:
+   the ticket page's entry decides between the storefront and the ticket.
 
 ## Not covered
 

@@ -1,5 +1,6 @@
 import { lazyWithReload as lazy } from '../utils/lazyWithReload';
 import { Navigate, Route, useLocation } from 'react-router-dom';
+import { ticketCodeFromHash } from '../utils/ticketPassLink';
 
 import PublicBranding from '../components/PublicBranding';
 import { canonicalizeLegacySocialEventsPath } from '../utils/socialEventRoutes';
@@ -94,6 +95,12 @@ export function LegacySocialEventsRedirect() {
 }
 
 /** Returning signed-in visitors open Comunidad; guests keep the public start page. */
+/** The event's ticket page; a link that carries a ticket opens that ticket's QR instead of the storefront. */
+export function EventTicketsEntry() {
+  const { hash } = useLocation();
+  return ticketCodeFromHash(hash) ? <TicketPassPage /> : <PublicEventTicketsPage />;
+}
+
 export function RootLandingRedirect() {
   const { session, loading } = useSession();
   // The cached session is only a hint: a valid cookie can exist without it
@@ -129,8 +136,7 @@ export function renderPublicRoutes() {
       <Route path="/social/eventos/:eventId" element={<EventCommunityEntry />}>
         <Route index element={<SocialEventWorkspacePage />} />
       </Route>
-      <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
-      <Route path="/eventos/:eventId/entrada" element={<PublicBranding><TicketPassPage /></PublicBranding>} />
+      <Route path="/eventos/:eventId/entradas" element={<PublicBranding><EventTicketsEntry /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/conciertos" element={<Navigate to="/social/eventos" replace />} />
       <Route path="/conciertos/:city" element={<PublicBranding><CityEventsPage /></PublicBranding>} />
