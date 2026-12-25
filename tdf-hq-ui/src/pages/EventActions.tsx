@@ -39,6 +39,7 @@ import {
   getSocialEventCardActionUiState,
   removeDeletedSocialEventQueries,
 } from './socialEventsPageState';
+import { StripeCheckoutModal } from '../components/StripeCheckoutModal';
 import { UserSelector } from '../components/party-selector/PartySelector';
 import type { PartySelectorOption } from '../api/partySelector';
 import { formatDateForUser } from '../utils/formatters';
@@ -93,6 +94,7 @@ function EventActions({
   const trackFunnel = useTicketFunnel();
   const qc = useQueryClient();
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [freeTicketTier, setFreeTicketTier] = useState<SocialTicketTierDTO | null>(null);
   const [pendingEventDeletion, setPendingEventDeletion] = useState<PendingEventDeletion | null>(null);
   const [inviteDraft, setInviteDraft] = useState<InvitationState>({ party: null, message: '' });
   const invitationKey = ['social-invitations', eventId, sessionPartyId] as const;
@@ -106,9 +108,12 @@ function EventActions({
     queryKey: ['social-ticket-orders', eventId, isOrganizer ? 'organizer' : 'buyer', sessionPartyId],
     queryFn: () => SocialEventsAPI.listTicketOrders(eventId, isOrganizer ? undefined : { buyerPartyId: sessionPartyId }),
   });
-  const hasTicketsLeft = tiers.some(
+  const availableTiers = tiers.filter(
     (tier) => Boolean(tier.ticketTierId) && tier.ticketTierActive && tierAvailability(tier) > 0,
   );
+  const hasPaidTicketsLeft = availableTiers.some((tier) => tier.ticketTierPriceCents > 0);
+  // The public ticket page lists only paid tiers, so free ones are confirmed here, without a payment.
+  const freeTiers = availableTiers.filter((tier) => tier.ticketTierPriceCents === 0);
 
   const deleteEventMutation = useMutation({
     mutationFn: (target: PendingEventDeletion) => SocialEventsAPI.deleteEvent(target.eventId),
@@ -332,8 +337,8 @@ function EventActions({
               {feedback.message}
             </Alert>
           )}
-          {/* One purchase flow for everyone: the public ticket page, with the payment methods TDF has enabled there. */}
-          {actions.showTicketPurchaseForm && ticketSaleOpen && hasTicketsLeft && (
+          {/* One purchase flow for paid tickets: the public ticket page, with the payment methods TDF has enabled there. */}
+          {actions.showTicketPurchaseForm && ticketSaleOpen && hasPaidTicketsLeft && (
             <Button
               component={RouterLink}
               to={`/eventos/${encodeURIComponent(eventId)}/entradas`}
@@ -345,6 +350,18 @@ function EventActions({
               Comprar entradas
             </Button>
           )}
+          {actions.showTicketPurchaseForm && freeTiers.map((tier) => (
+            <Button
+              key={tier.ticketTierId}
+              variant="outlined"
+              size="small"
+              startIcon={<ConfirmationNumberIcon />}
+              onClick={() => setFreeTicketTier(tier)}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Reservar entrada gratis: {tier.ticketTierName}
+            </Button>
+          ))}
           {actions.showInvitationResponse && invitationForMe?.invitationStatus && (
             <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
               <Chip label={`Invitación: ${invitationForMe.invitationStatus}`} size="small" color="secondary" sx={{ width: 'fit-content' }} />
@@ -499,6 +516,20 @@ function EventActions({
           </Button>
         </DialogActions>
       </Dialog>
+      {freeTicketTier && (
+        <StripeCheckoutModal
+          open
+          eventId={eventId}
+          eventTitle={ev.eventTitle}
+          tier={freeTicketTier}
+          onClose={() => setFreeTicketTier(null)}
+          onSuccess={(orderId) => {
+            void qc.invalidateQueries({ queryKey: ['social-event-ticket-tiers', eventId] });
+            void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
+            setFeedback({ kind: 'success', message: `Entrada gratis confirmada. Orden ${orderId}.` });
+          }}
+        />
+      )}
     </Card>
   );
 }

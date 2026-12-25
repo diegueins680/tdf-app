@@ -25,6 +25,7 @@ jest.unstable_mockModule('../api/contracts', () => ({ ContractsAPI: { create: cr
 jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: {
   listItems: async () => ({ items: [] }), getPublicWorkflowStates: async () => ({ states: [] }),
 } }));
+jest.unstable_mockModule('../components/StripeCheckoutModal', () => ({ StripeCheckoutModal: () => null }));
 jest.unstable_mockModule('../components/party-selector/PartySelector', () => ({ UserSelector: () => null, PartyMultiSelector: () => null }));
 jest.unstable_mockModule('../components/events/EventRsvpControls', () => ({ default: () => null }));
 jest.unstable_mockModule('../components/events/EventManualPaymentsPanel', () => ({ default: () => null }));
