@@ -35,6 +35,7 @@ agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-spli
 agreement_commission = load('agreement_commission', 'scripts/verify-agreement-commission-due.py')
 agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.py')
 classified_slots = load('classified_slots', 'scripts/verify-classified-slots.py')
+negotiation_rounds = load('negotiation_rounds', 'scripts/verify-negotiation-rounds.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -418,6 +419,18 @@ class MoneyFunctionTests(unittest.TestCase):
             'Int64 counts': ('slotsAfterRelease :: Int -> Int -> Int\n', 'slotsAfterRelease :: Int64 -> Int64 -> Int64\n'),
         })
 
+    def test_negotiation_rounds(self):
+        self.check(negotiation_rounds, 'negotiationrounds', {
+            'nine rounds': ('maxNegotiationRounds = 10\n', 'maxNegotiationRounds = 9\n', 'round-limit'),
+            'counters start at round three': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 3 && nextRound < maxNegotiationRounds', 'counter-rounds'),
+            'either bound is enough': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 || nextRound < maxNegotiationRounds', 'acceptance-fits'),
+        }, {
+            'computed limit': ('maxNegotiationRounds = 10\n', 'maxNegotiationRounds = defaultRounds\n'),
+            'guarded predicate': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds', 'counterRoundAllowed nextRound\n  | nextRound < 2 = False\n  | otherwise = nextRound < maxNegotiationRounds'),
+            'Integer round': ('counterRoundAllowed :: Int -> Bool\n', 'counterRoundAllowed :: Integer -> Bool\n'),
+            'unknown name': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 && nextRound < roundLimit'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -480,7 +493,8 @@ class ProducerTests(unittest.TestCase):
                                   ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001'),
                                   ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001'),
                                   ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001'),
-                                  ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001')):
+                                  ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001'),
+                                  ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

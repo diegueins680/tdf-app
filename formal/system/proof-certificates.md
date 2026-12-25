@@ -9,10 +9,10 @@ preconditions and source bindings are unchanged.
 
 ## Claims and trust boundary
 
-CVC5 1.4.2 independently rechecks **all 192 exact SMT inputs** retained by a fresh
-assurance report: 56 UNSAT contracts/lemmas and 136 SAT witnesses/controls. The forty
+CVC5 1.4.2 independently rechecks **all 203 exact SMT inputs** retained by a fresh
+assurance report: 59 UNSAT contracts/lemmas and 144 SAT witnesses/controls. The forty-three
 UNSAT obligations of the interval-overlap, numeric-wire, deposit-policy,
-cancellation-refund, cart-amount, payment-authorization, tip-fee, agreement-fee, agreement-split, agreement-commission, agreement-amounts and classified-slots suites are cross-checked
+cancellation-refund, cart-amount, payment-authorization, tip-fee, agreement-fee, agreement-split, agreement-commission, agreement-amounts, classified-slots and negotiation-rounds suites are cross-checked
 only; they have no Ethos certificate and the receipt lists them as pending. Solver
 agreement is separate from certificate checking. Neither proves that a trusted
 source translator correctly implements Haskell, SQL or HTTP semantics.
@@ -119,7 +119,7 @@ certificate step allows 35 minutes, with a separate eight-minute checker build.
 All step budgets total 97 minutes inside a 110-minute job; assurance uploads
 precede the checker work and retain an incomplete fallback on generation timeout.
 No existing check is removed. It retains SMT/CPC files, solver/checker streams,
-hashes, installation/build receipts and failures. All 192 cross-checks and
+hashes, installation/build receipts and failures. All 203 cross-checks and
 sixteen supported certificate obligations must succeed.
 Passing this job grants no release permission.
 

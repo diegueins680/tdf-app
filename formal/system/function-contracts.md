@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The eighteen requirements below are different in kind. Each
+no proof covers that much. The nineteen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -32,6 +32,7 @@ completely, for every input in the declared domain.
 | MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001 | `TDF.Directory.Policy.agreementCommissionDue` | `due-on-deposit`, `due-on-balance`, `due-bounds`, `due-total` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-AGREEMENT-AMOUNTS-FUNCTION-001 | `TDF.Directory.Policy.agreementAmounts` | `amounts-admission`, `amounts-commission`, `amounts-deposit`, `amounts-bounds` | MKT-AGREEMENT-001 |
 | MKT-CLASSIFIED-SLOTS-FUNCTION-001 | `TDF.Directory.Policy.slotsAfterAccept`, `slotsAfterRelease` | `accept-admission`, `accept-consumes-one`, `release-returns-one`, `accept-then-release` | MKT-DEMAND-OFFER-001 |
+| MKT-NEGOTIATION-ROUNDS-FUNCTION-001 | `TDF.Directory.Policy.maxNegotiationRounds`, `counterRoundAllowed` | `round-limit`, `counter-rounds`, `acceptance-fits` | MKT-DEMAND-OFFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -341,6 +342,25 @@ not capped, one that returns nothing, and one that refills every slot. The contr
 does not cover which offers may be accepted or withdrawn, the stored columns or
 their locking.
 
+## Negotiation counter-offer rounds — MKT-NEGOTIATION-ROUNDS-FUNCTION-001
+
+Contract [negotiation-rounds-function.json](negotiation-rounds-function.json), producer
+`scripts/verify-negotiation-rounds.py`. The round limit constant and the predicate are
+both read from the source; the round number ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| round-limit | maxNegotiationRounds = 10 |
+| counter-rounds | counterRoundAllowed(n) iff 2 <= n <= 9 |
+| acceptance-fits | counterRoundAllowed(n) implies n + 1 <= 10 |
+
+This is the smallest contract here: it fixes the limit of ten rounds and that the
+first round (the initial proposal) and the last (kept for the acceptance) never
+hold a counter-offer. Witnesses: the first and last counter rounds, and the refused
+initial and final rounds. Controls: a limit of eleven, a counter in the final round,
+a counter as the first round, and no upper limit. The validity of a whole chain
+(`negotiationRoundsValid`), who moves next and the stored rounds are outside it.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -364,7 +384,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty-three obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -389,7 +409,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the eighteen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the nineteen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
