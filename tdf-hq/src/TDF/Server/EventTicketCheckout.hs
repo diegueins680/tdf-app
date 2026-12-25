@@ -788,7 +788,7 @@ createTicketCheckoutTransaction
               [ "recording_consent_version" .= version
               , "recording_consent_text" .= TicketDomain.ticketRecordingConsentText
               ]) recordingConsent
-      checkout <- Checkout.createCheckout Checkout.CheckoutCreation
+      checkout <- Checkout.createCheckoutWithTax (TicketDomain.tpbTaxMinor price) Checkout.CheckoutCreation
         { Checkout.ccDomainType = "event_ticket_order"
         , Checkout.ccDomainOrderId = orderIdText
         , Checkout.ccEnvironment = checkoutEnvironment

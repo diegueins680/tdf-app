@@ -25866,7 +25866,9 @@
         "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
         "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs"
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
+        "ops/hetzner/payphone-card-trial-preflight.sql",
+        "ops/hetzner/payphone-card-public-evidence.sql"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -33182,6 +33184,7 @@
         "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
         "tdf-hq-ui/src/components/PageShell.test.tsx",
         "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+        "tdf-hq-ui/src/mobile/distribution.test.ts",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
         "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx",

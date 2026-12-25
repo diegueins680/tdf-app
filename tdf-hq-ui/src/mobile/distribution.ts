@@ -59,11 +59,25 @@ export function channelLabel(channel: DistributionChannel, platform: MobilePlatf
   return platform === 'ios' ? 'app.testflight' : 'app.testAndroid';
 }
 
+export interface MobileAccess {
+  /** A confirmed way in exists for the visitor's own platform (either one on desktop). */
+  open: boolean;
+  /** The public store listing for the visitor's own phone; undefined on desktop and in test channels. */
+  storeUrl?: string;
+}
+const NO_ACCESS: MobileAccess = { open: false };
+export function mobileAccess(distribution: MobileDistribution, platform: MobilePlatform | 'desktop', now = Date.now()): MobileAccess {
+  if (platform === 'desktop') return { open: availableChannel(distribution.ios, now) || availableChannel(distribution.android, now) };
+  const channel = distribution[platform];
+  if (!availableChannel(channel, now)) return NO_ACCESS;
+  return channel.status === 'public' ? { open: true, storeUrl: channel.url } : { open: true };
+}
+
 // The invitation promises a way in. It appears only once the published
 // manifest (the same one /app reads) confirms open access for the visitor's
 // own platform; a desktop visitor can pass either channel on to their phone.
-export function useMobileAccessOpen(enabled = true): boolean {
-  const [open, setOpen] = useState(false);
+export function useMobileAccess(enabled = true): MobileAccess {
+  const [access, setAccess] = useState<MobileAccess>(NO_ACCESS);
   useEffect(() => {
     if (!enabled || typeof fetch !== 'function') return undefined;
     let cancelled = false;
@@ -72,17 +86,13 @@ export function useMobileAccessOpen(enabled = true): boolean {
         const response = await fetch('/mobile-distribution.json');
         if (!response.ok) return;
         const distribution = validateDistribution(await response.json());
-        const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
-        const now = Date.now();
-        const available = platform === 'desktop'
-          ? availableChannel(distribution.ios, now) || availableChannel(distribution.android, now)
-          : availableChannel(distribution[platform], now);
-        if (!cancelled) setOpen(available);
+        const next = mobileAccess(distribution, detectPlatform(navigator.userAgent, navigator.maxTouchPoints));
+        if (!cancelled) setAccess(next);
       } catch {
         // No confirmed access: no invitation.
       }
     })();
     return () => { cancelled = true; };
   }, [enabled]);
-  return enabled && open;
+  return enabled ? access : NO_ACCESS;
 }

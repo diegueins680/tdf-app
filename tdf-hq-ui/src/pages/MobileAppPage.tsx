@@ -104,7 +104,7 @@ export default function MobileAppPage() {
       <Button aria-pressed={i18n.language === 'en'} onClick={() => void i18n.changeLanguage('en')}>English</Button>
     </Stack>
     <Typography component="h1" variant="h3" fontWeight={800}>{t('app.title')}</Typography>
-    <Typography variant="h5" component="p">{t('app.invite')}</Typography>
+    <Typography variant="h5" component="p">{t(channel?.status === 'public' ? 'app.storeInvite' : 'app.invite')}</Typography>
     <Typography>{t('app.intro')}</Typography>
     {beta && <Typography>{t('app.beta')}</Typography>}
     <ToggleButtonGroup sx={{ '& .MuiToggleButton-root': { color: 'text.primary' } }} exclusive value={platform} aria-label={t('app.choose')} onChange={(_, value: MobilePlatform | null) => {
