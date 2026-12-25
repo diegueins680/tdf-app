@@ -3,7 +3,7 @@ import { Button, Paper, Stack, Typography } from '@mui/material';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { appLink, useMobileTelemetry } from './telemetry';
-import { detectPlatform, useMobileAccessOpen } from './distribution';
+import { detectPlatform, useMobileAccess } from './distribution';
 
 export const DISMISS_KEY = 'tdf:mobile-promo-dismissed:v1';
 export const DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -20,8 +20,9 @@ export default function MobilePromo({ surface, banner = false, compact = false, 
   const measured = useRef(false);
   const trackRef = useRef(track);
   trackRef.current = track;
-  const desktop = detectPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'desktop';
-  const openAccess = useMobileAccessOpen();
+  const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
+  const desktop = platform === 'desktop';
+  const { open: openAccess, storeUrl } = useMobileAccess();
   const visible = openAccess && !dismissed && (!banner || !desktop) && (!desktopOnly || desktop);
   useEffect(() => {
     measured.current = false;
@@ -39,10 +40,13 @@ export default function MobilePromo({ surface, banner = false, compact = false, 
   if (!visible) return null;
   return <Paper ref={ref} component="aside" aria-label={t('app.title')} variant="outlined" sx={{ p: compact ? 0 : 2, my: 2, border: compact ? 0 : undefined, minWidth: 0 }}>
     <Stack spacing={1}>
-      {!compact && <Typography fontWeight={700}>{t('app.invite')}</Typography>}
-      {!banner && !compact && <Typography color="text.secondary">{t('app.promo')}</Typography>}
+      {!compact && <Typography fontWeight={700}>{t(storeUrl ? 'app.storeInvite' : 'app.invite')}</Typography>}
+      {!banner && !compact && <Typography color="text.secondary">{t(storeUrl ? 'app.storePromo' : 'app.promo')}</Typography>}
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap' }} spacing={1}>
-        <Button component={Link} to={appLink(search, surface)} onClick={() => track('mobile_testing_interest_clicked')} sx={{ minHeight: 44 }}>{t(compact ? 'app.menu' : 'app.discover')}</Button>
+        {/* Once the visitor's own store lists the app there is nothing to test or request: go straight to the listing. */}
+        {storeUrl
+          ? <Button component="a" href={storeUrl} referrerPolicy="no-referrer" onClick={() => track('mobile_store_clicked', { distribution_status: 'public', destination: 'store' })} sx={{ minHeight: 44 }}>{t(platform === 'ios' ? 'app.storeIos' : 'app.storeAndroid')}</Button>
+          : <Button component={Link} to={appLink(search, surface)} onClick={() => track('mobile_testing_interest_clicked')} sx={{ minHeight: 44 }}>{t(compact ? 'app.menu' : 'app.discover')}</Button>}
         {banner && <Button sx={{ minHeight: 44 }} onClick={() => {
           setDismissed(true);
           try { localStorage.setItem(DISMISS_KEY, String(Date.now() + DISMISS_MS)); } catch { /* in-memory dismiss still works */ }
