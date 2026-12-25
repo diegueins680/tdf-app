@@ -48,6 +48,20 @@ The operation locks the pilot and candidate, verifies publication eligibility, r
 
 Ambiguous entity matches, broken references, unapproved pilots, medium/low confidence, review candidates, unknown blockers, cancellations, postponements, and explicit availability outside supported sale states return a conflict without committing partial entities. Fully sold-out candidates also remain in review until the catalog defines a public sold-out lifecycle state; partially sold-out sales remain `on_sale`. Image metadata is copied only when the candidate payload explicitly marks permission as `confirmed`; price tiers are not synthesized when capacity or tier quantities are unknown.
 
+### How discovery treats individually approved sales
+
+A future, public `on_sale` listing can keep its publication outside the current city list.
+Discovery checks the linked high-confidence draft and its published materialization receipt
+against the event, provider, external ID, performance time, sale URL and reviewed revision.
+A matching draft refresh records the sighting without overwriting the event or its artwork.
+This grants no automatic publication permission and cannot restore a hidden event.
+
+BuenPlan supplies a national feed. On successful completion, discovery also checks sales
+before the city and lookahead filters. An exact active sale resets consecutive misses
+even outside the import window. Two consecutive complete inventories without that sale
+retire its reference, including in cities outside the subscription list. Unpublished holds,
+suppression and expiry still apply. No migration or configuration change is needed.
+
 ## Confidence
 
 `high` is accepted only when the start time, venue, city, direct purchase URL, and an `official_sale` evidence item are present. End times remain optional unless the official source confirms them. `medium` and `low` candidates may preserve incomplete or contradictory information in review, but still require an official HTTPS source and at least one evidence item containing the primary source URL.

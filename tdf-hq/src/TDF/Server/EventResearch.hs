@@ -65,6 +65,7 @@ import TDF.Models.SocialEventsModels hiding (eventResearchCandidateContentHash)
 import qualified TDF.Models.SocialEventsModels as SM
 import qualified TDF.SocialEventLifecycle as EventLifecycle
 import TDF.Services.EventDiscovery (countEventPilotIdentitiesDb)
+import TDF.Services.EventDiscoveryPublication (matchesResearchApproval)
 import qualified TDF.Trials.Server as TrialsServer
 
 type AppM = ReaderT Env Handler
@@ -1236,14 +1237,7 @@ publicationAuditSnapshot approver candidate =
 
 matchesPublicationApproval :: EventResearchCandidateDTO -> EventResearchChange -> Bool
 matchesPublicationApproval candidate change =
-    let approval = do
-            raw <- eventResearchChangeAfterValue change
-            snapshot <- Aeson.decodeStrict' (TE.encodeUtf8 raw)
-            parseMaybe (Aeson.withObject "publication approval" $ \o ->
-                (,) <$> o Aeson..: "publicationApprovedByPartyId" <*> o Aeson..: "erCandidateContentHash") snapshot
-     in case approval of
-            Just (actor, approvedHash) -> not (T.null actor) && approvedHash == candidate.erCandidateContentHash
-            Nothing -> False
+    matchesResearchApproval candidate.erCandidateContentHash (eventResearchChangeAfterValue change)
 
 eventResearchMaterializationDedupeKey :: EventResearchCandidateId -> SocialEventId -> T.Text
 eventResearchMaterializationDedupeKey candidateId eventId =

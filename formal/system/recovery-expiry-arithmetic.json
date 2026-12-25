@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "8743c02c65711d8e14991a12514752e44f270bb472f46bd83abb70a57852c940",
+    "tdf-hq/tdf-hq.cabal": "5c2781ceaa1cd3843e208d0070ad8b3dac27d09ce1a9bb4d7d18af060a695392",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1761,6 +1761,15 @@
       "currentSha256": "8743c02c65711d8e14991a12514752e44f270bb472f46bd83abb70a57852c940",
       "change": "Register the artist profile photo gallery (ART-PROFILE-PHOTOS-001): three exposed library modules, TDF.API.ArtistPhotos, TDF.Profiles.ArtistPhotos and TDF.Server.ArtistPhotos, and one test module, TDF.Profiles.ArtistPhotosSpec.",
       "semanticReview": "The Cabal file differs from protected main's by exactly those four added module lines. No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The modules implement the gallery contract, storage rules and handlers; they define no authorization or recovery predicate, and the handlers receive TDF.Server.requireArtistAccess from the composition root unchanged. All other reviewed input files match their pinned digests.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "2d738617bbcb3674d4944e1695c875a1c5cda844",
+      "previousSha256": "8743c02c65711d8e14991a12514752e44f270bb472f46bd83abb70a57852c940",
+      "currentSha256": "5c2781ceaa1cd3843e208d0070ad8b3dac27d09ce1a9bb4d7d18af060a695392",
+      "change": "Register TDF.Services.EventDiscoveryPublication as an exposed library module.",
+      "semanticReview": "Only the module list changes. Dependencies, build flags, language extensions and the verifier inputs for authorization and recovery remain unchanged.",
       "qualification": "Change-author review of the conditional solver source context."
     }
   ]
