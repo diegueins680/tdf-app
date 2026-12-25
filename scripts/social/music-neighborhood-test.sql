@@ -31,7 +31,7 @@ $$;
 \ir ../../tdf-hq/sql/2026-12-02_music_neighborhood.sql
 INSERT INTO party SELECT n,'Person '||n,false FROM generate_series(1,12) n;
 INSERT INTO user_credential SELECT n,n,true FROM generate_series(1,12) n;
-UPDATE social_v2_runtime SET enabled=true;
+UPDATE social_v2_runtime SET enabled=true WHERE singleton;
 INSERT INTO social_v2_preference(party_id,discoverable) SELECT id,true FROM party;
 INSERT INTO artist_profile VALUES(2),(3);
 INSERT INTO fan_profile_genre_membership VALUES(1,43);

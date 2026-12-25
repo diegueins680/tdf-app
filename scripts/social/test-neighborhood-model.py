@@ -1,8 +1,24 @@
+import re
 import runpy
+import sqlite3
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 model = runpy.run_path(str(Path(__file__).with_name('train-neighborhood.py')))
+
+
+class NeighborhoodFixture(unittest.TestCase):
+    def test_only_enables_runtime_singleton(self):
+        sql = Path(__file__).with_name('music-neighborhood-test.sql').read_text()
+        update = re.search(r'UPDATE\s+social_v2_runtime\b[^;]*;', sql, re.IGNORECASE)
+        self.assertIsNotNone(update)
+        # Omit the production CHECK (singleton) so an unscoped update is observable.
+        with closing(sqlite3.connect(':memory:')) as db:
+            db.execute('CREATE TABLE social_v2_runtime(singleton boolean PRIMARY KEY, enabled boolean)')
+            db.execute('INSERT INTO social_v2_runtime VALUES (true,false),(false,false)')
+            db.execute(update.group())
+            self.assertEqual(db.execute('SELECT singleton FROM social_v2_runtime WHERE enabled').fetchall(), [(1,)])
 
 
 class TemporalRanking(unittest.TestCase):
