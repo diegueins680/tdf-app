@@ -15,6 +15,7 @@ const VideoCampaignsPage = lazy(() => import('../pages/VideoCampaignsPage'));
 const ArtistOnboardingPage = lazy(() => import('../pages/ArtistOnboardingPage'));
 const ArtistPublicPage = lazy(() => import('../pages/ArtistPublicPage'));
 const CourseProductionLandingPage = lazy(() => import('../pages/CourseProductionLandingPage'));
+const CityEventsPage = lazy(() => import('../pages/CityEventsPage'));
 const CommerceHubPage = lazy(() => import('../pages/CommerceHubPage'));
 const DatafastReturnPage = lazy(() => import('../pages/DatafastReturnPage'));
 const DonationPage = lazy(() => import('../pages/DonationPage'));
@@ -37,6 +38,7 @@ const InventoryScanPage = lazy(() => import('../pages/InventoryScanPage'));
 const JamCircuitPage = lazy(() => import('../pages/JamCircuitPage'));
 const LiveSessionPublicPage = lazy(() => import('../pages/LiveSessionPublicPage'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
+const EventTeamInvitationPage = lazy(() => import('../pages/EventTeamInvitationPage'));
 const MarketplaceOrderTrackingPage = lazy(() => import('../pages/MarketplaceOrderTrackingPage'));
 const MarketplacePage = lazy(() => import('../pages/MarketplacePage'));
 const MerchReputationPage = lazy(() => import('../pages/MerchReputationPage'));
@@ -105,6 +107,7 @@ export function renderPublicRoutes() {
     <>
       <Route path="/" element={<RootLandingRedirect />} />
       <Route path="/perfil/:partyId/canciones" element={<PublicBranding><SharedChartPage /></PublicBranding>} />
+      <Route path="/event-team/accept" element={<EventTeamInvitationPage />} />
       <Route path="/instagram" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/ig" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/tdf" element={<PublicBranding><TdfPlatformPage /></PublicBranding>} />
@@ -127,6 +130,8 @@ export function renderPublicRoutes() {
       </Route>
       <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
+      <Route path="/conciertos" element={<Navigate to="/social/eventos" replace />} />
+      <Route path="/conciertos/:city" element={<PublicBranding><CityEventsPage /></PublicBranding>} />
       <Route path="/jams" element={<PublicBranding><JamCircuitPage /></PublicBranding>} />
       <Route path="/mis-entradas" element={<PublicBranding><MyTicketsPage /></PublicBranding>} />
       <Route path="/pagos/retorno" element={<PublicBranding><ProviderPaymentReturnPage /></PublicBranding>} />

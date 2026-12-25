@@ -253,11 +253,13 @@ export default function DirectorySearchPage() {
     navigate({ pathname: location.pathname, search: canonicalSearch }, { replace: true });
   }, [canonicalSearch, location.pathname, location.search, navigate]);
 
+  // The same screen is the site's home and its search: each has its own address and title.
+  const isHome = !showMusic;
   useMetaTags({
-    title: query ? t('directorySearch.searchTitle', { query }) : t('directorySearch.title'),
-    description: t('directorySearch.description'),
-    canonical: `${window.location.origin}/buscar`,
-    structuredData: {
+    title: query ? t('directorySearch.searchTitle', { query }) : t(isHome ? 'directorySearch.homeTitle' : 'directorySearch.title'),
+    description: t(isHome ? 'directorySearch.homeDescription' : 'directorySearch.description'),
+    canonical: `${window.location.origin}${isHome ? '/inicio' : '/buscar'}`,
+    structuredData: isHome ? undefined : {
       '@context': 'https://schema.org',
       '@type': 'SearchResultsPage',
       name: t('directorySearch.structuredName'),

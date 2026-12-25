@@ -1,4 +1,5 @@
 import RecentEventMoments from '../components/events/RecentEventMoments';
+import { QuitoStadiumAgendaLink } from './QuitoStadiumAgendaLink';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import {
   CardMedia,
   CircularProgress,
   InputAdornment,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -20,7 +22,8 @@ import { Link as RouterLink } from 'react-router-dom';
 import { DateTime } from 'luxon';
 import { API_BASE_URL } from '../api/client';
 import { SocialEventsAPI, type PublicUpcomingEventDTO } from '../api/socialEvents';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useMetaTags } from '../hooks/useMetaTags';
+import { citiesWithEvents, cityEventsPath } from '../utils/cityEvents';
 import { useTicketFunnel } from '../analytics/useTicketFunnel';
 
 const EVENT_IMAGE_FALLBACK = '/event-fallback.svg';
@@ -65,7 +68,11 @@ const placeLine = (event: PublicUpcomingEventDTO): string => {
 const eventPath = (event: PublicUpcomingEventDTO) => `/eventos/${encodeURIComponent(event.publicUpcomingEventId)}`;
 
 export default function UpcomingEventsPublicPage() {
-  useDocumentTitle('Próximos eventos');
+  useMetaTags({
+    title: 'Próximos eventos',
+    description: 'Agenda de conciertos, jams y eventos en Ecuador, con fechas, lugares y entradas. Sin necesidad de crear una cuenta.',
+    canonical: `${window.location.origin}/social/eventos`,
+  });
   const [city, setCity] = useState('');
   const [cityFilter, setCityFilter] = useState('');
   const startAfter = useMemo(() => new Date().toISOString(), []);
@@ -90,6 +97,7 @@ export default function UpcomingEventsPublicPage() {
     return (eventsQuery.data ?? [])
       .sort((a, b) => a.publicUpcomingEventStart.localeCompare(b.publicUpcomingEventStart));
   }, [eventsQuery.data]);
+  const cities = useMemo(() => citiesWithEvents(events), [events]);
 
   return (
     <Box sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 0, md: 4 }, py: { xs: 2, md: 7 } }}>
@@ -119,13 +127,23 @@ export default function UpcomingEventsPublicPage() {
         sx={{ mb: 4, maxWidth: 520 }}
       />
 
+      <QuitoStadiumAgendaLink city={cityFilter} />
       {/* The list is long: hold a screen of space so the page does not jump when it arrives. */}
       {eventsQuery.isLoading && <Box sx={{ minHeight: '60vh' }}><CircularProgress aria-label="Cargando próximos eventos" /></Box>}
       {eventsQuery.isError && <Alert severity="error">No pudimos cargar los próximos eventos. Intenta de nuevo.</Alert>}
-      {eventsQuery.isSuccess && events.length === 0 && <Alert severity="info">No hay eventos próximos para esa ciudad.</Alert>}
+      {eventsQuery.isSuccess && events.length === 0 && <Alert severity="info">No hay eventos próximos publicados en la agenda TDF para esa ciudad.</Alert>}
       <Stack spacing={2}>
         {events.map((event) => <EventCard key={event.publicUpcomingEventId} event={event} />)}
       </Stack>
+      {cities.length > 0 && (
+        <Stack component="nav" aria-label="Eventos por ciudad" direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 4 }}>
+          {cities.map((place) => (
+            <Link key={place.slug} component={RouterLink} to={cityEventsPath(place.slug)} sx={{ py: 1.5, pr: 1 }}>
+              Conciertos y eventos en {place.name}
+            </Link>
+          ))}
+        </Stack>
+      )}
     </Box>
   );
 }

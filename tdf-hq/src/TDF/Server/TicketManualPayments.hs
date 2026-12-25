@@ -9,8 +9,14 @@ module TDF.Server.TicketManualPayments
   , ManualReviewer(..)
   , parseManualReviewAction
   , validateManualReviewNotes
+  , validateTransferReference
+  , ManualPaymentSubject(..)
+  , ManualPaymentDecision(..)
+  , manualReviewAdmissionTime
+  , decideManualPayment
   , listTicketManualPayments
   , reviewTicketManualPayment
+  , reviewCrmTicketManualPayment
   , validateBankRefundReference
   , completeBankTransferTicketRefund
   ) where
@@ -52,6 +58,18 @@ validateManualReviewNotes raw
   | T.length clean < 3 || T.length clean > 2000 =
       Left "Review notes must contain 3 to 2000 characters"
   | T.any isControl clean = Left "Review notes contain unsupported characters"
+  | otherwise = Right clean
+  where
+    clean = T.strip raw
+
+-- | The reference a buyer reports for a transfer they made. Mirrors the
+-- database bounds on commerce_manual_payment_evidence.customer_reference.
+validateTransferReference :: Text -> Either Text Text
+validateTransferReference raw
+  | T.length clean < 3 || T.length clean > 120 =
+      Left "Bank transfer reference must contain 3 to 120 characters"
+  | T.any isControl clean =
+      Left "Bank transfer reference contains unsupported characters"
   | otherwise = Right clean
   where
     clean = T.strip raw
@@ -131,7 +149,31 @@ decideTicketManualPayment
   -> Text
   -> UTCTime
   -> SqlPersistT IO (Either Text Bool)
-decideTicketManualPayment reviewer eventKey orderKey action notes now = do
+decideTicketManualPayment = decideTicketManualPaymentFor Checkout.ProviderBankTransfer False
+
+-- Only the scoped CRM entry point can designate a non-organizer verifier.
+-- Recheck under the event fence; never represent the delegate as a global admin.
+reviewCrmTicketManualPayment
+  :: Checkout.PaymentProvider -> ManualReviewer -> SM.SocialEventId
+  -> SM.EventTicketOrderId -> ManualReviewAction -> Text -> UTCTime
+  -> SqlPersistT IO () -> SqlPersistT IO (Either Text Bool)
+reviewCrmTicketManualPayment provider reviewer eventKey orderKey action notes now issue = do
+  roles <- rawSql "SELECT event_crm_role(?,?)" [toPersistValue eventKey, PersistInt64 (mrPartyId reviewer)]
+    :: SqlPersistT IO [Single (Maybe Text)]
+  case roles of
+    [Single (Just role)] | role `elem` ["owner", "payment_verifier"]
+      && provider `elem` [Checkout.ProviderBankTransfer,Checkout.ProviderCash] -> do
+        result <- decideTicketManualPaymentFor provider (role == "payment_verifier")
+          reviewer eventKey orderKey action notes now
+        when (result == Right True) issue
+        pure result
+    _ -> pure (Left "Event payment verifier required")
+
+decideTicketManualPaymentFor
+  :: Checkout.PaymentProvider -> Bool -> ManualReviewer -> SM.SocialEventId
+  -> SM.EventTicketOrderId -> ManualReviewAction -> Text -> UTCTime
+  -> SqlPersistT IO (Either Text Bool)
+decideTicketManualPaymentFor provider delegated reviewer eventKey orderKey action notes now = do
   rows <- rawSql
     "SELECT checkout.id::text, checkout.status, checkout.environment,\
     \ GREATEST(runtime.hold_expires_at, runtime.manual_hold_expires_at),\
@@ -150,15 +192,16 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
     \ WHERE runtime.order_id = ? AND runtime.event_id = ?\
     \ AND checkout.domain_type = 'event_ticket_order'\
     \ AND checkout.domain_order_id = runtime.order_id::text\
-    \ AND attempt.provider = 'bank_transfer' AND attempt.operation = 'manual_verify'\
+    \ AND attempt.provider = ? AND attempt.operation = 'manual_verify'\
     \ FOR UPDATE OF checkout, attempt, evidence"
-    [PersistInt64 reviewerId, toPersistValue orderKey, toPersistValue eventKey]
+    [PersistInt64 reviewerId, toPersistValue orderKey, toPersistValue eventKey, PersistText (Checkout.paymentProviderText provider)]
     :: SqlPersistT IO
       [( Single Text, Single Text, Single Text, Single UTCTime, Single Text, Single Text
        , Single Text, Single Text, Single Text, Single (Maybe Int64), Single (Maybe Int64)
        , Single Int64, Single Text, Single (Maybe Text), Single (Maybe Text)
        , Single (Maybe Text)
        )]
+  admissionTime <- manualReviewAdmissionTime now
   case rows of
     [] -> pure (Left "No bank transfer evidence exists for this ticket order")
     (_:_:_) -> pure (Left "Bank transfer evidence is ambiguous and requires reconciliation")
@@ -168,7 +211,8 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
      , Single currency, Single mBuyerEmail, Single mOrganizer, Single mReviewerEmail
      )] -> case Checkout.resolveCheckoutEnvironment (Just (T.unpack environmentText)) of
       Left problem -> pure (Left problem)
-      Right environment -> decide Decision
+      Right environment -> decideManualPayment provider reviewer action notes now admissionTime
+        (subject mOrganizer) ManualPaymentDecision
         { dCheckout = Checkout.CheckoutReference checkoutId
         , dCheckoutStatus = checkoutStatus
         , dEnvironment = environment
@@ -183,19 +227,64 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
         , dAmountMinor = amountMinor
         , dCurrency = currency
         , dBuyerEmail = mBuyerEmail
-        , dOrganizer = mOrganizer
         , dReviewerEmail = mReviewerEmail
         }
   where
     reviewerId = mrPartyId reviewer
     orderReference = T.pack (show (fromSqlKey orderKey))
-    correlation = "event-ticket:" <> orderReference <> ":bank_transfer:manual-review"
+    subject mOrganizer = ManualPaymentSubject
+      { mpsAuthorized = delegated || mrStrictAdmin reviewer || mOrganizer == Just (T.pack (show reviewerId))
+      , mpsUnauthorizedMessage = "Only the event organizer or an administrator may review this payment"
+      , mpsOrderReference = orderReference
+      , mpsCorrelation = "event-ticket:" <> orderReference <> ":bank_transfer:manual-review"
+      , mpsRejectedMessage = "Rejected evidence must be resubmitted by the buyer before approval"
+      , mpsAlreadyPaidMessage = "This ticket order is already paid by another payment attempt"
+      , mpsHoldExpiredCode = "manual_payment_after_ticket_hold_expiry"
+      , mpsHoldExpiredMessage = "The seat hold expired; the transfer requires reconciliation or refund and no ticket was issued"
+      , mpsClosedMessage = "This ticket checkout no longer accepts manual payment approval"
+      }
+
+-- | What differs between the products that accept a manual transfer: who may
+-- review it, how the order is named in records, and the wording of refusals.
+data ManualPaymentSubject = ManualPaymentSubject
+  { mpsAuthorized          :: Bool
+  , mpsUnauthorizedMessage :: Text
+  , mpsOrderReference      :: Text
+  , mpsCorrelation         :: Text
+  , mpsRejectedMessage     :: Text
+  , mpsAlreadyPaidMessage  :: Text
+  , mpsHoldExpiredCode     :: Text
+  , mpsHoldExpiredMessage  :: Text
+  , mpsClosedMessage       :: Text
+  }
+
+-- | The time a review is admitted at: never earlier than the moment its row
+-- locks were granted, so a hold that ended while the reviewer waited counts.
+manualReviewAdmissionTime :: UTCTime -> SqlPersistT IO UTCTime
+manualReviewAdmissionTime now = do
+  clocks <- rawSql "SELECT clock_timestamp()" [] :: SqlPersistT IO [Single UTCTime]
+  pure $ case clocks of
+    [Single lockedAt] -> max now lockedAt
+    _ -> now
+
+-- | Staff decision on a manual transfer, shared by every product that accepts
+-- one. The caller loads the checkout, attempt and evidence rows FOR UPDATE in
+-- this transaction and passes them as the decision. 'Right True' means this
+-- call, or an identical earlier approval, left the checkout paid.
+decideManualPayment
+  :: Checkout.PaymentProvider -> ManualReviewer -> ManualReviewAction -> Text
+  -> UTCTime -> UTCTime -> ManualPaymentSubject -> ManualPaymentDecision
+  -> SqlPersistT IO (Either Text Bool)
+decideManualPayment provider reviewer action notes now admissionTime subject = decide
+  where
+    reviewerId = mrPartyId reviewer
+    orderReference = mpsOrderReference subject
+    correlation = mpsCorrelation subject
     sameEmail a b = T.toCaseFold (T.strip a) == T.toCaseFold (T.strip b)
 
-    decide :: Decision -> SqlPersistT IO (Either Text Bool)
+    decide :: ManualPaymentDecision -> SqlPersistT IO (Either Text Bool)
     decide d
-      | not (mrStrictAdmin reviewer || dOrganizer d == Just (T.pack (show reviewerId))) =
-          pure (Left "Only the event organizer or an administrator may review this payment")
+      | not (mpsAuthorized subject) = pure (Left (mpsUnauthorizedMessage subject))
       | dSubmittedBy d == Nothing =
           pure (Left "Bank transfer evidence has no recorded submitter")
       | dSubmittedBy d == Just reviewerId =
@@ -208,20 +297,20 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
           pure (Left "Approved bank transfer evidence cannot be changed")
       | dEvidenceStatus d == "rejected" && action == ManualReject = pure (Right False)
       | dEvidenceStatus d == "rejected" =
-          pure (Left "Rejected evidence must be resubmitted by the buyer before approval")
+          pure (Left (mpsRejectedMessage subject))
       | dEvidenceStatus d `notElem` ["submitted", "under_review"] =
           pure (Left "The buyer has not submitted a transfer reference yet")
       | dEvidenceStatus d == "under_review" && dReviewedBy d /= Just reviewerId =
           pure (Left "This transfer is already under review by another staff member")
       | dCheckoutStatus d == "paid" = do
           exception d "manual_evidence_after_other_payment"
-          pure (Left "This ticket order is already paid by another payment attempt")
-      | action == ManualApprove && dHoldExpiresAt d <= now = do
-          exception d "manual_payment_after_ticket_hold_expiry"
-          pure (Left "The seat hold expired; the transfer requires reconciliation or refund and no ticket was issued")
+          pure (Left (mpsAlreadyPaidMessage subject))
+      | action == ManualApprove && dHoldExpiresAt d <= admissionTime = do
+          exception d (mpsHoldExpiredCode subject)
+          pure (Left (mpsHoldExpiredMessage subject))
       | action == ManualApprove
           && dCheckoutStatus d `notElem` ["awaiting_payment", "failed", "processing"] =
-          pure (Left "This ticket checkout no longer accepts manual payment approval")
+          pure (Left (mpsClosedMessage subject))
       | otherwise = do
           -- A savepoint, not a commit: the row locks taken above must cover the
           -- decision, or a concurrent reviewer acts on the same pre-image.
@@ -241,7 +330,7 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
                 [PersistUTCTime now, PersistText notes, PersistText (dEvidence d)]
               Checkout.recordPaymentFailure (dCheckout d)
                 (Checkout.PaymentAttemptReference (dAttempt d))
-                Checkout.ProviderBankTransfer "manual_evidence_rejected" correlation now
+                provider "manual_evidence_rejected" correlation now
               audit d "manual_payment_rejected"
               keepDecision
               pure (Right False)
@@ -254,7 +343,7 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
               binding <- Checkout.bindProviderResource Checkout.ProviderBindingCreation
                 { Checkout.pbcAttempt = Checkout.PaymentAttemptReference (dAttempt d)
                 , Checkout.pbcCheckout = dCheckout d
-                , Checkout.pbcProvider = Checkout.ProviderBankTransfer
+                , Checkout.pbcProvider = provider
                 , Checkout.pbcEnvironment = dEnvironment d
                 , Checkout.pbcMerchantRef = dMerchantRef d
                 , Checkout.pbcResourceType = "manual_evidence"
@@ -273,7 +362,7 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
                   verified <- Checkout.recordApprovedManualPayment Checkout.VerifiedPayment
                     { Checkout.vpAttempt = Checkout.PaymentAttemptReference (dAttempt d)
                     , Checkout.vpCheckout = dCheckout d
-                    , Checkout.vpProvider = Checkout.ProviderBankTransfer
+                    , Checkout.vpProvider = provider
                     , Checkout.vpEnvironment = dEnvironment d
                     , Checkout.vpMerchantRef = dMerchantRef d
                     , Checkout.vpResourceType = "manual_evidence"
@@ -300,12 +389,12 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
       rawExecute "ROLLBACK TO SAVEPOINT tdf_manual_review" []
       keepDecision
 
-    exception :: Decision -> Text -> SqlPersistT IO ()
+    exception :: ManualPaymentDecision -> Text -> SqlPersistT IO ()
     exception d code = Checkout.recordReconciliationException
-      Checkout.ProviderBankTransfer (dEnvironment d) (dMerchantRef d) code
+      provider (dEnvironment d) (dMerchantRef d) code
       orderReference (dEvidence d) (dAmountMinor d) (Just (dAmountMinor d)) (dCurrency d) now
 
-    audit :: Decision -> Text -> SqlPersistT IO ()
+    audit :: ManualPaymentDecision -> Text -> SqlPersistT IO ()
     audit d eventType = rawExecute
       "INSERT INTO commerce_checkout_audit_event(\
       \ checkout_id, event_type, actor_type, actor_id, correlation_id, metadata\
@@ -319,7 +408,7 @@ decideTicketManualPayment reviewer eventKey orderKey action notes now = do
       , PersistText (dEvidence d)
       ]
 
-data Decision = Decision
+data ManualPaymentDecision = ManualPaymentDecision
   { dCheckout       :: Checkout.CheckoutReference
   , dCheckoutStatus :: Text
   , dEnvironment    :: Checkout.CheckoutEnvironment
@@ -334,7 +423,6 @@ data Decision = Decision
   , dAmountMinor    :: Int64
   , dCurrency       :: Text
   , dBuyerEmail     :: Maybe Text
-  , dOrganizer      :: Maybe Text
   , dReviewerEmail  :: Maybe Text
   }
 
@@ -351,8 +439,8 @@ validateBankRefundReference raw
     clean = T.strip raw
     isAsciiAlphaNum c = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
 
--- | Complete a requested refund of a bank-transfer ticket order after staff
--- returned the money. The completing party must differ from the requester
+-- | Complete a requested refund of a bank-transfer or cash ticket order after
+-- staff returned the money. The completing party must differ from the requester
 -- (RefundStore), and only the event organizer or an administrator may act.
 -- Ticket invalidation and inventory release follow the canonical projection.
 completeBankTransferTicketRefund
@@ -379,8 +467,8 @@ completeBankTransferTicketRefund reviewer eventKey requestKey providerRefund now
         ([Single organizer], Just existing)
           | not (mrStrictAdmin reviewer || organizer == Just (T.pack (show (mrPartyId reviewer)))) ->
               pure (Left "Only the event organizer or an administrator may complete this refund")
-          | Refund.rrProvider existing /= "bank_transfer" ->
-              pure (Left "Only bank-transfer payments are refunded manually; use refund approval")
+          | Refund.rrProvider existing `notElem` ["bank_transfer","cash"] ->
+              pure (Left "Only bank-transfer and cash payments are refunded manually; use refund approval")
           | otherwise -> do
               approved <- Refund.approveRefundForProcessing ref (mrPartyId reviewer) now
               case approved of
@@ -392,7 +480,7 @@ completeBankTransferTicketRefund reviewer eventKey requestKey providerRefund now
                     , Refund.vrAmountMinor = Refund.rrAmountMinor existing
                     , Refund.vrCurrency = Refund.rrCurrency existing
                     , Refund.vrOccurredAt = now
-                    , Refund.vrCorrelationId = "event-ticket-refund:" <> Refund.refundReferenceId ref <> ":bank_transfer:manual"
+                    , Refund.vrCorrelationId = "event-ticket-refund:" <> Refund.refundReferenceId ref <> ":" <> Refund.rrProvider existing <> ":manual"
                     }
                   pure (Right ())
         _ -> pure (Left "Refund request does not belong to this event")

@@ -407,23 +407,105 @@ class AssuranceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'inventory'):
             report.replay_arithmetic(Path('/unused'), artifacts)
 
+    def proven(self, result):
+        return {r['requirementId'] for r in result['requirements'] if r['status'] == 'PROVEN'}
+
+    def open_obligations_outside(self, result, contracts):
+        return [o for o in result['obligations'] if o['category'] in ('implementation', 'refinement')
+                and o['requirementId'] not in contracts]
+
     def test_narrow_proofs_cannot_discharge_critical_requirements(self):
         result = report.build_report(self.requirements, self.provenance, True, 'solver passed')
-        self.assertTrue(all(r['status'] == 'UNPROVEN' for r in result['requirements']))
-        self.assertTrue(all(o['status'] == 'UNPROVEN' for o in result['obligations']
-                            if o['category'] in ('implementation', 'refinement')))
+        self.assertEqual(self.proven(result), {'PAY-ARITHMETIC-CAPTURE-001', 'PAY-ARITHMETIC-REFUND-001'})
+        self.assertTrue(all(o['status'] == 'UNPROVEN'
+                            for o in self.open_obligations_outside(result, report.FUNCTION_CONTRACTS)))
+        parents = {identity.split(':')[0] for ids in report.FUNCTION_CONTRACTS.values() for identity in ids}
+        self.assertTrue(all(r['status'] == 'UNPROVEN' for r in result['requirements']
+                            if r['requirementId'] in parents))
         self.assertEqual(result['metrics']['obligationsByCategory']['source-derived-SMT']['PROVEN'], 6)
         self.assertFalse(result['release']['executionAllowed'])
         self.assertEqual(result['release']['acceptedRisks'], [])
         self.assertEqual(set(result['release']['criticalUnprovenRequirements']),
-                         {r['id'] for r in self.requirements if r.get('critical')})
+                         {r['id'] for r in self.requirements if r.get('critical')} - self.proven(result))
+        self.assertEqual(result['release']['decision'], 'BLOCKED')
+
+    def full_receipts(self):
+        receipts = {}
+        for name, suite in report.SUITES.items():
+            contract = json.loads((ROOT/suite['contract']).read_text())
+            receipts[name] = {'executionPassed': True, 'replayPassed': True, 'obligations': [
+                {**o, 'status': 'PROVEN', 'artifact': o['id'] + '.smt2'} for o in contract['obligations']]}
+        return receipts
+
+    def test_function_contracts_are_proven_only_from_their_complete_obligation_set(self):
+        result = report.build_report(self.requirements, self.provenance, True, 'passed', **self.full_receipts())
+        self.assertEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
+        self.assertEqual(result['metrics']['requirements']['PROVEN'], 14)
+        by_id = {o['id']: o for o in result['obligations']}
+        for requirement, identities in report.FUNCTION_CONTRACTS.items():
+            row = next(r for r in result['requirements'] if r['requirementId'] == requirement)
+            self.assertEqual(row['functionContract']['dischargedBy'], list(identities))
+            self.assertTrue(row['functionContract']['assumptions'])
+            for category in ('implementation', 'refinement'):
+                self.assertEqual(by_id[requirement + ':' + category]['status'], 'PROVEN')
+        self.assertTrue(all(o['status'] == 'UNPROVEN'
+                            for o in self.open_obligations_outside(result, report.FUNCTION_CONTRACTS)))
+        self.assertEqual(result['release']['decision'], 'BLOCKED')
+        self.assertFalse(result['release']['executionAllowed'])
+        rendered = report.render(result)
+        self.assertIn('| ID-RECOVERY-WINDOW-ARITHMETIC-001 | P0 | PROVEN | Both PROVEN |', rendered)
+        self.assertIn('| ID-SESSION-003 | P0 | UNPROVEN | Both UNPROVEN |', rendered)
+        # One missing obligation of four leaves the whole contract unproven.
+        receipts = self.full_receipts()
+        receipts['recovery']['obligations'][-1]['status'] = 'UNPROVEN'
+        result = report.build_report(self.requirements, self.provenance, True, 'partial', **receipts)
+        self.assertNotIn('ID-RECOVERY-WINDOW-ARITHMETIC-001', self.proven(result))
+        self.assertEqual(len(self.proven(result)), 13)
+        # A producer that did not pass replay proves nothing, whatever it labels.
+        receipts = self.full_receipts()
+        receipts['authorization']['replayPassed'] = False
+        result = report.build_report(self.requirements, self.provenance, True, 'no replay', **receipts)
+        self.assertFalse({r for r in self.proven(result) if r.startswith('AUTH-')})
+        # Failed arithmetic execution removes both payment contracts.
+        result = report.build_report(self.requirements, self.provenance, False, 'failed', **self.full_receipts())
+        self.assertFalse({r for r in self.proven(result) if r.startswith('PAY-ARITHMETIC-')})
+        result = report.build_report(self.requirements, self.provenance, False, 'refuted',
+                                     refuted=('capture-admission',), **self.full_receipts())
+        row = next(r for r in result['requirements'] if r['requirementId'] == 'PAY-ARITHMETIC-CAPTURE-001')
+        self.assertEqual(row['status'], 'REFUTED')
+
+    def test_function_contract_declarations_fail_closed(self):
+        def changed(mutate):
+            rows = json.loads(json.dumps(self.requirements))
+            mutate({r['id']: r for r in rows}, rows)
+            return rows
+        cases = {
+            'broad requirement claims a discharge': lambda by, rows: by['SYS-MONEY-001'].update(
+                proofDischarge={'boundary': 'x', 'obligations': ['SYS-MONEY-001:safety']}),
+            'declaration removed': lambda by, rows: by['PAY-ARITHMETIC-REFUND-001'].pop('proofDischarge'),
+            'requirement removed': lambda by, rows: rows.remove(by['AUTH-PREDICATE-MODULE-ACCESS-001']),
+            'obligation dropped': lambda by, rows: by['PAY-ARITHMETIC-CAPTURE-001']['proofDischarge'].update(
+                obligations=['SYS-MONEY-001:safety']),
+            'obligation swapped': lambda by, rows: by['AUTH-PREDICATE-STRICT-ADMIN-001']['proofDischarge'].update(
+                obligations=['AUTH-REGISTRY-001:module-access']),
+            'blank boundary': lambda by, rows: by['ID-RECOVERY-WINDOW-ARITHMETIC-001']['proofDischarge'].update(
+                boundary=' '),
+            'unpinned file in the boundary': lambda by, rows: by['PAY-ARITHMETIC-CAPTURE-001']['implementation'].append(
+                'tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs'),
+            'empty boundary': lambda by, rows: by['AUTH-PREDICATE-STRICT-ADMIN-001'].update(implementation=[]),
+        }
+        for name, mutate in cases.items():
+            with self.subTest(case=name), self.assertRaisesRegex(ValueError, 'Function contract'):
+                report.build_report(changed(mutate), self.provenance, True, 'passed', **self.full_receipts())
 
     def test_legacy_pass_cannot_become_proof(self):
         for row in self.requirements:
             row['conformance']['classification'] = 'PASS'
-        result = report.build_report(self.requirements, self.provenance, True, 'tests passed')
+        result = report.build_report(self.requirements, self.provenance, False, 'tests passed')
         self.assertEqual(result['metrics']['requirements']['PROVEN'], 0)
         self.assertEqual(result['release']['decision'], 'BLOCKED')
+        result = report.build_report(self.requirements, self.provenance, True, 'tests passed')
+        self.assertLessEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
 
     def test_failed_unknown_timeout_or_stale_attempt_has_no_proven_claim(self):
         for reason in ('solver failed', 'unknown', 'timeout', 'source changed'):
@@ -455,13 +537,20 @@ class AssuranceTests(unittest.TestCase):
             {**o, 'status': 'PROVEN', 'artifact': o['id'] + '.smt2'} for o in contract['obligations']]}
         result = report.build_report(self.requirements, self.provenance, True, 'passed', authorization=auth)
         self.assertEqual(result['metrics']['obligationsByCategory']['source-derived-authorization-SMT']['PROVEN'], 3)
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 0)
+        self.assertEqual(self.proven(result), {r for r in report.FUNCTION_CONTRACTS if r.startswith(('AUTH-', 'PAY-ARITHMETIC-'))})
+        self.assertTrue(all(r['status'] == 'UNPROVEN' for r in result['requirements']
+                            if r['requirementId'] in ('AUTH-ARTIST-INVITE-001', 'AUTH-REGISTRY-001')))
+        self.assertTrue(all(o['status'] == 'UNPROVEN'
+                            for o in self.open_obligations_outside(result, report.FUNCTION_CONTRACTS)))
         self.assertEqual(result['release']['decision'], 'BLOCKED')
         auth['executionPassed'] = False
         auth['obligations'][0]['status'] = 'REFUTED'
         result = report.build_report(self.requirements, self.provenance, True, 'auth failed', authorization=auth)
         counts = result['metrics']['obligationsByCategory']['source-derived-authorization-SMT']
         self.assertEqual((counts['PROVEN'], counts['REFUTED'], counts['UNPROVEN']), (0, 1, 2))
+        statuses = {r['requirementId']: r['status'] for r in result['requirements']}
+        self.assertEqual(statuses['AUTH-PREDICATE-STRICT-ADMIN-001'], 'REFUTED')
+        self.assertEqual(statuses['AUTH-PREDICATE-MODULE-ACCESS-001'], 'UNPROVEN')
 
     def test_recovery_proofs_do_not_promote_recovery_transaction(self):
         contract = json.loads((ROOT/'formal/system/recovery-expiry-arithmetic.json').read_text())
@@ -469,9 +558,11 @@ class AssuranceTests(unittest.TestCase):
             {**o, 'status': 'PROVEN', 'artifact': o['id'] + '.smt2'} for o in contract['obligations']]}
         result = report.build_report(self.requirements, self.provenance, True, 'passed', recovery=receipt)
         self.assertEqual(result['metrics']['obligationsByCategory']['source-derived-recovery-SMT']['PROVEN'], 4)
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 0)
-        self.assertTrue(all(o['status'] == 'UNPROVEN' for o in result['obligations']
-                            if o['category'] in ('implementation', 'refinement')))
+        self.assertEqual(self.proven(result), {r for r in report.FUNCTION_CONTRACTS if r.startswith(('ID-', 'PAY-ARITHMETIC-'))})
+        self.assertEqual(next(r for r in result['requirements']
+                              if r['requirementId'] == 'ID-SESSION-003')['status'], 'UNPROVEN')
+        self.assertTrue(all(o['status'] == 'UNPROVEN'
+                            for o in self.open_obligations_outside(result, report.FUNCTION_CONTRACTS)))
         self.assertEqual(result['release']['decision'], 'BLOCKED')
         receipt['executionPassed'] = False
         receipt['obligations'][0]['status'] = 'REFUTED'

@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Card, CardContent, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { loadCheckoutPaymentAlternatives } from '../api/checkoutPaymentAlternatives';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
@@ -28,6 +28,12 @@ const POLLABLE_STATES = new Set([
   'processing',
   'ambiguous',
 ]);
+
+// A buyer who returns from Placetopay has usually just paid, but the server
+// learns that from its next check of the session, which each read of this page
+// brings forward (to about 15 s after the previous check). Until then, offering
+// "Continue with the payment" would invite a second payment.
+export const PLACETOPAY_RETURN_CHECK_MS = 25_000;
 
 // Placetopay certification 7.3: the buyer sees reference, final status, date and
 // time, and amount with its ISO 4217 currency after returning from the provider.
@@ -122,6 +128,14 @@ export default function ProviderPaymentReturnPage() {
       return state && POLLABLE_STATES.has(state) ? 4_000 : false;
     },
   });
+
+  const placeToPayReturn = resume?.provider === 'placetopay';
+  const [checkingReturn, setCheckingReturn] = useState(placeToPayReturn);
+  useEffect(() => {
+    if (!checkingReturn) return undefined;
+    const timer = window.setTimeout(() => setCheckingReturn(false), PLACETOPAY_RETURN_CHECK_MS);
+    return () => window.clearTimeout(timer);
+  }, [checkingReturn]);
 
   const resumedCheckoutId = resume?.checkoutId;
   const session = status.isSuccess && status.fetchStatus === 'idle' ? status.data : undefined;
@@ -248,7 +262,15 @@ export default function ProviderPaymentReturnPage() {
                     : 'Todavía no sabemos si el pago se completó. No pagues otra vez ni uses otro método mientras lo revisamos.'}
                 </Alert>
               )}
-              {session?.state === 'requires_customer_action' && !hasButtonReturn && redirect && (
+              {session?.state === 'requires_customer_action' && checkingReturn && (
+                <Stack direction="row" spacing={1.5} alignItems="center" role="status">
+                  <CircularProgress size={20} />
+                  <Typography>{english
+                    ? 'Checking the payment with Placetopay…'
+                    : 'Verificando el pago con Placetopay…'}</Typography>
+                </Stack>
+              )}
+              {session?.state === 'requires_customer_action' && !hasButtonReturn && !checkingReturn && redirect && (
                 <Button component="a" href={redirect} variant="contained"
                   referrerPolicy={session.provider === 'payphone' ? 'origin' : 'no-referrer'}>
                   {english ? 'Continue secure provider checkout' : 'Continuar con el pago'}

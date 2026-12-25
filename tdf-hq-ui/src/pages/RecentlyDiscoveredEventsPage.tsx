@@ -137,7 +137,7 @@ export default function RecentlyDiscoveredEventsPage() {
                   <Stack spacing={1.5} sx={{ minWidth: 0, flex: 1 }}>
                     <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                       <Typography variant="subtitle1" fontWeight={700}>
-                        {post.sourceHandle ? `@${post.sourceHandle.replace(/^@/, '')}` : 'Cuenta conectada'}
+                        {post.platform} {post.sourceHandle && `@${post.sourceHandle.replace(/^@/, '')}`}
                       </Typography>
                       <Chip size="small" label={reviewLabels[post.reviewStatus]} color={post.reviewStatus === 'approved' ? 'success' : post.reviewStatus === 'dismissed' ? 'default' : 'warning'} />
                       <Typography variant="caption" color="text.secondary">{formatDate(post.postedAt ?? post.fetchedAt)}</Typography>

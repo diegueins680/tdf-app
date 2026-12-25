@@ -257,6 +257,7 @@ import qualified TDF.Catalog.Models as Catalog
 import TDF.Config (AppConfig (..), EmailConfig, assetsRootDir, resolveConfiguredAssetsBase)
 import TDF.Internationalization (normalizeCurrencyCode)
 import TDF.DB (Env (..))
+import TDF.Contracts.EventWorkspace (eventWorkspaceServer)
 import TDF.FeatureRegistry (findRegistryFeature, registryFeatureAllows)
 import TDF.Venues.Search (VenueSearchFields (..), VenueSearchQuery (..), loadVenueSearch, venueSearchSpec, venueSqlSearchEnabled, venueSqlSearchEnvironment)
 import TDF.DTO.SocialEventsDTO (
@@ -2275,6 +2276,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         :<|> EventClaim.eventOrganizerClaimsServer currentPartyId (hasStrictAdminAccess user)
             (EventClaim.EventOrganizerClaimDeps parseVisibleEventKey lockSocialEventForMutation assignMissingEventOrganizer)
         :<|> memoryInvitationsServer
+        :<|> eventWorkspaceServer user
         :<|> EventTicketSale.eventTicketSaleServer user currentPartyId
             (EventTicketSale.EventTicketSaleDeps parseVisibleEventKey lockSocialEventForMutation)
         :<|> EventSeries.eventSeriesServer currentPartyId (EventSeries.EventSeriesDeps parseVisibleEventKey lockSocialEventForMutation
@@ -5725,7 +5727,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             throwError err409 {errBody = "Refund requires one unambiguous verified payment provider"}
         -- A PayPhone order joins the canonical flow only while that flow is enabled.
         payPhoneRefunds <- liftIO TicketRefunds.payPhoneTicketRefundsEnabled
-        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]]
+        if providers `elem` [[Single "paypal"], [Single "bank_transfer"], [Single "cash"]]
             || (payPhoneRefunds && providers == [Single "payphone"]) then do
             result <- liftIO $ try (runSqlPool
                 (TicketRefund.requestTicketRefundForOrder currentPartyId eventKey orderKey

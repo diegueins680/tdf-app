@@ -59,6 +59,7 @@ const InventoryPage = lazy(() => import('../pages/InventoryPage'));
 const KanbanPage = lazy(() => import('../pages/KanbanPage'));
 const LabelArtistsPage = lazy(() => import('../pages/LabelArtistsPage'));
 const LabelAssetsPage = lazy(() => import('../pages/LabelAssetsPage'));
+const ProductionWorkspacePage = lazy(() => import('../pages/ProductionWorkspacePage'));
 const LabelProjectsPage = lazy(() => import('../pages/LabelProjectsPage'));
 const LabelReleasesPage = lazy(() => import('../pages/LabelReleasesPage'));
 const MusicReleaseStudioPage = lazy(() => import('../pages/MusicReleaseStudioPage'));
@@ -94,8 +95,10 @@ const ReservasEquipoPage = lazy(() => import('../pages/ReservasEquipoPage'));
 const RoomsPage = lazy(() => import('../pages/RoomsPage'));
 const ServiceTypesPage = lazy(() => import('../pages/ServiceTypesPage'));
 const SocialEventsRoute = lazy(() => import('../pages/SocialEventsRoute'));
+const EventAgreementsPage = lazy(() => import('../pages/EventAgreementsPage'));
 const CollaborativeEventCreatorPage = lazy(() => import('../pages/CollaborativeEventCreatorPage'));
 const EventLogisticsPage = lazy(() => import('../pages/EventLogisticsPage'));
+const EventCrmPage = lazy(() => import('../pages/EventCrmPage'));
 const RecentlyDiscoveredEventsPage = lazy(() => import('../pages/RecentlyDiscoveredEventsPage'));
 const SocialInboxPage = lazy(() => import('../pages/SocialInboxPage'));
 const SocialPageView = lazy(() => import('../pages/SocialPage'));
@@ -131,6 +134,7 @@ export function renderProtectedRoutes() {
         <Route path="/admin/roles" element={<Navigate to="/configuracion/roles-permisos" replace />} />
         <Route path="/operacion/control" element={<Navigate to="/dashboard/operations" replace />} />
 
+        <Route path="/producciones" element={<ProductionWorkspacePage />} />
         <Route path="/dashboard/operations" element={<OperationsControlCenterPage />} />
         <Route path="/musica/biblioteca" element={<MusicLibraryPage />} />
         <Route path="/mis-clasificados" element={<DirectoryManagePage />} />
@@ -152,6 +156,8 @@ export function renderProtectedRoutes() {
         <Route path="/social/eventos" element={<SocialEventsRoute />} />
         <Route path="/social/eventos/nuevo" element={<CollaborativeEventCreatorPage />} />
         <Route path="/social/eventos/:eventId/logistica" element={<EventLogisticsPage />} />
+        <Route path="/social/eventos/:eventId/crm" element={<EventCrmPage />} />
+        <Route path="/social/eventos/:eventId/acuerdos" element={<EventAgreementsPage />} />
         <Route path="/social/eventos-descubiertos" element={<RecentlyDiscoveredEventsPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/docs" element={<DocsPage />} />

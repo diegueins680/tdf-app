@@ -121,7 +121,7 @@ repeatAs actor eventId dates =
   case socialEventsServer actor of
     _events :<|> _cities :<|> _sources :<|> _research :<|> _venues :<|> _artists :<|> _rsvps
       :<|> _invitations :<|> _moments :<|> _live :<|> _tickets :<|> _budget :<|> _finance
-      :<|> _logistics :<|> _admins :<|> _claims :<|> _memory :<|> _sale :<|> repeatH ->
+      :<|> _logistics :<|> _admins :<|> _claims :<|> _memory :<|> _workspace :<|> _sale :<|> repeatH ->
         repeatH (textId eventId) (EventRepeatDTO dates)
 
 run :: ConnectionPool -> App a -> IO (Either ServerError a)

@@ -1,7 +1,7 @@
 export default {
   "createFailed": "No pudimos crear la reserva. Intenta nuevamente.",
   "connectionFailed": "No pudimos conectar con el sistema de reservas. Intenta nuevamente en unos minutos.",
-  "metaTitle": "Reservar",
+  "metaTitle": "Reservar una sesión",
   "metaDescription": "Reserva una sesión de estudio, clase o servicio en TDF Records.",
   "requestStatus": "Solicitud para confirmar",
   "loadingSchedule": "Preparando agenda",

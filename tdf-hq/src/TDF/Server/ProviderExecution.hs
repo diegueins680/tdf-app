@@ -13,7 +13,7 @@ module TDF.Server.ProviderExecution
   ) where
 
 import           Control.Exception.Safe (tryAny)
-import           Control.Monad (unless, when)
+import           Control.Monad (unless, void, when)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, ask)
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -121,6 +121,11 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
       (EventTicketCheckout.ticketOrderSalesOpen (Store.ceDomainOrderId checkout)) envPool)
     unless salesOpen $
       throwError (conflict "Tickets are no longer on sale for this event; this order cannot be paid")
+  -- A store order has its own switch and is payable once (MKT-MERCH-PAY-001).
+  -- The same check runs again in the transaction that records the attempt.
+  when (Store.ceDomainType checkout == "merch_order") $
+    liftIO (runSqlPool (Store.merchOrderPaymentRefusal checkoutId) envPool)
+      >>= maybe (pure ()) (throwError . conflict)
   -- ADR 0136: an agreement charge is split between the platform and the
   -- service provider in the same provider operation. Its recipients come from
   -- the charge, and an adapter that cannot split refuses them, so the
@@ -223,7 +228,10 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
                 | recipients == transfers -> Nothing
                 | otherwise -> Just "This charge changed; start the payment again"
         | otherwise = pure Nothing
-      attemptGuard = ticketSalesGuard >>= maybe splitGuard (pure . Just)
+      merchGuard
+        | Store.ceDomainType checkout == "merch_order" = Store.merchOrderPaymentRefusal checkoutId
+        | otherwise = pure Nothing
+      attemptGuard = ticketSalesGuard >>= maybe splitGuard (pure . Just) >>= maybe merchGuard (pure . Just)
   attempt <- liftIO (runSqlPool
       (PaymentRuntime.beginPaymentAttemptForMethodGuarded attemptGuard paymentMethod attemptCreation)
       envPool)
@@ -313,6 +321,12 @@ getPaymentSession rawCheckoutId rawAttemptId rawLookupToken = do
     (Store.loadAuthorizedCreateOperation checkoutId attemptId
       lookupHash encryptionKey) envPool
   operation <- either (const (throwError err404)) pure loaded
+  -- Watching an unresolved Placetopay attempt brings its next scheduled
+  -- check forward (bounded; see expediteWatchedPlaceToPayQuery). It is only a
+  -- scheduling hint: a failure here must not hide the stored status.
+  when (Store.porProvider operation == Checkout.ProviderPlaceToPay) $
+    void $ liftIO $ tryAny $ runSqlPool
+      (Store.expediteWatchedPlaceToPayQuery (Store.porReference operation)) envPool
   -- The return page shows reference, amount, currency and last change
   -- (Placetopay certification 7.3); only this authorized read carries them.
   receipt <- liftIO $ runSqlPool

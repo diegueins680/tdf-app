@@ -29,13 +29,14 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../session/SessionContext';
 import { useChatUnreadCount } from '../hooks/useChatUnreadCount';
+import { useMerchSellerAccess } from '../hooks/useMerchSellerAccess';
 import {
   canAccessPath,
 } from '../utils/accessControl';
 import { COURSE_REGISTRATIONS_NAV_LABEL } from '../utils/navigationLabels';
 import { BOTTOM_DOCK_OFFSET } from '../utils/bottomDock';
 import { featureGroups, standaloneMenuFeatures } from '../utils/featureRegistry';
-import { defaultMenuGroups } from './sidebarMenuRules';
+import { defaultMenuGroups, withSellerStoreEntry } from './sidebarMenuRules';
 
 export interface NavItem {
   label: string;
@@ -171,6 +172,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Mi perfil de artista', path: '/mi-artista' },
       { label: 'Tienda', path: '/marketplace' },
       { label: 'Lanzamientos públicos', path: '/records' },
+      { label: 'Producciones musicales', path: '/producciones' },
       { label: 'Reservar estudio', path: '/reservar' },
       { label: 'Agenda de pruebas', path: '/trials' },
       { label: 'Registro live sessions', path: '/live-sessions/registro' },
@@ -743,14 +745,17 @@ export default function SidebarNav({ open, onNavigate }: SidebarNavProps) {
     [session?.modules, session?.roles, session?.featureFlags],
   );
   const { unreadCount: chatUnreadCount } = useChatUnreadCount({ enabled: open });
+  // A seller (or an invited brand) gets "Mi tienda" listed; see withSellerStoreEntry.
+  const hasSellerStore = useMerchSellerAccess();
 
   // Groups the viewer cannot use are left out entirely; a locked heading only
   // adds a choice that leads nowhere.
   const allowedNavGroups = useMemo((): NavGroupView[] => {
-    return NAV_GROUPS
+    const allowed = NAV_GROUPS
       .map((group) => ({ ...group, items: group.items.filter((item) => canUsePath(item.path)) }))
       .filter((group) => group.items.length > 0);
-  }, [canUsePath]);
+    return withSellerStoreEntry<NavItem, NavGroupView>(allowed, hasSellerStore);
+  }, [canUsePath, hasSellerStore]);
 
   const filteredNavGroups = useMemo((): NavGroupView[] => {
     const normalizedSearchQuery = filter.trim().toLowerCase();
@@ -819,7 +824,13 @@ export default function SidebarNav({ open, onNavigate }: SidebarNavProps) {
     });
   }, [allowedNavGroups, location.pathname]);
 
+  // The list can change while the menu is closed (the store entry arrives after
+  // its two reads). A closed menu has no keyboard highlight to move.
+  const openRef = useRef(open);
+  useEffect(() => { openRef.current = open; }, [open]);
+
   useEffect(() => {
+    if (!openRef.current) return;
     if (flatFilteredItems.length === 0) {
       setHighlightIndex(-1);
       return;

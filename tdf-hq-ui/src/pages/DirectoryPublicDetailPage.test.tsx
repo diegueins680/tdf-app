@@ -60,6 +60,8 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 }));
 
 jest.unstable_mockModule('../hooks/useMetaTags', () => ({ useMetaTags: jest.fn() }));
+const merchCapabilitiesMock = jest.fn<() => Promise<{ features: Record<string, boolean> }>>(async () => ({ features: {} }));
+jest.unstable_mockModule('../api/merch', () => ({ Merch: { capabilities: merchCapabilitiesMock } }));
 jest.unstable_mockModule('../api/eventAttendees', () => ({ listAttendees: jest.fn() }));
 jest.unstable_mockModule('../api/eventTickets', () => ({ EventTickets: { getStorefront: storefrontMock } }));
 jest.unstable_mockModule('../api/eventTournament', () => ({
@@ -73,6 +75,8 @@ jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: { getEventAdminAccess: adminAccessMock, listDirectoryProfileRsvpFeed: directoryRsvpFeedMock },
 }));
 const { ApiError } = await import('../api/client');
+// EVT-INCENTIVE-001 has its own suite; here the event has no campaign.
+jest.unstable_mockModule('../components/events/EventIncentiveSection', () => ({ default: () => null }));
 jest.unstable_mockModule('../api/client', () => ({ ApiError, API_BASE_URL: 'https://tdf-hq.example.test' }));
 
 const { default: DirectoryPublicDetailPage } = await import('./DirectoryPublicDetailPage');
@@ -161,6 +165,23 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Gestionar evento' }));
     expect(adminAccessMock).toHaveBeenCalledWith('238');
     expect((await screen.findByLabelText('Destino protegido')).textContent).toBe('/social/eventos/238');
+  });
+
+  it.each([
+    [true, '/tienda/marca-sintetica', true],
+    [false, '/tienda/marca-sintetica', false],
+    [true, 'https://elsewhere.example.test/tienda/x', false],
+  ])('links a brand profile to its store only while the catalog is open (open=%s, url=%s)', async (open, storefrontUrl, shown) => {
+    merchCapabilitiesMock.mockResolvedValue({ features: { storefronts: open, publicCatalog: open } });
+    profileMock.mockResolvedValue({ ...profile, kind: 'brand', name: 'Marca sintética', storefrontUrl });
+    renderPage('/directorio/marca-sintetica');
+    expect(await screen.findByText('Marca sintética')).toBeTruthy();
+    if (shown) {
+      expect((await screen.findByRole('link', { name: 'Ver tienda' })).getAttribute('href')).toBe(storefrontUrl);
+    } else {
+      await waitFor(() => expect(merchCapabilitiesMock).toHaveBeenCalled());
+      expect(screen.queryByRole('link', { name: 'Ver tienda' })).toBeNull();
+    }
   });
 
   it('shows the studio profile with the previous API response', async () => {
@@ -510,10 +531,27 @@ describe('canonical public event authentication fallback', () => {
     expect(link.getAttribute('href')).toBe('/social/eventos/141?utm_source=invitation&memoryInvite=synthetic&compose=1#momentos');
   });
 
+  it.each([
+    ['completed', '2026-11-24T05:00:00Z', null, false],
+    ['published', '2026-11-24T05:00:00Z', null, false],
+    ['published', '2026-11-24T05:00:00Z', '2026-11-25T01:00:00Z', false],
+    ['published', '2026-11-24T05:00:00Z', '2026-11-26T01:00:00Z', true],
+    ['published', '2026-11-26T05:00:00Z', null, true],
+  ] as const)('gates the external CTA and retains Momentos for %s, %s to %s', async (workflowStateCode, startTime, endTime, canBuy) => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-25T18:00:00Z'));
+    profileMock.mockResolvedValueOnce({ ...event, id: 261, title: 'The Strokes en Quito',
+      description: 'Fuente: https://www.livenation.lat/event/the-strokes-reality-awaits-quito-tickets-edp1687929',
+      workflowStateCode, startTime, endTime });
+    renderPage('/eventos/261');
+    const moments = await screen.findByRole('link', { name: 'Compartir mis momentos' });
+    expect(moments.getAttribute('href')).toBe('/social/eventos/261?compose=1#momentos');
+    expect(Boolean(screen.queryByRole('link', { name: 'Comprar entradas en Live Nation' }))).toBe(canBuy);
+  });
+
   it('sends buyers to the external vendor when TDF has no storefront for the event', async () => {
     profileMock.mockResolvedValueOnce({
       ...event,
-      id: 211,
+      id: 211, workflowStateCode: 'published', startTime: '2099-08-20T22:00:00Z', endTime: null,
       description: 'Verde 70 en Miami.\nEntradas y detalles: https://www.eventbrite.com/e/verde-70-en-miami-tickets-2001152275325',
     });
     storefrontMock.mockResolvedValueOnce({ eventId: 211, checkoutAvailable: false, tiers: [], policy: null,

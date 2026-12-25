@@ -56,7 +56,7 @@ for (const language of ['es', 'en']) test(`one payment list preserves exact reco
   const group = page.getByRole('group', { name: english ? 'Available payment methods' : 'Métodos de pago disponibles', exact: true });
   await expect(group).toHaveCount(1); await expect(group.getByRole('button')).toHaveCount(7);
   const localCard = group.getByRole('button', { name: english ? 'Card · Datafast' : 'Tarjeta · Datafast', exact: true });
-  const card = group.getByRole('button', { name: english ? 'Card · Placetopay' : 'Tarjeta · Placetopay', exact: true });
+  const card = group.getByRole('button', { name: english ? 'Card, bank transfer or DeUna! · Placetopay' : 'Tarjeta, transferencia o DeUna! · Placetopay', exact: true });
   const bank = group.getByRole('button', { name: english ? 'Bank transfer' : 'Transferencia bancaria', exact: true });
   await expect(localCard).toBeEnabled(); await expect(bank).toBeEnabled();
   expect(writes).toEqual([]);

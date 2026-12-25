@@ -4,6 +4,8 @@
 
 module TDF.Server.SocialSync
   ( socialSyncServer
+  , listedArtistPosts
+  , publicArtistPosts
   , validateSocialSyncArtistPartyId
   , validateSocialSyncArtistProfileId
   , validateSocialSyncPlatform
@@ -17,7 +19,7 @@ module TDF.Server.SocialSync
   , validateSocialSyncTagFilter
   ) where
 
-import           Control.Monad              (forM)
+import           Control.Monad              (forM, guard, when)
 import           Control.Monad.Except       (MonadError)
 import           Control.Monad.IO.Class     (MonadIO, liftIO)
 import           Control.Monad.Reader       (MonadReader, asks)
@@ -33,8 +35,8 @@ import           Data.Char
   , isSpace
   )
 import           Data.Int                   (Int64)
-import           Data.List                  (nub)
-import           Data.Maybe                 (catMaybes, fromMaybe)
+import           Data.List                  (nub, sortOn)
+import           Data.Maybe                 (catMaybes, fromMaybe, mapMaybe)
 import qualified Data.Text                  as T
 import           Data.Text                  (Text)
 import qualified Data.Text.Encoding         as TE
@@ -45,7 +47,7 @@ import           Data.Time
   , getCurrentTime
   )
 import           Database.Persist
-import           Database.Persist.Sql       (SqlPersistT, runSqlPool, toSqlKey)
+import           Database.Persist.Sql       (Single, SqlPersistT, rawSql, runSqlPool, toSqlKey)
 import           Servant
 import           Web.PathPieces             (toPathPiece)
 
@@ -53,8 +55,10 @@ import           TDF.API.SocialSyncAPI
 import           TDF.Auth                   (AuthedUser, hasSocialSyncAccess)
 import           TDF.DB                     (Env(..))
 import           TDF.DTO.SocialSyncDTO
+import           TDF.Cron (insertSocialPostIdentity)
 import           TDF.Models
-import qualified TDF.Trials.Server          as TrialsServer
+import qualified TDF.Profiles.ArtistVisibility as ArtistVisibility
+import qualified TDF.PublicUrl              as PublicUrl
   ( hasAmbiguousPublicUrlPath
   , isValidHttpUrl
   )
@@ -115,79 +119,60 @@ socialSyncServer user =
       either throwError pure $
         mapM_ (validateSocialSyncPostedAt now . sspPostedAt . vsspPayload) validatedPosts
       resolvedPosts <- traverse resolveSocialSyncArtistReferences validatedPosts
-      results <- forM resolvedPosts $ \ValidatedSocialSyncPost{..} -> do
-        let tagList = classifyTags (sspCaption payload)
-            summaryTxt = buildSummary (sspCaption payload)
-            tagsText = nonEmptyText (T.intercalate "," tagList)
-            payload = vsspPayload
-        existing <- withPool $ getBy (UniqueSocialSyncPost vsspPlatform vsspExternalPostId)
-        case existing of
-          Just (Entity key _) -> do
-            let updates = concat
-                  [ setMaybe SocialSyncPostCaption (sspCaption payload)
-                  , setMaybe SocialSyncPostPermalink vsspPermalink
-                  , setMaybe SocialSyncPostMediaUrls vsspMediaUrls
-                  , setMaybe SocialSyncPostPostedAt (sspPostedAt payload)
-                  , setMaybe SocialSyncPostTags tagsText
-                  , setMaybe SocialSyncPostSummary summaryTxt
-                  , setMaybe SocialSyncPostArtistPartyId vsspArtistPartyId
-                  , setMaybe SocialSyncPostArtistProfileId vsspArtistProfileId
-                  , [SocialSyncPostIngestSource =. vsspIngestSource]
-                  , setMaybe SocialSyncPostLikeCount (sspLikeCount payload)
-                  , setMaybe SocialSyncPostCommentCount (sspCommentCount payload)
-                  , setMaybe SocialSyncPostShareCount (sspShareCount payload)
-                  , setMaybe SocialSyncPostViewCount (sspViewCount payload)
-                  , [ SocialSyncPostUpdatedAt =. now
-                    , SocialSyncPostFetchedAt =. now
-                    ]
+      withPool $ do
+        results <- forM (sortOn (\p -> (vsspPlatform p, vsspExternalPostId p)) resolvedPosts) $ \ValidatedSocialSyncPost{..} -> do
+          let tagList = classifyTags (sspCaption payload)
+              summaryTxt = buildSummary (sspCaption payload)
+              tagsText = nonEmptyText (T.intercalate "," tagList)
+              payload = vsspPayload
+          inserted <- insertSocialPostIdentity now vsspPlatform vsspExternalPostId vsspIngestSource
+          let updates = concat
+                [ setMaybe SocialSyncPostCaption (sspCaption payload)
+                , setMaybe SocialSyncPostPermalink vsspPermalink
+                , setMaybe SocialSyncPostMediaUrls vsspMediaUrls
+                , if sspSourcePublic payload == Just True
+                    then [ SocialSyncPostSummary =. summaryTxt, SocialSyncPostTags =. tagsText
+                         , SocialSyncPostArtistProfileId =. vsspArtistProfileId
+                         , SocialSyncPostPostedAt =. sspPostedAt payload ]
+                    else setMaybe SocialSyncPostSummary summaryTxt
+                      <> setMaybe SocialSyncPostTags (if inserted then tagsText else sspCaption payload >> tagsText)
+                      <> setMaybe SocialSyncPostArtistProfileId vsspArtistProfileId
+                      <> setMaybe SocialSyncPostPostedAt (sspPostedAt payload)
+                , [SocialSyncPostSourcePublic =. (sspSourcePublic payload == Just True)]
+                , setMaybe SocialSyncPostArtistPartyId vsspArtistPartyId
+                , [SocialSyncPostIngestSource =. vsspIngestSource]
+                , setMaybe SocialSyncPostLikeCount (sspLikeCount payload)
+                , setMaybe SocialSyncPostCommentCount (sspCommentCount payload)
+                , setMaybe SocialSyncPostShareCount (sspShareCount payload)
+                , setMaybe SocialSyncPostViewCount (sspViewCount payload)
+                , [ SocialSyncPostUpdatedAt =. now
+                  , SocialSyncPostFetchedAt =. now
                   ]
-            withPool $ update key updates
-            pure (False, vsspPlatform, vsspIngestSource)
-          Nothing -> do
-            let record = SocialSyncPost
-                  { socialSyncPostAccountId = Nothing
-                  , socialSyncPostPlatform = vsspPlatform
-                  , socialSyncPostExternalPostId = vsspExternalPostId
-                  , socialSyncPostArtistPartyId = vsspArtistPartyId
-                  , socialSyncPostArtistProfileId = vsspArtistProfileId
-                  , socialSyncPostCaption = sspCaption payload
-                  , socialSyncPostPermalink = vsspPermalink
-                  , socialSyncPostMediaUrls = vsspMediaUrls
-                  , socialSyncPostPostedAt = sspPostedAt payload
-                  , socialSyncPostFetchedAt = now
-                  , socialSyncPostTags = tagsText
-                  , socialSyncPostSummary = summaryTxt
-                  , socialSyncPostIngestSource = vsspIngestSource
-                  , socialSyncPostLikeCount = sspLikeCount payload
-                  , socialSyncPostCommentCount = sspCommentCount payload
-                  , socialSyncPostShareCount = sspShareCount payload
-                  , socialSyncPostViewCount = sspViewCount payload
-                  , socialSyncPostCreatedAt = now
-                  , socialSyncPostUpdatedAt = now
-                  }
-            withPool $ insert_ record
-            pure (True, vsspPlatform, vsspIngestSource)
-      let inserted = length (filter (\(wasInserted, _, _) -> wasInserted) results)
-          updated = length results - inserted
-      let platformLabel =
-            resolveSocialSyncRunLabel "mixed" [platform | (_, platform, _) <- results]
-      let runSource =
-            resolveSocialSyncRunLabel "manual" [source | (_, _, source) <- results]
-      _ <- withPool $ insert SocialSyncRun
-        { socialSyncRunPlatform = platformLabel
-        , socialSyncRunIngestSource = runSource
-        , socialSyncRunStartedAt = now
-        , socialSyncRunEndedAt = Just now
-        , socialSyncRunStatus = "ok"
-        , socialSyncRunNewPosts = inserted
-        , socialSyncRunUpdatedPosts = updated
-        , socialSyncRunErrorMessage = Nothing
-        }
-      pure SocialSyncIngestResponse
-        { ssirInserted = inserted
-        , ssirUpdated = updated
-        , ssirTotal = length results
-        }
+                ]
+          updateWhere [SocialSyncPostPlatform ==. vsspPlatform, SocialSyncPostExternalPostId ==. vsspExternalPostId] updates
+          pure (inserted, vsspPlatform, vsspIngestSource)
+        let inserted = length (filter (\(wasInserted, _, _) -> wasInserted) results)
+            updated = length results - inserted
+        let platformLabel =
+              resolveSocialSyncRunLabel "mixed" [platform | (_, platform, _) <- results]
+        let runSource =
+              resolveSocialSyncRunLabel "manual" [source | (_, _, source) <- results]
+        _ <- insert SocialSyncRun
+          { socialSyncRunPlatform = platformLabel
+          , socialSyncRunIngestSource = runSource
+          , socialSyncRunStartedAt = now
+          , socialSyncRunEndedAt = Just now
+          , socialSyncRunStatus = "ok"
+          , socialSyncRunNewPosts = inserted
+          , socialSyncRunUpdatedPosts = updated
+          , socialSyncRunErrorMessage = Nothing
+          }
+        pure SocialSyncIngestResponse
+          { ssirInserted = inserted
+          , ssirUpdated = updated
+          , ssirTotal = length results
+          }
+
 
     listHandler
       :: ( MonadReader Env m
@@ -284,6 +269,11 @@ validateSocialSyncPostPayload payload = do
   validateSocialSyncMetricCounts payload
   artistPartyId <- traverse validateSocialSyncArtistPartyKey (sspArtistPartyId payload)
   artistProfileId <- traverse validateSocialSyncArtistProfileKey (sspArtistProfileId payload)
+  when (sspSourcePublic payload == Just True
+        && (permalink == Nothing || (artistPartyId == Nothing && artistProfileId == Nothing))) $
+    Left err400 { errBody = "A public source post requires a verified permalink and artist identity" }
+  when (sspSourcePublic payload == Just True && maybe False (T.isInfixOf "?") permalink) $
+    Left err400 { errBody = "A public source permalink must omit query parameters" }
   pure ValidatedSocialSyncPost
     { vsspPayload = payload { sspCaption = caption }
     , vsspPlatform = platform
@@ -382,9 +372,11 @@ validateSocialSyncPlatform raw =
   case normalizePlatform raw of
     "instagram" -> Right "instagram"
     "facebook" -> Right "facebook"
+    "tiktok" -> Right "tiktok"
+    "linkedin" -> Right "linkedin"
     _ ->
       Left err400
-        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook")
+        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")
         }
 
 validateSocialSyncExternalPostId :: Text -> Either ServerError Text
@@ -506,7 +498,7 @@ validateSocialSyncPermalink (Just rawUrl) =
             { errBody =
                 BL.fromStrict (TE.encodeUtf8 "permalink must be an absolute public https URL")
             }
-      | TrialsServer.hasAmbiguousPublicUrlPath url ->
+      | PublicUrl.hasAmbiguousPublicUrlPath url ->
           Left err400
             { errBody =
                 BL.fromStrict
@@ -545,6 +537,8 @@ permalinkMatchesSocialSyncPlatform platform url =
       case platform of
         "instagram" -> hostMatches "instagram.com" host
         "facebook"  -> hostMatches "facebook.com" host || hostMatches "fb.watch" host
+        "tiktok"    -> hostMatches "tiktok.com" host
+        "linkedin"  -> hostMatches "linkedin.com" host
         _           -> False
 
 hostMatches :: Text -> Text -> Bool
@@ -618,7 +612,7 @@ validateSocialSyncMediaUrls (Just rawUrls)
             BL.fromStrict
               (TE.encodeUtf8 "mediaUrls entries must be absolute public https URLs")
         }
-  | any TrialsServer.hasAmbiguousPublicUrlPath mediaUrls =
+  | any PublicUrl.hasAmbiguousPublicUrlPath mediaUrls =
       Left err400
         { errBody =
             BL.fromStrict
@@ -636,7 +630,7 @@ validateSocialSyncMediaUrls (Just rawUrls)
 isValidSocialSyncHttpsUrl :: Text -> Bool
 isValidSocialSyncHttpsUrl url =
   "https://" `T.isPrefixOf` T.toLower (T.strip url)
-    && TrialsServer.isValidHttpUrl url
+    && PublicUrl.isValidHttpUrl url
 
 validateSocialSyncPostsLimit :: Maybe Int -> Either ServerError Int
 validateSocialSyncPostsLimit Nothing = Right 50
@@ -762,3 +756,36 @@ toDTO (Entity key SocialSyncPost{..}) =
     , sspdIngestSource = socialSyncPostIngestSource
     , sspdMetrics = metrics
     }
+
+-- | The public feed. A hidden artist answers exactly like an absent one: an
+-- empty list (ART-PUBLIC-VISIBILITY-001).
+listedArtistPosts :: PartyId -> SqlPersistT IO [ArtistSocialPost]
+listedArtistPosts artistId = do
+  listed <- ArtistVisibility.artistPartyPubliclyListed artistId
+  if listed then publicArtistPosts artistId else pure []
+
+-- Artist URLs carry a PartyId. Require the corresponding public artist profile
+-- and reject historical rows attributed to a different profile.
+publicArtistPosts :: PartyId -> SqlPersistT IO [ArtistSocialPost]
+publicArtistPosts artistId = do
+  profile <- getBy (UniqueArtistProfile artistId)
+  case profile of
+    Nothing -> pure []
+    Just (Entity profileId _) -> do
+      now <- liftIO getCurrentTime
+      rows <- rawSql
+        ("SELECT ?? FROM social_sync_post WHERE artist_party_id = ? AND source_public = TRUE "
+         <> "AND fetched_at >= ? AND permalink IS NOT NULL "
+         <> "AND (artist_profile_id IS NULL OR artist_profile_id = ?) "
+         <> "ORDER BY COALESCE(posted_at, fetched_at) DESC, id DESC LIMIT 50")
+        [toPersistValue artistId, toPersistValue (addUTCTime (negate (2 * 86400)) now),
+         toPersistValue profileId]
+      pure (mapMaybe (project . entityVal) rows)
+  where
+    project post = do
+      let platform = socialSyncPostPlatform post
+      Right (Just link) <- pure (validateSocialSyncPermalinkForPlatform platform (socialSyncPostPermalink post))
+      guard (not (T.isInfixOf "?" link))
+      pure (ArtistSocialPost platform link (socialSyncPostSummary post) (socialSyncPostPostedAt post))
+
+-- ON CONFLICT serializes concurrent cron and manual writers of the same identity.

@@ -42,7 +42,11 @@ data PlaceToPayConfig = PlaceToPayConfig
   { ptpEnvironment :: CheckoutEnvironment
   , ptpLogin       :: Text
   , ptpSecretKey   :: Text
-  , ptpPaymentMethods :: [(PaymentMethod, Text)]
+  , ptpPaymentMethods :: [(PaymentMethod, Maybe Text)]
+    -- ^ The methods this site offers. 'Nothing' sends no @paymentMethod@,
+    -- so the buyer picks among the methods Placetopay enabled for the site
+    -- (card, bank transfer, DeUna) on Placetopay's own page. A 'Just'
+    -- restricts the session to those provider codes.
   }
 
 placeToPayAdapter :: PlaceToPayConfig -> Either AdapterError ProviderAdapter
@@ -51,7 +55,7 @@ placeToPayAdapter config = do
     (Left (AdapterError "PlaceToPay login is missing or invalid."))
   unless (validVisibleCredential (ptpSecretKey config))
     (Left (AdapterError "PlaceToPay secret key is missing or invalid."))
-  unless (all (validPaymentMethodRestriction . snd) (ptpPaymentMethods config))
+  unless (all (maybe True validPaymentMethodRestriction . snd) (ptpPaymentMethods config))
     (Left (AdapterError "PlaceToPay payment-method configuration is invalid."))
   unless (length (map fst (ptpPaymentMethods config))
       == length (nub (map fst (ptpPaymentMethods config))))
@@ -87,7 +91,7 @@ buildCreate config context payment = do
   validateCreate payment
   validateUsdMoney (cpMoney payment)
   buyer <- placeToPayBuyer payment
-  paymentMethod <- maybe
+  restriction <- maybe
     (Left (AdapterError "PlaceToPay is not configured for this payment method."))
     Right
     (lookup (cpPaymentMethod payment) (ptpPaymentMethods config))
@@ -97,10 +101,11 @@ buildCreate config context payment = do
     , arMethod = AdapterPost
     , arUrl = placeToPayBaseUrl config <> "/api/session"
     , arHeaders = jsonHeaders
-    , arBody = Just (A.object ("paymentMethod" .= paymentMethod : "buyer" .= buyer : fields))
+    , arBody = Just (A.object (restrictionField restriction <> ("buyer" .= buyer : fields)))
     , arRetryPolicy = QueryBeforeRetry
     }
   where
+    restrictionField = maybe [] (\codes -> ["paymentMethod" .= codes])
     fields =
       [ "auth" .= authentication config context
       , "payment" .= paymentObject payment

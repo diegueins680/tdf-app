@@ -1,0 +1,48 @@
+{
+  "id": "19435f0ea4a59837691c",
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "justification": "Preserve all 248 entries of the protected main migration manifest and append the event CRM migration from the CRM branch. The separate CRM manifest review is retained in the review history.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-crm-current-main-20261110",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 249
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:c50f1d3c0532e72860a4017bd57bb4fe023c9b62a7635c1e65a1a6641546c327"
+  },
+  "sourceReviewReferences": [
+    {
+      "sourceRevision": "083d1c6e1d0c709ea14b621782ff9faa3d60d572",
+      "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
+      "sourceFileSha256": "15e68fab5c6e19ae285566596e6efb42878cbc7ac88e3b72310166bfa8fcc653",
+      "sourceEntry": {
+        "id": "a20e04bc426cc6383584"
+      },
+      "sourceEntryCanonicalSha256": "4e8cdc3f3a21048b5f30078e67fe66afa4a959d2892d7eb1c8cd2381c01e645a",
+      "hashEncoding": "UTF-8 JSON, sorted keys, compact separators, unescaped Unicode"
+    },
+    {
+      "sourceRevision": "5533cd80090220dadd7e3e4ab8200d67cff85fb1",
+      "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
+      "sourceFileSha256": "e7e0f8d791f7c4403798dc5c9ad414a0b2bbdffa8bcea2670350dd3a5678d994",
+      "sourceEntry": {
+        "id": "90dee9800853efcd5fa6"
+      },
+      "sourceEntryCanonicalSha256": "1d0c4b2ee381deecf193ca7db622703ea3c3f58ce48f26d237bd3a1471e0f83e",
+      "hashEncoding": "UTF-8 JSON, sorted keys, compact separators, unescaped Unicode"
+    }
+  ],
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:42de8dcc08985851ee20868283cf421715b3afffbb1fea47c066a18436b127bb"
+    }
+  ]
+}
