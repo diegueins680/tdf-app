@@ -8,6 +8,10 @@ const execFileAsync = promisify(execFile);
 const SOURCE_FILE_PATTERN = /\.[jt]sx?$/;
 const HASKELL_FILE_PATTERN = /\.hs$/;
 const SQL_FILE_PATTERN = /\.sql$/;
+// SQL that only ever runs against a disposable database: test suites, their fixtures, and
+// the model-check harness under scripts/social.
+const SQL_DISPOSABLE_DATABASE_PATTERN = /(?:^|\/)(?:tests?|__tests__|fixtures)\/|(?:^|\/)scripts\/social\//;
+const SQL_MIGRATION_PATTERN = /(?:^|\/)tdf-hq\/(?:sql|migrations|db\/migrations)\//;
 const TEST_FILE_PATTERN = /(?:^|\/)(?:__tests__|__mocks__)(?:\/|$)|\.(?:test|spec)\.[jt]sx?$/;
 
 const SKIPPED_SEGMENTS = [
@@ -641,7 +645,7 @@ function auditHaskellLogical(source, filePath) {
 
 // ─── SQL Logical Audits ───
 
-function auditSqlLogical(source, filePath) {
+function auditSqlLogical(source, filePath, repoRelativePath = filePath) {
   const findings = [];
   const lines = source.split(/\r?\n/);
   const rowTypeBindings = new Map(
@@ -677,24 +681,37 @@ function auditSqlLogical(source, filePath) {
   }
 
   // 2. Missing WHERE on DELETE/UPDATE (per-statement, bounded)
-  const statements = source.split(/;\s*\n/);
-  for (const stmt of statements) {
-    const trimmed = stmt.trim();
-    // Only flag actual DML statements, not triggers, policies, or comments
-    if (!/^(DELETE|UPDATE)\b/i.test(trimmed)) continue;
-    if (/\bWHERE\b/i.test(stmt)) continue;
-    const firstLine = stmt.split('\n')[0] ?? stmt;
-    const lineIndex = source.indexOf(firstLine);
-    const line = lineIndex >= 0 ? lineNumberAt(source, lineIndex) : 1;
-    findings.push({
-      rule: 'missing-where-clause',
-      severity: 'critical',
-      file: filePath,
-      line,
-      message: 'DELETE or UPDATE without a WHERE clause affects every row.',
-      snippet: compactSnippet(firstLine),
-      importance: scoreImportance('critical', 1, 3),
-    });
+  // Test scripts write whole tables as setup against a database that is thrown away, so
+  // the rule does not apply to them. A migration that does it is a backfill, applied once
+  // and reviewed with the migration: worth a look, not the most urgent finding in the
+  // repository. Anywhere else (operator scripts) the statement runs against live data.
+  const relativePath = repoRelativePath.replace(/\\/g, '/');
+  if (!SQL_DISPOSABLE_DATABASE_PATTERN.test(relativePath)) {
+    const severity = SQL_MIGRATION_PATTERN.test(relativePath) ? 'warning' : 'critical';
+    const separator = /;\s*\n/g;
+    let statementStart = 0;
+    while (statementStart < source.length) {
+      const separatorMatch = separator.exec(source);
+      const statementEnd = separatorMatch ? separatorMatch.index : source.length;
+      const stmt = source.slice(statementStart, statementEnd);
+      // The statement's own offset gives its line, so a statement repeated in the file is
+      // reported where it is, not where its text first appears.
+      const offset = statementStart + (stmt.length - stmt.trimStart().length);
+      statementStart = separatorMatch ? separatorMatch.index + separatorMatch[0].length : source.length;
+      const trimmed = stmt.trim();
+      // Only flag actual DML statements, not triggers, policies, or comments
+      if (!/^(DELETE|UPDATE)\b/i.test(trimmed)) continue;
+      if (/\bWHERE\b/i.test(stmt)) continue;
+      findings.push({
+        rule: 'missing-where-clause',
+        severity,
+        file: filePath,
+        line: lineNumberAt(source, offset),
+        message: 'DELETE or UPDATE without a WHERE clause affects every row.',
+        snippet: compactSnippet(trimmed.split('\n')[0]),
+        importance: scoreImportance(severity, 1, 3),
+      });
+    }
   }
 
   return findings;
@@ -757,7 +774,7 @@ export async function collectLogicalFindings(repoRoot) {
     if (HASKELL_FILE_PATTERN.test(filePath)) {
       allFindings.push(...auditHaskellLogical(source, filePath));
     } else if (SQL_FILE_PATTERN.test(filePath)) {
-      allFindings.push(...auditSqlLogical(source, filePath));
+      allFindings.push(...auditSqlLogical(source, filePath, path.relative(repoRoot, filePath)));
     } else if (SOURCE_FILE_PATTERN.test(filePath)) {
       allFindings.push(...auditJsTsLogical(source, filePath, isTest));
     }

@@ -20,6 +20,36 @@ if [ -z "$WORKTREE" ] || [ ! -d "$WORKTREE" ]; then
   exit 1
 fi
 WORKTREE="$(cd "$WORKTREE" && pwd)"
+
+# By default the job runs the tooling of this checkout, so whatever branch is checked out
+# here (or an unfinished edit) becomes the loop. With CONTINUOUS_LOOP_TOOL_REF the job runs
+# a copy of scripts/ taken at that revision instead; install again to move to a newer one.
+TOOL_REF="${CONTINUOUS_LOOP_TOOL_REF:-}"
+if [ -n "$TOOL_REF" ]; then
+  TOOL_SHA="$(git -C "$ROOT" rev-parse --verify --quiet "${TOOL_REF}^{commit}")" || {
+    echo "CONTINUOUS_LOOP_TOOL_REF does not name a commit: $TOOL_REF" >&2
+    exit 1
+  }
+  TOOL_ROOT="$STATE_DIR/tools/$TOOL_SHA"
+  if [ ! -x "$TOOL_ROOT/scripts/continuous-improvement-loop-supervisor.sh" ]; then
+    rm -rf "$TOOL_ROOT.partial"
+    mkdir -p "$TOOL_ROOT.partial"
+    git -C "$ROOT" archive "$TOOL_SHA" scripts | tar -x -C "$TOOL_ROOT.partial"
+    rm -rf "$TOOL_ROOT"
+    mv "$TOOL_ROOT.partial" "$TOOL_ROOT"
+  fi
+  case "$CONFIG" in
+    "$ROOT"/scripts/*) CONFIG="$TOOL_ROOT/${CONFIG#"$ROOT"/}" ;;
+  esac
+  if [ ! -f "$CONFIG" ]; then
+    echo "Loop config not found at $TOOL_REF: $CONFIG" >&2
+    exit 1
+  fi
+  SUPERVISOR="$TOOL_ROOT/scripts/continuous-improvement-loop-supervisor.sh"
+fi
+# npm refuses a cache it cannot write to; a dedicated one keeps the dependency install
+# independent of the state of the user's own cache.
+NPM_CACHE="${CONTINUOUS_LOOP_NPM_CACHE:-}"
 GUI_DOMAIN="gui/$(id -u)"
 PATH_VALUE="${PATH:-/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
 NODE_BIN_VALUE="${CONTINUOUS_LOOP_NODE_BIN:-$(command -v node 2>/dev/null || true)}"
@@ -56,6 +86,8 @@ cat > "$PLIST_PATH" <<EOF
     <string>${WORKTREE}</string>
     <key>CONTINUOUS_LOOP_CONFIG</key>
     <string>${CONFIG}</string>
+    <key>CONTINUOUS_LOOP_STATE_DIR</key>
+    <string>${STATE_DIR}</string>
     <key>CONTINUOUS_LOOP_LOG_FILE</key>
     <string>${LOG_FILE}</string>
     <key>CONTINUOUS_LOOP_PID_FILE</key>
@@ -69,7 +101,9 @@ cat > "$PLIST_PATH" <<EOF
     <key>CONTINUOUS_LOOP_HEARTBEAT_FILE</key>
     <string>${HEARTBEAT_FILE}</string>
     <key>CONTINUOUS_LOOP_NODE_BIN</key>
-    <string>${NODE_BIN_VALUE}</string>
+    <string>${NODE_BIN_VALUE}</string>${NPM_CACHE:+
+    <key>npm_config_cache</key>
+    <string>${NPM_CACHE}</string>}
   </dict>
 </dict>
 </plist>
@@ -79,6 +113,9 @@ if launchctl print "${GUI_DOMAIN}/${LABEL}" >/dev/null 2>&1; then
   launchctl bootout "$GUI_DOMAIN" "$PLIST_PATH" >/dev/null 2>&1 || true
 fi
 
+# Installing is the operator turning the loop on, so a job disabled earlier is re-enabled;
+# launchd refuses to bootstrap a disabled one.
+launchctl enable "${GUI_DOMAIN}/${LABEL}" >/dev/null 2>&1 || true
 launchctl bootstrap "$GUI_DOMAIN" "$PLIST_PATH"
 launchctl kickstart -k "${GUI_DOMAIN}/${LABEL}"
 
@@ -86,6 +123,7 @@ echo "Installed and started launchd runner."
 echo "Label: ${LABEL}"
 echo "Plist: ${PLIST_PATH}"
 echo "Worktree: ${WORKTREE}"
+echo "Tooling: ${SUPERVISOR%/scripts/*}${TOOL_REF:+ (copy of ${TOOL_REF} at ${TOOL_SHA})}"
 echo "Log: ${LOG_FILE}"
 echo "PID file: ${PID_FILE}"
 echo "Child PID file: ${CHILD_PID_FILE}"

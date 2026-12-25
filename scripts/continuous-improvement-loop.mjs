@@ -1837,17 +1837,21 @@ async function runIteration(repoRoot, config, iteration) {
   }
 
   config.pendingTargetFiles = config.openPullRequest ? await listPendingTargetFiles(repoRoot, config) : [];
-  config.unmappedTargetFiles = await listUnmappedSurfaceFiles(repoRoot, config);
 
   await emitLoopStatus({ state: 'running', phase: 'branch-preparation', currentIteration: iteration, contextDir });
   const branch = await prepareIterationBranch(repoRoot, config, iteration);
   context.branch_name = branch.branchName;
-  config.attemptedTargetFiles = await listAttemptedTargetFiles(repoRoot, config, branch.baseSha);
-  await writeJson(context.excluded_targets_file, excludedTargetFiles(config));
   console.log(`Iteration ${iteration} works on ${branch.branchName} from ${branch.baseRef} (${branch.baseSha}).`);
 
   let succeeded = false;
   try {
+    // The requirement index is generated from the checked-out source and needs the pinned
+    // submodules, so it is read only once the iteration branch (which checks both out)
+    // exists. Read earlier, a new worktree fails every iteration and an existing one
+    // describes the previous base.
+    config.unmappedTargetFiles = await listUnmappedSurfaceFiles(repoRoot, config);
+    config.attemptedTargetFiles = await listAttemptedTargetFiles(repoRoot, config, branch.baseSha);
+    await writeJson(context.excluded_targets_file, excludedTargetFiles(config));
     const result = await runIterationSteps(repoRoot, config, iteration, context, branch);
     succeeded = true;
     if (result?.skipped && !result.backlog && context.idea_attempted) {

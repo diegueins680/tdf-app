@@ -248,6 +248,42 @@ test('logical audit accepts schema-aligned PL/pgSQL row fetches but rejects othe
   }
 });
 
+test('logical audit rates a whole-table write by where it runs and reports each statement on its own line', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-sql-where-test-'));
+  const files = {
+    // Operator script: runs against live data.
+    'ops/hetzner/repair.sql': ['BEGIN;', 'UPDATE runtime SET enabled=true;', 'SELECT 1;', 'UPDATE runtime SET enabled=true;', 'COMMIT;'],
+    // Migration: a backfill, applied once.
+    'tdf-hq/sql/2026-01-01_backfill.sql': ['UPDATE party SET active=true;', 'DELETE FROM party WHERE id = 1;'],
+    // Test setup against a disposable database.
+    'tdf-hq/test/integration/setup.sql': ['DELETE FROM party;'],
+    'scripts/social/model-cases.sql': ['UPDATE runtime SET enabled=false;'],
+    'scripts/__tests__/fixtures/seed.sql': ['DELETE FROM party;'],
+  };
+
+  try {
+    await execFileAsync('git', ['init', '-b', 'main'], { cwd: tempRoot });
+    for (const [relativePath, lines] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
+      await fs.writeFile(path.join(tempRoot, relativePath), `${lines.join('\n')}\n`, 'utf8');
+    }
+    await execFileAsync('git', ['add', '.'], { cwd: tempRoot });
+
+    const findings = (await collectLogicalFindings(tempRoot))
+      .filter((finding) => finding.rule === 'missing-where-clause')
+      .map((finding) => `${finding.severity} ${path.relative(tempRoot, finding.file)}:${finding.line}`)
+      .sort();
+
+    assert.deepEqual(findings, [
+      'critical ops/hetzner/repair.sql:2',
+      'critical ops/hetzner/repair.sql:4',
+      'warning tdf-hq/sql/2026-01-01_backfill.sql:1',
+    ]);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('logical audit flags promises created without await or catch', async () => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-promise-test-'));
   const sourcePath = path.join(tempRoot, 'promises.js');
