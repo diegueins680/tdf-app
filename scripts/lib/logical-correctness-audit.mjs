@@ -8,6 +8,7 @@ const execFileAsync = promisify(execFile);
 const SOURCE_FILE_PATTERN = /\.[jt]sx?$/;
 const HASKELL_FILE_PATTERN = /\.hs$/;
 const SQL_FILE_PATTERN = /\.sql$/;
+const HASKELL_TEST_FILE_PATTERN = /(?:^|\/)tests?\/|(?:Spec|Cases|Benchmark)\.hs$/;
 // SQL that only ever runs against a disposable database: test suites, their fixtures, and
 // the model-check harness under scripts/social.
 const SQL_DISPOSABLE_DATABASE_PATTERN = /(?:^|\/)(?:tests?|__tests__|fixtures)\/|(?:^|\/)scripts\/social\//;
@@ -36,7 +37,8 @@ async function listTrackedFiles(repoRoot) {
 }
 
 function shouldScanFile(filePath) {
-  if (SKIPPED_SEGMENTS.some((segment) => filePath.includes(segment))) {
+  // Minified files are built or vendored output, not source anyone edits.
+  if (SKIPPED_SEGMENTS.some((segment) => filePath.includes(segment)) || /\.min\.[cm]?js$/.test(filePath)) {
     return false;
   }
   return (
@@ -313,14 +315,16 @@ function auditJsTsLogical(source, filePath, isTest) {
     if (!condition.trim() || !hasAssignmentOperator(condition)) continue;
 
     const line = lineNumberAt(source, match.index);
+    // The text match also fires on a callback or a regular expression inside the
+    // condition, and the linter already rejects a real one, so this is only a pointer.
     findings.push({
       rule: 'assignment-in-condition',
-      severity: 'error',
+      severity: 'warning',
       file: filePath,
       line,
       message: 'Assignment inside a conditional expression is a common source of bugs.',
       snippet: compactSnippet(lines[line - 1] ?? ''),
-      importance: scoreImportance('error', 1, 2),
+      importance: scoreImportance('warning', 1, 2),
     });
   }
 
@@ -341,7 +345,8 @@ function auditJsTsLogical(source, filePath, isTest) {
 
   // 4. JSON.parse without try/catch
   const jsonParsePattern = /(?<!\bcatch\b.*)\bJSON\.parse\s*\(/g;
-  for (const match of source.matchAll(jsonParsePattern)) {
+  // In a test, a throw from JSON.parse or a rejected promise fails the test, as it should.
+  for (const match of isTest ? [] : source.matchAll(jsonParsePattern)) {
     const line = lineNumberAt(source, match.index);
     const surrounding = lines.slice(Math.max(0, line - 3), line + 2).join('\n');
     if (/\btry\b/.test(surrounding) && /\bcatch\b/.test(surrounding)) continue;
@@ -427,7 +432,7 @@ function auditJsTsLogical(source, filePath, isTest) {
 
   // 9. Promise without catch or await
   const promisePattern = /\bnew\s+Promise\s*\(/g;
-  for (const match of source.matchAll(promisePattern)) {
+  for (const match of isTest ? [] : source.matchAll(promisePattern)) {
     const line = lineNumberAt(source, match.index);
     const surrounding = lines.slice(Math.max(0, line - 2), line + 3).join('\n');
     if (/\.catch\b/.test(surrounding) || /\bawait\b/.test(surrounding)) continue;
@@ -557,7 +562,7 @@ function auditJsTsLogical(source, filePath, isTest) {
 
 // ─── Haskell Logical Audits ───
 
-function auditHaskellLogical(source, filePath) {
+function auditHaskellLogical(source, filePath, isTest = false) {
   const findings = [];
   const lines = source.split(/\r?\n/);
 
@@ -572,14 +577,16 @@ function auditHaskellLogical(source, filePath) {
       const line = lineNumberAt(source, match.index);
       const surrounding = lines.slice(Math.max(0, line - 1), line + 5).join('\n');
       if (!/_\s*->/.test(surrounding) && !/otherwise\b/.test(surrounding)) {
+        // A guess from the text: it also fires on a case that names every constructor,
+        // which the compiler checks, and on the word in a string. Worth a look, not an error.
         findings.push({
           rule: 'incomplete-pattern-match',
-          severity: 'error',
+          severity: 'warning',
           file: filePath,
           line,
           message: 'case expression may lack an exhaustive catch-all pattern (_ or otherwise).',
           snippet: compactSnippet(lines[line - 1] ?? ''),
-          importance: scoreImportance('error', 1, 2),
+          importance: scoreImportance('warning', 1, 2),
         });
       }
     }
@@ -600,9 +607,10 @@ function auditHaskellLogical(source, filePath) {
     });
   }
 
-  // 3. error/undefined usage
+  // 3. error/undefined usage. A test that calls error fails that test, which is what a
+  // test helper is for; only code that runs in the product is reported.
   const errorPattern = /\b(error|undefined)\s+["']/g;
-  for (const match of source.matchAll(errorPattern)) {
+  for (const match of isTest ? [] : source.matchAll(errorPattern)) {
     const line = lineNumberAt(source, match.index);
     findings.push({
       rule: 'runtime-error-call',
@@ -772,7 +780,7 @@ export async function collectLogicalFindings(repoRoot) {
     const isTest = TEST_FILE_PATTERN.test(filePath);
 
     if (HASKELL_FILE_PATTERN.test(filePath)) {
-      allFindings.push(...auditHaskellLogical(source, filePath));
+      allFindings.push(...auditHaskellLogical(source, filePath, HASKELL_TEST_FILE_PATTERN.test(path.relative(repoRoot, filePath))));
     } else if (SQL_FILE_PATTERN.test(filePath)) {
       allFindings.push(...auditSqlLogical(source, filePath, path.relative(repoRoot, filePath)));
     } else if (SOURCE_FILE_PATTERN.test(filePath)) {

@@ -1539,6 +1539,32 @@ test('buildDefaultIdea skips files that already have a pending proposal', async 
   }
 });
 
+test('buildDefaultIdea never proposes a change inside a record directory', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-records-test-'));
+  const git = async (args) => execFileAsync('git', args, { cwd: tempRoot });
+
+  try {
+    await git(['init', '-b', 'main']);
+    for (const directory of ['reports/incident-1', 'evidence', 'review', 'scripts']) {
+      await fs.mkdir(path.join(tempRoot, directory), { recursive: true });
+    }
+    // A finding the logical audit rates as an error, and a plain TODO, inside records.
+    await fs.writeFile(path.join(tempRoot, 'reports', 'incident-1', 'Main.hs'), 'main :: IO ()\nmain = error "replay failed"\n', 'utf8');
+    await fs.writeFile(path.join(tempRoot, 'evidence', 'probe.mjs'), '// TODO: tidy the probe\n', 'utf8');
+    await fs.writeFile(path.join(tempRoot, 'review', 'notes.mjs'), '// TODO: tidy the notes\n', 'utf8');
+    await fs.writeFile(path.join(tempRoot, 'scripts', 'live.mjs'), '// TODO: tidy the live helper\n', 'utf8');
+    await git(['add', '.']);
+
+    const idea = await buildDefaultIdea(tempRoot);
+    assert.match(idea.markdown, /Target: scripts\/live\.mjs:1/);
+
+    const none = await buildDefaultIdea(tempRoot, { excludedFiles: ['scripts/live.mjs'] });
+    assert.doesNotMatch(none.markdown, /Target: (?:reports|evidence|review)\//);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('selectVerificationGates always runs the repository gate and adds UI and backend gates by path', () => {
   assert.deepEqual(selectVerificationGates([]).gates, []);
   assert.deepEqual(selectVerificationGates(['docs/guide.md']).gates, ['specification', 'repo']);

@@ -402,12 +402,15 @@ function normalizeExcludedFiles(excludedFiles) {
 
 // Files that already have a pending proposal are skipped, so discovery moves on to the
 // next finding instead of proposing the same fix again while the first one awaits review.
+// Records of past work (reports, evidence, archives, reviews) are kept as they were
+// written. A finding inside one is never something to fix, so it is not proposed.
+const RECORD_DIRECTORY_PATTERN = /^(?:reports|evidence|archives|artifacts|review)\//;
+
 function withoutExcludedFiles(repoRoot, findings, excludedFiles) {
-  if (excludedFiles.size === 0) return findings;
   return findings.filter((finding) => {
     const file = String(finding?.file ?? '');
-    const relativeFile = path.isAbsolute(file) ? path.relative(repoRoot, file) : file;
-    return !excludedFiles.has(relativeFile.replace(/\\/g, '/'));
+    const relativeFile = (path.isAbsolute(file) ? path.relative(repoRoot, file) : file).replace(/\\/g, '/');
+    return !RECORD_DIRECTORY_PATTERN.test(relativeFile) && !excludedFiles.has(relativeFile);
   });
 }
 

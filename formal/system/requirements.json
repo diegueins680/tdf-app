@@ -30509,35 +30509,40 @@
     },
     {
       "id": "SYS-LOOP-002",
-      "title": "The logical audit rates a whole-table write by where the statement runs",
-      "statement": "The logical correctness audit that feeds the improvement loop's idea discovery reports an UPDATE or DELETE without a WHERE clause as critical only in SQL that runs against live data. It does not report such a statement in test SQL that runs against a disposable database, reports it as a warning in a migration, and gives each reported statement the line where that statement stands.",
+      "title": "Idea discovery ranks a finding by whether it can be a real flaw in code someone maintains",
+      "statement": "The logical correctness audit that feeds the improvement loop's idea discovery reports an UPDATE or DELETE without a WHERE clause as critical only in SQL that runs against live data: it does not report one in test SQL that runs against a disposable database, reports it as a warning in a migration, and gives each reported statement the line where that statement stands. It reports as warnings the two findings it can only guess from the text (a case expression without a catch-all, an assignment inside a condition), does not report a thrown error, an unguarded JSON.parse or an unhandled promise in test code, and does not scan minified files. Idea discovery never proposes a file inside a record directory (reports, evidence, archives, artifacts, review).",
       "domain": "SYS",
       "actors": [
         "Maintainer",
         "Loop runner"
       ],
       "preconditions": [
-        "The file is tracked SQL in the repository."
+        "The file is tracked in the repository."
       ],
       "inputs": [
-        "Repository-relative path of the SQL file",
-        "SQL statements of the file"
+        "Repository-relative path of the file",
+        "Source text of the file"
       ],
       "state": {
-        "finding": "not reported | warning | critical"
+        "finding": "not reported | warning | error | critical",
+        "idea": "proposable | never proposed"
       },
       "allowedTransitions": [
-        "statement in test SQL -> not reported",
-        "statement in a migration -> warning",
-        "statement in any other SQL -> critical"
+        "whole-table write in test SQL -> not reported",
+        "whole-table write in a migration -> warning",
+        "whole-table write in any other SQL -> critical",
+        "text-only guess -> warning",
+        "file in a record directory -> never proposed"
       ],
       "forbiddenTransitions": [
-        "statement in test SQL -> warning or critical",
-        "statement in a migration -> critical",
-        "second occurrence of a statement -> line of its first occurrence"
+        "whole-table write in test SQL -> warning or critical",
+        "whole-table write in a migration -> critical",
+        "second occurrence of a statement -> line of its first occurrence",
+        "text-only guess -> error or critical",
+        "finding in a record directory or a minified file -> proposed idea"
       ],
       "effects": [
-        "Idea discovery no longer ranks test setup or an applied migration's backfill ahead of every other finding."
+        "Idea discovery no longer ranks test setup, an applied migration's backfill, a frozen report or vendored output ahead of findings in maintained product code."
       ],
       "authorization": "Not applicable: the audit reads tracked files and changes nothing.",
       "privacy": "Findings hold repository paths and a shortened source line.",
@@ -30548,20 +30553,22 @@
       "observability": "Each finding names the rule, severity, file and line.",
       "authority": "Owner instruction of 2026-12-25 to fix, improve and run the improvement loop.",
       "source": "Owner instruction of 2026-12-25; the loop's trial iteration of that day, in which all 64 critical findings were test setup or applied migrations",
-      "property": "A whole-table write is critical only where it can reach live data, and its reported line is its own.",
+      "property": "A finding outranks others only where it can be a real flaw in code someone maintains, and its reported line is its own.",
       "contract": "AI_WORKFLOW.md",
       "implementation": [
-        "scripts/lib/logical-correctness-audit.mjs"
+        "scripts/lib/logical-correctness-audit.mjs",
+        "scripts/lib/discovery.mjs"
       ],
       "tests": [
-        "scripts/__tests__/logical-correctness-audit.test.mjs"
+        "scripts/__tests__/logical-correctness-audit.test.mjs",
+        "scripts/__tests__/continuous-improvement-loop.test.mjs"
       ],
       "formalModels": [],
-      "verification": "Executable test over a temporary repository with operator, migration and test SQL; path classification by directory, not a semantic analysis of the statement.",
-      "evidence": "node --test scripts/__tests__/logical-correctness-audit.test.mjs on the candidate commit.",
+      "verification": "Executable tests over temporary repositories with operator, migration, test, record and minified files; classification is by path and rule, not a semantic analysis of the code.",
+      "evidence": "node --test scripts/__tests__/logical-correctness-audit.test.mjs scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
       "status": "specified and implemented",
       "critical": false,
-      "confidence": "high for the tested directories; SQL kept in a directory the rule does not know is treated as live",
+      "confidence": "high for the tested directories and rules; SQL kept in a directory the rule does not know is treated as live, and the remaining rules are still text heuristics",
       "ambiguity": [],
       "conformance": {
         "classification": "PARTIAL",
