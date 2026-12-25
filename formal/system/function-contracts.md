@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The eight requirements below are different in kind. Each
+no proof covers that much. The fourteen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -22,6 +22,12 @@ completely, for every input in the declared domain.
 | ID-RECOVERY-WINDOW-ARITHMETIC-001 | `TDF.ServerAuth.recoveryWindowValid`, the issuance expiry expression and the `auth_recovery_time_window` CHECK text | `window-equivalence`, `schema-correspondence`, `issuance-admission`, `issuance-exact` | ID-SESSION-003 |
 | SCHOOL-SLOT-OVERLAP-PREDICATE-001 | `TDF.Trials.SlotSuggestions.overlaps` | `overlap-equivalence`, `overlap-symmetry` | SCHOOL-SLOT-SUGGESTION-001 |
 | PAY-MUSIC-NUMERIC-WIRE-001 | guard of `TDF.MusicRelease.Money.musicMinorUnitsJSON` and the BETWEEN condition of `public.music_minor_units_json` | `numeric-exact`, `sql-agreement` | PAY-MUSIC-MONEY-WIRE-001 |
+| PAY-DEPOSIT-POLICY-FUNCTION-001 | `TDF.Commerce.DepositPolicy.validateDepositPolicy`, `applyDepositPolicy` | `policy-validation`, `deposit-admission`, `deposit-bounds` | PAY-DEPOSIT-POLICY-001 |
+| PAY-DOMO-CANCEL-REFUND-FUNCTION-001 | `TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy`, `depositRetainedBasisPoints`, `domoCancellationRefund` | `policy-validation`, `retention-rate`, `refund-exact`, `refund-within-collected`, `balance-refunded` | PAY-DOMO-CANCEL-001 |
+| PAY-CART-SUBTOTAL-FUNCTION-001 | `TDF.Commerce.Money.checkedCartSubtotal`, `narrowCartAmount` | `subtotal-admission`, `subtotal-exact`, `narrow-exact` | PAY-CHECKOUT-001 |
+| PAY-AUTHORIZATION-VOID-FUNCTION-001 | guards of `TDF.Commerce.StateMachine.transitionPayment`; `authorize`, `voidAuthorization` | `lifecycle-validation`, `authorize-contract`, `void-admission`, `void-release` | SYS-MONEY-001 |
+| PAY-TIP-PLATFORM-FEE-FUNCTION-001 | `TDF.Commerce.ArtistTip.artistTipPlatformFeeBps`, `artistTipPlatformFeeCents` | `fee-exact`, `fee-bounds` | PAY-TIP-001 |
+| MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001 | `TDF.Directory.Policy.agreementProcessingFee` | `fee-admission`, `fee-exact`, `fee-bounds` | MKT-AGREEMENT-PAYMENT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -72,6 +78,158 @@ bound. The contract says which amounts take the number branch and that binary64
 holds them; it says nothing about how Aeson or `to_jsonb` print the number, the
 decoder, or what a client does with it.
 
+## Expression translator
+
+The five contracts below read whole function bodies, not one comparison. They share
+`scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
+literals, names, `+ - *`, `div` by a positive literal, comparisons,
+`&&`, `||`, `if`, `max`, `min`, `not`, `toInteger`, `(maxBound :: Int)` style bounds
+and functions the suite supplies.
+Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
+`Integer` is exact, and operands of different types are refused, as the compiler
+would refuse them. Guards must end in one `otherwise`; a second clause, a block
+comment, an unknown name or any other construct stops the suite. The record and
+constructor declarations are matched whole, so an added field or constructor also
+stops it. `scripts/test-function-suites.py` checks the translator on concrete values
+(wrap at both ends, rounding, precedence, bounds) and on thirty-five refused
+expressions.
+The translator is trusted: nothing proves it agrees with GHC.
+
+## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001
+
+Contract [deposit-policy-function.json](deposit-policy-function.json), producer
+`scripts/verify-deposit-policy.py`. All four inputs range over the whole signed
+64-bit domain; the policy is not assumed valid.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| policy-validation | accepted iff minimum >= 0 and 0 <= share <= 10000 |
+| deposit-admission | with raised = max(1, minimum, computed): full payment iff total <= 0 or raised >= total or raised * 10000 > total * share; otherwise deposit = raised |
+| deposit-bounds | a returned deposit d has 1 <= d < total, d >= minimum, d >= computed and d * 10000 <= total * share |
+
+Products are over the mathematical integers, as the source converts with
+`toInteger` first. Witnesses: a deposit raised to the minimum; a full payment forced
+by the share alone. Controls: floor 0 in place of 1, a deposit equal to the total,
+an inclusive share comparison, a validator that rejects a zero minimum. The first
+guard (`totalMinor <= 0`) is implied by the second, since raised is at least 1;
+removing it changes nothing, which the tests note. The contract does not cover how
+callers compute the deposit and total or where the policy row comes from.
+
+## Domo cancellation refund — PAY-DOMO-CANCEL-REFUND-FUNCTION-001
+
+Contract [domo-cancellation-refund-function.json](domo-cancellation-refund-function.json),
+producer `scripts/verify-domo-cancellation-refund.py`. Lead days, thresholds, rate
+and both amounts range over the whole signed 64-bit domain. Negative collected
+amounts count as zero, as in the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| policy-validation | accepted iff partial >= 0 and full > partial and 0 <= bps <= 10000 |
+| retention-rate | rate = 10000 if in progress; else 0 if lead >= full; else bps if lead >= partial; else 10000 (any policy) |
+| refund-exact | TDF: d + b. Customer: d - floor((d * rate + 5000) / 10000) + (b if the policy refunds the balance) |
+| refund-within-collected | 0 <= refund <= d + b |
+| balance-refunded | customer cancellation under a balance-refunding policy refunds at least b |
+
+The last three assume an accepted policy and d + b at most the Int64 maximum. The
+second assumption is real: when TDF cancels, the source adds two `Int64` values, and
+a retained witness shows a larger total wraps to a negative refund. No stored amount
+is near that size, and the customer branch has no such limit before its final
+conversion. Controls: rounding down, an exclusive full-refund threshold, a negative
+deposit kept, the balance withheld, a validator that admits 10001. This replaces
+nothing: `formal/payments/domo_cancellation_refund.py` still checks the same
+arithmetic on a hand-written model. `leadDaysBefore`, `assessDomoCancellation`, the
+cancellation transaction and the refund request are outside the contract.
+
+## Marketplace cart subtotal — PAY-CART-SUBTOTAL-FUNCTION-001
+
+Contract [cart-amount-function.json](cart-amount-function.json), producer
+`scripts/verify-cart-amount.py`. Quantity and unit price range over the whole signed
+64-bit domain. The producer also requires the module's two imports to be unchanged.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| subtotal-admission | accepted iff quantity > 0 and unit >= 0 and quantity * unit <= maxInt |
+| subtotal-exact | accepted implies subtotal = quantity * unit and subtotal >= 0 |
+| narrow-exact | for exact >= minInt: accepted iff exact <= maxInt, and then value = exact |
+
+Products are over the mathematical integers. Witnesses: an accepted subtotal above
+2^62; a rejected overflow. Controls: zero quantity admitted, zero price rejected,
+the maximum itself rejected, the product computed in `Int` before widening.
+`narrowCartAmount` has no lower check: a retained witness shows an amount below the
+Int minimum is returned wrapped. The function is not exported and both callers pass
+non-negative amounts, so `narrow-exact` assumes exact >= minInt. The list functions
+`checkedCheckoutSubtotals` and `checkedCartTotal` are outside the contract; a solver
+check over lists of bounded length would not be a proof.
+
+## Payment authorization and void — PAY-AUTHORIZATION-VOID-FUNCTION-001
+
+Contract [payment-authorization-function.json](payment-authorization-function.json),
+producer `scripts/verify-payment-authorization.py`. It completes the reference
+payment lifecycle next to the capture and refund contracts above, which keep their
+own suite. All five amounts range over the whole signed 64-bit domain.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| lifecycle-validation | dispatch reached iff total > 0, 0 <= authorized <= total, 0 <= captured <= total, 0 <= refunded <= captured |
+| authorize-contract | accepted iff 0 < amount <= total; then authorized' = amount and state' = Authorized (any lifecycle) |
+| void-admission | validated lifecycle: accepted iff amount > 0 and amount = authorized - captured |
+| void-release | validated lifecycle, accepted: authorized' = captured, authorized - authorized' = amount, state' = Voided if captured = 0 else Captured |
+
+"Validated" is not an assumption written by hand: it is the conjunction of the
+`transitionPayment` guards as read from the source, and `lifecycle-validation` ties
+it to the stated meaning. The producer also checks that `authorize`,
+`voidAuthorization` and `applyPaymentEvent` are not exported and have no other call
+site, so no caller can skip the guards. A retained witness shows why they matter:
+without them the 64-bit subtraction `authorized - captured` can wrap and admit a
+void. Controls: authorization only below the amount, partial void, authorization
+kept after a void, void always ending voided, a validator that admits an authorized
+amount above the total.
+
+The contract does not say from which states an authorization or void is allowed;
+that is the dispatch table in `applyPaymentEvent`. And `StateMachine.hs` is a
+reference helper: production payment rows are changed by `CheckoutStore` and
+`PaymentRuntimeStore`, which this proof does not touch.
+
+## Artist tip platform fee — PAY-TIP-PLATFORM-FEE-FUNCTION-001
+
+Contract [artist-tip-fee-function.json](artist-tip-fee-function.json), producer
+`scripts/verify-artist-tip-fee.py`. The rate constant and the fee expression are
+both read from the source; the product is computed in 64-bit `Int`, as compiled.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fee-exact | for 0 <= amount <= 9223372036854775: fee = floor(amount / 10) |
+| fee-bounds | same amounts: 0 <= fee <= amount; amount >= 1 implies fee < amount; 10 * (amount - fee) >= 9 * amount |
+
+The upper limit is the largest amount whose product with the rate fits `Int`; a
+retained witness shows a larger amount gives a negative fee. Admitted tips are at
+most 99,999,999 minor units, about ninety million times smaller. Witnesses: an
+amount that rounds down and one that divides exactly. Controls: rate 1001, the whole
+amount as fee, rounding up. The contract does not cover amount validation, the
+PayPhone split, the stored row or the transfer.
+
+## Marketplace agreement processing fee — MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001
+
+Contract [agreement-processing-fee-function.json](agreement-processing-fee-function.json),
+producer `scripts/verify-agreement-processing-fee.py`. The three rejecting guards and
+the fee expression are read from the source. All three arguments range over every
+signed 64-bit value; the product is computed in unbounded `Integer`, as written, so
+this contract needs no upper limit on the amount.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fee-admission | result is Nothing iff not (amount > 0 and 0 <= rate <= 10000 and fixed >= 0) |
+| fee-exact | accepted inputs: for the whole number p with 10000 * (p - 1) < amount * rate <= 10000 * p, fee = min(amount, p + fixed) |
+| fee-bounds | accepted inputs: 0 <= fee <= amount |
+
+The rounding is stated as the least whole number of minor units that covers the
+proportional part, not as the source's `+ 9999` division. Witnesses: a fee rounded up,
+a fixed part added, a fee capped at the amount, a zero fee, and the largest inputs.
+Controls: a zero amount admitted, a rate of 10001 admitted, a fixed part of -1
+admitted, rounding down, the fixed part dropped, the cap removed. The contract does
+not cover the split of the charge, the commission, the stored fee rule or what the
+processor really charges.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -95,7 +253,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the four obligations of the two newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the twenty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -120,7 +278,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the eight requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the fourteen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { availableChannel, channelLabel, detectPlatform, validateDistribution, type DistributionChannel, type MobileDistribution } from './distribution';
+import { availableChannel, channelLabel, detectPlatform, mobileAccess, validateDistribution, type DistributionChannel, type MobileDistribution } from './distribution';
 const verifiedAt = '2026-10-04T00:00:00Z';
 const validUntil = '2026-10-11T00:00:00Z';
 const now = Date.parse('2026-10-05T00:00:00Z');
@@ -45,4 +45,14 @@ it.each(['public', 'store_preorder'] as const)('does not require beta capacity f
     expect(availableChannel(config.ios, now)).toBe(true);
     expect(availableChannel(config.android, now)).toBe(true);
   }
+});
+
+it('offers the store listing only on a phone whose own channel is public and current', () => {
+  const store = 'https://apps.apple.com/app/id6779786470';
+  const published: MobileDistribution = { ios: { ...ios, status: 'public', url: store }, android };
+  expect(mobileAccess(published, 'ios', now)).toEqual({ open: true, storeUrl: store });
+  expect(mobileAccess(published, 'android', now)).toEqual({ open: true });
+  expect(mobileAccess(published, 'desktop', now)).toEqual({ open: true });
+  expect(mobileAccess(published, 'ios', Date.parse(validUntil))).toEqual({ open: false });
+  expect(mobileAccess({ ios, android: empty }, 'android', now)).toEqual({ open: false });
 });
