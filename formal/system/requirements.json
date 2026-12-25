@@ -17972,6 +17972,7 @@
       "implementation": [
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/src/TDF/Services/EventDiscoveryPublication.hs",
         "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -17979,6 +17980,8 @@
       ],
       "tests": [
         "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
+        "tdf-hq/test/TDF/Services/EventDiscoverySpec.hs",
+        "tdf-hq/test/EventPilotCountMain.hs",
         "scripts/lib/event_publication_conformance.py",
         "scripts/test-booking-conformance.py"
       ],
@@ -30199,6 +30202,7 @@
       "implementation": [
         "tdf-hq/src/TDF/Services/EventDiscovery.hs",
         "tdf-hq/src/TDF/Services/EventDiscoveryLinkedData.hs",
+        "tdf-hq/src/TDF/Services/EventDiscoveryPublication.hs",
         "tdf-hq/src/TDF/Cron.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/sql/2026-11-14_latam_venue_discovery_sources.sql",
