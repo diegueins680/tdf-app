@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T18:03:13.295Z",
+  "generatedAt": "2026-12-25T00:04:17.169Z",
   "repositoryRoot": ".",
   "filesScanned": 3399,
   "candidateCount": 1666,
@@ -5703,7 +5703,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_EVENT_ENTRIES",
-      "line": 7296,
+      "line": 7297,
       "values": [
         "2026-11-13_event_organizer_claim",
         "3accdff1e33a2808f6791b75cce52bb8d49d461e"
@@ -5711,7 +5711,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7296
+        7297
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5738,7 +5738,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_EVENT_ENTRIES",
-      "line": 7297,
+      "line": 7298,
       "values": [
         "2026-11-30_community_referrals",
         "e67d8cfbc06f7d47ada1cea99eaeccadcdaa3aaf"
@@ -5746,7 +5746,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7297
+        7298
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5773,7 +5773,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_EVENT_ENTRIES",
-      "line": 7298,
+      "line": 7299,
       "values": [
         "2026-12-07_chat_self_messages",
         "20c26fd6d8d6ab56629a007609c331a431b2c6aa"
@@ -5781,7 +5781,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7298
+        7299
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5808,7 +5808,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 7345,
+      "line": 7346,
       "values": [
         "2026-11-14_latam_venue_discovery_sources",
         "c8a55bb726b7627bd63154bc4cf703f80b97c179"
@@ -5816,7 +5816,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7345
+        7346
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5843,7 +5843,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 7346,
+      "line": 7347,
       "values": [
         "2026-11-25_directory_studio_feed",
         "a3bdfca09a9b08a7e8a71d71ccefd8b6f64e294a"
@@ -5851,7 +5851,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7346
+        7347
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5878,7 +5878,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 7347,
+      "line": 7348,
       "values": [
         "2026-12-01_ticket_tier_recording_consent",
         "287eca5d9ec1e383bc71652058a17fb09879d035"
@@ -5886,7 +5886,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7347
+        7348
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5913,7 +5913,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 7348,
+      "line": 7349,
       "values": [
         "2026-12-02_listener_charts",
         "2d741c8c57e4f6572a8f8863585c89f286faf61f"
@@ -5921,7 +5921,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        7348
+        7349
       ],
       "consumerCount": 2,
       "backendConsumers": [],
