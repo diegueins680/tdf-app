@@ -84,7 +84,7 @@ it('links the summary and calendar to the event without reading or showing opera
   expect(card.querySelector('img')?.getAttribute('src')).toBe('/poster.jpg');
   expect(card.querySelector('time')?.getAttribute('datetime')).toBe(future(17).eventStart);
   await waitFor(() => expect(card.textContent).toContain('Sala 8'));
-  expect(screen.queryByText(/Descripción completa|Presupuesto general|Invitar|Órdenes del evento|Comprar con tarjeta/)).toBeNull();
+  expect(screen.queryByText(/Descripción completa|Presupuesto general|Invitar|Órdenes del evento|Comprar entradas/)).toBeNull();
   expect(empty).not.toHaveBeenCalled();
   expect(listRecentMoments).not.toHaveBeenCalled();
 });

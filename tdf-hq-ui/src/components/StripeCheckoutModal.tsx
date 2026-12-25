@@ -242,6 +242,7 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
   const [state, dispatch] = useReducer(checkoutModalReducer, initialCheckoutModalState);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [recordingConsentAccepted, setRecordingConsentAccepted] = useState(false);
+  const isFreeTier = tier.ticketTierPriceCents === 0;
   const numericEventId = /^[1-9]\d*$/.test(eventId) ? Number(eventId) : null;
   // Events with an approved ticket policy require accepting its terms; the server enforces the same rule.
   const policyQuery = useQuery({
@@ -368,9 +369,10 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
     dispatch({ type: 'buyerSubmitStarted' });
 
     try {
-      const client = await loadCheckoutStripe();
+      // A free tier issues its tickets without a payment, so it must not depend on the card provider.
+      const client = isFreeTier ? null : await loadCheckoutStripe();
       if (attempt !== buyerAttempt.current) return;
-      if (!client) throw new Error(t('checkout.errors.unavailable'));
+      if (!client && !isFreeTier) throw new Error(t('checkout.errors.unavailable'));
       setStripeClient(client);
       const payload: TicketPurchaseWithPromoDTO = {
         ticketPurchaseTierId: tier.ticketTierId ?? '',
@@ -387,6 +389,11 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
       setReserving(true);
       const response = await SocialEventsAPI.createPaymentIntent(payload);
       if (attempt !== buyerAttempt.current) return;
+      if (response.spiAmountCents === 0 && !response.spiClientSecret) {
+        // Nothing to pay: the server has already issued the tickets.
+        handlePaymentSuccess(response.spiOrderId);
+        return;
+      }
       dispatch({
         type: 'paymentIntentReady',
         clientSecret: response.spiClientSecret,
@@ -657,7 +664,7 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
         {state.activeStep === CHECKOUT_STEP_CONFIRMATION && (
           <Box ref={successSummaryRef} tabIndex={-1} sx={{ textAlign: 'center', py: 4, outline: 'none' }}>
             <Typography variant="h5" gutterBottom color="success.main">
-              {t('checkout.status.success')}
+              {t(isFreeTier ? 'checkout.status.freeSuccess' : 'checkout.status.success')}
             </Typography>
             <Typography variant="body1" color="text.secondary">
               {t('checkout.status.sent')} {state.buyerDetails.email}
@@ -691,7 +698,7 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
               disabled={state.loading || policyLoading || policyUnavailable || (Boolean(ticketPolicy) && !termsAccepted)
                 || (recordingConsentRequired && (!recordingConsent || !recordingConsentAccepted))}
             >
-              {state.loading ? <CircularProgress size={CHECKOUT_ACTION_SPINNER_SIZE_PX} /> : t('checkout.actions.continue')}
+              {state.loading ? <CircularProgress size={CHECKOUT_ACTION_SPINNER_SIZE_PX} /> : t(isFreeTier ? 'checkout.actions.confirmFree' : 'checkout.actions.continue')}
             </Button>
           </>
         )}

@@ -683,7 +683,7 @@ export default function SocialEventDetailPage() {
         {event && eventId && session?.partyId && (
           <EventActions key={`actions:${editorScope}`} event={event} eventId={eventId} sessionPartyId={String(session.partyId)}
             isOrganizer={isOrganizer} hasAdminAccess={hasStrictAdminAccess(session.roles, session.modules)}
-            tiers={tiersQuery.data ?? []} listPath={listPath} />
+            tiers={tiersQuery.data ?? []} listPath={listPath} ticketSaleOpen={canShareTickets} />
         )}
 
         {event && session && (canManageEvent || hasStrictAdminAccess(session.roles, session.modules)) && (

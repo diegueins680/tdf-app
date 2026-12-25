@@ -18,7 +18,6 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
-  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -57,12 +56,6 @@ interface InvitationState {
   message: string;
 }
 
-interface TicketCheckoutState {
-  eventId: string;
-  eventTitle: string;
-  tier: SocialTicketTierDTO;
-}
-
 interface PendingEventDeletion {
   eventId: string;
   eventTitle: string;
@@ -76,11 +69,6 @@ const formatDate = (iso: string) => formatDateForUser(iso, {
   minute: '2-digit',
 });
 
-const ticketCheckoutTotal = (faceValueCents: number) => {
-  const platformFee = Math.max(0, Math.floor((faceValueCents * 400) / 10000));
-  return faceValueCents + Math.ceil(platformFee / 2);
-};
-
 const tierAvailability = (tier: SocialTicketTierDTO) =>
   Math.max(0, tier.ticketTierQuantityTotal - tier.ticketTierQuantitySold);
 
@@ -92,10 +80,12 @@ interface EventActionsProps {
   hasAdminAccess: boolean;
   tiers: SocialTicketTierDTO[];
   listPath: string;
+  /** The public ticket page can take an order for this event right now. */
+  ticketSaleOpen: boolean;
 }
 
 function EventActions({
-  event: ev, eventId, sessionPartyId, isOrganizer, hasAdminAccess, tiers, listPath,
+  event: ev, eventId, sessionPartyId, isOrganizer, hasAdminAccess, tiers, listPath, ticketSaleOpen,
 }: EventActionsProps) {
   const navigate = useNavigate();
   const actions = getSocialEventCardActionUiState({
@@ -104,10 +94,9 @@ function EventActions({
   const trackFunnel = useTicketFunnel();
   const qc = useQueryClient();
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
-  const [ticketCheckout, setTicketCheckout] = useState<TicketCheckoutState | null>(null);
+  const [freeTicketTier, setFreeTicketTier] = useState<SocialTicketTierDTO | null>(null);
   const [pendingEventDeletion, setPendingEventDeletion] = useState<PendingEventDeletion | null>(null);
   const [inviteDraft, setInviteDraft] = useState<InvitationState>({ party: null, message: '' });
-  const [tierId, setTierId] = useState('');
   const invitationKey = ['social-invitations', eventId, sessionPartyId] as const;
   const { data: invitationForMe } = useQuery({
     queryKey: invitationKey,
@@ -122,10 +111,9 @@ function EventActions({
   const availableTiers = tiers.filter(
     (tier) => Boolean(tier.ticketTierId) && tier.ticketTierActive && tierAvailability(tier) > 0,
   );
-  const selectedPurchaseTier =
-    availableTiers.find((tier) => String(tier.ticketTierId ?? '') === tierId)
-    ?? availableTiers[0]
-    ?? null;
+  const hasPaidTicketsLeft = availableTiers.some((tier) => tier.ticketTierPriceCents > 0);
+  // The public ticket page lists only paid tiers, so free ones are confirmed here, without a payment.
+  const freeTiers = availableTiers.filter((tier) => tier.ticketTierPriceCents === 0);
 
   const deleteEventMutation = useMutation({
     mutationFn: (target: PendingEventDeletion) => SocialEventsAPI.deleteEvent(target.eventId),
@@ -349,35 +337,31 @@ function EventActions({
               {feedback.message}
             </Alert>
           )}
-          {actions.showTicketPurchaseForm && selectedPurchaseTier && (
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <TextField
-                select
-                label="Tipo"
-                size="small"
-                value={selectedPurchaseTier.ticketTierId ?? ''}
-                onChange={(e) => setTierId(e.target.value)}
-                sx={{ minWidth: 0 }}
-              >
-                {availableTiers.map((tier) => (
-                  <MenuItem
-                    key={tier.ticketTierId ?? tier.ticketTierCode}
-                    value={tier.ticketTierId ?? ''}
-                  >
-                    {tier.ticketTierName} ({formatMoney(ticketCheckoutTotal(tier.ticketTierPriceCents), tier.ticketTierCurrency)} final)
-                  </MenuItem>
-                ))}
-              </TextField>
-              <Button
-                variant="contained"
-                size="small"
-                startIcon={<SellIcon />}
-                onClick={() => setTicketCheckout({ eventId, eventTitle: ev.eventTitle, tier: selectedPurchaseTier })}
-              >
-                Comprar con tarjeta
-              </Button>
-            </Stack>
+          {/* One purchase flow for paid tickets: the public ticket page, with the payment methods TDF has enabled there. */}
+          {actions.showTicketPurchaseForm && ticketSaleOpen && hasPaidTicketsLeft && (
+            <Button
+              component={RouterLink}
+              to={`/eventos/${encodeURIComponent(eventId)}/entradas`}
+              variant="contained"
+              size="small"
+              startIcon={<SellIcon />}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Comprar entradas
+            </Button>
           )}
+          {actions.showTicketPurchaseForm && freeTiers.map((tier) => (
+            <Button
+              key={tier.ticketTierId}
+              variant="outlined"
+              size="small"
+              startIcon={<ConfirmationNumberIcon />}
+              onClick={() => setFreeTicketTier(tier)}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Reservar entrada gratis: {tier.ticketTierName}
+            </Button>
+          ))}
           {actions.showInvitationResponse && invitationForMe?.invitationStatus && (
             <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
               <Chip label={`Invitación: ${invitationForMe.invitationStatus}`} size="small" color="secondary" sx={{ width: 'fit-content' }} />
@@ -532,17 +516,17 @@ function EventActions({
           </Button>
         </DialogActions>
       </Dialog>
-      {ticketCheckout && (
+      {freeTicketTier && (
         <StripeCheckoutModal
           open
-          eventId={ticketCheckout.eventId}
-          eventTitle={ticketCheckout.eventTitle}
-          tier={ticketCheckout.tier}
-          onClose={() => setTicketCheckout(null)}
+          eventId={eventId}
+          eventTitle={ev.eventTitle}
+          tier={freeTicketTier}
+          onClose={() => setFreeTicketTier(null)}
           onSuccess={(orderId) => {
-            void qc.invalidateQueries({ queryKey: ['social-event-ticket-tiers', ticketCheckout.eventId] });
-            void qc.invalidateQueries({ queryKey: ['social-ticket-orders', ticketCheckout.eventId] });
-            setFeedback({ kind: 'success', message: `Pago aprobado. Orden ${orderId}.` });
+            void qc.invalidateQueries({ queryKey: ['social-event-ticket-tiers', eventId] });
+            void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
+            setFeedback({ kind: 'success', message: `Entrada gratis confirmada. Orden ${orderId}.` });
           }}
         />
       )}
