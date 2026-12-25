@@ -62,6 +62,29 @@ it('invites only where the visitor\'s platform has confirmed open access', async
   mount(<Promo surface="mobile_banner" banner />);
   expect(await screen.findByText('Quiero participar')).toBeTruthy();
 });
+it('sends iPhone visitors straight to the App Store once the app is public, and keeps the test invitation on Android', async () => {
+  const listing = 'https://apps.apple.com/app/tdf-records-mobile/id6779786470';
+  const open = { verifiedAt: config.ios.verifiedAt, validUntil: config.ios.validUntil, capacity: 'available' };
+  global.fetch = jest.fn<typeof fetch>().mockResolvedValue({ ok: true, json: async () => ({
+    ios: { ...open, status: 'public', url: listing },
+    android: { ...open, status: 'closed_testing', admission: 'approval_required', url: 'https://play.google.com/apps/testing/com.tdf.records' },
+  }) } as Response);
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone' });
+  mount(<Promo surface="community" />);
+  const store = await screen.findByRole('link', { name: 'Descargar en App Store' });
+  expect(store.getAttribute('href')).toBe(listing);
+  expect(screen.getByText('Descarga TDF en tu teléfono')).toBeTruthy();
+  expect(screen.queryByText('Quiero participar')).toBeNull();
+  expect(screen.queryByText('Construyamos TDF Mobile juntos')).toBeNull();
+  store.addEventListener('click', event => event.preventDefault(), { once: true }); // JSDOM has no external navigation.
+  fireEvent.click(store);
+  expect(capture).toHaveBeenCalledWith('mobile_store_clicked', expect.objectContaining({ platform: 'ios', destination: 'store', surface: 'community' }));
+  cleanup();
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Android' });
+  mount(<Promo surface="community" />);
+  expect((await screen.findByText('Quiero participar')).getAttribute('href')).toContain('/app?surface=community');
+  expect(screen.queryByText('Descarga TDF en tu teléfono')).toBeNull();
+});
 it('persists banner dismissal for 30 days', async () => {
   Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone' });
   const view = mount(<Promo surface="mobile_banner" banner />); fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }));
