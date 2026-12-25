@@ -1808,6 +1808,64 @@ async function finalizeIteration(repoRoot, config, context, branch) {
   }
 }
 
+// The findings already present in the tree an iteration starts from. They are recorded
+// for every iteration, on its own base, so that code merged to the base since the loop
+// started is part of the backlog and not something this iteration is asked to fix.
+async function captureAuditBaselines(repoRoot, config) {
+  config.logicalBaselineFindingKeys = new Set();
+  config.formalBaselineFindingKeys = new Set();
+  config.uxBaselineFindingKeys = new Set();
+  config.uiBaselineFindingKeys = new Set();
+
+  try {
+    const logicalFindings = await collectLogicalFindings(repoRoot);
+    for (const finding of logicalFindings) {
+      config.logicalBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.logicalBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.logicalBaselineFindingKeys.size} baseline logical finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping logical baseline capture: ${error.message}`);
+  }
+
+  try {
+    const formalFindings = await collectFormalFindings(repoRoot);
+    for (const finding of formalFindings) {
+      config.formalBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.formalBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.formalBaselineFindingKeys.size} baseline formal finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping formal baseline capture: ${error.message}`);
+  }
+
+  try {
+    const uxFindings = await collectUxFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
+    for (const finding of uxFindings) {
+      config.uxBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.uxBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.uxBaselineFindingKeys.size} baseline UX finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping UX baseline capture: ${error.message}`);
+  }
+
+  try {
+    const baselineFindings = await collectUiFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
+    for (const finding of baselineFindings) {
+      config.uiBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.uiBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.uiBaselineFindingKeys.size} baseline UI finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping UI baseline capture: ${error.message}`);
+  }
+}
+
 async function runIteration(repoRoot, config, iteration) {
   if (!config.dryRun) await completePendingPublication(repoRoot, config);
   const contextDir = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-'));
@@ -1821,6 +1879,7 @@ async function runIteration(repoRoot, config, iteration) {
     config.attemptedTargetFiles = [];
     await writeJson(context.excluded_targets_file, []);
     const dryBranch = { branchName: '', baseBranch: resolveBaseBranch(config), baseRef: head, baseSha: head };
+    await captureAuditBaselines(repoRoot, config);
     return runIterationSteps(repoRoot, config, iteration, context, dryBranch);
   }
 
@@ -1850,6 +1909,7 @@ async function runIteration(repoRoot, config, iteration) {
     // exists. Read earlier, a new worktree fails every iteration and an existing one
     // describes the previous base.
     config.unmappedTargetFiles = await listUnmappedSurfaceFiles(repoRoot, config);
+    await captureAuditBaselines(repoRoot, config);
     config.attemptedTargetFiles = await listAttemptedTargetFiles(repoRoot, config, branch.baseSha);
     await writeJson(context.excluded_targets_file, excludedTargetFiles(config));
     const result = await runIterationSteps(repoRoot, config, iteration, context, branch);
@@ -2158,59 +2218,6 @@ async function main() {
   const startState = await ensureStartState(repoRoot, config.allowDirty);
   config.initialTrackedPaths = startState.initialTrackedPaths;
   config.initialUntracked = startState.initialUntracked;
-  config.logicalBaselineFindingKeys = new Set();
-  config.formalBaselineFindingKeys = new Set();
-  config.uxBaselineFindingKeys = new Set();
-  config.uiBaselineFindingKeys = new Set();
-
-  try {
-    const logicalFindings = await collectLogicalFindings(repoRoot);
-    for (const finding of logicalFindings) {
-      config.logicalBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.logicalBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.logicalBaselineFindingKeys.size} baseline logical finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping logical baseline capture: ${error.message}`);
-  }
-
-  try {
-    const formalFindings = await collectFormalFindings(repoRoot);
-    for (const finding of formalFindings) {
-      config.formalBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.formalBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.formalBaselineFindingKeys.size} baseline formal finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping formal baseline capture: ${error.message}`);
-  }
-
-  try {
-    const uxFindings = await collectUxFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
-    for (const finding of uxFindings) {
-      config.uxBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.uxBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.uxBaselineFindingKeys.size} baseline UX finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping UX baseline capture: ${error.message}`);
-  }
-
-  try {
-    const baselineFindings = await collectUiFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
-    for (const finding of baselineFindings) {
-      config.uiBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.uiBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.uiBaselineFindingKeys.size} baseline UI finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping UI baseline capture: ${error.message}`);
-  }
-
   let iteration = 1;
   let consecutiveFailures = 0;
   while (config.maxIterations === 0 || iteration <= Number(config.maxIterations)) {

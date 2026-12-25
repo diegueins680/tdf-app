@@ -914,6 +914,31 @@ test('the requirement index is generated from the checked-out base, not from the
   }
 });
 
+test('findings merged to the base since the loop started are backlog, not work for the iteration', async () => {
+  const fixture = await createLoopFixture('continuous-improvement-loop-baseline-test-');
+  const otherDir = path.join(fixture.tempRoot, 'other');
+
+  try {
+    // Someone else's merged change carries a finding the logical audit reports.
+    await execFileAsync('git', ['clone', '--branch', 'main', fixture.remoteDir, otherDir], { cwd: fixture.tempRoot });
+    await execFileAsync('git', ['config', 'user.name', 'Remote Writer'], { cwd: otherDir });
+    await execFileAsync('git', ['config', 'user.email', 'remote@example.com'], { cwd: otherDir });
+    await fs.writeFile(path.join(otherDir, 'merged.js'), 'export function same(a, b) {\n  return a == b;\n}\n', 'utf8');
+    await execFileAsync('git', ['add', 'merged.js'], { cwd: otherDir });
+    await execFileAsync('git', ['commit', '-m', 'merged by someone else'], { cwd: otherDir });
+    await execFileAsync('git', ['push', 'origin', 'main'], { cwd: otherDir });
+
+    // No fix command is configured: an audit that counted the merged finding as new would fail the iteration.
+    await fixture.runLoop(await fixture.writeConfig());
+
+    const [branch] = await fixture.remoteLoopBranches();
+    const changed = await fixture.remoteGit(['diff', '--name-only', `refs/heads/${branch}~1`, `refs/heads/${branch}`]);
+    assert.deepEqual(changed.stdout.trim().split('\n'), ['tracked.txt']);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test('continuous-improvement-loop stops retrying a target that produced no change until the file changes on the base', async () => {
   const fixture = await createLoopFixture('continuous-improvement-loop-attempted-target-test-');
   const attemptedTargetsFile = path.join(fixture.tempRoot, 'state', 'attempted-targets.json');
