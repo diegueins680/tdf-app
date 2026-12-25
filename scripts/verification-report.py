@@ -35,6 +35,11 @@ CART_AMOUNT_CLAIMS = ('subtotal-admission', 'subtotal-exact', 'narrow-exact')
 PAYMENT_AUTHORIZATION_CLAIMS = ('lifecycle-validation', 'authorize-contract', 'void-admission', 'void-release')
 TIP_FEE_CLAIMS = ('fee-exact', 'fee-bounds')
 AGREEMENT_FEE_CLAIMS = ('fee-admission', 'fee-exact', 'fee-bounds')
+AGREEMENT_SPLIT_CLAIMS = ('split-admission', 'split-parts', 'split-provider-bears-fee', 'split-platform-bears-fee')
+AGREEMENT_COMMISSION_CLAIMS = ('due-on-deposit', 'due-on-balance', 'due-bounds', 'due-total')
+AGREEMENT_AMOUNTS_CLAIMS = ('amounts-admission', 'amounts-commission', 'amounts-deposit', 'amounts-bounds')
+CLASSIFIED_SLOTS_CLAIMS = ('accept-admission', 'accept-consumes-one', 'release-returns-one', 'accept-then-release')
+NEGOTIATION_ROUNDS_CLAIMS = ('round-limit', 'counter-rounds', 'acceptance-fits')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -66,6 +71,16 @@ FUNCTION_CONTRACTS = {
                                                for claim in TIP_FEE_CLAIMS),
     'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001': tuple('MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:' + claim
                                                        for claim in AGREEMENT_FEE_CLAIMS),
+    'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001': tuple('MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:' + claim
+                                                      for claim in AGREEMENT_SPLIT_CLAIMS),
+    'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001': tuple('MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:' + claim
+                                                       for claim in AGREEMENT_COMMISSION_CLAIMS),
+    'MKT-AGREEMENT-AMOUNTS-FUNCTION-001': tuple('MKT-AGREEMENT-AMOUNTS-FUNCTION-001:' + claim
+                                                for claim in AGREEMENT_AMOUNTS_CLAIMS),
+    'MKT-CLASSIFIED-SLOTS-FUNCTION-001': tuple('MKT-CLASSIFIED-SLOTS-FUNCTION-001:' + claim
+                                               for claim in CLASSIFIED_SLOTS_CLAIMS),
+    'MKT-NEGOTIATION-ROUNDS-FUNCTION-001': tuple('MKT-NEGOTIATION-ROUNDS-FUNCTION-001:' + claim
+                                                 for claim in NEGOTIATION_ROUNDS_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -189,6 +204,75 @@ SUITES = {
             **{'control-' + identity: 'sat' for identity in
                ('zero-amount-admitted', 'rate-above-whole-admitted', 'negative-fixed-admitted',
                 'rounded-down', 'fixed-part-dropped', 'cap-removed')},
+        },
+    },
+    'agreementsplit': {
+        'contract': 'formal/system/agreement-payment-split-function.json',
+        'script': 'scripts/verify-agreement-payment-split.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_SPLIT_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_SPLIT_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('three-positive-parts', 'payer-changes-provider-part', 'platform-absorbs-fee',
+                'fee-above-commission', 'fee-takes-whole-charge', 'largest-inputs')},
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-amount-admitted', 'negative-commission-admitted', 'fee-not-capped', 'commission-not-capped',
+                'provider-gets-remainder-before-commission', 'platform-keeps-full-commission',
+                'provider-spared-the-fee')},
+        },
+    },
+    'agreementcommission': {
+        'contract': 'formal/system/agreement-commission-due-function.json',
+        'script': 'scripts/verify-agreement-commission-due.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_COMMISSION_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_COMMISSION_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('deposit-covers-commission', 'deposit-below-commission', 'shortfall-carried-to-balance',
+                'nothing-left-for-balance', 'largest-inputs', 'negative-commission-wraps')},
+            **{'control-' + identity: 'sat' for identity in
+               ('deposit-due-not-capped', 'negative-deposit-due', 'balance-ignores-collected',
+                'negative-collected-raises-due', 'balance-due-below-zero', 'balance-assumes-nominal-deposit')},
+        },
+    },
+    'agreementamounts': {
+        'contract': 'formal/system/agreement-amounts-function.json',
+        'script': 'scripts/verify-agreement-amounts.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_AMOUNTS_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_AMOUNTS_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('commission-rounds-down', 'deposit-rounds-up', 'deposit-rounds-down', 'half-goes-up',
+                'no-deposit', 'largest-inputs')},
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-amount-admitted', 'commission-rate-above-whole-admitted', 'negative-deposit-rate-admitted',
+                'commission-rounded-up', 'deposit-rounded-down', 'balance-is-whole-amount')},
+        },
+    },
+    'classifiedslots': {
+        'contract': 'formal/system/classified-slots-function.json',
+        'script': 'scripts/verify-classified-slots.py',
+        'paths': SUITE_PATHS, 'claims': CLASSIFIED_SLOTS_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in CLASSIFIED_SLOTS_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('last-slot-accepted', 'no-slot-left', 'release-below-total', 'release-capped-at-total',
+                'largest-count-wraps')},
+            **{'control-' + identity: 'sat' for identity in
+               ('accept-with-no-slot', 'accept-consumes-nothing', 'accept-consumes-two', 'release-not-capped',
+                'release-returns-nothing', 'release-refills-all')},
+        },
+    },
+    'negotiationrounds': {
+        'contract': 'formal/system/negotiation-rounds-function.json',
+        'script': 'scripts/verify-negotiation-rounds.py',
+        'paths': SUITE_PATHS, 'claims': NEGOTIATION_ROUNDS_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in NEGOTIATION_ROUNDS_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('first-counter', 'last-counter', 'initial-round-refused', 'final-round-refused')},
+            **{'control-' + identity: 'sat' for identity in
+               ('eleven-rounds', 'counter-in-final-round', 'counter-as-first-round', 'no-upper-limit')},
         },
     },
 }
@@ -321,7 +405,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts the classified slot accounting and the negotiation counter-offer rounds can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
