@@ -251,18 +251,18 @@ test('logical audit accepts schema-aligned PL/pgSQL row fetches but rejects othe
 test('logical audit treats a missing catch-all as a warning and ignores Haskell test error calls and minified files', async () => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-haskell-severity-test-'));
   const files = {
-    'tdf-hq/src/Render.hs': ['module Render where', 'render value = case value of', '  Left message -> message', '  Right result -> error "unreachable"'],
-    'tdf-hq/test/RenderSpec.hs': ['module RenderSpec where', 'expectLeft value = either id (const (error "expected Left")) value'],
-    'scripts/social/SessionSpec.hs': ['module SessionSpec where', 'fixture = error "fixture missing"'],
+    'tdf-hq/src/Render.hs': 'module Render where\nrender value = case value of\n  Left message -> message\n  Right result -> error "unreachable"\n',
+    'tdf-hq/test/RenderSpec.hs': 'module RenderSpec where\nexpectLeft value = either id (const (error "expected Left")) value\n',
+    'scripts/social/SessionSpec.hs': 'module SessionSpec where\nfixture = error "fixture missing"\n',
     // Minified output is not scanned at all.
-    'tdf-hq-ui/public/vendor.min.js': ['if (a = 1) { debugger; }'],
+    'tdf-hq-ui/public/vendor.min.js': 'if (a = 1) { debugger; }\n',
   };
 
   try {
     await execFileAsync('git', ['init', '-b', 'main'], { cwd: tempRoot });
-    for (const [relativePath, lines] of Object.entries(files)) {
+    for (const [relativePath, text] of Object.entries(files)) {
       await fs.mkdir(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
-      await fs.writeFile(path.join(tempRoot, relativePath), `${lines.join('\n')}\n`, 'utf8');
+      await fs.writeFile(path.join(tempRoot, relativePath), text, 'utf8');
     }
     await execFileAsync('git', ['add', '.'], { cwd: tempRoot });
 
@@ -284,20 +284,20 @@ test('logical audit rates a whole-table write by where it runs and reports each 
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-sql-where-test-'));
   const files = {
     // Operator script: runs against live data.
-    'ops/hetzner/repair.sql': ['BEGIN;', 'UPDATE runtime SET enabled=true;', 'SELECT 1;', 'UPDATE runtime SET enabled=true;', 'COMMIT;'],
+    'ops/hetzner/repair.sql': 'BEGIN;\nUPDATE runtime SET enabled=true;\nSELECT 1;\nUPDATE runtime SET enabled=true;\nCOMMIT;\n',
     // Migration: a backfill, applied once.
-    'tdf-hq/sql/2026-01-01_backfill.sql': ['UPDATE party SET active=true;', 'DELETE FROM party WHERE id = 1;'],
+    'tdf-hq/sql/2026-01-01_backfill.sql': 'UPDATE party SET active=true;\nDELETE FROM party WHERE id = 1;\n',
     // Test setup against a disposable database.
-    'tdf-hq/test/integration/setup.sql': ['DELETE FROM party;'],
-    'scripts/social/model-cases.sql': ['UPDATE runtime SET enabled=false;'],
-    'scripts/__tests__/fixtures/seed.sql': ['DELETE FROM party;'],
+    'tdf-hq/test/integration/setup.sql': 'DELETE FROM party;\n',
+    'scripts/social/model-cases.sql': 'UPDATE runtime SET enabled=false;\n',
+    'scripts/__tests__/fixtures/seed.sql': 'DELETE FROM party;\n',
   };
 
   try {
     await execFileAsync('git', ['init', '-b', 'main'], { cwd: tempRoot });
-    for (const [relativePath, lines] of Object.entries(files)) {
+    for (const [relativePath, text] of Object.entries(files)) {
       await fs.mkdir(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
-      await fs.writeFile(path.join(tempRoot, relativePath), `${lines.join('\n')}\n`, 'utf8');
+      await fs.writeFile(path.join(tempRoot, relativePath), text, 'utf8');
     }
     await execFileAsync('git', ['add', '.'], { cwd: tempRoot });
 

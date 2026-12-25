@@ -69,7 +69,7 @@ cat > "$PLIST_PATH" <<EOF
     <string>${CONFIG}</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>${ROOT}</string>
+  <string>${WORKTREE}</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
