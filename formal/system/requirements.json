@@ -25863,7 +25863,9 @@
         "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
         "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs"
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
+        "ops/hetzner/payphone-card-trial-preflight.sql",
+        "ops/hetzner/payphone-card-public-evidence.sql"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
