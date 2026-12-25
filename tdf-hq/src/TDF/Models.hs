@@ -544,6 +544,16 @@ ArtistMediaAsset
     UniqueArtistMediaAsset idempotencyKey
     UniqueArtistMediaDriveFile driveFileId
     deriving Show Generic
+ArtistProfilePhoto
+    artistPartyId    PartyId
+    publicUrl        Text
+    storagePath      Text
+    contentHash      Text
+    mimeType         Text
+    byteSize         Int64
+    createdAt        UTCTime
+    UniqueArtistProfilePhoto artistPartyId contentHash
+    deriving Show Generic
 FanProfile
     fanPartyId       PartyId
     displayName      Text Maybe
