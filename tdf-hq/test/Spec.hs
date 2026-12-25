@@ -275,6 +275,7 @@ import TDF.Models (ArtistProfile (..), Party (..), RoleEnum (..), SocialSyncPost
 import qualified TDF.ModelsExtra as ME
 import qualified TDF.Profiles.ArtistSpec as ArtistSpec
 import qualified TDF.Profiles.ArtistActivationSpec as ArtistActivationSpec
+import qualified TDF.Profiles.ArtistPhotosSpec as ArtistPhotosSpec
 import qualified TDF.Operations.ModelSpec as OperationsModelSpec
 import qualified TDF.ServerAdminSpec as ServerAdminSpec
 import qualified TDF.DDEX.Detect as DDEXDetect
@@ -703,6 +704,7 @@ import qualified TDF.Social.DiscoverAffinitySpec as DiscoverAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
 import qualified TDF.Fans.ArtistSimilaritySpec as ArtistSimilaritySpec
 import qualified TDF.Fans.EventAffinitySpec as EventAffinitySpec
+import qualified TDF.Fans.FanAvatarSpec as FanAvatarSpec
 import qualified TDF.Social.FollowHandlerSpec as FollowHandlerSpec
 import qualified TDF.Server.EventRelationsSpec as EventRelationsSpec
 import qualified TDF.Server.PublicBookingNotificationsSpec as PublicBookingNotificationsSpec
@@ -18913,6 +18915,7 @@ main = hspec $ do
     VenueSearchSpec.spec
     ArtistSpec.spec
     ArtistActivationSpec.spec
+    ArtistPhotosSpec.spec
     ServerAuthSpec.spec
     AppleSignInSpec.spec
     OperationsInboundCaptureSpec.spec
@@ -18953,6 +18956,7 @@ main = hspec $ do
     ArtistRecommendationsSpec.spec
     ArtistSimilaritySpec.spec
     EventAffinitySpec.spec
+    FanAvatarSpec.spec
     FollowSpec.spec
     SuggestionRankSpec.spec
     SuggestionStoreSpec.spec
