@@ -316,14 +316,20 @@ describe('StripeCheckoutModal', () => {
     const recording = await screen.findByRole('checkbox', { name: /Recording authorization/ });
     fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: 'Buyer' } });
     fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'buyer@example.test' } });
-    expect(screen.getByRole('button', { name: /Continue to payment/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Confirm free ticket/i })).toBeDisabled();
     fireEvent.click(recording);
-    expect(screen.getByRole('button', { name: /Continue to payment/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Confirm free ticket/i })).toBeEnabled();
     fireEvent.submit(document.getElementById('stripe-checkout-buyer-details-form')!);
     await waitFor(() => expect(createPaymentIntent).toHaveBeenCalledWith(expect.objectContaining({
       ticketPurchaseTierId: '11',
       ticketPurchaseRecordingConsentVersion: 'recording-consent-v1-2026-12-01',
     })));
+    // The server already issued the tickets: confirm them without the card provider or an empty payment step.
+    expect(await screen.findByText('Free ticket confirmed!')).toBeInTheDocument();
+    expect(loadCheckoutStripe).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(mockOnSuccess).toHaveBeenCalledTimes(1);
+    expect(mockOnSuccess).toHaveBeenCalledWith('order-free');
   });
 
   it('does not ask for consent when the event has no approved ticket policy', async () => {

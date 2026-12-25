@@ -1,7 +1,11 @@
 import { jest } from '@jest/globals';
 jest.unstable_mockModule('../components/party-selector/PartySelector', () => ({ UserSelector: () => null }));
 jest.unstable_mockModule('../components/RefundManagementPanel', () => ({ RefundManagementPanel: () => null }));
-jest.unstable_mockModule('../components/StripeCheckoutModal', () => ({ StripeCheckoutModal: () => null }));
+jest.unstable_mockModule('../components/StripeCheckoutModal', () => ({
+  StripeCheckoutModal: ({ tier, onSuccess }: { tier: { ticketTierName: string }; onSuccess: (orderId: string) => void }) => (
+    <button type="button" onClick={() => onSuccess('77')}>Confirmar {tier.ticketTierName}</button>
+  ),
+}));
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
 jest.unstable_mockModule('../components/events/EventMemoryInvitations', () => ({ default: () => null }));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -177,7 +181,8 @@ describe('SocialEventDetailPage ticket sharing', () => {
     expect(await screen.findByText('Sala Central · Quito')).toBeTruthy();
     expect(await screen.findByText('Mis órdenes')).toBeTruthy();
     expect(screen.getByText('Invitar')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Comprar con tarjeta' })).toBeTruthy();
+    expect((await screen.findByRole('link', { name: 'Comprar entradas' })).getAttribute('href')).toBe('/eventos/121/entradas');
+    expect(screen.queryByText('Comprar con tarjeta')).toBeNull();
     expect(listTicketOrders).toHaveBeenCalledWith('121', { buyerPartyId: '9' });
     expect(listBudgetLines).not.toHaveBeenCalled();
     expect(screen.queryByText(/Presupuesto general|Finanzas del evento|Eliminar evento/)).toBeNull();
@@ -191,6 +196,35 @@ describe('SocialEventDetailPage ticket sharing', () => {
     expect(listBudgetLines).toHaveBeenCalledWith('121');
     expect(listTicketOrders).toHaveBeenLastCalledWith('121', undefined);
     owner.unmount();
+  });
+
+  it('offers no purchase while the public ticket page cannot take an order', async () => {
+    activeSession = { partyId: 9 };
+    getStorefrontMock.mockResolvedValue({ checkoutAvailable: false });
+    const view = renderPage();
+    expect(await screen.findByText('Mis órdenes')).toBeTruthy();
+    await waitFor(() => expect(getStorefrontMock).toHaveBeenCalledWith(121));
+    expect(screen.queryByRole('link', { name: 'Comprar entradas' })).toBeNull();
+    view.unmount();
+  });
+
+  it('keeps free tickets claimable on the event page, because the public ticket page lists only paid tiers', async () => {
+    activeSession = { partyId: 9 };
+    listTicketTiersMock.mockResolvedValue([{ ...tierFixture, ticketTierId: 'tier-free', ticketTierName: 'Músico', ticketTierPriceCents: 0 }]);
+    getStorefrontMock.mockResolvedValue({ checkoutAvailable: false });
+    const freeOnly = renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Reservar entrada gratis: Músico' }));
+    expect(screen.queryByRole('link', { name: 'Comprar entradas' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar Músico' }));
+    expect(await screen.findByText('Entrada gratis confirmada. Orden 77.')).toBeTruthy();
+    freeOnly.unmount();
+
+    listTicketTiersMock.mockResolvedValue([tierFixture, { ...tierFixture, ticketTierId: 'tier-free', ticketTierName: 'Músico', ticketTierPriceCents: 0 }]);
+    getStorefrontMock.mockResolvedValue({ checkoutAvailable: true });
+    const mixed = renderPage();
+    expect(await screen.findByRole('link', { name: 'Comprar entradas' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reservar entrada gratis: Músico' })).toBeTruthy();
+    mixed.unmount();
   });
 
   it('keeps invitation responses available when public RSVPs are closed', async () => {
