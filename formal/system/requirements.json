@@ -30514,7 +30514,7 @@
     {
       "id": "SYS-LOOP-002",
       "title": "Idea discovery ranks a finding by whether it can be a real flaw in code someone maintains",
-      "statement": "The logical correctness audit that feeds the improvement loop's idea discovery reports an UPDATE or DELETE without a WHERE clause as critical only in SQL that runs against live data: it does not report one in test SQL that runs against a disposable database, reports it as a warning in a migration, and gives each reported statement the line where that statement stands. It reports as warnings the two findings it can only guess from the text (a case expression without a catch-all, an assignment inside a condition), does not report a thrown error, an unguarded JSON.parse or an unhandled promise in test code, and does not scan minified files. Idea discovery never proposes a file inside a record directory (reports, evidence, archives, artifacts, review).",
+      "statement": "The logical correctness audit that feeds the improvement loop's idea discovery reports an UPDATE or DELETE without a WHERE clause as critical only in SQL that runs against live data: it does not report one in test SQL that runs against a disposable database, reports it as a warning in a migration, and gives each reported statement the line where that statement stands. It reports as warnings the two findings it can only guess from the text (a case expression without a catch-all, an assignment inside a condition), does not report a thrown error, an unguarded JSON.parse or an unhandled promise in test code, and does not scan minified files. The UX audit asks for keyboard support only on an element that has none of its own: it reads the element that carries the click handler, and native controls and components that render one are not reported. Idea discovery never proposes a file inside a record directory (reports, evidence, archives, artifacts, review).",
       "domain": "SYS",
       "actors": [
         "Maintainer",
@@ -30561,15 +30561,17 @@
       "contract": "AI_WORKFLOW.md",
       "implementation": [
         "scripts/lib/logical-correctness-audit.mjs",
-        "scripts/lib/discovery.mjs"
+        "scripts/lib/discovery.mjs",
+        "scripts/lib/ux-quality-audit.mjs"
       ],
       "tests": [
         "scripts/__tests__/logical-correctness-audit.test.mjs",
-        "scripts/__tests__/continuous-improvement-loop.test.mjs"
+        "scripts/__tests__/continuous-improvement-loop.test.mjs",
+        "scripts/__tests__/ux-quality-audit.test.mjs"
       ],
       "formalModels": [],
       "verification": "Executable tests over temporary repositories with operator, migration, test, record and minified files; classification is by path and rule, not a semantic analysis of the code.",
-      "evidence": "node --test scripts/__tests__/logical-correctness-audit.test.mjs scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
+      "evidence": "node --test scripts/__tests__/logical-correctness-audit.test.mjs scripts/__tests__/ux-quality-audit.test.mjs scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
       "status": "specified and implemented",
       "critical": false,
       "confidence": "high for the tested directories and rules; SQL kept in a directory the rule does not know is treated as live, and the remaining rules are still text heuristics",

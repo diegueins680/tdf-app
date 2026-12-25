@@ -63,6 +63,7 @@ The loop proposes changes; it never lands them:
 - it runs only in its own linked worktree (`CONTINUOUS_LOOP_WORKTREE`), so it cannot touch a checkout someone is working in
 - failed or unverified iterations are discarded, not checkpointed
 - idea discovery treats an `UPDATE` or `DELETE` without `WHERE` as critical only in SQL that can reach live data; test SQL is not reported and a migration is a warning
+- the UX audit asks for keyboard support only on the element that carries the click handler, and not when that element is a native control or a component that renders one
 - idea discovery never proposes a file in a record directory (`reports/`, `evidence/`, `archives/`, `artifacts/`, `review/`) or a minified file, and findings the audit can only guess from the text are warnings, not errors
 - the default unattended config keeps `pollGitHub` off until auth is healthy and you explicitly opt in
 
