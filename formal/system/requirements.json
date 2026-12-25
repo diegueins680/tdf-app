@@ -30508,6 +30508,67 @@
       }
     },
     {
+      "id": "SYS-LOOP-002",
+      "title": "The logical audit rates a whole-table write by where the statement runs",
+      "statement": "The logical correctness audit that feeds the improvement loop's idea discovery reports an UPDATE or DELETE without a WHERE clause as critical only in SQL that runs against live data. It does not report such a statement in test SQL that runs against a disposable database, reports it as a warning in a migration, and gives each reported statement the line where that statement stands.",
+      "domain": "SYS",
+      "actors": [
+        "Maintainer",
+        "Loop runner"
+      ],
+      "preconditions": [
+        "The file is tracked SQL in the repository."
+      ],
+      "inputs": [
+        "Repository-relative path of the SQL file",
+        "SQL statements of the file"
+      ],
+      "state": {
+        "finding": "not reported | warning | critical"
+      },
+      "allowedTransitions": [
+        "statement in test SQL -> not reported",
+        "statement in a migration -> warning",
+        "statement in any other SQL -> critical"
+      ],
+      "forbiddenTransitions": [
+        "statement in test SQL -> warning or critical",
+        "statement in a migration -> critical",
+        "second occurrence of a statement -> line of its first occurrence"
+      ],
+      "effects": [
+        "Idea discovery no longer ranks test setup or an applied migration's backfill ahead of every other finding."
+      ],
+      "authorization": "Not applicable: the audit reads tracked files and changes nothing.",
+      "privacy": "Findings hold repository paths and a shortened source line.",
+      "concurrency": "Not applicable: each run reads the files once.",
+      "idempotency": "The same tree gives the same findings.",
+      "failure": "A file that cannot be read fails the audit run; nothing is reported for it silently.",
+      "recovery": "Not applicable: the audit keeps no state.",
+      "observability": "Each finding names the rule, severity, file and line.",
+      "authority": "Owner instruction of 2026-12-25 to fix, improve and run the improvement loop.",
+      "source": "Owner instruction of 2026-12-25; the loop's trial iteration of that day, in which all 64 critical findings were test setup or applied migrations",
+      "property": "A whole-table write is critical only where it can reach live data, and its reported line is its own.",
+      "contract": "AI_WORKFLOW.md",
+      "implementation": [
+        "scripts/lib/logical-correctness-audit.mjs"
+      ],
+      "tests": [
+        "scripts/__tests__/logical-correctness-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Executable test over a temporary repository with operator, migration and test SQL; path classification by directory, not a semantic analysis of the statement.",
+      "evidence": "node --test scripts/__tests__/logical-correctness-audit.test.mjs on the candidate commit.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "high for the tested directories; SQL kept in a directory the rule does not know is treated as live",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local tests pass; hosted gates remain pending."
+      }
+    },
+    {
       "id": "SYS-PAYMENT-ALTERNATIVES-001",
       "title": "Show enabled payment alternatives after a failed attempt",
       "statement": "After a payment problem, show the other executable methods enabled for the same purchase, excluding the failed option. Preserve unresolved-attempt safety and the original purchase; never infer a failure from a status lookup error or create another payment merely to show alternatives.",
