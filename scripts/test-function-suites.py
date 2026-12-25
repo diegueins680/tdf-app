@@ -33,6 +33,7 @@ tip = load('tip', 'scripts/verify-artist-tip-fee.py')
 agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
 agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-split.py')
 agreement_commission = load('agreement_commission', 'scripts/verify-agreement-commission-due.py')
+agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -386,6 +387,22 @@ class MoneyFunctionTests(unittest.TestCase):
             'unknown name': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 (min commission nominalDeposit)'),
         })
 
+    def test_agreement_amounts(self):
+        self.check(agreement_amounts, 'agreementamounts', {
+            'deposit rate above whole admitted': ('| depositBps < 0 || depositBps > 10000 = Nothing', '| depositBps < 0 = Nothing', 'amounts-admission'),
+            'commission rounded half up': ('(toInteger amount * toInteger commissionBps) `div` 10000', '(toInteger amount * toInteger commissionBps + 5000) `div` 10000', 'amounts-commission'),
+            'deposit rounded up': ('(toInteger amount * toInteger depositBps + 5000) `div` 10000', '(toInteger amount * toInteger depositBps + 9999) `div` 10000', 'amounts-deposit'),
+            'deposit from the commission rate': ('(toInteger amount * toInteger depositBps + 5000) `div` 10000', '(toInteger amount * toInteger commissionBps + 5000) `div` 10000', 'amounts-deposit'),
+            'balance one short': ('in Just (commission, deposit, amount - deposit)', 'in Just (commission, deposit, amount - deposit - 1)', 'amounts-bounds'),
+        }, {
+            'amounts returned for a rejected input': ('  | amount <= 0 = Nothing\n  | commissionBps < 0', '  | amount <= 0 = Just (0, 0, 0)\n  | commissionBps < 0'),
+            'fourth part': ('in Just (commission, deposit, amount - deposit)', 'in Just (commission, deposit, amount - deposit, 0)'),
+            'third binding': ('          deposit = fromInteger', '          reserve = 0\n          deposit = fromInteger'),
+            'product in Int64': ('fromInteger ((toInteger amount * toInteger commissionBps) `div` 10000)', '(amount * commissionBps) `div` 10000'),
+            'quot': ('toInteger commissionBps) `div` 10000', 'toInteger commissionBps) `quot` 10000'),
+            'Integer result': ('agreementAmounts :: Int -> Int -> Int64 -> Maybe (Int64, Int64, Int64)\n', 'agreementAmounts :: Int -> Int -> Int64 -> Maybe (Integer, Int64, Int64)\n'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -446,7 +463,8 @@ class ProducerTests(unittest.TestCase):
                                   ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
                                   ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001'),
                                   ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001'),
-                                  ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001')):
+                                  ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001'),
+                                  ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

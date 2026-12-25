@@ -37373,6 +37373,82 @@
         ],
         "parent": "MKT-AGREEMENT-PAYMENT-001"
       }
+    },
+    {
+      "id": "MKT-AGREEMENT-AMOUNTS-FUNCTION-001",
+      "title": "Marketplace agreement frozen amounts function",
+      "statement": "agreementAmounts returns no amounts when the agreed amount is not positive or either rate is outside 0 to 10000 basis points; otherwise it returns the commission rounded down, the deposit rounded to the nearest minor unit with a half going up, and the balance, where the commission and the deposit are between zero and the amount and the deposit and the balance add up to the amount.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit commission rate in basis points",
+        "Signed 64-bit deposit rate in basis points",
+        "Signed 64-bit agreed amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementAmounts; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Amounts for a non-positive agreed amount or a rate outside 0 to 10000 basis points",
+        "Commission above the rate",
+        "Deposit rounded other than to the nearest minor unit, a half going up",
+        "Commission or deposit above the agreed amount",
+        "Deposit and balance that do not add up to the agreed amount",
+        "Negative balance"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-amounts.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function applies the rates it is given; which rates an agreement uses is decided by its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit commission rate, deposit rate, amount: result = Nothing iff not (amount > 0 and 0 <= commission rate <= 10000 and 0 <= deposit rate <= 10000); otherwise commission = floor(amount * commission rate / 10000); deposit = floor((amount * deposit rate + 5000) / 10000); 0 <= commission <= amount; 0 <= deposit <= amount; balance >= 0; deposit + balance = amount",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementAmounts; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-admission",
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-commission",
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-deposit",
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-bounds"
+        ],
+        "parent": "MKT-AGREEMENT-001"
+      }
     }
   ]
 }

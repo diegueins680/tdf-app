@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The sixteen requirements below are different in kind. Each
+no proof covers that much. The seventeen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -30,6 +30,7 @@ completely, for every input in the declared domain.
 | MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001 | `TDF.Directory.Policy.agreementProcessingFee` | `fee-admission`, `fee-exact`, `fee-bounds` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001 | `TDF.Directory.Policy.agreementPaymentSplit` | `split-admission`, `split-parts`, `split-provider-bears-fee`, `split-platform-bears-fee` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001 | `TDF.Directory.Policy.agreementCommissionDue` | `due-on-deposit`, `due-on-balance`, `due-bounds`, `due-total` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-AGREEMENT-AMOUNTS-FUNCTION-001 | `TDF.Directory.Policy.agreementAmounts` | `amounts-admission`, `amounts-commission`, `amounts-deposit`, `amounts-bounds` | MKT-AGREEMENT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -293,6 +294,29 @@ processor fee ate into it, the caller passes the smaller amount and the balance 
 grows by the difference; whether the caller passes the right amount is outside the
 contract.
 
+## Marketplace agreement frozen amounts — MKT-AGREEMENT-AMOUNTS-FUNCTION-001
+
+Contract [agreement-amounts-function.json](agreement-amounts-function.json), producer
+`scripts/verify-agreement-amounts.py`. The three rejecting guards, the two local
+bindings and the returned triple are read from the source. Both rates and the amount
+range over every signed 64-bit value; the products are computed in unbounded
+`Integer`, as written, so the contract needs no upper limit on the amount.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| amounts-admission | result is Nothing iff not (amount > 0 and both rates in 0..10000) |
+| amounts-commission | accepted inputs: 10000 * commission <= amount * commission rate < 10000 * (commission + 1) |
+| amounts-deposit | accepted inputs: 10000 * deposit - 5000 <= amount * deposit rate < 10000 * deposit + 5000 |
+| amounts-bounds | accepted inputs: 0 <= commission <= amount; 0 <= deposit <= amount; balance >= 0; deposit + balance = amount |
+
+Both roundings are stated as inequalities on the exact product, not as the source's
+divisions. Witnesses: a commission rounded down, a deposit rounded up, one rounded
+down, an exact half going up, an agreement with no deposit, and the largest inputs.
+Controls: a zero amount admitted, a commission rate of 10001 admitted, a negative
+deposit rate admitted, the commission rounded up, the deposit rounded down, and the
+whole amount as balance. The contract
+does not say which rates an agreement uses, and the stored row is outside it.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -316,7 +340,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the thirty-two obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the thirty-six obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -341,7 +365,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the sixteen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the seventeen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
