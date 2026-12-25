@@ -37452,6 +37452,80 @@
         ],
         "parent": "MKT-AGREEMENT-001"
       }
+    },
+    {
+      "id": "MKT-CLASSIFIED-SLOTS-FUNCTION-001",
+      "title": "Classified slot accounting functions",
+      "statement": "slotsAfterAccept returns no count when no slot remains and otherwise one slot fewer, never below zero. For a classified with 1 to 100 slots and a remaining count from 0 to the total, slotsAfterRelease returns one slot more, capped at the total, and accepting then releasing returns the count it started from.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit remaining slot count",
+        "Signed 64-bit total slot count, for the release function"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.slotsAfterAccept and slotsAfterRelease; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Acceptance when no slot remains",
+        "Acceptance that consumes no slot or more than one",
+        "Negative remaining count",
+        "Release above the total",
+        "Release that returns no slot while below the total"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-classified-slots.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "At the largest Int the release increment wraps. A classified holds at most 100 slots, so the release claims assume a total of 1 to 100 and a remaining count from 0 to the total."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit remaining: accept = Nothing iff remaining < 1; otherwise accept = remaining - 1 >= 0. For 1 <= total <= 100 and 0 <= remaining <= total: release = remaining + 1 if remaining < total, else total; 0 <= release <= total; and release(total, accept(remaining)) = remaining when remaining >= 1",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.slotsAfterAccept and slotsAfterRelease; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not part of this contract",
+        "obligations": [
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:accept-admission",
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:accept-consumes-one",
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:release-returns-one",
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:accept-then-release"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
     }
   ]
 }

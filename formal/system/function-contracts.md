@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The seventeen requirements below are different in kind. Each
+no proof covers that much. The eighteen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -31,6 +31,7 @@ completely, for every input in the declared domain.
 | MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001 | `TDF.Directory.Policy.agreementPaymentSplit` | `split-admission`, `split-parts`, `split-provider-bears-fee`, `split-platform-bears-fee` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001 | `TDF.Directory.Policy.agreementCommissionDue` | `due-on-deposit`, `due-on-balance`, `due-bounds`, `due-total` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-AGREEMENT-AMOUNTS-FUNCTION-001 | `TDF.Directory.Policy.agreementAmounts` | `amounts-admission`, `amounts-commission`, `amounts-deposit`, `amounts-bounds` | MKT-AGREEMENT-001 |
+| MKT-CLASSIFIED-SLOTS-FUNCTION-001 | `TDF.Directory.Policy.slotsAfterAccept`, `slotsAfterRelease` | `accept-admission`, `accept-consumes-one`, `release-returns-one`, `accept-then-release` | MKT-DEMAND-OFFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -317,6 +318,29 @@ deposit rate admitted, the commission rounded up, the deposit rounded down, and 
 whole amount as balance. The contract
 does not say which rates an agreement uses, and the stored row is outside it.
 
+## Classified slot accounting — MKT-CLASSIFIED-SLOTS-FUNCTION-001
+
+Contract [classified-slots-function.json](classified-slots-function.json), producer
+`scripts/verify-classified-slots.py`. Both definitions are read from the source. The
+remaining count given to `slotsAfterAccept` ranges over every signed 64-bit value.
+The release claims assume what a classified can hold: a total of 1 to 100 slots and a
+remaining count from 0 to the total.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accept-admission | accept is Nothing iff remaining < 1 |
+| accept-consumes-one | otherwise accept + 1 = remaining and accept >= 0 |
+| release-returns-one | held counts: release = remaining + 1 if remaining < total, else total; 0 <= release <= total |
+| accept-then-release | held counts with remaining >= 1: release(total, accept(remaining)) = remaining |
+
+A retained witness shows the limit of the release claims: at the largest `Int` the
+increment wraps and the result is negative. The other witnesses: the last slot
+accepted, no slot left, a release below the total and one capped at it. Controls:
+acceptance with no slot, acceptance that consumes nothing or two, a release that is
+not capped, one that returns nothing, and one that refills every slot. The contract
+does not cover which offers may be accepted or withdrawn, the stored columns or
+their locking.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -340,7 +364,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the thirty-six obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -365,7 +389,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the seventeen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the eighteen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

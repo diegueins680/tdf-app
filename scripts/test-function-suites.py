@@ -34,6 +34,7 @@ agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.p
 agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-split.py')
 agreement_commission = load('agreement_commission', 'scripts/verify-agreement-commission-due.py')
 agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.py')
+classified_slots = load('classified_slots', 'scripts/verify-classified-slots.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -403,6 +404,20 @@ class MoneyFunctionTests(unittest.TestCase):
             'Integer result': ('agreementAmounts :: Int -> Int -> Int64 -> Maybe (Int64, Int64, Int64)\n', 'agreementAmounts :: Int -> Int -> Int64 -> Maybe (Integer, Int64, Int64)\n'),
         })
 
+    def test_classified_slots(self):
+        self.check(classified_slots, 'classifiedslots', {
+            'last slot refused': ('  | remaining <= 0 = Nothing', '  | remaining <= 1 = Nothing', 'accept-admission'),
+            'accept adds a slot': ('  | otherwise = Just (remaining - 1)', '  | otherwise = Just (remaining + 1)', 'accept-consumes-one'),
+            'release returns two': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining = min total (remaining + 2)', 'release-returns-one'),
+            'release resets to total': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining = min total (total + 1)', 'accept-then-release'),
+        }, {
+            'count returned when no slot remains': ('  | remaining <= 0 = Nothing', '  | remaining <= 0 = Just 0'),
+            'third guard': ('  | otherwise = Just (remaining - 1)', '  | remaining == 1 = Just 0\n  | otherwise = Just (remaining - 1)'),
+            'accepted branch without Just': ('  | otherwise = Just (remaining - 1)', '  | otherwise = pure (remaining - 1)'),
+            'guarded release': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining\n  | remaining >= total = total\n  | otherwise = remaining + 1'),
+            'Int64 counts': ('slotsAfterRelease :: Int -> Int -> Int\n', 'slotsAfterRelease :: Int64 -> Int64 -> Int64\n'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -464,7 +479,8 @@ class ProducerTests(unittest.TestCase):
                                   ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001'),
                                   ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001'),
                                   ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001'),
-                                  ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001')):
+                                  ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001'),
+                                  ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})
