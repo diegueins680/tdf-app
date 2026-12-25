@@ -108,7 +108,7 @@ settlementOrderNet sellerNet refunded adjusted =
 
 admissible :: Text
 admissible =
-  " FROM merch_order placed WHERE placed.id=?::uuid AND placed.payment_status IN ('paid','partially_refunded')\
+  " FROM merch_order placed WHERE placed.id=?::uuid AND placed.payment_status IN ('paid','partially_refunded','refunded')\
   \ AND placed.processor_fee_status='unknown' AND placed.settlement_status IN ('not_ready','ready')"
 
 -- | Record the cost a provider reported for the payment of an order. True
@@ -166,7 +166,7 @@ recordStaffProcessorFee orderId feeMinor evidenceReference note actor = do
     :: SqlPersistT IO [(Single Text, Single Text, Single Int64, Single Text, Single Int64)]
   case current of
     [(Single payment, Single status, Single recorded, Single settlement, Single netBeforeFee)]
-      | payment `notElem` ["paid", "partially_refunded"] -> pure (Left StaffFeeNotPaid)
+      | payment `notElem` ["paid", "partially_refunded", "refunded"] -> pure (Left StaffFeeNotPaid)
       | status `notElem` ["unknown", "staff_recorded"] -> pure (Left StaffFeeProviderReported)
       | status == "staff_recorded" && recorded == feeMinor -> pure (Right False)
       | settlement `notElem` ["not_ready", "ready"] -> pure (Left StaffFeeInSettlement)

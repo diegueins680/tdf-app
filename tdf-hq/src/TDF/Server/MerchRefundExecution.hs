@@ -22,6 +22,7 @@ module TDF.Server.MerchRefundExecution
   , merchRefundExecutionServerWithManager
   , refundSelectSql
   , refuseUnknownProcessorFees
+  , refuseSettlementWithOpenRefund
   ) where
 
 import           Codec.Picture (DynamicImage(..), convertRGB8, decodeImage, imageHeight, imageWidth, saveJpgImage)
@@ -225,6 +226,21 @@ refuseUnknownProcessorFees orderIds = do
     [PersistArray (map (PersistText . UUID.toText) orderIds)] :: SqlPersistT IO [Single Text])
   unless (null rows) $ throwError (conflict
     ("Record the processor cost of these orders before preparing their settlement: "
+      <> T.intercalate ", " [number | Single number <- rows]))
+
+-- | A settlement is neither approved nor paid while a refund of one of its
+-- orders is open: that refund may complete at any moment and change what the
+-- seller is owed. The order is named so staff know what to finish first. The
+-- database refuses it too (merch_settlement_refund_guard).
+refuseSettlementWithOpenRefund :: UUID -> AppM ()
+refuseSettlementWithOpenRefund settlementId = do
+  rows <- runDB (rawSql
+    "SELECT placed.order_number FROM merch_settlement_order linked JOIN merch_order placed ON placed.id=linked.order_id\
+    \ WHERE linked.settlement_id=?::uuid AND EXISTS(SELECT 1 FROM commerce_refund refund WHERE refund.checkout_id=placed.checkout_id\
+    \ AND refund.status IN ('requested','approved','processing')) ORDER BY placed.order_number LIMIT 5"
+    [PersistText (UUID.toText settlementId)] :: SqlPersistT IO [Single Text])
+  unless (null rows) $ throwError (conflict
+    ("A refund of these orders is still open. Finish or cancel it before approving or paying their settlement: "
       <> T.intercalate ", " [number | Single number <- rows]))
 
 -- ---------------------------------------------------------------------------

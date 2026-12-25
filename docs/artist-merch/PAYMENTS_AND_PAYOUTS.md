@@ -304,7 +304,11 @@ What happens when something goes wrong:
   its PayPal identifier (`POST …/provider-reference`) and read it back
   (`POST …/reconcile`); the identifier is only a candidate, and it completes
   the refund only if PayPal's record matches. If the refund is not there,
-  nothing in the system releases it: see "Decisions still open".
+  nobody makes another refund: the screen shows the same state while the
+  first request is still on its way, so its absence from the panel does not
+  allow a second movement of money. It stays on hold until it is reconciled
+  with PayPal, and nothing in the system releases it: see "Decisions still
+  open".
 - The fee PayPal says it returned with a refund is stored as reported
   (`providerFeeRefundedMinor`), or left empty when PayPal does not say. The
   order's processor cost is not changed by a refund.
@@ -327,6 +331,24 @@ refunded goods to its adjustment. The paid settlement and its receipt are not
 rewritten. Recovering the money from the seller, or netting it against her
 next settlement, is done by hand.
 
+**Before the seller was paid.** A settlement copies its orders' refunded and
+returned-commission amounts when it is prepared. If a refund completes while
+the settlement is under review, approved or on hold, the database updates
+that copy and the settlement's totals in the same transaction and puts the
+settlement on hold, with a note and an audit event
+(`settlement.held_for_refund`). Someone other than its preparer approves the
+new total before it can be paid. A settlement is neither approved nor paid
+while a refund of one of its orders is open (requested, approved or being
+executed): the API names the order, and the database refuses it too.
+
+**A fully refunded order.** The buyer got everything back and TDF returned
+its commission, but the processor's cost was not returned. Such an order,
+delivered or returned, stays eligible for a settlement while it nets to
+something, and its cost can still be recorded, so the seller's next
+settlement carries it (for example −110 next to an order worth 2640 gives
+2530). An order fully refunded before it was delivered does not enter a
+settlement.
+
 ### Decisions still open
 
 - A PayPal refund whose outcome is unknown and that PayPal's panel does not
@@ -336,6 +358,8 @@ next settlement, is done by hand.
 - Whether the refunded part of a processor cost should change what the seller
   is owed. Today it is recorded and changes nothing.
 - How an `adjusted` order is recovered from the seller.
+- Who bears the processor's cost of an order that was fully refunded before
+  delivery. Today it never enters a settlement, so TDF bears it.
 
 ## Not in this change
 
@@ -355,8 +379,11 @@ unknown cost of a card payment and how it blocks a settlement in the API and
 in the database, the staff record and its correction, what the seller sees,
 refunds switched off and reserved to strict administrators, the receipt of a
 refund made outside TDF under the two-person rule, idempotent and partial
-refunds within the paid balance, an interrupted refund, and a refund after the
-seller was paid.
+refunds within the paid balance, an interrupted refund, a refund after the
+seller was paid, a refund while the settlement is still unpaid (approval and
+payment refused while it is open, then the settlement recalculated and put on
+hold), and a fully refunded order whose processor cost is netted in the next
+settlement.
 
 The PayPal side runs in `scripts/test-artist-merch-runtime.sh` against canned
 PayPal answers (no network): the fee recorded on capture, one refund request,

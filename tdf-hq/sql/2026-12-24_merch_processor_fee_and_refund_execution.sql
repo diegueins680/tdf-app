@@ -76,7 +76,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Processor cost names an unknown store order';
   END IF;
-  IF target.payment_status NOT IN ('paid','partially_refunded') THEN
+  -- A fully refunded order keeps the cost of its payment, so it can still be
+  -- recorded: the settlement nets it (section 4).
+  IF target.payment_status NOT IN ('paid','partially_refunded','refunded') THEN
     RAISE EXCEPTION 'A processor cost is recorded only for a paid store order';
   END IF;
   IF NEW.currency <> target.currency THEN
@@ -382,6 +384,129 @@ UPDATE merch_order placed SET refunded_minor = checkout.refunded_minor, updated_
     AND checkout.domain_order_id = placed.id::text
     AND checkout.status IN ('partially_refunded','refunded')
     AND placed.refunded_minor IS DISTINCT FROM checkout.refunded_minor;
+
+-- ---------------------------------------------------------------------------
+-- 4. A settlement that is not yet paid follows the refunds of its orders
+-- ---------------------------------------------------------------------------
+
+-- A settlement copies each order's refunded and returned-commission amounts
+-- when it is prepared. A refund that completes afterwards changed the order
+-- but not the copy, so the settlement could still be approved and paid for
+-- the amount from before the refund. Now the copy follows the order while the
+-- settlement is unpaid, and the settlement goes on hold: someone other than
+-- its preparer has to approve the new total. A paid settlement is not
+-- touched; its order becomes 'adjusted' as before (merch_apply_refund_state).
+CREATE OR REPLACE FUNCTION merch_settlement_follow_orders(settlement_value UUID, order_value UUID)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  target merch_settlement%ROWTYPE;
+BEGIN
+  -- The same row lock the payment receipt takes: one of the two goes first.
+  SELECT * INTO target FROM merch_settlement WHERE id = settlement_value FOR UPDATE;
+  IF NOT FOUND OR target.status NOT IN ('draft','under_review','approved','held') THEN
+    RETURN;
+  END IF;
+  UPDATE merch_settlement_order linked
+     SET refund_minor = placed.refunded_minor, adjustment_minor = placed.adjusted_minor
+    FROM merch_order placed
+   WHERE linked.settlement_id = settlement_value AND placed.id = linked.order_id
+     AND (linked.refund_minor, linked.adjustment_minor)
+         IS DISTINCT FROM (placed.refunded_minor, placed.adjusted_minor);
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+  UPDATE merch_settlement settlement SET
+    refunds_minor = totals.refunds,
+    adjustments_minor = totals.adjustments,
+    seller_net_minor = totals.seller_net,
+    status = CASE WHEN settlement.status IN ('under_review','approved') THEN 'held' ELSE settlement.status END,
+    review_notes = CASE WHEN settlement.status IN ('under_review','approved') THEN
+      left(coalesce(settlement.review_notes || E'\n', '')
+        || 'On hold: a refund of one of its orders completed after this settlement was prepared. Its totals were recalculated; review and approve it again.', 2000)
+      ELSE settlement.review_notes END,
+    updated_at = now()
+  FROM (SELECT coalesce(sum(refund_minor), 0) AS refunds,
+               coalesce(sum(adjustment_minor), 0) AS adjustments,
+               coalesce(sum(seller_net_minor - refund_minor + adjustment_minor), 0) AS seller_net
+          FROM merch_settlement_order WHERE settlement_id = settlement_value) totals
+  WHERE settlement.id = settlement_value;
+  UPDATE merch_order placed SET settlement_status = 'held', updated_at = now()
+    FROM merch_settlement_order linked
+   WHERE linked.settlement_id = settlement_value AND placed.id = linked.order_id
+     AND placed.settlement_status IN ('under_review','approved');
+  INSERT INTO merch_audit_event(store_id, actor_type, action, entity_type, entity_id, correlation_id, before_state, after_state, metadata)
+  SELECT target.store_id, 'system', 'settlement.held_for_refund', 'settlement', settlement_value::text,
+         gen_random_uuid()::text,
+         jsonb_build_object('status', target.status, 'sellerNetMinor', target.seller_net_minor),
+         jsonb_build_object('status', held.status, 'sellerNetMinor', held.seller_net_minor),
+         jsonb_strip_nulls(jsonb_build_object('orderId', order_value))
+    FROM merch_settlement held WHERE held.id = settlement_value;
+END $$;
+
+CREATE OR REPLACE FUNCTION merch_order_amounts_reach_settlement()
+RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  settlement_value UUID;
+BEGIN
+  SELECT settlement_id INTO settlement_value FROM merch_settlement_order WHERE order_id = NEW.id;
+  IF FOUND THEN
+    PERFORM merch_settlement_follow_orders(settlement_value, NEW.id);
+  END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS merch_order_amounts_reach_settlement_trigger ON merch_order;
+CREATE TRIGGER merch_order_amounts_reach_settlement_trigger
+  AFTER UPDATE ON merch_order
+  FOR EACH ROW
+  WHEN ((OLD.refunded_minor, OLD.adjusted_minor) IS DISTINCT FROM (NEW.refunded_minor, NEW.adjusted_minor))
+  EXECUTE FUNCTION merch_order_amounts_reach_settlement();
+
+-- Approval and payment, whatever asks for them: refused while a refund of one
+-- of the settlement's orders is open (it may complete at any moment), and
+-- refused if the copy no longer matches its orders. A refund is always open,
+-- in a committed state, before it completes, so a payment that passes this
+-- check cannot overlap a completion it did not see.
+CREATE OR REPLACE FUNCTION merch_settlement_refund_guard()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM merch_settlement_order linked
+    JOIN merch_order placed ON placed.id = linked.order_id
+    WHERE linked.settlement_id = NEW.id
+      AND ((linked.refund_minor, linked.adjustment_minor)
+             IS DISTINCT FROM (placed.refunded_minor, placed.adjusted_minor)
+           OR EXISTS (SELECT 1 FROM commerce_refund refund
+                      WHERE refund.checkout_id = placed.checkout_id
+                        AND refund.status IN ('requested','approved','processing')))
+  ) THEN
+    RAISE EXCEPTION 'A settlement is not approved or paid while a refund of one of its orders is open, or while its amounts differ from its orders';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS merch_settlement_refund_guard_trigger ON merch_settlement;
+CREATE TRIGGER merch_settlement_refund_guard_trigger
+  BEFORE UPDATE OF status ON merch_settlement
+  FOR EACH ROW
+  WHEN (NEW.status IN ('approved','paid') AND NEW.status IS DISTINCT FROM OLD.status)
+  EXECUTE FUNCTION merch_settlement_refund_guard();
+
+-- Unpaid settlements whose copy already differs from their orders.
+DO $$
+DECLARE
+  stale RECORD;
+BEGIN
+  FOR stale IN
+    SELECT DISTINCT linked.settlement_id
+      FROM merch_settlement_order linked
+      JOIN merch_settlement settlement ON settlement.id = linked.settlement_id
+      JOIN merch_order placed ON placed.id = linked.order_id
+     WHERE settlement.status IN ('draft','under_review','approved','held')
+       AND (linked.refund_minor, linked.adjustment_minor)
+           IS DISTINCT FROM (placed.refunded_minor, placed.adjusted_minor)
+  LOOP
+    PERFORM merch_settlement_follow_orders(stale.settlement_id, NULL);
+  END LOOP;
+END $$;
 
 COMMENT ON COLUMN merch_order.processor_fee_status IS 'Where processor_fee_minor comes from: unknown (nothing recorded; blocks settlement), provider_reported, staff_recorded or no_fee.';
 COMMENT ON TABLE merch_order_processor_fee IS 'Append-only record of every processor cost recorded for a store order. The order repeats the newest row.';

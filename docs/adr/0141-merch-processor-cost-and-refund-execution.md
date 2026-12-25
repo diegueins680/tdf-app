@@ -54,7 +54,10 @@ Faltaban dos piezas para poder encender el cobro de pedidos de tienda:
    una respuesta que no coincide, el reembolso queda `outcome_unknown`, conserva
    su saldo reservado y abre un caso de conciliación. El sistema no reenvía ni
    libera. La salida es que el personal encuentre el reembolso en el panel de
-   PayPal, registre su identificador y lo lea de vuelta.
+   PayPal, registre su identificador y lo lea de vuelta. Si no aparece en el
+   panel, nadie hace otro reembolso: el mismo estado se ve mientras la primera
+   solicitud sigue en camino, así que la ausencia en el panel no autoriza otro
+   movimiento de dinero. Queda en espera hasta que se concilie con PayPal.
 9. **Los demás medios de pago van por comprobante.** En este repositorio no
    existe llamada de reembolso de Datafast, PayPhone ni Placetopay para pedidos
    de tienda, y una transferencia bancaria no tiene proveedor que la devuelva.
@@ -68,7 +71,23 @@ Faltaban dos piezas para poder encender el cobro de pedidos de tienda:
 12. **Pedido ya pagado a la vendedora.** El trigger existente marca el pedido
     `adjusted` y suma a su ajuste la comisión de lo reembolsado. La liquidación
     pagada y su comprobante no se reescriben.
-13. **Sin flags nuevos.** PayPal exige `merch.refunds`,
+13. **Liquidación aún no pagada.** La liquidación copia los montos del pedido
+    al prepararse. Si un reembolso se completa antes de pagar a la vendedora,
+    la base actualiza esa copia y los totales en la misma transacción y deja la
+    liquidación `held` con una nota y un evento de auditoría; alguien distinto
+    de quien la preparó aprueba el nuevo total. Además, ni la API ni la base
+    aprueban o pagan una liquidación mientras un pedido suyo tenga un
+    reembolso abierto (`requested`, `approved`, `processing`) o mientras la
+    copia difiera del pedido. Un reembolso siempre está abierto y confirmado
+    antes de completarse, de modo que un pago que pasa esa comprobación no se
+    cruza con un reembolso que no vio; la actualización toma además el mismo
+    bloqueo de fila que el comprobante de pago.
+14. **Pedido reembolsado por completo.** Si todavía deja un saldo (el costo
+    del procesador que nadie devolvió), sigue siendo elegible para una
+    liquidación y su costo se puede anotar. Así la siguiente liquidación lo
+    descuenta, igual que ya ocurría con un reembolso parcial. Solo aplica a
+    pedidos entregados o devueltos, como el resto de la elegibilidad.
+15. **Sin flags nuevos.** PayPal exige `merch.refunds`,
     `checkout.paypal.refunds`, `checkout.paypal.refund_reconciliation`, las
     capacidades de reembolso verificadas y las credenciales del servidor. El
     comprobante manual exige `merch.refunds`.
@@ -92,6 +111,11 @@ Faltaban dos piezas para poder encender el cobro de pedidos de tienda:
 - Un reembolso de PayPal sin respuesta que tampoco aparece en el panel queda
   reservado indefinidamente hasta que se decida cómo liberarlo.
 - La recuperación del dinero de un pedido `adjusted` sigue siendo manual.
+- Una liquidación con un reembolso abierto en alguno de sus pedidos no avanza
+  hasta que ese reembolso se complete, falle o se cancele.
+- Un pedido reembolsado por completo que nunca se entregó (cancelado antes del
+  envío) no entra en una liquidación; su costo del procesador lo asume TDF
+  mientras no se decida otra cosa.
 - La migración también corrige el monto reembolsado del pedido, que no se
   actualizaba en el segundo reembolso parcial.
 - Los nombres de campo de PayPal (`seller_receivable_breakdown.paypal_fee` en

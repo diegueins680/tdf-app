@@ -14,6 +14,11 @@
 #   and also after the server stopped half way;
 # * a refund of an order already paid to its seller marks it adjusted and
 #   returns the commission of the refunded goods.
+# * a refund that completes before the seller is paid reaches the settlement:
+#   approval and payment are refused while it is open, and its completion
+#   recalculates the settlement and puts it on hold;
+# * a delivered order refunded in full still carries its processor cost into
+#   the seller's next settlement.
 #
 # The PayPal side (the fee PayPal reports on capture, one refund request, no
 # second request after a crash or a lost answer, readback) needs PayPal's
@@ -175,25 +180,28 @@ expect "staff cannot overwrite a cost its payment method settled" "$(record_fee 
 # --- An order paid by card: the cost is unknown until staff record it ---------
 # Datafast does not report what it charges. The paid order a Datafast payment
 # leaves is created directly: this server holds no Datafast credentials.
-card_order="aa000000-0000-4000-8000-0000000000d1"; card_checkout="ab000000-0000-4000-8000-0000000000d1"
-query "INSERT INTO merch_order(id,order_number,store_id,customer_email,customer_name,lookup_token_hash,currency,
-    product_subtotal_minor,shipping_minor,tdf_commission_bps,tdf_commission_minor,seller_net_minor,total_minor,
-    commercial_status,payment_status,fulfillment_status,settlement_status,shipping_method,
-    shipping_zone_snapshot,recipient_snapshot,policy_snapshot,commission_snapshot,create_idempotency_key,create_request_sha256,confirmed_at,completed_at)
-  VALUES('${card_order}','TDF-MERCH-CARD0001','${store_id}','card.buyer@example.test','Synthetic Card Buyer',encode(digest('synthetic-card-order-token','sha256'),'hex'),'USD',
-    2500,500,1000,250,2750,3000,'completed','paid','delivered','ready','national_shipping',
-    '{\"deliveryMethod\":\"national_shipping\",\"rateMinor\":500}','{\"name\":\"Synthetic Card Buyer\",\"countryCode\":\"EC\",\"city\":\"Quito\",\"addressLine1\":\"Synthetic address\"}',
-    '{\"version\":1}','{\"commissionBps\":1000,\"basis\":\"product_subtotal_after_discount\"}','synthetic-card-order-0001',encode(digest('synthetic-card-order-request','sha256'),'hex'),now(),now());
-  INSERT INTO merch_order_line(order_id,line_number,product_id,variant_id,quantity,unit_price_minor,subtotal_minor,total_minor,product_snapshot,variant_snapshot,policy_snapshot)
-    VALUES('${card_order}',1,'${product_id}','${variant_id}',1,2500,2500,2500,'{\"name\":\"Camiseta\"}','{\"sku\":\"REEMB-M\",\"name\":\"M\"}','{\"version\":1}');
-  INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,subtotal_minor,fee_minor,total_minor,paid_minor,customer_email,lookup_token_hash,idempotency_key,expires_at,paid_at)
-    VALUES('${card_checkout}','merch_order','${card_order}','paid','sandbox','USD',2500,500,3000,3000,'card.buyer@example.test',encode(digest('synthetic-card-checkout-token','sha256'),'hex'),'synthetic-card-checkout-0001',now()+interval '20 minutes',now());
-  UPDATE merch_order SET checkout_id='${card_checkout}' WHERE id='${card_order}';
-  INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,description,quantity,unit_amount_minor,subtotal_minor,total_minor,snapshot) VALUES
-    ('${card_checkout}',1,'merch_variant','${variant_id}','1','Camiseta — M',1,2500,2500,2500,'{\"storeId\":\"${store_id}\"}'),
-    ('${card_checkout}',2,'merch_shipping','${zone_id}','1','Envío nacional',1,500,500,500,'{\"storeId\":\"${store_id}\"}');
-  INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key)
-    VALUES('${card_checkout}','datafast','sandbox','create','succeeded',3000,'USD','synthetic-datafast-merchant','synthetic-card-payment-0001');" >/dev/null
+card_paid_order() { # card_paid_order <two hex digits> <number> : a delivered order paid by card, as a Datafast payment leaves it
+  query "INSERT INTO merch_order(id,order_number,store_id,customer_email,customer_name,lookup_token_hash,currency,
+      product_subtotal_minor,shipping_minor,tdf_commission_bps,tdf_commission_minor,seller_net_minor,total_minor,
+      commercial_status,payment_status,fulfillment_status,settlement_status,shipping_method,
+      shipping_zone_snapshot,recipient_snapshot,policy_snapshot,commission_snapshot,create_idempotency_key,create_request_sha256,confirmed_at,completed_at)
+    VALUES('aa000000-0000-4000-8000-0000000000$1','TDF-MERCH-CARD$2','${store_id}','card.buyer@example.test','Synthetic Card Buyer',encode(digest('synthetic-card-order-token-$1','sha256'),'hex'),'USD',
+      2500,500,1000,250,2750,3000,'completed','paid','delivered','ready','national_shipping',
+      '{\"deliveryMethod\":\"national_shipping\",\"rateMinor\":500}','{\"name\":\"Synthetic Card Buyer\",\"countryCode\":\"EC\",\"city\":\"Quito\",\"addressLine1\":\"Synthetic address\"}',
+      '{\"version\":1}','{\"commissionBps\":1000,\"basis\":\"product_subtotal_after_discount\"}','synthetic-card-order-$1',encode(digest('synthetic-card-order-request-$1','sha256'),'hex'),now(),now());
+    INSERT INTO merch_order_line(order_id,line_number,product_id,variant_id,quantity,unit_price_minor,subtotal_minor,total_minor,product_snapshot,variant_snapshot,policy_snapshot)
+      VALUES('aa000000-0000-4000-8000-0000000000$1',1,'${product_id}','${variant_id}',1,2500,2500,2500,'{\"name\":\"Camiseta\"}','{\"sku\":\"REEMB-M\",\"name\":\"M\"}','{\"version\":1}');
+    INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,subtotal_minor,fee_minor,total_minor,paid_minor,customer_email,lookup_token_hash,idempotency_key,expires_at,paid_at)
+      VALUES('ab000000-0000-4000-8000-0000000000$1','merch_order','aa000000-0000-4000-8000-0000000000$1','paid','sandbox','USD',2500,500,3000,3000,'card.buyer@example.test',encode(digest('synthetic-card-checkout-token-$1','sha256'),'hex'),'synthetic-card-checkout-$1',now()+interval '20 minutes',now());
+    UPDATE merch_order SET checkout_id='ab000000-0000-4000-8000-0000000000$1' WHERE id='aa000000-0000-4000-8000-0000000000$1';
+    INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,description,quantity,unit_amount_minor,subtotal_minor,total_minor,snapshot) VALUES
+      ('ab000000-0000-4000-8000-0000000000$1',1,'merch_variant','${variant_id}','1','Camiseta — M',1,2500,2500,2500,'{\"storeId\":\"${store_id}\"}'),
+      ('ab000000-0000-4000-8000-0000000000$1',2,'merch_shipping','${zone_id}','1','Envío nacional',1,500,500,500,'{\"storeId\":\"${store_id}\"}');
+    INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key)
+      VALUES('ab000000-0000-4000-8000-0000000000$1','datafast','sandbox','create','succeeded',3000,'USD','synthetic-datafast-merchant','synthetic-card-payment-$1');" >/dev/null
+  printf 'aa000000-0000-4000-8000-0000000000%s' "$1"
+}
+card_order="$(card_paid_order d1 0001)"
 expect "an order paid by card has an unknown processor cost" "$(fee_state "${card_order}")" "unknown/0/2750/0"
 
 orders="$(json -H "${owner}" "${seller}/orders")"
@@ -349,6 +357,57 @@ expect "the paid order is marked adjusted and the commission of the refunded goo
 expect "the settlement already paid is not rewritten" "$(query "SELECT status||'/'||seller_net_minor||'/'||refunds_minor||'/'||adjustments_minor FROM merch_settlement WHERE id='${settlement_id}';")" "paid/2640/0/0"
 expect "the processor cost of the order is not assumed returned" "$(fee_state "${card_order}")/$(printf '%s' "${adjusted}" | body | field providerFeeRefundedMinor)" "staff_recorded/110/2640/2/undefined"
 
+
+# --- A refund while the settlement is not yet paid ----------------------------
+# The settlement copied the order's amounts when it was prepared. A refund that
+# completes before the seller is paid must reach that copy: otherwise the
+# seller would be paid for goods whose price went back to the buyer.
+settlement_state() { query "SELECT settlement.status||'/'||settlement.seller_net_minor||'/'||settlement.refunds_minor||'/'||settlement.adjustments_minor||'/'||(SELECT string_agg(linked.refund_minor||':'||linked.adjustment_minor||':'||placed.settlement_status,',') FROM merch_settlement_order linked JOIN merch_order placed ON placed.id=linked.order_id WHERE linked.settlement_id=settlement.id) FROM merch_settlement settlement WHERE id='$1';"; }
+approve_settlement() { answer -H "$1" -X PATCH "${api}/merch/admin/settlements/$2/status" -d '{"status":"approved","reason":null}'; }
+pay_settlement() { # pay_settlement <settlement id> <key> <reference> -> status
+  curl -s -o /dev/null -w '%{http_code}' -H "${second}" -H "Idempotency-Key: $2" -X POST "${api}/merch/admin/settlements/$1/payment-evidence" -F "file=@${work_dir}/receipt.png;type=image/png" --form-string "paidAt=$(moment)" --form-string "externalReference=$3"
+}
+open_order="$(card_paid_order d2 0002)"
+record_fee "${admin}" "${open_order}" '{"amountMinor":110,"evidenceReference":"STATEMENT-2027-01"}' >/dev/null
+open_settlement="$(json -H "${admin}" -X POST "${api}/merch/admin/settlements" -d "$(settlement_body "${open_order}")" | field id)"
+expect "a settlement is prepared and waits for review" "$(settlement_state "${open_settlement}")" "under_review/2640/0/0/0:0:under_review"
+open_refund_id="$(request_refund "${open_order}" merch-refunds-request-0009 1000 | body | field id)"
+held_approval="$(approve_settlement "${second}" "${open_settlement}")"
+expect "a settlement is not approved while a refund of one of its orders is open" "$(printf '%s' "${held_approval}" | code)/$(settlement_state "${open_settlement}")" "409/under_review/2640/0/0/0:0:under_review"
+case "${held_approval}" in *"TDF-MERCH-CARD0002"*) ;; *) echo "FAILED: the refusal does not name the order with the open refund: ${held_approval}" >&2; exit 1;; esac
+expect "the database refuses that approval too" "$(refused "UPDATE merch_settlement SET status='approved',approved_by=962004,approved_at=now() WHERE id='${open_settlement}';" 'refund of one of its orders is open')" "1"
+expect "the refund is approved and completed with its receipt" "$(approve "${second}" "${open_refund_id}")/$(receipt "${second}" "${open_refund_id}" merch-refunds-receipt-0011 DATAFAST-REVERSO-0002 | code)" "200/200"
+# 2640 owed, 1000 refunded, 100 of commission returned: 1740.
+expect "the unpaid settlement follows the refund and goes on hold" "$(settlement_state "${open_settlement}")" "held/1740/1000/100/1000:100:held"
+expect "the hold says why and is audited" "$(query "SELECT (review_notes LIKE '%On hold: a refund of one of its orders completed%')::text||'/'||(SELECT count(*)>0 FROM merch_audit_event WHERE action='settlement.held_for_refund' AND entity_id='${open_settlement}') FROM merch_settlement WHERE id='${open_settlement}';")" "true/true"
+expect "the preparer cannot approve the new total" "$(approve_settlement "${admin}" "${open_settlement}" | code)" "409"
+expect "a different person approves the recalculated settlement" "$(approve_settlement "${second}" "${open_settlement}" | code)/$(settlement_state "${open_settlement}")" "200/approved/1740/1000/100/1000:100:approved"
+late_refund_id="$(request_refund "${open_order}" merch-refunds-request-0010 500 | body | field id)"
+expect "an approved settlement is not paid while a refund of one of its orders is open" "$(pay_settlement "${open_settlement}" merch-refunds-settlement-payment-0002 PAGO-VENDEDORA-0002)/$(settlement_state "${open_settlement}")" "409/approved/1740/1000/100/1000:100:approved"
+expect "the database refuses that payment too" "$(refused "UPDATE merch_settlement SET status='paid',paid_by=962004,paid_at=now(),evidence_object_key='merch-settlements/x.jpg' WHERE id='${open_settlement}';" 'refund of one of its orders is open')" "1"
+expect "the second refund completes" "$(approve "${second}" "${late_refund_id}")/$(receipt "${second}" "${late_refund_id}" merch-refunds-receipt-0012 DATAFAST-REVERSO-0003 | code)" "200/200"
+# 2640 owed, 1500 refunded, 150 of commission returned: 1290.
+expect "the approved settlement loses its approval and follows the refund" "$(settlement_state "${open_settlement}")/$(pay_settlement "${open_settlement}" merch-refunds-settlement-payment-0003 PAGO-VENDEDORA-0003)" "held/1290/1500/150/1500:150:held/409"
+expect "a copy that differs from its order is never approved" "$(refused "BEGIN; ALTER TABLE merch_order DISABLE TRIGGER merch_order_amounts_reach_settlement_trigger; UPDATE merch_order SET adjusted_minor=adjusted_minor+1 WHERE id='${open_order}'; UPDATE merch_settlement SET status='approved',approved_by=962004,approved_at=now() WHERE id='${open_settlement}'; ROLLBACK;" 'amounts differ from its orders')" "1"
+expect "approved again, the seller is paid what is owed after the refunds" "$(approve_settlement "${second}" "${open_settlement}" | code)/$(pay_settlement "${open_settlement}" merch-refunds-settlement-payment-0004 PAGO-VENDEDORA-0004)/$(settlement_state "${open_settlement}")" "200/200/paid/1290/1500/150/1500:150:paid"
+
+# --- A fully refunded order still carries its processor cost ------------------
+# The buyer got everything back and TDF returned its commission, but the card
+# processor kept its cost. The order stays eligible so a settlement nets it.
+whole_order="$(card_paid_order d3 0003)"
+whole_refund_id="$(request_refund "${whole_order}" merch-refunds-request-0011 null | body | field id)"
+expect "the whole order is refunded outside TDF" "$(approve "${second}" "${whole_refund_id}")/$(receipt "${second}" "${whole_refund_id}" merch-refunds-receipt-0013 DATAFAST-REVERSO-0004 | code)/$(order_money "${whole_order}")" "200/200/3000/refunded/completed/ready/250"
+expect "an order with its refund case still open does not wait for a settlement" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)" "undefined"
+expect "staff close the refund case" "$(status -H "${admin}" -X PATCH "${api}/merch/admin/issues/$(query "SELECT id FROM merch_order_issue WHERE order_id='${whole_order}';")" -d '{"status":"resolved","publicResponse":"Reembolso completado y registrado.","internalNotes":null}')" "200"
+expect "a fully refunded order that nets to nothing does not wait for a settlement" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)" "undefined"
+expect "its processor cost can still be recorded" "$(record_fee "${admin}" "${whole_order}" '{"amountMinor":110,"evidenceReference":"STATEMENT-2027-01-B"}' | code)/$(fee_state "${whole_order}")" "200/staff_recorded/110/2640/1"
+expect "the fully refunded order waits for a settlement with its cost" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)/$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" processorFeeMinor)" "refunded/110"
+plain_order="$(card_paid_order d4 0004)"
+record_fee "${admin}" "${plain_order}" '{"amountMinor":110,"evidenceReference":"STATEMENT-2027-01-C"}' >/dev/null
+netted="$(answer -H "${admin}" -X POST "${api}/merch/admin/settlements" -d "{\"storeId\":\"${store_id}\",\"periodStart\":\"2026-01-01\",\"periodEnd\":\"2099-01-01\",\"orderIds\":[\"${whole_order}\",\"${plain_order}\"],\"reviewNotes\":\"Synthetic preparation; no funds move.\"}")"
+# 2640 for the plain order; 2640 - 3000 + 250 = -110 for the refunded one.
+expect "the next settlement nets the cost nobody gave back" "$(printf '%s' "${netted}" | code)/$(printf '%s' "${netted}" | body | field orderCount)/$(printf '%s' "${netted}" | body | field sellerNetMinor)/$(printf '%s' "${netted}" | body | field refundsMinor)/$(printf '%s' "${netted}" | body | field adjustmentsMinor)" "201/2/2530/3000/250"
+
 kill "${server_pid}" >/dev/null 2>&1 || true
 server_pid=""
-echo "Merch refunds and processor costs: the bank transfer's recorded zero cost, the unknown cost of a card payment and how it blocks a settlement in the API and in the database, the staff record and its correction, the seller's view, refunds switched off and reserved to strict administrators, the receipt of a refund made outside TDF under the two-person rule, idempotent and partial refunds within the paid balance, an interrupted refund, and a refund after the seller was paid are verified."
+echo "Merch refunds and processor costs: the bank transfer's recorded zero cost, the unknown cost of a card payment and how it blocks a settlement in the API and in the database, the staff record and its correction, the seller's view, refunds switched off and reserved to strict administrators, the receipt of a refund made outside TDF under the two-person rule, idempotent and partial refunds within the paid balance, an interrupted refund, a refund after the seller was paid, a refund while the settlement is still unpaid, and a fully refunded order's processor cost netted in the next settlement are verified."

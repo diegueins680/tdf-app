@@ -86,8 +86,8 @@ export default function MerchRefundExecution({ refund, language, onChanged }: { 
     {step === 'reference' && <>
       <Alert severity="error">
         {en
-          ? `Nobody knows whether PayPal received this refund of ${amount}. It will not be sent again. Look for it in PayPal: if it is there, record its refund ID below; if it is not, make the refund in PayPal and record the ID of that one.`
-          : `Nadie sabe si PayPal recibió este reembolso de ${amount}. No se volverá a enviar. Búscalo en PayPal: si está, registra abajo su ID de reembolso; si no está, haz el reembolso en PayPal y registra el ID de ese.`}
+          ? `Nobody knows yet whether PayPal received this refund of ${amount}. It stays on hold and will not be sent again. If it shows in PayPal, record its refund ID below so it can be checked against PayPal's own record. If it does not show, do not make another refund: the request may still be on its way. Leave it on hold and ask an administrator to reconcile it with PayPal.`
+          : `Todavía nadie sabe si PayPal recibió este reembolso de ${amount}. Queda en espera y no se volverá a enviar. Si aparece en PayPal, registra abajo su ID de reembolso para comprobarlo con el registro de PayPal. Si no aparece, no hagas otro reembolso: la solicitud puede seguir en camino. Déjalo en espera y pide a un administrador que lo concilie con PayPal.`}
       </Alert>
       <TextField label={en ? 'PayPal refund ID' : 'ID del reembolso en PayPal'} value={providerRefundId} inputProps={{ maxLength: 256 }}
         onChange={(event) => setProviderRefundId(event.target.value)}

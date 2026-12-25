@@ -84,13 +84,27 @@ describe('executing an approved refund', () => {
   it('offers no way to send again when the outcome is unknown, only to record the PayPal refund ID', async () => {
     mount(refund({ status: 'processing', executionAvailable: false, providerReferenceNeeded: true, executionState: 'outcome_unknown', failureCode: 'merch_refund_outcome_unknown' }));
     expect(screen.queryByRole('button', { name: /Enviar reembolso/ })).toBeNull();
-    expect(screen.getByText(/No se volverá a enviar/)).toBeTruthy();
+    expect(screen.getByText(/no se volverá a enviar/)).toBeTruthy();
+    // The same state is shown while the first request is still on its way, so
+    // the message never tells anyone to refund by hand.
+    const message = screen.getByText(/no se volverá a enviar/).textContent ?? '';
+    expect(message).toMatch(/Si no aparece, no hagas otro reembolso/);
+    expect(message).toMatch(/pide a un administrador que lo concilie con PayPal/);
+    expect(message).not.toMatch(/haz el reembolso/i);
     const record = screen.getByRole('button', { name: 'Registrar ID del reembolso' });
     expect(record.hasAttribute('disabled')).toBe(true);
     fireEvent.change(screen.getByRole('textbox', { name: 'ID del reembolso en PayPal' }), { target: { value: ' 1AB23456CD789012E ' } });
     fireEvent.click(record);
     await waitFor(() => expect(recordAdminRefundProviderReference).toHaveBeenCalledWith(expect.any(String), '1AB23456CD789012E'));
     expect(executeAdminRefund).not.toHaveBeenCalled();
+  });
+
+  it('tells staff in English to hold and reconcile, never to refund by hand', () => {
+    mount(refund({ status: 'processing', executionAvailable: false, providerReferenceNeeded: true, executionState: 'executing' }), 'en');
+    const message = screen.getByText(/will not be sent again/).textContent ?? '';
+    expect(message).toMatch(/do not make another refund/);
+    expect(message).toMatch(/ask an administrator to reconcile it with PayPal/);
+    expect(message).not.toMatch(/make the refund in PayPal/i);
   });
 
   it('only reads PayPal back once PayPal named the refund', async () => {
