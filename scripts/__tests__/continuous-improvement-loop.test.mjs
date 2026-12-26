@@ -21,6 +21,7 @@ import {
   VERIFICATION_GATES,
   INSTALLED_LOCKFILE_MARKER,
   dependenciesNeedInstall,
+  dependencyInstaller,
   parsePorcelainPaths,
   recordInstalledLockfile,
   selectVerificationGates,
@@ -939,6 +940,12 @@ test('findings merged to the base since the loop started are backlog, not work f
   } finally {
     await fixture.cleanup();
   }
+});
+
+test('the verification gate installs dependencies with the npm version the loop is told to use', () => {
+  assert.deepEqual(dependencyInstaller({}), { command: 'npm', prefix: '' });
+  assert.deepEqual(dependencyInstaller({ CONTINUOUS_LOOP_NPM_VERSION: '10.9.2' }), { command: 'npx', prefix: 'npm@10.9.2' });
+  assert.throws(() => dependencyInstaller({ CONTINUOUS_LOOP_NPM_VERSION: 'latest; rm -rf ~' }), /must be a version/);
 });
 
 test('continuous-improvement-loop credits each iteration outcome to the kind of idea it tried', async () => {
@@ -2212,6 +2219,7 @@ test('the launchd installer can pin the tooling to a revision and passes the sta
         CONTINUOUS_LOOP_PID_FILE: path.join(tempRoot, 'loop.pid'),
         CONTINUOUS_LOOP_TOOL_REF: 'HEAD',
         CONTINUOUS_LOOP_NPM_CACHE: path.join(tempRoot, 'npm-cache'),
+        CONTINUOUS_LOOP_NPM_VERSION: '10',
         CONTINUOUS_LOOP_LAUNCHD_LABEL: 'test.continuous-improvement-loop',
       },
     });
@@ -2231,6 +2239,7 @@ test('the launchd installer can pin the tooling to a revision and passes the sta
     await fs.access(path.join(toolRoot, 'scripts', 'lib', 'continuous-improvement-loop-verify.mjs'));
     assert.equal(value('CONTINUOUS_LOOP_STATE_DIR'), stateDir);
     assert.equal(value('npm_config_cache'), path.join(tempRoot, 'npm-cache'));
+    assert.equal(value('CONTINUOUS_LOOP_NPM_VERSION'), '10');
     assert.equal(await fs.realpath(value('CONTINUOUS_LOOP_WORKTREE')), await fs.realpath(worktreeDir));
     assert.deepEqual((await fs.readFile(callsFile, 'utf8')).trim().split('\n'), ['print', 'enable', 'bootstrap', 'kickstart']);
   } finally {

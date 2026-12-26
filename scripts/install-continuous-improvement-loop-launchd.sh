@@ -50,6 +50,7 @@ fi
 # npm refuses a cache it cannot write to; a dedicated one keeps the dependency install
 # independent of the state of the user's own cache.
 NPM_CACHE="${CONTINUOUS_LOOP_NPM_CACHE:-}"
+NPM_VERSION="${CONTINUOUS_LOOP_NPM_VERSION:-}"
 GUI_DOMAIN="gui/$(id -u)"
 PATH_VALUE="${PATH:-/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
 NODE_BIN_VALUE="${CONTINUOUS_LOOP_NODE_BIN:-$(command -v node 2>/dev/null || true)}"
@@ -103,7 +104,9 @@ cat > "$PLIST_PATH" <<EOF
     <key>CONTINUOUS_LOOP_NODE_BIN</key>
     <string>${NODE_BIN_VALUE}</string>${NPM_CACHE:+
     <key>npm_config_cache</key>
-    <string>${NPM_CACHE}</string>}
+    <string>${NPM_CACHE}</string>}${NPM_VERSION:+
+    <key>CONTINUOUS_LOOP_NPM_VERSION</key>
+    <string>${NPM_VERSION}</string>}
   </dict>
 </dict>
 </plist>
