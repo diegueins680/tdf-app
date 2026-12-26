@@ -7,6 +7,7 @@ import { useSession } from '../session/SessionContext';
 import { contests, genreName, localTime, recordingUrl, textField, contestUploadKey } from '../features/contests/contest';
 import { ContestManagement } from '../features/contests/ContestManagement';
 import ProductionStudio from '../features/contests/ProductionStudio';
+import OpenCall from '../features/contests/OpenCall';
 import ContestPremiere from '../features/contests/ContestPremiere';
 import { isNotFoundError } from '../utils/notFoundError';
 import './MusicContestPage.css';
@@ -72,6 +73,11 @@ function ContestView({ edition }: { edition: string }) {
     },'Orden vinculada. La admisión requiere pago conciliado y revisión artística.');
   }
   const login='/login?redirect='+encodeURIComponent('/concursos/'+edition);
+  if (c?.openCall) return <main className="music-contest">
+    <header className="contest-cover contest-cover-studio"><div><span>TDF Records · Sesiones en vivo</span><h1>{c.title}</h1><p>{c.venue}</p></div></header>
+    <OpenCall edition={edition} contest={c} desk={desk.data?.openCall} identity={desk.data?.identity} fans={desk.data?.fans} jury={desk.data?.jury} deskError={desk.isError} signedIn={!!session}
+      refresh={()=>Promise.all([page.refetch(),...(session?[desk.refetch()]:[])])}/>
+  </main>;
   return <main className="music-contest">
     <header className="contest-cover"><div><span>TDF Records · Sesiones en vivo</span>
       <h1>{c?.title ?? desk.data?.studio?.edition.title ?? 'Concurso musical'}</h1>
