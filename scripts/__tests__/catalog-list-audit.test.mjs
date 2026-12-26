@@ -6759,6 +6759,55 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
+// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the merch refunds and fees migration.
+const BATALLA_ENTRIES = [
+  ['2026-12-15_music_contest_open_call', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
+  ['2026-12-16_fan_identity_verification', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
+  ['2026-12-17_music_contest_fan_score', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
+  ['2026-12-18_music_contest_jury', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeBatallaBandas(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-BATALLA_ENTRIES.length), BATALLA_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -BATALLA_ENTRIES.length) };
+}
+function batallaDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261225');
+  return tip;
+}
+
+async function recordedBeforeBatallaBandas(tip) {
+  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261225');
+  const ref = tip.previousDecision.$historyRef;
+  const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
+    'docs/catalog-persistence/catalog-decision-history', ref.slice('sha256:'.length) + '.json'), 'utf8'));
+  assert.equal(objectHash(stored), ref);
+  return stored;
+}
+
+test('the Batalla de Bandas migrations append their SQL after the merch refunds and fees migration and keep the protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was last synchronised.
+  const base = '174dbf0356ed5a622989b2750cbd8957b78e5121';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...BATALLA_ENTRIES] });
+  assert.deepEqual(beforeBatallaBandas(manifest), parent);
+  for (const added of BATALLA_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = batallaDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
+  const tip = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+});
+
 // MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001: the processor cost and refund execution migration (#1000) is the
 // newest append. Protected main appended the artist profile photos (#974) while it was open, so it follows them
 // and keeps main's review as the one before it. Earlier assertions compare what precedes it.
@@ -6768,13 +6817,14 @@ const MERCH_REFUNDS_AND_FEES_ENTRY = Object.freeze({
   introducedBy: '77a54d2867666a6d6ab506a4306cc5ec9da7562b',
 });
 function beforeMerchRefundsAndFees(manifest) {
-  assert.deepEqual(manifest.migrations.at(-1), MERCH_REFUNDS_AND_FEES_ENTRY);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+  const prefix = beforeBatallaBandas(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), MERCH_REFUNDS_AND_FEES_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
 }
 const isMigrationManifest = row => row.evidence?.file === 'scripts/production-migrations.json'
   && row.evidence?.name === 'migrations';
 function merchRefundsAndFeesDecision(decisions) {
-  const tip = decisions.find(isMigrationManifest);
+  const tip = batallaDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'merch-refunds-and-fees-20261224');
   return tip;
 }
@@ -6790,7 +6840,7 @@ test('merch processor costs and refund execution append their reviewed SQL after
   // Protected main when the branch was last synchronised, and the branch head reviewed before it.
   const main = '2d738617bbcb3674d4944e1695c875a1c5cda844';
   const branch = '90dfb8bdd5dc93dd0dae90e30ecb3e5820433254';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_REFUNDS_AND_FEES_ENTRY] });
   const entry = MERCH_REFUNDS_AND_FEES_ENTRY;
@@ -6802,7 +6852,7 @@ test('merch processor costs and refund execution append their reviewed SQL after
   // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
   // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
   const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
-  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  const recorded = await recordedBeforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
   assert.equal(recorded.id, current.id);
   assert.deepEqual(recorded.previousDecision, await referenceAt(main));
   assert.equal(current.previousDecision.reviewBatch, ARTIST_PHOTO_BATCH);
@@ -6835,7 +6885,7 @@ function artistPhotoDecision(decisions) {
 // The gallery's decision is the stored review the recorded tip of the decisions file references; the review
 // before it is the stored history object the gallery's decision references, checked against its content hash.
 async function recordedBeforeArtistPhoto(recordedTip) {
-  const tip = await storedReview(recordedTip.previousDecision);
+  const tip = await storedReview((await recordedBeforeBatallaBandas(recordedTip)).previousDecision);
   assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
   const ref = tip.previousDecision.$historyRef;
   const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,

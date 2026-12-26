@@ -34228,6 +34228,374 @@
       ]
     },
     {
+      "id": "EVENT-FAN-IDENTITY-001",
+      "title": "One supporter per Google account and WhatsApp number",
+      "statement": "A fan counts as a supporter only with a Google sign-in and a phone proven by sending TDF a one-time code on WhatsApp; a number proves one account and an account keeps one number.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Fan account",
+        "Meta WhatsApp webhook"
+      ],
+      "preconditions": [
+        "The fan is signed in",
+        "A number registered on the WhatsApp Cloud API with the signed webhook is set in VITE_FAN_VERIFICATION_WHATSAPP; until then the step is not offered"
+      ],
+      "inputs": [
+        "Authenticated identity",
+        "POST /contests/{edition}/identity-start",
+        "GET /contests/{edition}/desk",
+        "Signed incoming WhatsApp message"
+      ],
+      "state": {
+        "code": "none, live, refused or spent",
+        "phone": "unverified or bound"
+      },
+      "allowedTransitions": [
+        "A fan draws a code, reused for a minute and live for fifteen",
+        "An incoming message with a live code binds its sender's number and spends the code"
+      ],
+      "forbiddenTransitions": [
+        "Bind a number already bound to another account",
+        "Bind a second number to an account",
+        "Bind from an outgoing message or an expired code",
+        "Reject the webhook's message because binding failed"
+      ],
+      "effects": [
+        "Hashed phone binding linked to the stored message"
+      ],
+      "authorization": "Only the signed-in account reads its own status and draws its own code. Binding trusts only messages accepted by the existing Meta signature check.",
+      "privacy": "The phone is kept as a salted hash; the status shows booleans and the live code to its owner only.",
+      "concurrency": "Unique keys on the phone hash and the account decide races; the challenge row is locked while binding.",
+      "idempotency": "Repeated code requests return the live code; a replayed webhook message is already deduplicated by its external id.",
+      "failure": "A refused binding records the reason and spends the code; the message stays stored.",
+      "recovery": "The fan draws a new code. Replacing a lost phone needs a staff release action (pending).",
+      "observability": "Status read by the fan; binding linked to the message id.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-16_fan_identity_verification.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/FanIdentityPanel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq-ui/src/config/appConfig.ts",
+        "tdf-hq-ui/src/vite-env.d.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/fan_identity_verification.sql",
+        "tdf-hq-ui/src/features/contests/FanIdentityPanel.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/FanIdentity.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "No phone is bound to two accounts, no account to two phones, and every binding comes from an incoming message sent by that phone with a live code.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the model and its three controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/fan_identity_verification.sql",
+      "critical": true
+    },
+    {
+      "id": "EVENT-FAN-SCORE-001",
+      "title": "Weighted fan support for open-call finalists",
+      "statement": "Each verified person adds, per finalist, 5 points for being in the artist's fan club at the close, 1 per artist post reacted to (up to 5) and 2 per artist post commented (up to 3), counting only TDF activity during the competition; the fan score is 100 times points over the highest points.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Fan account",
+        "Contest staff"
+      ],
+      "preconditions": [
+        "The open call is enabled and has shortlisted finalists",
+        "The competition window has started"
+      ],
+      "inputs": [
+        "fan_follow",
+        "interaction_reaction and interaction_comment on the artist's club posts",
+        "fan identity",
+        "POST /contests/{edition}/fan-exclude",
+        "POST /contests/{edition}/fan-include",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk"
+      ],
+      "state": {
+        "support": "live while open, frozen at the close",
+        "exclusion": "none or excluded per finalist and person"
+      },
+      "allowedTransitions": [
+        "Support grows or shrinks with fans' activity while the competition is open",
+        "Staff exclude or restore one person for one finalist with a reason before the announcement day"
+      ],
+      "forbiddenTransitions": [
+        "Count activity outside the window or outside TDF",
+        "Count unverified people, the band's own accounts or phones verified after the close",
+        "Exceed the per-person caps",
+        "Lower or raise the score after the close by unfollowing, unreacting, deleting or new activity"
+      ],
+      "effects": [
+        "Public provisional table of totals",
+        "Own support per finalist",
+        "Kept membership and reaction rows after the close",
+        "Review log entries for exclusions"
+      ],
+      "authorization": "The table shows totals only. Each person sees only their own support; the supporter list and exclusions are staff only.",
+      "privacy": "No individual supporter is shown publicly.",
+      "concurrency": "Exclusions lock the edition row; kept rows are written by delete triggers in the same transaction as the deletion.",
+      "idempotency": "Excluding twice or restoring someone not excluded changes nothing but the log.",
+      "failure": "Refused exclusions leave no change and no log entry.",
+      "recovery": "An exclusion is reversed by restoring the person with a reason.",
+      "observability": "music_contest_review records every exclusion and restoration with its reason.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-17_music_contest_fan_score.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/FanBoard.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest_fan_score.sql",
+        "tdf-hq-ui/src/features/contests/FanBoard.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/FanScore.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "While open the computed points equal the rules on current rows; after the close they equal what the rules gave at the close; no person exceeds 11 points per finalist.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the model and its four controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_fan_score.sql",
+      "critical": true
+    },
+    {
+      "id": "EVENT-CONTEST-JURY-001",
+      "title": "Open-call jury by invitation, final result and announcement",
+      "statement": "Seven jury seats go to invited people in the order they accept and complete an artist profile with a photo; seats are fixed once anyone marks. Each juror scores every finalist from 0 to 100 or abstains with a reason, never scoring their own band. The final score is 70 % fan score plus 30 % the jury average; ties go to the jury score, then the valid club members, then a reasoned director decision. The director announces the winner from the announcement day, and may pass the prize down the table with a reason.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Invited person",
+        "Juror",
+        "Contest staff",
+        "Director"
+      ],
+      "preconditions": [
+        "The edition is an open call",
+        "Invitations close when the competition opens",
+        "Marks start when the competition opens"
+      ],
+      "inputs": [
+        "POST /contests/{edition}/jury-invite",
+        "POST /contests/{edition}/jury-invite-renew",
+        "POST /contests/{edition}/jury-revoke",
+        "POST /contests/{edition}/jury-accept",
+        "POST /contests/{edition}/jury-decline",
+        "POST /contests/{edition}/jury-leave",
+        "POST /contests/{edition}/jury-appoint",
+        "POST /contests/{edition}/jury-remove",
+        "POST /contests/{edition}/jury-mark",
+        "POST /contests/{edition}/result-announce",
+        "POST /contests/{edition}/result-pass",
+        "artist_profile.hero_image_url",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk"
+      ],
+      "state": {
+        "invitation": "sent, declined, revoked, accepted, ready, seated or withdrawn",
+        "jury": "forming, marking, complete (marks locked), announced",
+        "winner": "none, announced, passed down"
+      },
+      "allowedTransitions": [
+        "Staff create, renew or revoke personal invitation links before the competition opens",
+        "An invited person accepts or declines; becoming ready takes the first free seat or a substitute place",
+        "A juror or invitee leaves, or the director removes one, before the first mark; the first substitute takes the seat",
+        "Jurors mark or abstain until the jury is complete",
+        "The director announces the first-placed finalist, giving a reason when tied, and passes the prize to the best remaining place with a reason"
+      ],
+      "forbiddenTransitions": [
+        "Seat out of readiness order or above the jury size",
+        "Change the jury after the first mark",
+        "Sit on the jury after applying to the edition",
+        "Score one's own band",
+        "Change marks after the jury is complete",
+        "Announce before the announcement day, before 48 hours after the close, with an incomplete jury, or a finalist that is not first",
+        "Count jurors' activity as fan support"
+      ],
+      "effects": [
+        "Public list of seated jurors with their photo",
+        "Frozen public result table in music_contest_winner",
+        "Review log entries for invitations, seats, abstentions, announcement and passes"
+      ],
+      "authorization": "Invitations are staff actions; appointing, removing, announcing and passing are director actions; marking is for seated jurors.",
+      "privacy": "Scores are sealed: each juror sees only their own and the log never stores them. Only the director sees the preview, and only once the jury is complete. Invitation tokens are stored hashed and shown once.",
+      "concurrency": "Jury changes, announcements and profile-photo triggers lock the edition row FOR UPDATE; marks take it FOR SHARE, so the announcement waits for them.",
+      "idempotency": "Accepting the same invitation twice or appointing a seated juror changes nothing.",
+      "failure": "Refused actions leave no change and no log entry.",
+      "recovery": "A revoked or lost link is renewed; a juror who cannot serve leaves before marking; a winner who cannot record passes the prize down the frozen table.",
+      "observability": "music_contest_review records each invitation, seat (jury-seated), abstention, announcement and pass.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-18_music_contest_jury.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/Jury.tsx",
+        "tdf-hq-ui/src/features/contests/JuryInvitations.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest_jury.sql",
+        "tdf-hq-ui/src/features/contests/Jury.test.tsx",
+        "tdf-hq-ui/src/features/contests/JuryInvitations.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/Jury.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The PostgreSQL fixture exercises seating, substitutes, sealing, ties and passing the prize; the HTTP path and real invitations need a deployed rehearsal.",
+      "ambiguity": [
+        "The jury size and invitation list are decided per edition by the director."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Exercised on PostgreSQL fixtures; real invitations and the announcement happen in February 2027."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "Seats follow readiness order until the first mark and stay fixed after it; no juror scores a conflicted band; marks are sealed once the jury is complete; the announced winner is first on the sealed table.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the model and its five controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_jury.sql",
+      "critical": true
+    },
+    {
+      "id": "EVENT-OPEN-CALL-001",
+      "title": "Free open-call contest applications and shortlist",
+      "statement": "Artists apply once and free of charge to an open call with original music, and staff shortlist at most the edition's limit from the versions they reviewed.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Artist account",
+        "Strict administrator",
+        "Event director"
+      ],
+      "preconditions": [
+        "The director opened the edition by confirming the exact terms on file"
+      ],
+      "inputs": [
+        "Authenticated identity, song upload, lineup, contact data and declarations",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk",
+        "POST /contests/{edition}/{action} with an open-* action"
+      ],
+      "state": {
+        "edition": "draft, upcoming, registration, admission, voting, closed",
+        "application": "submitted or withdrawn, shortlisted or not"
+      },
+      "allowedTransitions": [
+        "The director opens a draft edition once",
+        "An applicant submits, edits or withdraws before the deadline",
+        "Staff mark or unmark the version on screen until the fan competition starts"
+      ],
+      "forbiddenTransitions": [
+        "Change terms after opening",
+        "Apply outside the registration window or without every declaration",
+        "Shortlist more than the limit, a withdrawn application or an unseen edit",
+        "Run a paid-edition action on an open call, or the reverse"
+      ],
+      "effects": [
+        "Application and contact records, shortlist marks and a review log"
+      ],
+      "authorization": "Servant authenticates each private operation and the transaction rechecks the session. Staff actions need strict administrator authority or the configured director; opening needs the director.",
+      "privacy": "The public response lists no applicant and hides unapproved terms. Applicants read only their own application, without review marks. Contact data is limited to the applicant and staff.",
+      "concurrency": "Applications share the edition row and reviews take it exclusively; both read the clock after the lock. A unique edition and artist key keeps one application.",
+      "idempotency": "Repeating an opening changes nothing. Repeating an application updates the same record.",
+      "failure": "A refused action rolls back completely and explains what to correct.",
+      "recovery": "An applicant can resubmit after withdrawing. Staff can unmark or review again after an edit.",
+      "observability": "Review log with actor, action and time; applicant receipt number.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest_open_call.sql",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/OpenCall.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "Only the director opens; no application is accepted after the deadline; the shortlist stays within its limit and holds only active applications in the version reviewed.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the bounded model and its five controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_open_call.sql",
+      "critical": true
+    },
+    {
       "id": "SCHOOL-SLOT-SUGGESTION-001",
       "title": "Slot suggestions for one lesson booking and the schedule exclusion calendar",
       "statement": "A teacher or school staff member reads the best feasible slots for one new lesson of a teacher, a student and a subject (room given or chosen) in a bounded horizon; the service only suggests and never writes. Lessons, trial lessons and active studio allocations occupy one calendar whose exclusion constraint rejects any overlapping teacher, student or resource. Route: GET /trials/v1/class-sessions/suggestions.",

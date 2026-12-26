@@ -15,3 +15,15 @@
 .contest-entry video,.contest-entry audio { width:100%; max-height:25rem; }
 .contest-actions { display:flex; gap:.6rem; flex-wrap:wrap; }
 .contest-terms { white-space:pre-wrap; padding:.75rem 0; }
+.contest-steps { padding-left:1.25rem; line-height:1.6; }
+.contest-note { margin:0; font-size:.9rem; opacity:.8; }
+.music-contest .contest-primary { display:inline-block; padding:.8rem 1.25rem; border-radius:.45rem; background:#6d28d9; color:white; font-weight:600; text-decoration:none; }
+.contest-board { width:100%; border-collapse:collapse; margin:.75rem 0; }
+.contest-board th, .contest-board td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid #8884; vertical-align:top; }
+.contest-jury { display:flex; flex-wrap:wrap; gap:1rem; list-style:none; padding:0; }
+.contest-jury a { display:flex; flex-direction:column; align-items:center; gap:.35rem; text-decoration:none; color:inherit; }
+.contest-jury img { width:96px; height:96px; border-radius:50%; object-fit:cover; }
+.contest-board tr[aria-current] { font-weight:600; }
+.contest-identity { padding:1.25rem; border:1px solid #8888; border-radius:.8rem; }
+.contest-checklist { padding-left:1.25rem; line-height:1.6; }
+.contest-cover-studio { background:linear-gradient(135deg,#10151a,#4c1d95); }

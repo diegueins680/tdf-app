@@ -1,0 +1,81 @@
+------------------------------ MODULE OpenCall ------------------------------
+(* Applications and shortlist of a free open-call edition.                   *)
+(* Commands read in one step and write in another; a lock decides whether    *)
+(* something else may happen between the two. Boolean constants remove one   *)
+(* rule at a time so each counterexample shows why that rule is needed.      *)
+EXTENDS Naturals, FiniteSets
+CONSTANTS Artists, Limit, LockReview, LockClose, ClearOnEdit, DirectorOpens, CheckSeen
+VARIABLES phase, openedBy, status, version, seen, reviewed, listed, pending
+
+vars == <<phase, openedBy, status, version, seen, reviewed, listed, pending>>
+Phases == {"draft", "registration", "review", "competition"}
+
+Init == /\ phase = "draft" /\ openedBy = "nobody"
+        /\ status = [a \in Artists |-> "none"]
+        /\ version = [a \in Artists |-> 0]
+        /\ seen = [a \in Artists |-> 0]
+        /\ reviewed = [a \in Artists |-> 0]
+        /\ listed = {}
+        /\ pending = {}
+
+Open(who) == /\ phase = "draft" /\ (DirectorOpens => who = "director")
+             /\ phase' = "registration" /\ openedBy' = who
+             /\ UNCHANGED <<status, version, seen, reviewed, listed, pending>>
+
+(* Time passes. A command counts at the clock it reads after taking the      *)
+(* edition lock, so the phase cannot move between that reading and the write. *)
+Advance == /\ phase \in {"registration", "review"}
+           /\ LockClose => pending = {}
+           /\ phase' = IF phase = "registration" THEN "review" ELSE "competition"
+           /\ UNCHANGED <<openedBy, status, version, seen, reviewed, listed, pending>>
+
+BeginApply(a) == /\ phase = "registration" /\ version[a] < 2
+                 /\ ~\E p \in pending : p.artist = a
+                 /\ LockReview => ~\E p \in pending : p.op = "review"
+                 /\ pending' = pending \cup {[op |-> "apply", artist |-> a, at |-> phase]}
+                 /\ UNCHANGED <<phase, openedBy, status, version, seen, reviewed, listed>>
+EndApply(a) == \E p \in pending :
+                 /\ p.op = "apply" /\ p.artist = a
+                 /\ pending' = pending \ {p}
+                 /\ status' = [status EXCEPT ![a] = IF phase = "registration" THEN "submitted" ELSE "late"]
+                 /\ version' = [version EXCEPT ![a] = @ + 1]
+                 /\ listed' = IF ClearOnEdit THEN listed \ {a} ELSE listed
+                 /\ UNCHANGED <<phase, openedBy, seen, reviewed>>
+
+Withdraw(a) == /\ phase = "registration" /\ status[a] = "submitted"
+               /\ ~\E p \in pending : p.artist = a \/ (LockReview /\ p.op = "review")
+               /\ status' = [status EXCEPT ![a] = "withdrawn"]
+               /\ listed' = listed \ {a}
+               /\ UNCHANGED <<phase, openedBy, version, seen, reviewed, pending>>
+
+(* Staff listen to a version before deciding; the applicant may edit meanwhile. *)
+See(a) == /\ status[a] = "submitted" /\ seen[a] # version[a]
+          /\ seen' = [seen EXCEPT ![a] = version[a]]
+          /\ UNCHANGED <<phase, openedBy, status, version, reviewed, listed, pending>>
+
+BeginReview(a) == /\ phase \in {"registration", "review"} /\ status[a] = "submitted" /\ a \notin listed
+                  /\ Cardinality(listed) < Limit /\ seen[a] > 0
+                  /\ CheckSeen => seen[a] = version[a]
+                  /\ ~\E p \in pending : p.artist = a
+                  /\ LockReview => pending = {}
+                  /\ pending' = pending \cup {[op |-> "review", artist |-> a, at |-> phase]}
+                  /\ UNCHANGED <<phase, openedBy, status, version, seen, reviewed, listed>>
+EndReview(a) == \E p \in pending :
+                  /\ p.op = "review" /\ p.artist = a
+                  /\ pending' = pending \ {p}
+                  /\ listed' = listed \cup {a}
+                  /\ reviewed' = [reviewed EXCEPT ![a] = seen[a]]
+                  /\ UNCHANGED <<phase, openedBy, status, version, seen>>
+
+Next == \/ \E who \in {"staff", "director"} : Open(who)
+        \/ Advance
+        \/ \E a \in Artists : BeginApply(a) \/ EndApply(a) \/ Withdraw(a) \/ See(a) \/ BeginReview(a) \/ EndReview(a)
+Spec == Init /\ [][Next]_vars
+
+TypeOK == phase \in Phases /\ listed \subseteq Artists
+OpenedByDirector == phase # "draft" => openedBy = "director"
+NoLateApplication == \A a \in Artists : status[a] # "late"
+WithinLimit == Cardinality(listed) <= Limit
+ListedIsActive == \A a \in listed : status[a] = "submitted"
+ListedWasReviewed == \A a \in listed : reviewed[a] = version[a]
+=============================================================================

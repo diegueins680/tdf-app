@@ -35,7 +35,17 @@ paths:
                   asOf: { type: string, format: date-time }
                   phase: { type: string, enum: [draft, upcoming, registration, admission, voting, closed] }
                   terms: { type: string }
-                  feeMinor: { type: integer, minimum: 1 }
+                  feeMinor: { type: integer, minimum: 0, description: Zero for a free open call }
+                  openCall:
+                    type: object
+                    nullable: true
+                    description: Present only for free open-call editions
+                    required: [announcement, recordingStarts, recordingEnds, finalistLimit]
+                    properties:
+                      announcement: { type: string, format: date }
+                      recordingStarts: { type: string, format: date }
+                      recordingEnds: { type: string, format: date }
+                      finalistLimit: { type: integer, minimum: 1 }
                   eventId: { type: integer, nullable: true }
                   tierId: { type: integer, nullable: true }
                   ranking:
@@ -78,6 +88,27 @@ paths:
                   supported: { type: array, items: { type: integer } }
                   observations: { type: array, items: { type: object, additionalProperties: true } }
                   studio: { type: object, nullable: true, additionalProperties: true, description: Edition-scoped production desk }
+                  openCall: { type: object, nullable: true, additionalProperties: true, description: Own application to a free open call or the organizer's review desk }
+                  identity:
+                    type: object
+                    description: Whether this account can count as one supporter
+                    required: [google, whatsapp]
+                    properties:
+                      google: { type: boolean }
+                      whatsapp: { type: boolean }
+                      code: { type: string, nullable: true, description: One-time code to send to TDF by WhatsApp }
+                      expiresAt: { type: string, format: date-time, nullable: true }
+                      problem: { type: string, nullable: true, enum: [phone-in-use] }
+                  fans:
+                    type: object
+                    nullable: true
+                    description: The signed-in person's support per finalist; for staff, every countable supporter and the exclusions
+                    additionalProperties: true
+                  jury:
+                    type: object
+                    nullable: true
+                    description: The signed-in person's invitation or jury marks; for staff, invitations and progress; for the director, the result preview once the jury is complete
+                    additionalProperties: true
                   cohorts: { type: array, items: { type: object, additionalProperties: true } }
         '401': { description: Session required }
   /contests/{edition}/{action}:
@@ -86,7 +117,7 @@ paths:
       - name: action
         in: path
         required: true
-        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import] }
+        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import, open-save, open-publish, open-apply, open-withdraw, open-review, identity-start, fan-exclude, fan-include, jury-invite, jury-invite-renew, jury-revoke, jury-accept, jury-decline, jury-leave, jury-appoint, jury-remove, jury-mark, result-announce, result-pass] }
     post:
       operationId: updateMusicContest
       summary: Submit an authenticated contest action
@@ -101,7 +132,7 @@ paths:
           description: Committed action
           content:
             application/json:
-              schema: { type: object, properties: { saved: { type: boolean } } }
+              schema: { type: object, properties: { saved: { type: boolean }, invite: { type: integer, format: int64, description: New invitation id (jury-invite) }, token: { type: string, description: 'Personal invitation token, shown once (jury-invite, jury-invite-renew)' } } }
         '400': { description: Invalid field }
         '401': { description: Invalid session }
         '409': { description: Ineligible action or changed contest state }

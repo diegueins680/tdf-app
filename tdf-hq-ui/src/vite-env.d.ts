@@ -49,6 +49,7 @@ interface ImportMetaEnv {
   readonly VITE_TIDAL_AGENT_MODEL?: string;
   readonly VITE_TRIALS_WHATSAPP_URL?: string;
   readonly VITE_WHATSAPP_OPTIN_URL?: string;
+  readonly VITE_FAN_VERIFICATION_WHATSAPP?: string;
 }
 
 interface ImportMeta {

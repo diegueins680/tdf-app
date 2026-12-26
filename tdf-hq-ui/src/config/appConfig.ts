@@ -31,6 +31,7 @@ const appConfigEnv = {
   VITE_STUDIO_WHATSAPP_URL: import.meta.env?.VITE_STUDIO_WHATSAPP_URL,
   VITE_TRIALS_WHATSAPP_URL: import.meta.env?.VITE_TRIALS_WHATSAPP_URL,
   VITE_WHATSAPP_OPTIN_URL: import.meta.env?.VITE_WHATSAPP_OPTIN_URL,
+  VITE_FAN_VERIFICATION_WHATSAPP: import.meta.env?.VITE_FAN_VERIFICATION_WHATSAPP,
 } as const;
 type AppConfigEnvKey = keyof typeof appConfigEnv;
 
@@ -99,6 +100,10 @@ export const STUDIO_WHATSAPP_URL =
   'https://wa.me/593984755301?text=Hola%20quiero%20reservar%20un%20servicio%20en%20TDF%20Records';
 
 const STUDIO_WHATSAPP_NUMBER = '593984755301';
+
+// Number registered on the WhatsApp Cloud API whose signed webhook binds supporters'
+// phones. Digits only. Unset: fans are told verification opens soon.
+export const FAN_VERIFICATION_WHATSAPP = envTrimmedOrUndefined(envString('VITE_FAN_VERIFICATION_WHATSAPP'))?.replace(/\D/g, '');
 
 /**
  * A WhatsApp link without a number opens the visitor's contact picker instead
