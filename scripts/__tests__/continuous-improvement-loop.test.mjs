@@ -21,6 +21,7 @@ import {
   VERIFICATION_GATES,
   INSTALLED_LOCKFILE_MARKER,
   dependenciesNeedInstall,
+  dependencyInstaller,
   parsePorcelainPaths,
   recordInstalledLockfile,
   selectVerificationGates,
@@ -42,6 +43,7 @@ import {
   syncSubmodulesRecursively,
   validateLoopConfig,
   verifyCandidateTree,
+  buildVerificationReport,
   waitForGreenCi,
 } from '../continuous-improvement-loop.mjs';
 import {
@@ -99,6 +101,8 @@ test('parseIdeaMarkdown extracts title and metadata fields', () => {
     source: 'builtin static UI audit',
     target: 'tdf-hq-ui/src/pages/LabelArtistsPage.tsx:337',
     reason: 'Icon-only button is missing an aria-label.',
+    lane: '',
+    rule: '',
   });
 });
 
@@ -878,6 +882,107 @@ test('continuous-improvement-loop skips an idea whose target no requirement cove
   }
 });
 
+test('the requirement index is generated from the checked-out base, not from the tree the worktree was left on', async () => {
+  const fixture = await createLoopFixture('continuous-improvement-loop-index-order-test-');
+  const otherDir = path.join(fixture.tempRoot, 'other');
+
+  try {
+    // The generators exist only on the advanced base, as the pinned submodule sources do
+    // in a worktree that has never run an iteration.
+    await execFileAsync('git', ['clone', '--branch', 'main', fixture.remoteDir, otherDir], { cwd: fixture.tempRoot });
+    await execFileAsync('git', ['config', 'user.name', 'Remote Writer'], { cwd: otherDir });
+    await execFileAsync('git', ['config', 'user.email', 'remote@example.com'], { cwd: otherDir });
+    await fs.mkdir(path.join(otherDir, 'scripts'));
+    await fs.writeFile(
+      path.join(otherDir, 'scripts', 'specification-inventory.py'),
+      [
+        'import json, os',
+        "os.makedirs('formal/system', exist_ok=True)",
+        "with open('formal/system/traceability.json', 'w') as handle:",
+        "    json.dump({'surfaces': [{'path': 'tracked.txt', 'requirements': [{'requirement': 'SYS-X-001'}]}]}, handle)",
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    await fs.writeFile(path.join(otherDir, 'scripts', 'specification-conformance.py'), '', 'utf8');
+    await fs.writeFile(path.join(otherDir, '.gitignore'), 'formal/system/traceability.json\n', 'utf8');
+    await execFileAsync('git', ['add', '.'], { cwd: otherDir });
+    await execFileAsync('git', ['commit', '-m', 'add index generators'], { cwd: otherDir });
+    await execFileAsync('git', ['push', 'origin', 'main'], { cwd: otherDir });
+
+    await fixture.runLoop(await fixture.writeConfig({ traceabilityFile: 'formal/system/traceability.json' }));
+
+    assert.equal((await fixture.remoteLoopBranches()).length, 1);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test('findings merged to the base since the loop started are backlog, not work for the iteration', async () => {
+  const fixture = await createLoopFixture('continuous-improvement-loop-baseline-test-');
+  const otherDir = path.join(fixture.tempRoot, 'other');
+
+  try {
+    // Someone else's merged change carries a finding the logical audit reports.
+    await execFileAsync('git', ['clone', '--branch', 'main', fixture.remoteDir, otherDir], { cwd: fixture.tempRoot });
+    await execFileAsync('git', ['config', 'user.name', 'Remote Writer'], { cwd: otherDir });
+    await execFileAsync('git', ['config', 'user.email', 'remote@example.com'], { cwd: otherDir });
+    await fs.writeFile(path.join(otherDir, 'merged.js'), 'export function same(a, b) {\n  return a == b;\n}\n', 'utf8');
+    await execFileAsync('git', ['add', 'merged.js'], { cwd: otherDir });
+    await execFileAsync('git', ['commit', '-m', 'merged by someone else'], { cwd: otherDir });
+    await execFileAsync('git', ['push', 'origin', 'main'], { cwd: otherDir });
+
+    // No fix command is configured: an audit that counted the merged finding as new would fail the iteration.
+    await fixture.runLoop(await fixture.writeConfig());
+
+    const [branch] = await fixture.remoteLoopBranches();
+    const changed = await fixture.remoteGit(['diff', '--name-only', `refs/heads/${branch}~1`, `refs/heads/${branch}`]);
+    assert.deepEqual(changed.stdout.trim().split('\n'), ['tracked.txt']);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test('the verification gate installs dependencies with the npm version the loop is told to use', () => {
+  assert.deepEqual(dependencyInstaller({}), { command: 'npm', prefix: '' });
+  assert.deepEqual(dependencyInstaller({ CONTINUOUS_LOOP_NPM_VERSION: '10.9.2' }), { command: 'npx', prefix: 'npm@10.9.2' });
+  assert.throws(() => dependencyInstaller({ CONTINUOUS_LOOP_NPM_VERSION: 'latest; rm -rf ~' }), /must be a version/);
+});
+
+test('continuous-improvement-loop credits each iteration outcome to the kind of idea it tried', async () => {
+  const fixture = await createLoopFixture('continuous-improvement-loop-learning-test-');
+  const learningStateFile = path.join(fixture.tempRoot, 'state', 'learning-state.json');
+  const ideaCommand =
+    "printf '# Fixture idea\\nSource: test\\nLane: logical\\nRule: fixture-rule\\nTarget: tracked.txt:1\\nReason: exercise the loop end to end.\\n'";
+  const readArm = async () => JSON.parse(await fs.readFile(learningStateFile, 'utf8')).arms['logical:fixture-rule'];
+
+  try {
+    // The worker declines the idea.
+    await fixture.runLoop(
+      await fixture.writeConfig({ learningStateFile, ideaCommand, stopOnNoChanges: false, implementationCommand: 'true' }),
+    );
+    const declined = await readArm();
+    assert.equal(declined.lastOutcome, 'no-change');
+    assert.equal(declined.failures, 1);
+
+    // Verification rejects the change.
+    const failing = await fixture.writeConfig({ learningStateFile, ideaCommand, verifyCommand: 'false', failureDelaySeconds: 0 });
+    await assert.rejects(() => fixture.runLoop(failing));
+    const failed = await readArm();
+    assert.equal(failed.lastOutcome, 'failed');
+    assert.equal(failed.attempts, 2);
+
+    // A verified change is published.
+    await fixture.runLoop(await fixture.writeConfig({ learningStateFile, ideaCommand }));
+    const proposed = await readArm();
+    assert.equal(proposed.lastOutcome, 'proposed');
+    assert.equal(proposed.successes, 0.5);
+    assert.equal(proposed.attempts, 3);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test('continuous-improvement-loop stops retrying a target that produced no change until the file changes on the base', async () => {
   const fixture = await createLoopFixture('continuous-improvement-loop-attempted-target-test-');
   const attemptedTargetsFile = path.join(fixture.tempRoot, 'state', 'attempted-targets.json');
@@ -1181,6 +1286,55 @@ test('verification rejects a verifier that modifies the proposal', async () => {
   } finally {
     await fixture.cleanup();
   }
+});
+
+test('a failed verification gives the worker one repair before the iteration is discarded', async () => {
+  const fixture = await createLoopFixture('loop-verify-repair-');
+  try {
+    const branch = await prepareIterationBranch(fixture.repoDir, { pushRemote: 'origin' }, 1);
+    await fs.writeFile(path.join(fixture.repoDir, 'tracked.txt'), 'proposal\n');
+    const report = path.join(fixture.tempRoot ?? path.dirname(fixture.repoDir), 'verification-report.md');
+    const repairs = `${report}.repairs`;
+    const context = { verification_report_file: report };
+    const repair = `printf 'x' >> '${repairs}'; printf 'mapped\\n' > fixed.txt`;
+
+    const baseline = { initialUntracked: new Set() };
+
+    const repaired = await verifyCandidateTree(fixture.repoDir, {
+      ...baseline,
+      verifyCommand: "test -f fixed.txt || { printf 'no requirement covers tracked.txt\\n' >&2; exit 4; }",
+      verificationRepairCommand: repair,
+      maxVerificationRepairAttempts: 1,
+    }, context, branch, branch.baseSha);
+    assert.equal(repaired.stagedFiles.includes('fixed.txt'), true);
+    assert.match(await fs.readFile(report, 'utf8'), /exit code 4[\s\S]*no requirement covers tracked\.txt/);
+    assert.equal(await fs.readFile(repairs, 'utf8'), 'x');
+
+    await assert.rejects(
+      () => verifyCandidateTree(fixture.repoDir, {
+        ...baseline, verifyCommand: 'exit 5', verificationRepairCommand: repair, maxVerificationRepairAttempts: 1,
+      }, context, branch, branch.baseSha),
+      /Verification failed with exit code 5/,
+    );
+    assert.equal(await fs.readFile(repairs, 'utf8'), 'xx');
+
+    await assert.rejects(
+      () => verifyCandidateTree(fixture.repoDir, {
+        ...baseline, verifyCommand: 'exit 6', verificationRepairCommand: 'exit 1', maxVerificationRepairAttempts: 3,
+      }, context, branch, branch.baseSha),
+      /Verification failed with exit code 6/,
+    );
+    assert.deepEqual(await fixture.remoteLoopBranches(), []);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test('the verification report keeps the end of the gate output', () => {
+  const report = buildVerificationReport({ code: 2, stdout: `${'a'.repeat(40_000)}\nGate "ui" failed`, stderr: 'lint error' });
+  assert.match(report, /exit code 2/);
+  assert.match(report, /Gate "ui" failed\nlint error\n$/);
+  assert.equal(report.length < 25_000, true);
 });
 
 test('publication recovery reuses a draft when the creation response was lost', async () => {
@@ -1498,6 +1652,32 @@ test('buildDefaultIdea skips files that already have a pending proposal', async 
 
     const none = await buildDefaultIdea(tempRoot, { excludedFiles: ['scripts/a.mjs', 'scripts/b.mjs'] });
     assert.doesNotMatch(none.markdown, /scripts\/[ab]\.mjs/);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('buildDefaultIdea never proposes a change inside a record directory', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-records-test-'));
+  const git = async (args) => execFileAsync('git', args, { cwd: tempRoot });
+
+  try {
+    await git(['init', '-b', 'main']);
+    for (const directory of ['reports/incident-1', 'evidence', 'review', 'scripts']) {
+      await fs.mkdir(path.join(tempRoot, directory), { recursive: true });
+    }
+    // A finding the logical audit rates as an error, and a plain TODO, inside records.
+    await fs.writeFile(path.join(tempRoot, 'reports', 'incident-1', 'Main.hs'), 'main :: IO ()\nmain = error "replay failed"\n', 'utf8');
+    await fs.writeFile(path.join(tempRoot, 'evidence', 'probe.mjs'), '// TODO: tidy the probe\n', 'utf8');
+    await fs.writeFile(path.join(tempRoot, 'review', 'notes.mjs'), '// TODO: tidy the notes\n', 'utf8');
+    await fs.writeFile(path.join(tempRoot, 'scripts', 'live.mjs'), '// TODO: tidy the live helper\n', 'utf8');
+    await git(['add', '.']);
+
+    const idea = await buildDefaultIdea(tempRoot);
+    assert.match(idea.markdown, /Target: scripts\/live\.mjs:1/);
+
+    const none = await buildDefaultIdea(tempRoot, { excludedFiles: ['scripts/live.mjs'] });
+    assert.doesNotMatch(none.markdown, /Target: (?:reports|evidence|review)\//);
   } finally {
     await fs.rm(tempRoot, { recursive: true, force: true });
   }
@@ -2055,6 +2235,66 @@ test('loop start path validates config before launching the supervisor', async (
   assert.match(supervisorScript, /--validate-config-only/);
   assert.match(supervisorScript, /gh_auth_token_available\(\)/);
   assert.match(supervisorScript, /GH_TOKEN= GITHUB_TOKEN= GITHUB_PAT= gh auth token/);
+});
+
+test('the launchd installer can pin the tooling to a revision and passes the state directory and npm cache', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-installer-test-'));
+  const repoDir = path.resolve(testDir, '..', '..');
+  const installerPath = path.resolve(testDir, '..', 'install-continuous-improvement-loop-launchd.sh');
+
+  try {
+    const binDir = path.join(tempRoot, 'bin');
+    const stateDir = path.join(tempRoot, 'state');
+    const worktreeDir = path.join(tempRoot, 'worktree');
+    const callsFile = path.join(tempRoot, 'launchctl-calls');
+    await fs.mkdir(binDir);
+    await fs.mkdir(worktreeDir);
+    // Records the calls and reports that the job is not loaded yet.
+    await fs.writeFile(
+      path.join(binDir, 'launchctl'),
+      `#!/bin/sh\necho "$1" >> "${callsFile}"\n[ "$1" = print ] && exit 1\nexit 0\n`,
+      { mode: 0o755 },
+    );
+    const headSha = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: repoDir })).stdout.trim();
+
+    await execFileAsync('bash', [installerPath], {
+      cwd: tempRoot,
+      env: {
+        ...process.env,
+        HOME: path.join(tempRoot, 'home'),
+        PATH: `${binDir}:${process.env.PATH}`,
+        CONTINUOUS_LOOP_WORKTREE: worktreeDir,
+        CONTINUOUS_LOOP_STATE_DIR: stateDir,
+        CONTINUOUS_LOOP_LOG_FILE: path.join(tempRoot, 'loop.log'),
+        CONTINUOUS_LOOP_PID_FILE: path.join(tempRoot, 'loop.pid'),
+        CONTINUOUS_LOOP_TOOL_REF: 'HEAD',
+        CONTINUOUS_LOOP_NPM_CACHE: path.join(tempRoot, 'npm-cache'),
+        CONTINUOUS_LOOP_NPM_VERSION: '10',
+        CONTINUOUS_LOOP_LAUNCHD_LABEL: 'test.continuous-improvement-loop',
+      },
+    });
+
+    const plist = await fs.readFile(
+      path.join(tempRoot, 'home', 'Library', 'LaunchAgents', 'test.continuous-improvement-loop.plist'),
+      'utf8',
+    );
+    const toolRoot = path.join(stateDir, 'tools', headSha);
+    const strings = [...plist.matchAll(/<string>([^<]*)<\/string>/g)].map((match) => match[1]);
+    const value = (key) => plist.match(new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`))?.[1];
+
+    // The job runs the copy taken at the revision, not this checkout.
+    assert.ok(strings.includes(path.join(toolRoot, 'scripts', 'continuous-improvement-loop-supervisor.sh')));
+    assert.equal(value('CONTINUOUS_LOOP_CONFIG'), path.join(toolRoot, 'scripts', 'continuous-improvement-loop.codex.json'));
+    await fs.access(path.join(toolRoot, 'scripts', 'continuous-improvement-loop.mjs'));
+    await fs.access(path.join(toolRoot, 'scripts', 'lib', 'continuous-improvement-loop-verify.mjs'));
+    assert.equal(value('CONTINUOUS_LOOP_STATE_DIR'), stateDir);
+    assert.equal(value('npm_config_cache'), path.join(tempRoot, 'npm-cache'));
+    assert.equal(value('CONTINUOUS_LOOP_NPM_VERSION'), '10');
+    assert.equal(await fs.realpath(value('CONTINUOUS_LOOP_WORKTREE')), await fs.realpath(worktreeDir));
+    assert.deepEqual((await fs.readFile(callsFile, 'utf8')).trim().split('\n'), ['print', 'enable', 'bootstrap', 'kickstart']);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
 });
 
 test('tdf-hq-ui Jest config keeps preset as a preset root specifier', () => {

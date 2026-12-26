@@ -8,6 +8,11 @@ const execFileAsync = promisify(execFile);
 const SOURCE_FILE_PATTERN = /\.[jt]sx?$/;
 const HASKELL_FILE_PATTERN = /\.hs$/;
 const SQL_FILE_PATTERN = /\.sql$/;
+const HASKELL_TEST_FILE_PATTERN = /(?:^|\/)tests?\/|(?:Spec|Cases|Benchmark)\.hs$/;
+// SQL that only ever runs against a disposable database: test suites, their fixtures, and
+// the model-check harness under scripts/social.
+const SQL_DISPOSABLE_DATABASE_PATTERN = /(?:^|\/)(?:tests?|__tests__|fixtures)\/|(?:^|\/)scripts\/social\//;
+const SQL_MIGRATION_PATTERN = /(?:^|\/)tdf-hq\/(?:sql|migrations|db\/migrations)\//;
 const TEST_FILE_PATTERN = /(?:^|\/)(?:__tests__|__mocks__)(?:\/|$)|\.(?:test|spec)\.[jt]sx?$/;
 
 const SKIPPED_SEGMENTS = [
@@ -32,7 +37,8 @@ async function listTrackedFiles(repoRoot) {
 }
 
 function shouldScanFile(filePath) {
-  if (SKIPPED_SEGMENTS.some((segment) => filePath.includes(segment))) {
+  // Minified files are built or vendored output, not source anyone edits.
+  if (SKIPPED_SEGMENTS.some((segment) => filePath.includes(segment)) || /\.min\.[cm]?js$/.test(filePath)) {
     return false;
   }
   return (
@@ -309,14 +315,16 @@ function auditJsTsLogical(source, filePath, isTest) {
     if (!condition.trim() || !hasAssignmentOperator(condition)) continue;
 
     const line = lineNumberAt(source, match.index);
+    // The text match also fires on a callback or a regular expression inside the
+    // condition, and the linter already rejects a real one, so this is only a pointer.
     findings.push({
       rule: 'assignment-in-condition',
-      severity: 'error',
+      severity: 'warning',
       file: filePath,
       line,
       message: 'Assignment inside a conditional expression is a common source of bugs.',
       snippet: compactSnippet(lines[line - 1] ?? ''),
-      importance: scoreImportance('error', 1, 2),
+      importance: scoreImportance('warning', 1, 2),
     });
   }
 
@@ -337,7 +345,8 @@ function auditJsTsLogical(source, filePath, isTest) {
 
   // 4. JSON.parse without try/catch
   const jsonParsePattern = /(?<!\bcatch\b.*)\bJSON\.parse\s*\(/g;
-  for (const match of source.matchAll(jsonParsePattern)) {
+  // In a test, a throw from JSON.parse or a rejected promise fails the test, as it should.
+  for (const match of isTest ? [] : source.matchAll(jsonParsePattern)) {
     const line = lineNumberAt(source, match.index);
     const surrounding = lines.slice(Math.max(0, line - 3), line + 2).join('\n');
     if (/\btry\b/.test(surrounding) && /\bcatch\b/.test(surrounding)) continue;
@@ -423,7 +432,7 @@ function auditJsTsLogical(source, filePath, isTest) {
 
   // 9. Promise without catch or await
   const promisePattern = /\bnew\s+Promise\s*\(/g;
-  for (const match of source.matchAll(promisePattern)) {
+  for (const match of isTest ? [] : source.matchAll(promisePattern)) {
     const line = lineNumberAt(source, match.index);
     const surrounding = lines.slice(Math.max(0, line - 2), line + 3).join('\n');
     if (/\.catch\b/.test(surrounding) || /\bawait\b/.test(surrounding)) continue;
@@ -553,7 +562,7 @@ function auditJsTsLogical(source, filePath, isTest) {
 
 // ─── Haskell Logical Audits ───
 
-function auditHaskellLogical(source, filePath) {
+function auditHaskellLogical(source, filePath, isTest = false) {
   const findings = [];
   const lines = source.split(/\r?\n/);
 
@@ -568,14 +577,16 @@ function auditHaskellLogical(source, filePath) {
       const line = lineNumberAt(source, match.index);
       const surrounding = lines.slice(Math.max(0, line - 1), line + 5).join('\n');
       if (!/_\s*->/.test(surrounding) && !/otherwise\b/.test(surrounding)) {
+        // A guess from the text: it also fires on a case that names every constructor,
+        // which the compiler checks, and on the word in a string. Worth a look, not an error.
         findings.push({
           rule: 'incomplete-pattern-match',
-          severity: 'error',
+          severity: 'warning',
           file: filePath,
           line,
           message: 'case expression may lack an exhaustive catch-all pattern (_ or otherwise).',
           snippet: compactSnippet(lines[line - 1] ?? ''),
-          importance: scoreImportance('error', 1, 2),
+          importance: scoreImportance('warning', 1, 2),
         });
       }
     }
@@ -596,9 +607,10 @@ function auditHaskellLogical(source, filePath) {
     });
   }
 
-  // 3. error/undefined usage
+  // 3. error/undefined usage. A test that calls error fails that test, which is what a
+  // test helper is for; only code that runs in the product is reported.
   const errorPattern = /\b(error|undefined)\s+["']/g;
-  for (const match of source.matchAll(errorPattern)) {
+  for (const match of isTest ? [] : source.matchAll(errorPattern)) {
     const line = lineNumberAt(source, match.index);
     findings.push({
       rule: 'runtime-error-call',
@@ -641,7 +653,7 @@ function auditHaskellLogical(source, filePath) {
 
 // ─── SQL Logical Audits ───
 
-function auditSqlLogical(source, filePath) {
+function auditSqlLogical(source, filePath, repoRelativePath = filePath) {
   const findings = [];
   const lines = source.split(/\r?\n/);
   const rowTypeBindings = new Map(
@@ -677,24 +689,37 @@ function auditSqlLogical(source, filePath) {
   }
 
   // 2. Missing WHERE on DELETE/UPDATE (per-statement, bounded)
-  const statements = source.split(/;\s*\n/);
-  for (const stmt of statements) {
-    const trimmed = stmt.trim();
-    // Only flag actual DML statements, not triggers, policies, or comments
-    if (!/^(DELETE|UPDATE)\b/i.test(trimmed)) continue;
-    if (/\bWHERE\b/i.test(stmt)) continue;
-    const firstLine = stmt.split('\n')[0] ?? stmt;
-    const lineIndex = source.indexOf(firstLine);
-    const line = lineIndex >= 0 ? lineNumberAt(source, lineIndex) : 1;
-    findings.push({
-      rule: 'missing-where-clause',
-      severity: 'critical',
-      file: filePath,
-      line,
-      message: 'DELETE or UPDATE without a WHERE clause affects every row.',
-      snippet: compactSnippet(firstLine),
-      importance: scoreImportance('critical', 1, 3),
-    });
+  // Test scripts write whole tables as setup against a database that is thrown away, so
+  // the rule does not apply to them. A migration that does it is a backfill, applied once
+  // and reviewed with the migration: worth a look, not the most urgent finding in the
+  // repository. Anywhere else (operator scripts) the statement runs against live data.
+  const relativePath = repoRelativePath.replace(/\\/g, '/');
+  if (!SQL_DISPOSABLE_DATABASE_PATTERN.test(relativePath)) {
+    const severity = SQL_MIGRATION_PATTERN.test(relativePath) ? 'warning' : 'critical';
+    const separator = /;\s*\n/g;
+    let statementStart = 0;
+    while (statementStart < source.length) {
+      const separatorMatch = separator.exec(source);
+      const statementEnd = separatorMatch ? separatorMatch.index : source.length;
+      const stmt = source.slice(statementStart, statementEnd);
+      // The statement's own offset gives its line, so a statement repeated in the file is
+      // reported where it is, not where its text first appears.
+      const offset = statementStart + (stmt.length - stmt.trimStart().length);
+      statementStart = separatorMatch ? separatorMatch.index + separatorMatch[0].length : source.length;
+      const trimmed = stmt.trim();
+      // Only flag actual DML statements, not triggers, policies, or comments
+      if (!/^(DELETE|UPDATE)\b/i.test(trimmed)) continue;
+      if (/\bWHERE\b/i.test(stmt)) continue;
+      findings.push({
+        rule: 'missing-where-clause',
+        severity,
+        file: filePath,
+        line: lineNumberAt(source, offset),
+        message: 'DELETE or UPDATE without a WHERE clause affects every row.',
+        snippet: compactSnippet(trimmed.split('\n')[0]),
+        importance: scoreImportance(severity, 1, 3),
+      });
+    }
   }
 
   return findings;
@@ -755,9 +780,9 @@ export async function collectLogicalFindings(repoRoot) {
     const isTest = TEST_FILE_PATTERN.test(filePath);
 
     if (HASKELL_FILE_PATTERN.test(filePath)) {
-      allFindings.push(...auditHaskellLogical(source, filePath));
+      allFindings.push(...auditHaskellLogical(source, filePath, HASKELL_TEST_FILE_PATTERN.test(path.relative(repoRoot, filePath))));
     } else if (SQL_FILE_PATTERN.test(filePath)) {
-      allFindings.push(...auditSqlLogical(source, filePath));
+      allFindings.push(...auditSqlLogical(source, filePath, path.relative(repoRoot, filePath)));
     } else if (SOURCE_FILE_PATTERN.test(filePath)) {
       allFindings.push(...auditJsTsLogical(source, filePath, isTest));
     }

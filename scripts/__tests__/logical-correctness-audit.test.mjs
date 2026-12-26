@@ -248,6 +248,74 @@ test('logical audit accepts schema-aligned PL/pgSQL row fetches but rejects othe
   }
 });
 
+test('logical audit treats a missing catch-all as a warning and ignores Haskell test error calls and minified files', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-haskell-severity-test-'));
+  const files = {
+    'tdf-hq/src/Render.hs': 'module Render where\nrender value = case value of\n  Left message -> message\n  Right result -> error "unreachable"\n',
+    'tdf-hq/test/RenderSpec.hs': 'module RenderSpec where\nexpectLeft value = either id (const (error "expected Left")) value\n',
+    'scripts/social/SessionSpec.hs': 'module SessionSpec where\nfixture = error "fixture missing"\n',
+    // Minified output is not scanned at all.
+    'tdf-hq-ui/public/vendor.min.js': 'if (a = 1) { debugger; }\n',
+  };
+
+  try {
+    await execFileAsync('git', ['init', '-b', 'main'], { cwd: tempRoot });
+    for (const [relativePath, text] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
+      await fs.writeFile(path.join(tempRoot, relativePath), text, 'utf8');
+    }
+    await execFileAsync('git', ['add', '.'], { cwd: tempRoot });
+
+    const findings = (await collectLogicalFindings(tempRoot))
+      .filter((finding) => finding.file.endsWith('.min.js') || ['incomplete-pattern-match', 'runtime-error-call'].includes(finding.rule))
+      .map((finding) => `${finding.severity} ${finding.rule} ${path.relative(tempRoot, finding.file)}:${finding.line}`)
+      .sort();
+
+    assert.deepEqual(findings, [
+      'error runtime-error-call tdf-hq/src/Render.hs:4',
+      'warning incomplete-pattern-match tdf-hq/src/Render.hs:2',
+    ]);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('logical audit rates a whole-table write by where it runs and reports each statement on its own line', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-sql-where-test-'));
+  const files = {
+    // Operator script: runs against live data.
+    'ops/hetzner/repair.sql': 'BEGIN;\nUPDATE runtime SET enabled=true;\nSELECT 1;\nUPDATE runtime SET enabled=true;\nCOMMIT;\n',
+    // Migration: a backfill, applied once.
+    'tdf-hq/sql/2026-01-01_backfill.sql': 'UPDATE party SET active=true;\nDELETE FROM party WHERE id = 1;\n',
+    // Test setup against a disposable database.
+    'tdf-hq/test/integration/setup.sql': 'DELETE FROM party;\n',
+    'scripts/social/model-cases.sql': 'UPDATE runtime SET enabled=false;\n',
+    'scripts/__tests__/fixtures/seed.sql': 'DELETE FROM party;\n',
+  };
+
+  try {
+    await execFileAsync('git', ['init', '-b', 'main'], { cwd: tempRoot });
+    for (const [relativePath, text] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
+      await fs.writeFile(path.join(tempRoot, relativePath), text, 'utf8');
+    }
+    await execFileAsync('git', ['add', '.'], { cwd: tempRoot });
+
+    const findings = (await collectLogicalFindings(tempRoot))
+      .filter((finding) => finding.rule === 'missing-where-clause')
+      .map((finding) => `${finding.severity} ${path.relative(tempRoot, finding.file)}:${finding.line}`)
+      .sort();
+
+    assert.deepEqual(findings, [
+      'critical ops/hetzner/repair.sql:2',
+      'critical ops/hetzner/repair.sql:4',
+      'warning tdf-hq/sql/2026-01-01_backfill.sql:1',
+    ]);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('logical audit flags promises created without await or catch', async () => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'logical-audit-promise-test-'));
   const sourcePath = path.join(tempRoot, 'promises.js');

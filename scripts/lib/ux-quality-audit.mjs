@@ -291,12 +291,30 @@ export function auditUxSource(source, filePath) {
   for (const match of source.matchAll(clickablePattern)) {
     const line = lineNumberAt(source, match.index);
     const surrounding = lines.slice(Math.max(0, line - 2), line + 2).join('\n');
+    // The element that carries the handler: the last tag opened before it. Its name can be
+    // several lines above the handler, so the lines around the handler are not enough.
+    // Elements passed as props before the handler (startIcon={<Icon />}) are complete
+    // tags of their own and are dropped first.
+    let before = source.slice(Math.max(0, match.index - 2000), match.index);
+    for (let stripped = ''; stripped !== before; ) {
+      stripped = before;
+      before = before.replace(/<[A-Za-z][\w.]*(?:[^<>]|=>)*\/>/g, '');
+    }
+    const openingTag = before.match(/<([A-Za-z][\w.]*)(?:[^<]|<(?![A-Za-z/]))*$/);
+    const tagName = openingTag?.[1] ?? '';
+    // Its attributes: from the tag name to the end of the opening tag, so that keyboard
+    // support on a neighbouring element does not count for this one.
+    const afterHandler = source.slice(match.index, match.index + 600);
+    const tagEnd = afterHandler.search(/(?<!=)>/);
+    const tagText = openingTag
+      ? `${openingTag[0]}${tagEnd < 0 ? afterHandler : afterHandler.slice(0, tagEnd)}`
+      : surrounding;
     // Skip if keyboard support is already present
-    if (/\b(onKeyDown|onKeyPress|role\s*=\s*["']button["']|tabIndex\s*=)/.test(surrounding)) continue;
+    if (/\b(onKeyDown|onKeyUp|onKeyPress|tabIndex\s*=)|\brole\s*=\s*["']button["']/.test(tagText)) continue;
     // Skip native interactive elements
-    if (/\b<\s*(button|a\s|input|select|textarea|label)\b/i.test(surrounding)) continue;
-    // Skip if it's a Button component
-    if (/\b<\s*(Button|IconButton|MenuItem|ListItemButton|Tab)\b/.test(surrounding)) continue;
+    if (/^(button|a|input|select|textarea|label|summary)$/.test(tagName)) continue;
+    // Skip components that render one: buttons, links, menu items, tabs, chips
+    if (/(Button|ButtonBase|ActionArea|AccordionSummary|Link|MenuItem|Tab|Chip|Fab|Switch|Checkbox|Radio)$/.test(tagName)) continue;
     findings.push({
       rule: 'missing-keyboard-interaction',
       severity: 'error',

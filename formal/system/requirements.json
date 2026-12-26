@@ -30512,6 +30512,206 @@
       }
     },
     {
+      "id": "SYS-LOOP-002",
+      "title": "Idea discovery ranks a finding by whether it can be a real flaw in code someone maintains",
+      "statement": "The logical correctness audit that feeds the improvement loop's idea discovery reports an UPDATE or DELETE without a WHERE clause as critical only in SQL that runs against live data: it does not report one in test SQL that runs against a disposable database, reports it as a warning in a migration, and gives each reported statement the line where that statement stands. It reports as warnings the two findings it can only guess from the text (a case expression without a catch-all, an assignment inside a condition), does not report a thrown error, an unguarded JSON.parse or an unhandled promise in test code, and does not scan minified files. The UX audit asks for keyboard support only on an element that has none of its own: it reads the element that carries the click handler, and native controls and components that render one are not reported. Idea discovery never proposes a file inside a record directory (reports, evidence, archives, artifacts, review).",
+      "domain": "SYS",
+      "actors": [
+        "Maintainer",
+        "Loop runner"
+      ],
+      "preconditions": [
+        "The file is tracked in the repository."
+      ],
+      "inputs": [
+        "Repository-relative path of the file",
+        "Source text of the file"
+      ],
+      "state": {
+        "finding": "not reported | warning | error | critical",
+        "idea": "proposable | never proposed"
+      },
+      "allowedTransitions": [
+        "whole-table write in test SQL -> not reported",
+        "whole-table write in a migration -> warning",
+        "whole-table write in any other SQL -> critical",
+        "text-only guess -> warning",
+        "file in a record directory -> never proposed"
+      ],
+      "forbiddenTransitions": [
+        "whole-table write in test SQL -> warning or critical",
+        "whole-table write in a migration -> critical",
+        "second occurrence of a statement -> line of its first occurrence",
+        "text-only guess -> error or critical",
+        "finding in a record directory or a minified file -> proposed idea"
+      ],
+      "effects": [
+        "Idea discovery no longer ranks test setup, an applied migration's backfill, a frozen report or vendored output ahead of findings in maintained product code."
+      ],
+      "authorization": "Not applicable: the audit reads tracked files and changes nothing.",
+      "privacy": "Findings hold repository paths and a shortened source line.",
+      "concurrency": "Not applicable: each run reads the files once.",
+      "idempotency": "The same tree gives the same findings.",
+      "failure": "A file that cannot be read fails the audit run; nothing is reported for it silently.",
+      "recovery": "Not applicable: the audit keeps no state.",
+      "observability": "Each finding names the rule, severity, file and line.",
+      "authority": "Owner instruction of 2026-12-25 to fix, improve and run the improvement loop.",
+      "source": "Owner instruction of 2026-12-25; the loop's trial iteration of that day, in which all 64 critical findings were test setup or applied migrations",
+      "property": "A finding outranks others only where it can be a real flaw in code someone maintains, and its reported line is its own.",
+      "contract": "AI_WORKFLOW.md",
+      "implementation": [
+        "scripts/lib/logical-correctness-audit.mjs",
+        "scripts/lib/discovery.mjs",
+        "scripts/lib/ux-quality-audit.mjs"
+      ],
+      "tests": [
+        "scripts/__tests__/logical-correctness-audit.test.mjs",
+        "scripts/__tests__/continuous-improvement-loop.test.mjs",
+        "scripts/__tests__/ux-quality-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Executable tests over temporary repositories with operator, migration, test, record and minified files; classification is by path and rule, not a semantic analysis of the code.",
+      "evidence": "node --test scripts/__tests__/logical-correctness-audit.test.mjs scripts/__tests__/ux-quality-audit.test.mjs scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "high for the tested directories and rules; SQL kept in a directory the rule does not know is treated as live, and the remaining rules are still text heuristics",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local tests pass; hosted gates remain pending."
+      }
+    },
+    {
+      "id": "SYS-LOOP-003",
+      "title": "Improvement loop learns which kinds of idea are merged",
+      "statement": "Idea discovery learns from outcomes. Each kind of idea (its lane and rule) keeps a belief about how often it ends as a change a person merges, updated when an iteration ends with no change, fails, or opens a pull request, and again when that pull request is merged or closed; older evidence fades. Discovery draws one sample per kind (Thompson sampling) and prefers the highest inside a priority tier, so every kind is still tried. A learned value never moves the choice out of the best priority tier and never displaces a critical finding. Only the idea discovery step can read or change the learning state, and a failure to record an outcome never stops an iteration.",
+      "domain": "SYS",
+      "actors": [
+        "Maintainer",
+        "Loop runner"
+      ],
+      "preconditions": [
+        "The loop keeps a learning state file beside its supervisor status file, or its configuration names one."
+      ],
+      "inputs": [
+        "Lane and rule of the idea an iteration tried",
+        "How the iteration ended",
+        "Whether the pull request it opened was merged or closed"
+      ],
+      "state": {
+        "outcome": "no-change | failed | proposed | merged | rejected",
+        "proposal": "awaiting review | settled"
+      },
+      "allowedTransitions": [
+        "idea tried -> no-change | failed | proposed",
+        "proposed -> merged | rejected",
+        "lower learned value -> picked less often",
+        "any learned value inside the best priority tier -> may be picked"
+      ],
+      "forbiddenTransitions": [
+        "learned value -> choice outside the best priority tier",
+        "learned value -> critical finding displaced",
+        "proposal settled -> settled again",
+        "step other than idea discovery -> learning state changed",
+        "failure to record an outcome -> iteration stopped"
+      ],
+      "effects": [
+        "Kinds of idea that keep ending without a merged change are proposed less often, and the ones that are merged more often."
+      ],
+      "authorization": "Not applicable: the policy reads and writes one local state file; reading pull request state uses the loop's existing GitHub access.",
+      "privacy": "The state holds rule names, counts, timestamps and loop branch names.",
+      "concurrency": "One loop runs per state directory (supervisor lock); the state file is replaced atomically.",
+      "idempotency": "A settled proposal is removed from the pending list, so its outcome is counted once. The same state gives the same choice.",
+      "failure": "An unreadable or damaged state file is treated as empty. An outcome that cannot be recorded is reported in the log and the iteration continues.",
+      "recovery": "Delete the learning state file to start again from no evidence.",
+      "observability": "The loop logs each recorded outcome with the kind of idea, its attempts and its expected share of merged changes.",
+      "authority": "Owner instruction of 2026-12-25 to make the loop use reinforcement learning techniques to achieve its main objectives.",
+      "source": "Owner instruction of 2026-12-25; the loop's run of that day, in which 12 targets in a row ended with no change or a failed gate and none as a pull request",
+      "property": "The choice stays inside the best priority tier, a critical finding is never displaced, and inside a tier the kind with the highest sampled value is chosen.",
+      "contract": "AI_WORKFLOW.md",
+      "implementation": [
+        "scripts/lib/discovery-learning.mjs",
+        "scripts/lib/discovery.mjs",
+        "scripts/discover-improvement-idea.mjs"
+      ],
+      "tests": [
+        "scripts/__tests__/discovery-learning.test.mjs",
+        "scripts/__tests__/continuous-improvement-loop.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Exhaustive check of the lane choice over every combination of lane priorities, previous lane and favoured lane (verifyDiscoveryPolicyModel); a seeded simulation in which the policy converges on the kind of idea that is merged; an end-to-end loop run for each outcome.",
+      "evidence": "node --test scripts/__tests__/discovery-learning.test.mjs scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "high for the selection constraints (checked exhaustively); the benefit depends on outcomes that accumulate slowly, since a merge needs a person",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local tests pass; hosted gates remain pending."
+      }
+    },
+    {
+      "id": "SYS-LOOP-004",
+      "title": "Improvement loop repairs a failed local verification before discarding the change",
+      "statement": "When the verification command fails, the loop writes the end of its output to a report and runs the configured repair command, at most the configured number of times (one by default). The repaired change is staged and verified again in full. Nothing is committed, pushed or proposed unless a verification passes; when the repair command fails or the attempts are used up, the iteration is discarded as before.",
+      "domain": "SYS",
+      "actors": [
+        "Maintainer",
+        "Loop runner"
+      ],
+      "preconditions": [
+        "The loop configuration names a verification repair command."
+      ],
+      "inputs": [
+        "Exit code and output of the failed verification"
+      ],
+      "state": {
+        "verification": "passed | failed | repaired and passed | discarded"
+      },
+      "allowedTransitions": [
+        "failed -> repair -> verified again",
+        "repair attempts used up -> discarded",
+        "repair command failed -> discarded"
+      ],
+      "forbiddenTransitions": [
+        "failed verification -> commit",
+        "repaired change -> commit without a passing verification"
+      ],
+      "effects": [
+        "A change that fails a gate for a reason the worker can fix is proposed instead of being thrown away."
+      ],
+      "authorization": "Not applicable: the repair runs with the same local access as the implementation step.",
+      "privacy": "The report holds verification output from the local worktree and stays in the iteration context directory.",
+      "concurrency": "The repair runs inside the iteration, under the same supervisor lock; the branch head is checked before the repaired tree is verified.",
+      "idempotency": "Each repair attempt is followed by one full verification.",
+      "failure": "A repair command that fails, or a verification that still fails after the last attempt, discards the iteration with the verification error.",
+      "recovery": "Remove verificationRepairCommand from the loop configuration, or set maxVerificationRepairAttempts to 0, to discard on the first failure.",
+      "observability": "The loop logs each repair attempt as a step and the report file path is passed to the worker.",
+      "authority": "Owner instruction of 2026-12-25 to fix and improve the loop.",
+      "source": "Owner instruction of 2026-12-25; the loop's run of 2026-12-26, in which six of eleven iterations were discarded at verification for an unmapped test file, one lint error or one failing test",
+      "property": "No commit exists for a tree whose last verification failed.",
+      "contract": "AI_WORKFLOW.md",
+      "implementation": [
+        "scripts/continuous-improvement-loop.mjs",
+        "scripts/codex-loop-worker.sh",
+        "scripts/continuous-improvement-loop.codex.json"
+      ],
+      "tests": [
+        "scripts/__tests__/continuous-improvement-loop.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Tests run a verification that passes only after the repair, one that never passes, and a repair command that fails.",
+      "evidence": "node --test scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "high for the ordering (tested); how often the worker repairs a failure will show in the loop outcomes",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local tests pass; hosted gates remain pending."
+      }
+    },
+    {
       "id": "SYS-PAYMENT-ALTERNATIVES-001",
       "title": "Show enabled payment alternatives after a failed attempt",
       "statement": "After a payment problem, show the other executable methods enabled for the same purchase, excluding the failed option. Preserve unresolved-attempt safety and the original purchase; never infer a failure from a status lookup error or create another payment merely to show alternatives.",

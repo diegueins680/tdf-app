@@ -29,6 +29,20 @@ export function dependenciesNeedInstall(repoRoot) {
   }
 }
 
+// The program that runs `npm ci`. CI installs with the npm that ships with its Node. A
+// newer npm on the loop's machine can lay the same lockfile out differently (npm 11
+// applies a root override to a workspace's own dependency, npm 10 installs the nested
+// copy the lockfile records), and the lint gate then fails on a file the iteration never
+// touched. CONTINUOUS_LOOP_NPM_VERSION names the npm to install with.
+export function dependencyInstaller(env = process.env) {
+  const version = String(env.CONTINUOUS_LOOP_NPM_VERSION ?? '').trim();
+  if (!version) return { command: 'npm', prefix: '' };
+  if (!/^\d+(?:\.\d+){0,2}$/.test(version)) {
+    throw new Error(`CONTINUOUS_LOOP_NPM_VERSION must be a version such as 10 or 10.9.2, not "${version}".`);
+  }
+  return { command: 'npx', prefix: `npm@${version}` };
+}
+
 export function recordInstalledLockfile(repoRoot) {
   fs.writeFileSync(path.join(repoRoot, INSTALLED_LOCKFILE_MARKER), `${lockfileFingerprint(repoRoot)}\n`, 'utf8');
 }
