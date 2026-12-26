@@ -33435,6 +33435,7 @@
         "tdf-hq-ui/src/routes/privateStatementRoute.ts"
       ],
       "tests": [
+        "tdf-hq-ui/src/pages/DavidCelayaReportPage.test.tsx",
         "tdf-hq/test/TDF/StorageSecuritySpec.hs",
         "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts",
         "tdf-hq-ui/src/routes/privateStatementRoute.test.ts"

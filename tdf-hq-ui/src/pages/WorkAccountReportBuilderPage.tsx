@@ -60,21 +60,21 @@ interface WorkAccountTemplate {
 const TEMPLATE_STORAGE_KEY = 'tdf-work-account-report-builder-templates';
 
 const exampleSource: WorkAccountReportSource = {
-  personName: 'David Celaya',
+  personName: 'Persona de ejemplo',
   reportTitle: 'Reporte de cuenta',
-  periodLabel: '9 y 10 de julio de 2026',
-  hourlyRateCents: 2_500,
+  periodLabel: '1 y 2 de marzo de 2026',
+  hourlyRateCents: 1_000,
   notes: 'Bloques de trabajo creados desde el sistema.',
   customFields: [
     { id: 'scope', label: 'Alcance', value: 'Sesiones de estudio y apoyo operativo.' },
-    { id: 'client', label: 'Cliente', value: 'David Celaya' },
+    { id: 'client', label: 'Cliente', value: 'Persona de ejemplo' },
   ],
   workBlocks: [
     {
       id: 'block-1',
-      date: '2026-07-09',
-      startTime: '14:35:10',
-      endTime: '20:43:50',
+      date: '2026-03-01',
+      startTime: '10:00:00',
+      endTime: '13:00:00',
       startPhotoLabel: 'Foto inicio 1',
       endPhotoLabel: 'Foto fin 1',
       description: 'Bloque continuo en estudio.',
@@ -83,14 +83,14 @@ const exampleSource: WorkAccountReportSource = {
     },
     {
       id: 'block-2',
-      date: '2026-07-10',
-      startTime: '17:37:28',
-      endTime: '23:50:32',
+      date: '2026-03-02',
+      startTime: '15:00:00',
+      endTime: '19:00:00',
       startPhotoLabel: 'Foto inicio 2',
       endPhotoLabel: 'Foto fin 2',
-      description: 'Bloque nocturno en estudio.',
-      discountHours: 2,
-      discountReason: 'Descuento explícito de 2 horas.',
+      description: 'Segundo bloque en estudio.',
+      discountHours: 0,
+      discountReason: 'Sin descuento.',
     },
   ],
 };
@@ -288,9 +288,9 @@ export default function WorkAccountReportBuilderPage() {
     setPersonName(exampleSource.personName);
     setReportTitle(exampleSource.reportTitle);
     setPeriodLabel(exampleSource.periodLabel);
-    setHourlyRate('25');
+    setHourlyRate(formatPriceCentsInput(exampleSource.hourlyRateCents));
     setNotes(exampleSource.notes);
-    setAsOfDate('2026-07-10');
+    setAsOfDate('2026-03-02');
     setBlocks(cloneBlocks(exampleSource.workBlocks));
     setCustomFields(cloneFields(exampleSource.customFields ?? []));
   };

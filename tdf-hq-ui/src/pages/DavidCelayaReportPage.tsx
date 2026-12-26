@@ -26,12 +26,13 @@ import { AccountStatement } from './EstebanMunozReportPage';
 import PageShell from '../components/PageShell';
 import {
   DAVID_CELAYA_REPORT_PDF_FILENAME,
-  buildDavidCelayaReport,
-  buildDavidCelayaReportPdfBlob,
+  buildWorkAccountReport,
+  buildWorkAccountReportPdfBlob,
   formatDateLabel,
   formatDateTimeLabel,
   formatDuration,
   formatCurrency,
+  type WorkAccountReportSource,
 } from '../features/finance/davidCelayaReport';
 
 const tableSx = {
@@ -108,22 +109,30 @@ function Metric({
 
 export default function DavidCelayaReportPage() {
   const [params] = useSearchParams();
-  if (params.get('vista') === 'jornadas') return <WorkReport />;
+  const showWorkLog = params.get('vista') === 'jornadas';
   return (
     <AccountStatement
       statement="david-celaya"
-      actions={<Button component={Link} to="?vista=jornadas" sx={{ alignSelf: 'start' }}>Ver jornadas de trabajo</Button>}
+      renderWorkLog={showWorkLog ? (workLog) => <WorkReport workLog={workLog} /> : undefined}
+      actions={showWorkLog ? <StatementLink /> : (
+        <Button component={Link} to="?vista=jornadas" sx={{ alignSelf: 'start' }}>Ver jornadas de trabajo</Button>
+      )}
     />
   );
 }
 
-function WorkReport() {
-  const report = useMemo(() => buildDavidCelayaReport(), []);
+function StatementLink() {
+  return <Button className="print-hidden" component={Link} to="?vista=cuenta" sx={{ alignSelf: 'start' }}>Ver arriendo y servicios</Button>;
+}
+
+// The figures arrive with the private statement; none of them is part of the web bundle.
+function WorkReport({ workLog }: { workLog: WorkAccountReportSource }) {
+  const report = useMemo(() => buildWorkAccountReport(workLog), [workLog]);
   const [pdfUrl, setPdfUrl] = useState('');
   const { source } = report;
 
   useEffect(() => {
-    const url = URL.createObjectURL(buildDavidCelayaReportPdfBlob(report));
+    const url = URL.createObjectURL(buildWorkAccountReportPdfBlob(report));
     setPdfUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [report]);
@@ -134,7 +143,7 @@ function WorkReport() {
       subtitle="Bloques de trabajo consolidados a partir de las capturas de cámara compartidas."
     >
       <Stack spacing={3} sx={{ pb: 7, '@media print': { '& .print-hidden': { display: 'none' } } }}>
-        <Button className="print-hidden" component={Link} to="?vista=cuenta" sx={{ alignSelf: 'start' }}>Ver arriendo y servicios</Button>
+        <StatementLink />
         <Stack
           className="print-hidden"
           direction={{ xs: 'column', md: 'row' }}
@@ -143,7 +152,7 @@ function WorkReport() {
           alignItems={{ xs: 'stretch', md: 'center' }}
         >
           <Alert severity="info" sx={{ flex: 1 }}>
-            Reporte interno de tiempo. Las fotos se usaron como límites de bloque y la tarifa aplicada es de USD 25 por hora, redondeando cada bloque al entero más cercano.
+            Reporte interno de tiempo. Las fotos se usaron como límites de bloque y la tarifa aplicada es de {formatCurrency(source.hourlyRateCents)} por hora, redondeando cada bloque al entero más cercano.
           </Alert>
           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
             <Button
@@ -178,7 +187,7 @@ function WorkReport() {
                   {formatCurrency(report.totalBillableCents)}
                 </Typography>
                 <Typography color="text.secondary">
-                  {report.totalBillableHours}h facturables netas, 4 capturas de evidencia
+                  {report.totalBillableHours}h facturables netas, {report.evidenceCount} capturas de evidencia
                 </Typography>
               </Box>
             </Stack>
@@ -189,7 +198,7 @@ function WorkReport() {
                   icon={<EventNoteIcon />}
                   label="Bloques de trabajo"
                   value={String(report.workBlocks.length)}
-                  caption="Dos jornadas separadas por fecha."
+                  caption="Jornadas separadas por fecha."
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={4}>
@@ -205,7 +214,7 @@ function WorkReport() {
                   icon={<AccessTimeIcon />}
                   label="Duración total"
                   value={formatDuration(report.totalDurationSeconds)}
-                  caption="Suma de ambos bloques."
+                  caption="Suma de los bloques."
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={6}>
@@ -221,7 +230,7 @@ function WorkReport() {
                   icon={<AccessTimeIcon />}
                   label="Total facturable"
                   value={formatCurrency(report.totalBillableCents)}
-                  caption="Tarifa USD 25/h con descuento explícito por bloque."
+                  caption={`Tarifa ${formatCurrency(source.hourlyRateCents)}/h con descuento explícito por bloque.`}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={6}>

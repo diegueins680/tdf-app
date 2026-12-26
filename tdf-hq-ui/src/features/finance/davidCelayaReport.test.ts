@@ -1,61 +1,61 @@
 import {
-  DAVID_CELAYA_REPORT_SOURCE,
-  buildDavidCelayaReport,
-  buildDavidCelayaReportPdfBlob,
-  buildDavidCelayaReportPdfSource,
+  buildWorkAccountReport,
+  buildWorkAccountReportPdfBlob,
+  buildWorkAccountReportPdfSource,
   formatDateLabel,
   formatDuration,
+  type WorkAccountReportSource,
 } from './davidCelayaReport';
 
-describe('David Celaya account report', () => {
-  it('builds two work blocks from the provided camera timestamps', () => {
-    const report = buildDavidCelayaReport();
+// Synthetic figures. Real statements live only in the private report documents.
+const source: WorkAccountReportSource = {
+  personName: 'Titular de prueba',
+  reportTitle: 'Reporte de cuenta',
+  periodLabel: '1 y 2 de marzo de 2030',
+  hourlyRateCents: 1_000,
+  notes: 'Ejemplo sintético.',
+  workBlocks: [
+    { id: 'a', date: '2030-03-01', startTime: '10:00:00', endTime: '13:10:20', startPhotoLabel: 'Foto 1',
+      endPhotoLabel: 'Foto 2', description: 'Bloque A.', discountHours: 1, discountReason: 'Prueba.' },
+    { id: 'b', date: '2030-03-02', startTime: '15:30:00', endTime: '19:29:40', startPhotoLabel: 'Foto 3',
+      endPhotoLabel: 'Foto 4', description: 'Bloque B.', discountHours: 0, discountReason: 'Sin descuento.' },
+  ],
+};
 
-    expect(report.source.personName).toBe('David Celaya');
-    expect(report.workBlocks).toHaveLength(2);
-    expect(report.workBlocks.map((block) => block.durationSeconds)).toEqual([22_120, 22_384]);
-    expect(report.workBlocks.map((block) => block.billableHours)).toEqual([6, 6]);
-    expect(report.workBlocks.map((block) => block.discountHours)).toEqual([1, 2]);
-    expect(report.workBlocks.map((block) => block.netBillableHours)).toEqual([5, 4]);
-    expect(report.workBlocks.map((block) => block.billableCents)).toEqual([12_500, 10_000]);
-    expect(report.totalDurationSeconds).toBe(44_504);
-    expect(report.totalBillableHours).toBe(9);
-    expect(report.totalBillableCents).toBe(22_500);
-    expect(report.totalDiscountHours).toBe(3);
-    expect(report.totalDiscountCents).toBe(7_500);
-    expect(report.averageDurationSeconds).toBe(22_252);
+describe('work log account report', () => {
+  it('rounds each block, applies its discount and totals the report', () => {
+    const report = buildWorkAccountReport(source);
+
+    expect(report.workBlocks.map((block) => block.durationSeconds)).toEqual([11_420, 14_380]);
+    expect(report.workBlocks.map((block) => block.billableHours)).toEqual([3, 4]);
+    expect(report.workBlocks.map((block) => block.netBillableHours)).toEqual([2, 4]);
+    expect(report.workBlocks.map((block) => block.billableCents)).toEqual([2_000, 4_000]);
+    expect(report.totalDurationSeconds).toBe(25_800);
+    expect(report.totalBillableHours).toBe(6);
+    expect(report.totalBillableCents).toBe(6_000);
+    expect(report.totalDiscountHours).toBe(1);
+    expect(report.totalDiscountCents).toBe(1_000);
+    expect(report.averageDurationSeconds).toBe(12_900);
     expect(report.evidenceCount).toBe(4);
-    expect(report.firstStart?.getFullYear()).toBe(2026);
-    expect(report.firstStart?.getMonth()).toBe(6);
-    expect(report.firstStart?.getDate()).toBe(9);
-    expect(report.firstStart?.getHours()).toBe(14);
-    expect(report.firstStart?.getMinutes()).toBe(35);
-    expect(report.lastEnd?.getFullYear()).toBe(2026);
-    expect(report.lastEnd?.getMonth()).toBe(6);
-    expect(report.lastEnd?.getDate()).toBe(10);
-    expect(report.lastEnd?.getHours()).toBe(23);
-    expect(report.lastEnd?.getMinutes()).toBe(50);
+    expect(report.source.cutoffDate).toBe('2030-03-02');
+    expect(report.firstStart?.getHours()).toBe(10);
+    expect(report.lastEnd?.getMinutes()).toBe(29);
   });
 
-  it('keeps the source dates and helper formatting stable', () => {
-    expect(DAVID_CELAYA_REPORT_SOURCE.workBlocks[0]?.date).toBe('2026-07-09');
-    expect(DAVID_CELAYA_REPORT_SOURCE.workBlocks[1]?.endTime).toBe('23:50:32');
-    expect(formatDateLabel('2026-07-10')).toBe('10 de julio de 2026');
-    expect(formatDuration(44_504)).toBe('12h 21m 44s');
+  it('keeps helper formatting stable', () => {
+    expect(formatDateLabel('2030-03-02')).toBe('2 de marzo de 2030');
+    expect(formatDuration(25_800)).toBe('7h 10m 0s');
   });
 
-  it('generates a downloadable PDF document with the account summary', () => {
-    const report = buildDavidCelayaReport();
-    const pdf = buildDavidCelayaReportPdfBlob(report);
-    const source = buildDavidCelayaReportPdfSource(report);
+  it('generates a downloadable PDF with the rate of the report it prints', () => {
+    const report = buildWorkAccountReport(source);
+    const pdf = buildWorkAccountReportPdfSource(report);
 
-    expect(pdf.type).toBe('application/pdf');
-    expect(source.startsWith('%PDF-1.4')).toBe(true);
-    expect(source).toContain('Reporte de cuenta');
-    expect(source).toContain('David Celaya');
-    expect(source).toContain('Bloques de trabajo');
-    expect(source).toContain('$225,00');
-    expect(source).toContain('$75,00');
-    expect(source).toContain('descuento explicito');
+    expect(buildWorkAccountReportPdfBlob(report).type).toBe('application/pdf');
+    expect(pdf.startsWith('%PDF-1.4')).toBe(true);
+    expect(pdf).toContain('Titular de prueba');
+    expect(pdf).toContain('Bloques de trabajo');
+    expect(pdf).toContain('$60,00');
+    expect(pdf).toContain('$10,00/h + descuento explicito por bloque');
   });
 });
