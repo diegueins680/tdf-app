@@ -40,10 +40,10 @@ CREATE TABLE music_contest_application (
 );
 
 INSERT INTO music_contest(slug,title,venue,show_date,genres,registration_starts,registration_ends,opens_at,closes_at,fee_minor,format)
-VALUES ('batalla-de-bandas-2027','Batalla de Bandas','Estudios de TDF Records','2027-02-11','{}',
-  '2026-12-16 00:00-05','2027-02-01 00:00-05','2027-02-03 00:00-05','2027-02-08 00:00-05',0,'open-call');
+VALUES ('batalla-de-bandas-2027','Batalla de Bandas','Estudios de TDF Records','2027-02-13','{}',
+  '2026-12-18 00:00-05','2027-02-03 00:00-05','2027-02-05 00:00-05','2027-02-10 00:00-05',0,'open-call');
 INSERT INTO music_contest_open_call(edition,recording_starts,recording_ends,finalist_limit)
-VALUES ('batalla-de-bandas-2027','2027-02-15','2027-02-21',10);
+VALUES ('batalla-de-bandas-2027','2027-02-17','2027-02-23',10);
 
 -- Whether any of these people sits on, or has accepted a seat in, the edition's jury.
 -- The jury migration (2026-12-18) replaces this placeholder with the real check.
