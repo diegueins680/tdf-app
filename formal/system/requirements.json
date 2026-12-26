@@ -25795,7 +25795,7 @@
       "confidence": "Descriptive: derived from code reading, not from an owner specification or a proof.",
       "ambiguity": [
         "The lookup token is verified by SQL equality on its SHA-256 hash rather than a constant-time compare in the handler.",
-        "Until DATAFAST_TRUSTED_PROXY_IPS lists the production reverse proxy, PlaceToPay still receives the proxy address instead of the buyer address (the payment is not refused, unlike Datafast)."
+        "ops/hetzner/compose.production.yaml pins the edge to 10.213.47.2 on the outbound network and lists that address in DATAFAST_TRUSTED_PROXY_IPS (the release validator requires the two to match). Until that file is applied on the production host, which recreates the outbound network, PlaceToPay still receives the proxy address instead of the buyer address (the payment is not refused, unlike Datafast). Not verified against the running host."
       ],
       "conformance": {
         "classification": "IMPLEMENTED BUT UNSPECIFIED",
@@ -27828,7 +27828,8 @@
         "tdf-hq-ui/src/pages/MarketplacePage.tsx",
         "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
         "docs/payments/operator-runbooks.md",
-        "tdf-hq/src/TDF/DTO/DatafastBuyer.hs"
+        "tdf-hq/src/TDF/DTO/DatafastBuyer.hs",
+        "ops/hetzner/check-edge-subnet.py"
       ],
       "tests": [
         "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs",
@@ -27849,7 +27850,8 @@
         "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx",
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
         "tdf-hq/test/TDF/Server/PaymentAuditSpec.hs",
-        "tdf-hq-ui/src/components/payments/datafastWidgetOptions.test.ts"
+        "tdf-hq-ui/src/components/payments/datafastWidgetOptions.test.ts",
+        "ops/hetzner/test_check_edge_subnet.py"
       ],
       "formalModels": [],
       "verification": "Local Hspec field/UTF-8 cases and SQLite-backed runtime availability tests; no whole-system proof or provider certification. Immutable cart Hspec examples and generated conservation cases cover exact cents, provider field bounds, UTF-8 and refusals; current PostgreSQL/compiled integration evidence is recorded separately. The compiled PostgreSQL reader additionally exercises new and legacy bound references, independent immutable-field faults, read-only replay and behavior-changing source controls; this is not an all-domain handler or settlement execution proof. Transport provenance has actual Servant/WAI examples, generated spoofing cases and six assertion-rejecting source controls. The native storefront route additionally checks pre-attempt refusal, authorization precedence and cached reuse without provider HTTP; other domains retain compiler/type wiring scope. Two direct recheck cases cover latest-resource selection and missing-cache refusal. A native storefront interleaving observes a real PostgreSQL lock waiter and reuses the concurrently published binding without changing its financial snapshot. Existing PostgreSQL ticket sales-gate cases obtain the opaque request argument through its real WAI/Servant combinator; a loopback peer without a forwarded assertion cannot authorize a fresh gateway request. Closed-sales refusals remain authoritative. The isolated restore suite covers concurrent claims, both references, reversal, wrong amount, expired holds, course seats, service bookings and Domo deposits using a synthetic reporting transport.",

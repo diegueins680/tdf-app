@@ -596,7 +596,35 @@ test('validateProductionCompose accepts the reviewed production api service', ()
     eventDiscoveryEnabled: false,
     eventDiscoveryAutoPublish: false,
     internalFeedbackUploadRoot: '/data/assets/.internal-feedback',
+    trustedEdgeProxyAddress: '10.213.47.2',
   });
+});
+
+test('validateProductionCompose binds the trusted proxy to the fixed edge address', () => {
+  const trusted = '      DATAFAST_TRUSTED_PROXY_IPS: 10.213.47.2\n';
+  for (const replacement of [
+    '',
+    '      DATAFAST_TRUSTED_PROXY_IPS: 10.213.47.3\n',
+    '      DATAFAST_TRUSTED_PROXY_IPS: 10.213.47.2,10.213.47.3\n',
+    "      DATAFAST_TRUSTED_PROXY_IPS: ''\n",
+  ]) {
+    assert.throws(
+      () => validateProductionCompose(composeWith(trusted, replacement)),
+      /DATAFAST_TRUSTED_PROXY_IPS/,
+    );
+  }
+  const pinned = '    networks:\n      outbound:\n        ipv4_address: 10.213.47.2\n';
+  assert.ok(productionCompose.includes(pinned), 'edge address fixture');
+  for (const replacement of [
+    '    networks: [outbound]\n',
+    '    networks:\n      outbound:\n        ipv4_address: 10.213.47.4\n',
+    '    networks:\n      outbound:\n        ipv4_address: edge\n',
+  ]) {
+    assert.throws(
+      () => validateProductionCompose(productionCompose.replace(pinned, replacement)),
+      /DATAFAST_TRUSTED_PROXY_IPS|exactly one networks block/,
+    );
+  }
 });
 
 test('validateProductionCompose fails closed on unsafe or missing staged flags', () => {

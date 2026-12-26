@@ -649,6 +649,7 @@ run_negative_tlc PlanGrantDecideAgain.cfg plan-grant-decide-again 'Invariant Dec
 run_negative_tlc PlanGrantNeverEnds.cfg plan-grant-never-ends 'Invariant PaidSpaceNeedsRunningPlan is violated' PlanGrant.tla
 "${PYTHON_BIN}" plan_conformance.py
 "${PYTHON_BIN}" -m unittest discover -s "${REPO_DIR}/ops/hetzner" -p 'test_tu_escena_*.py'
+"${PYTHON_BIN}" -m unittest discover -s "${REPO_DIR}/ops/hetzner" -p 'test_check_edge_subnet.py'
 cd "${MODEL_DIR}"
 
 
