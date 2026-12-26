@@ -41,6 +41,8 @@ AGREEMENT_AMOUNTS_CLAIMS = ('amounts-admission', 'amounts-commission', 'amounts-
 CLASSIFIED_SLOTS_CLAIMS = ('accept-admission', 'accept-consumes-one', 'release-returns-one', 'accept-then-release')
 NEGOTIATION_ROUNDS_CLAIMS = ('round-limit', 'counter-rounds', 'acceptance-fits')
 OFFER_AMOUNT_CLAIMS = ('fixed-exact', 'negotiable-non-negative', 'accepted-amount-bounds')
+AGREEMENT_COMPLETION_CLAIMS = ('completion-waits-for-balance', 'completion-completes-otherwise', 'cancel-rule')
+NEGOTIATION_TURN_CLAIMS = ('accept-turn', 'counter-turn', 'one-side-at-a-time', 'last-mover-waits', 'closed-offers-refuse')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -84,6 +86,10 @@ FUNCTION_CONTRACTS = {
                                                  for claim in NEGOTIATION_ROUNDS_CLAIMS),
     'MKT-OFFER-AMOUNT-FUNCTION-001': tuple('MKT-OFFER-AMOUNT-FUNCTION-001:' + claim
                                            for claim in OFFER_AMOUNT_CLAIMS),
+    'MKT-AGREEMENT-COMPLETION-FUNCTION-001': tuple('MKT-AGREEMENT-COMPLETION-FUNCTION-001:' + claim
+                                                   for claim in AGREEMENT_COMPLETION_CLAIMS),
+    'MKT-NEGOTIATION-TURN-FUNCTION-001': tuple('MKT-NEGOTIATION-TURN-FUNCTION-001:' + claim
+                                               for claim in NEGOTIATION_TURN_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -278,6 +284,35 @@ SUITES = {
                ('eleven-rounds', 'counter-in-final-round', 'counter-as-first-round', 'no-upper-limit')},
         },
     },
+    'agreementcompletion': {
+        'contract': 'formal/system/agreement-completion-function.json',
+        'script': 'scripts/verify-agreement-completion.py',
+        'paths': SUITE_PATHS, 'claims': AGREEMENT_COMPLETION_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in AGREEMENT_COMPLETION_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('balance-owed-on-platform', 'nothing-owed-on-platform', 'off-platform-completes',
+                'cancel-before-deposit', 'cancel-refused-after-deposit')},
+            **{'control-' + identity: 'sat' for identity in
+               ('off-platform-waits-for-balance', 'zero-balance-waits', 'owed-balance-completes',
+                'owed-balance-goes-elsewhere', 'cancel-after-deposit', 'cancel-refused-off-platform')},
+        },
+    },
+    'negotiationturn': {
+        'contract': 'formal/system/negotiation-turn-function.json',
+        'script': 'scripts/verify-negotiation-turn.py',
+        'paths': SUITE_PATHS, 'claims': NEGOTIATION_TURN_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in NEGOTIATION_TURN_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('author-accepts-first-offer', 'author-counters-first-offer', 'applicant-accepts-counter',
+                'applicant-counters-back', 'accepted-offer-refuses')},
+            **{'control-' + identity: 'sat' for identity in
+               ('author-accepts-own-counter', 'shortlisted-offer-not-acceptable', 'applicant-accepts-own-offer',
+                'author-counters-accepted-offer', 'viewed-offer-not-counterable',
+                'applicant-counters-any-open-offer')},
+        },
+    },
     'offeramount': {
         'contract': 'formal/system/offer-amount-function.json',
         'script': 'scripts/verify-offer-amount.py',
@@ -422,7 +457,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts, the classified slot accounting, the negotiation counter-offer rounds and the offer amount admission can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts, the classified slot accounting, the negotiation counter-offer rounds, the offer amount admission, the agreement completion and cancellation rules and the negotiation turn rules can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),

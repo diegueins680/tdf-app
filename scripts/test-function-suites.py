@@ -37,6 +37,8 @@ agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.
 classified_slots = load('classified_slots', 'scripts/verify-classified-slots.py')
 negotiation_rounds = load('negotiation_rounds', 'scripts/verify-negotiation-rounds.py')
 offer_amount = load('offer_amount', 'scripts/verify-offer-amount.py')
+agreement_completion = load('agreement_completion', 'scripts/verify-agreement-completion.py')
+negotiation_turn = load('negotiation_turn', 'scripts/verify-negotiation-turn.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -288,6 +290,22 @@ class ExpressionTests(unittest.TestCase):
                 given = [(name, z3.BoolVal(v) if isinstance(v, bool) else z3.IntVal(v)) for name, v in values.items()]
                 self.assertEqual((z3.is_true(z3.simplify(z3.substitute(value.term, *given))), value.kind),
                                  (expected, 'Bool'))
+        # Membership in a written-out list, at the precedence of a comparison.
+        for text, values, expected in (
+                ('mode `elem` [Off, Auto]', {mode: 2}, True), ('mode `elem` [Off, Auto]', {mode: 1}, False),
+                ('fallback `elem` [1, 3] && flag', {fallback: 3, flag: True}, True),
+                ('fallback + 1 `elem` [1, 3]', {fallback: 2}, True), ('not (fallback `elem` [1])', {fallback: 1}, False),
+                ('chosen `elem` [Nothing, other]', {present: True, wanted: 3, fallback: 3}, True)):
+            with self.subTest(expression=text, values=str(values)):
+                value = hs.lower(text, names)
+                given = [(name, z3.BoolVal(v) if isinstance(v, bool) else z3.IntVal(v)) for name, v in values.items()]
+                self.assertEqual((z3.is_true(z3.simplify(z3.substitute(value.term, *given))), value.kind),
+                                 (expected, 'Bool'))
+        for text in ('mode `elem` []', 'mode `elem` [Off,]', 'mode `elem` [Off', 'mode `elem` other', 'mode `elem` [1]',
+                     'mode `elem` [Off] == flag', 'mode `elem` [Off] `elem` [flag]', 'fallback `elem` [1, flag]',
+                     '[Off]', 'mode `notElem` [Off]', 'elem mode [Off]', 'fallback `elem` [1 .. 3]'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
         for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
                      'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else other',
                      'mode == flag', 'chosen == On', 'Just (fromInteger 1) == chosen', 'chosen && flag', 'Just'):
@@ -526,6 +544,49 @@ class MoneyFunctionTests(unittest.TestCase):
             'unknown name': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 && nextRound < roundLimit'),
         })
 
+    def test_agreement_completion(self):
+        guard = '  | settledOnPlatform && balance > 0 = AgreementBalanceDue'
+        rule = '  not (settledOnPlatform && depositPaid)'
+        self.check(agreement_completion, 'agreementcompletion', {
+            'balance of one completes': (guard, '  | settledOnPlatform && balance > 1 = AgreementBalanceDue', 'completion-waits-for-balance'),
+            'owed balance disputes': (guard, '  | settledOnPlatform && balance > 0 = AgreementDisputed', 'completion-waits-for-balance'),
+            'negative balance waits': (guard, '  | settledOnPlatform && (balance > 0 || balance < 0) = AgreementBalanceDue', 'completion-completes-otherwise'),
+            'otherwise cancels': ('  | otherwise = AgreementCompleted', '  | otherwise = AgreementCancelled', 'completion-completes-otherwise'),
+            'cancel only off platform': (rule, '  not settledOnPlatform', 'cancel-rule'),
+            'cancel whenever unpaid or paid': (rule, '  not (settledOnPlatform && depositPaid) || depositPaid', 'cancel-rule'),
+        }, {
+            'ninth status': ('  | AgreementDisputed | AgreementExpired\n', '  | AgreementDisputed | AgreementExpired | AgreementRefunded\n'),
+            'Int balance': ('agreementCompletionTarget :: Bool -> Int64 -> AgreementStatus\n', 'agreementCompletionTarget :: Bool -> Int -> AgreementStatus\n'),
+            'no otherwise': ('  | otherwise = AgreementCompleted\n', ''),
+            'Boolean target': ('  | otherwise = AgreementCompleted', '  | otherwise = False'),
+            'unknown status': ('  | otherwise = AgreementCompleted', '  | otherwise = AgreementClosed'),
+            'helper': (rule, '  not (collected settledOnPlatform depositPaid)'),
+            'status compared with a number': (guard, '  | settledOnPlatform && AgreementBalanceDue > 0 = AgreementBalanceDue'),
+        })
+
+    def test_negotiation_turn(self):
+        waiting = '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]'
+        accept_author, counter_author = 'acceptAllowedFor status ActorAuthor =\n', 'counterAllowedFor status ActorAuthor =\n'
+        accept_applicant = 'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor'
+        counter_applicant = 'counterAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor'
+        self.check(negotiation_turn, 'negotiationturn', {
+            'applicant accepts anything open': (accept_applicant, 'acceptAllowedFor status ActorApplicant = status `elem` [ApplicationSubmitted, ApplicationCounteredByAuthor]', 'accept-turn'),
+            'author never counters a first offer': (counter_author + waiting, counter_author + waiting.replace('ApplicationSubmitted, ', ''), 'counter-turn'),
+            'both accept an author counter': (accept_author + waiting, accept_author + waiting.replace('[', '[ApplicationCounteredByAuthor, '), 'one-side-at-a-time'),
+            'applicant counters own counter': (counter_applicant, 'counterAllowedFor status ActorApplicant = status == ApplicationCounteredByApplicant', 'last-mover-waits'),
+            'author accepts a converted offer': (accept_author + waiting, accept_author + waiting.replace('[', '[ApplicationConverted, '), 'closed-offers-refuse'),
+        }, {
+            'twelfth status': ('  | ApplicationExpired | ApplicationConversationOpen | ApplicationConverted\n', '  | ApplicationExpired | ApplicationConversationOpen | ApplicationConverted | ApplicationArchived\n'),
+            'third actor': ('data NegotiationActor = ActorApplicant | ActorAuthor', 'data NegotiationActor = ActorApplicant | ActorAuthor | ActorAdmin'),
+            'missing applicant clause': (accept_applicant + '\n', ''),
+            'author clause turned into an applicant clause': (accept_author + waiting, 'acceptAllowedFor status ActorApplicant =\n' + waiting),
+            'list from a name': (accept_author + waiting, accept_author + '  status `elem` openStatuses'),
+            'set membership': (accept_author + waiting, accept_author + '  status `Set.member` openStatuses'),
+            'empty list': (counter_author + waiting, counter_author + '  status `elem` []'),
+            'actor in the status list': (counter_author + waiting, counter_author + waiting.replace('[', '[ActorAuthor, ')),
+            'three arguments': ('counterAllowedFor status ActorApplicant = status', 'counterAllowedFor status ActorApplicant _ = status'),
+        })
+
     def test_offer_amount(self):
         fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
         priced = 'offerAmountAcceptable _ _ (Just offered) = offered >= 0'
@@ -610,7 +671,9 @@ class ProducerTests(unittest.TestCase):
                                   ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001'),
                                   ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001'),
                                   ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001'),
-                                  ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001')):
+                                  ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001'),
+                                  ('agreementcompletion', 'MKT-AGREEMENT-COMPLETION-FUNCTION-001'),
+                                  ('negotiationturn', 'MKT-NEGOTIATION-TURN-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

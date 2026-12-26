@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The twenty requirements below are different in kind. Each
+no proof covers that much. The twenty-two requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -34,6 +34,8 @@ completely, for every input in the declared domain.
 | MKT-CLASSIFIED-SLOTS-FUNCTION-001 | `TDF.Directory.Policy.slotsAfterAccept`, `slotsAfterRelease` | `accept-admission`, `accept-consumes-one`, `release-returns-one`, `accept-then-release` | MKT-DEMAND-OFFER-001 |
 | MKT-NEGOTIATION-ROUNDS-FUNCTION-001 | `TDF.Directory.Policy.maxNegotiationRounds`, `counterRoundAllowed` | `round-limit`, `counter-rounds`, `acceptance-fits` | MKT-DEMAND-OFFER-001 |
 | MKT-OFFER-AMOUNT-FUNCTION-001 | `TDF.Directory.Policy.offerAmountAcceptable` | `fixed-exact`, `negotiable-non-negative`, `accepted-amount-bounds` | MKT-DEMAND-OFFER-001 |
+| MKT-AGREEMENT-COMPLETION-FUNCTION-001 | `TDF.Directory.Policy.agreementCompletionTarget`, `agreementParticipantCancelAllowed` | `completion-waits-for-balance`, `completion-completes-otherwise`, `cancel-rule` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-NEGOTIATION-TURN-FUNCTION-001 | `TDF.Directory.Policy.counterAllowedFor`, `acceptAllowedFor` | `accept-turn`, `counter-turn`, `one-side-at-a-time`, `last-mover-waits`, `closed-offers-refuse` | MKT-DEMAND-OFFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -113,7 +115,9 @@ clause that matches decides, as in Haskell, and the clauses with their guards mu
 cover every case of the declared domain, which the solver checks before anything is
 claimed. A literal pattern, a nested pattern, a `where` block, a `Maybe` result, an
 ordering comparison of such values or a clause placed after another definition is
-refused. Text, lists and records with fields are still outside the translator.
+refused. Membership in a written-out, non-empty list (``x `elem` [a, b]``) is the
+disjunction of the equalities; a list given by name, an empty list or any other use
+of a list is refused. Text and records with fields are still outside the translator.
 `scripts/test-function-suites.py` checks the translator on concrete values
 (wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
@@ -400,6 +404,52 @@ no reference, one that takes any amount, the suggested mode treated as fixed, ze
 refused, an amount required, and a negative amount admitted. The currency comparison
 made beside the call is outside this contract.
 
+## Agreement completion and cancellation — MKT-AGREEMENT-COMPLETION-FUNCTION-001
+
+Contract [agreement-completion-function.json](agreement-completion-function.json),
+producer `scripts/verify-agreement-completion.py`. The guards of
+`agreementCompletionTarget`, the body of `agreementParticipantCancelAllowed` and the
+eight constructors of `AgreementStatus` come from the source. Both flags take both
+truth values; the balance ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| completion-waits-for-balance | settled on the platform and balance >= 1 imply target = balance due |
+| completion-completes-otherwise | not (settled on the platform and balance >= 1) implies target = completed |
+| cancel-rule | cancel allowed iff not settled on the platform or deposit not paid |
+
+So a confirmed delivery has exactly two outcomes, and a balance of zero or below
+counts as nothing owed. Witnesses: an owed balance on the platform, nothing owed,
+an agreement off the platform, a cancellation before the deposit and one refused
+after it. Controls: waiting off the platform, waiting on a zero balance, completing
+with a balance owed, another target state, cancelling after the deposit and
+refusing off the platform. How the flags and the balance are read from stored rows,
+and who may ask, are outside this contract.
+
+## Negotiation turn — MKT-NEGOTIATION-TURN-FUNCTION-001
+
+Contract [negotiation-turn-function.json](negotiation-turn-function.json), producer
+`scripts/verify-negotiation-turn.py`. The two clauses of `counterAllowedFor` and of
+`acceptAllowedFor`, with their status lists, and the constructors of
+`ApplicationStatus` and `NegotiationActor` come from the source. The status ranges
+over its eleven constructors and the actor over its two.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accept-turn | accept(s, a) iff (a = author and s in {submitted, viewed, shortlisted, countered by applicant}) or (a = applicant and s = countered by author) |
+| counter-turn | the same for counter(s, a) |
+| one-side-at-a-time | never accept(s, author) and accept(s, applicant); never counter(s, author) and counter(s, applicant) |
+| last-mover-waits | after the applicant's move the applicant may neither accept nor counter; after the author's counter the author may neither |
+| closed-offers-refuse | s in {accepted, rejected, withdrawn, expired, conversation open, converted} implies neither accept nor counter |
+
+The last three follow from the first two, but they are the rules the parent states
+("only the participant who did not make the last move may accept"), so each is
+checked on its own and has its own mutation control. Which state counts as whose
+move is restated from the parent, not read from the source. Witnesses: the author
+accepting and countering a first offer, the applicant accepting and countering an
+author counter, and an accepted offer refusing both. Which participant a session
+stands for and the round limit are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -423,7 +473,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty-six obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the fifty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -448,7 +498,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the twenty requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the twenty-two requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
