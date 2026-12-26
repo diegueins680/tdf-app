@@ -9506,7 +9506,7 @@
       ],
       "inputs": [
         "GET /parties/search?context=social_connection&kind=person&accountOnly=true",
-        "POST /social/friends/:partyId",
+        "The existing friendship write (SOCIAL-RELATIONSHIP-WRITES-001)",
         "POST /admin/users",
         "party.display_name",
         "user_credential.username"
@@ -9537,7 +9537,7 @@
         "party_follow rows in both directions through the existing friendship write (SOCIAL-RELATIONSHIP-WRITES-001).",
         "The username field of public selector results is null."
       ],
-      "authorization": "The search needs only an authenticated session and keeps the existing per-party daily quota; the friendship keeps the authorization of POST /social/friends/:partyId; account creation by an administrator keeps ensureStrictAdmin.",
+      "authorization": "The search needs only an authenticated session and keeps the existing per-party daily quota; the friendship keeps the authorization of the existing friendship write; account creation by an administrator keeps ensureStrictAdmin.",
       "privacy": "Results carry display name, avatar and account state only. A sign-in name is an email address, a provider subject or a name derived from an email address, so the public contexts (social_connection, event_invitation) neither match on it nor return it; staff contexts are unchanged.",
       "concurrency": "The fan profile insert is guarded by a lookup inside the credential's transaction; fan_profile is unique per party, so a concurrent creation fails instead of duplicating.",
       "idempotency": "An existing fan profile is never touched; adding an existing friend leaves the friendship as it is.",
