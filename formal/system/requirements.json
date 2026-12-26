@@ -32721,8 +32721,8 @@
       "id": "CAMP-TEC-OFFER-001",
       "title": "What a Tu Escena Conectada invitation offers each segment, and where its address leads",
       "domain": "CAMP",
-      "statement": "Each segment of the campaign (artist or band, fan, DJ or producer, musician, venue/collective/media outlet, earlier conversation) is offered a fixed thing through a fixed address on www.tdfrecords.net with fixed campaign labels that never name the person. A person who creates an account through an address lands on a page where the offered thing can be done with that new account. The account and the profiles are free; the mobile app is offered for testing and never as a download; a message ends with the signature and never carries the retired opt-out line.",
-      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "statement": "Each segment of the campaign (artist or band, fan, DJ or producer, musician, venue/collective/media outlet, earlier conversation) is offered a fixed thing through a fixed address on www.tdfrecords.net with fixed campaign labels that never name the person. A person who creates an account through an address lands on a page where the offered thing can be done with that new account. The account and the profiles are free; the mobile app is offered for testing and never as a download; a message ends with the signature and never carries the retired opt-out line. One further segment invites bands to apply to Batalla de Bandas 2027: its address is the public contest page /concursos/batalla-de-bandas-2027 with its own campaign label and no sign-up parameters, and a draft for it is refused from 2027-02-03 00:00 in Quito, when the call stops taking applications.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13. The contest segment was added on 2026-12-26 for the owner's Batalla de Bandas campaign by direct message; its wording awaits the owner's approval.",
       "source": "formal/system/tu-escena-conectada-offer.md",
       "contract": "formal/system/tu-escena-conectada-offer.md",
       "actors": [
@@ -32738,7 +32738,8 @@
         "Segment",
         "Label variant",
         "Personal first line",
-        "Drafted message text"
+        "Drafted message text",
+        "Time the caller observed, for a segment that ends"
       ],
       "state": {
         "boundary": "Stateless rules over a message and an address; the landing page is decided by the web application for the new session."
@@ -32754,6 +32755,7 @@
         "Links of another segment, or any other link, in an invitation",
         "The retired opt-out closing",
         "An offer to download or install the app",
+        "A contest invitation once its call has stopped taking applications",
         "A role or permission granted from the roles parameter"
       ],
       "effects": [
@@ -32798,7 +32800,7 @@
       "id": "CAMP-TEC-OUTREACH-001",
       "title": "One invitation per profile, twenty profiles a day, inside the sending hours, never after a refusal",
       "domain": "CAMP",
-      "statement": "Before sending an invitation an operator reserves the profile in a shared ledger. The ledger admits a reservation only inside 08:00-23:00 in Quito, only for a profile never invited, refused or opted out, only when no earlier attempt to it has an unknown outcome, and only while fewer than 20 profiles have been reached that local day by all operators together. The decision and the write are one transaction. After the invitation TDF writes to a profile only in reply.",
+      "statement": "Before sending an invitation an operator reserves the profile in a shared ledger. The ledger admits a reservation only inside 08:00-23:00 in Quito, only for a profile never invited, refused or opted out, only when no earlier attempt to it has an unknown outcome, and only while fewer than 20 profiles have been reached that local day by all operators together. The decision and the write are one transaction. After the invitation TDF writes to a profile only in reply. An invitation to the Batalla de Bandas 2027 call is one more segment under the same rules, with no places or hours of its own, and is refused from 2027-02-03 00:00 in Quito before the other rules are read.",
       "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
       "source": "formal/system/tu-escena-conectada-offer.md",
       "contract": "formal/system/tu-escena-conectada-offer.md",
@@ -32839,6 +32841,7 @@
         "reserved, sent, uncertain, refused or optout -> reserved",
         "A twenty-first profile reached on one local day",
         "A reservation outside the sending hours",
+        "A contest reservation once its call has stopped taking applications",
         "refused or optout -> any other state",
         "Two operators both taking the last place or the same profile"
       ],
@@ -32874,7 +32877,7 @@
         "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
         "formal/campaign/OutreachAdmissionCheckThenWrite.cfg"
       ],
-      "verification": "Bounded TLC model with seven single-guard controls; bounded state-graph equality between the model and the ledger code (25,908 states, 89,841 transitions) with five broken decision rules detected; unit tests including a four-thread race for the last place.",
+      "verification": "Bounded TLC model with seven single-guard controls; bounded state-graph equality between the model and the ledger code (25,908 states, 89,841 transitions) with five broken decision rules detected; unit tests including a four-thread race for the last place. The end of the contest segment is outside the model and covered by unit tests at the boundary.",
       "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
       "status": "specified and implemented",
       "historicalStatus": "new",

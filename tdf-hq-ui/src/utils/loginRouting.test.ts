@@ -320,17 +320,34 @@ describe('Tu Escena Conectada campaign links', () => {
   it('publishes every segment of the offer', () => {
     expect(published.campaign).toBe('tu_escena_conectada_piloto');
     expect([...new Set(published.links.map((entry) => entry.name))].sort()).toEqual(
-      ['aliado', 'artista', 'dj_productor', 'fan', 'historial_app', 'historial_cuenta', 'musico'],
+      ['aliado', 'artista', 'batalla', 'dj_productor', 'fan', 'historial_app', 'historial_cuenta', 'musico'],
     );
   });
 
-  it.each(published.links.filter((entry) => entry.name !== 'historial_app').map((entry) => [entry.label, entry]))(
+  // The app guide and the contest page are public pages, not sign-up addresses.
+  const publicPages = ['historial_app', 'batalla'];
+
+  it.each(published.links.filter((entry) => !publicPages.includes(entry.name)).map((entry) => [entry.label, entry]))(
     'takes a new account from the published %s link to the page it was offered',
     (_label, entry) => {
       const url = new URL(entry.address);
       expect(`${url.origin}${url.pathname}`).toBe('https://www.tdfrecords.net/login');
       expect(url.searchParams.get('signup')).toBe('1');
       expect(landing(url.search)).toBe(entry.landing);
+      expect(canAccessPath(entry.landing, NEW_ACCOUNT_ROLES, [])).toBe(true);
+    },
+  );
+
+  it.each(published.links.filter((entry) => entry.name === 'batalla').map((entry) => [entry.label, entry]))(
+    'opens the contest page from the published %s link and returns there after signing in',
+    (_label, entry) => {
+      const url = new URL(entry.address);
+      expect(`${url.origin}${url.pathname}`).toBe('https://www.tdfrecords.net/concursos/batalla-de-bandas-2027');
+      expect(url.pathname).toBe(entry.landing);
+      expect([...url.searchParams.keys()]).toEqual(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']);
+      expect(url.searchParams.get('utm_campaign')).toBe('batalla_de_bandas_2027');
+      // The contest page offers its own login, which carries the page as the return path.
+      expect(landing(`?redirect=${encodeURIComponent(entry.landing)}`)).toBe(entry.landing);
       expect(canAccessPath(entry.landing, NEW_ACCOUNT_ROLES, [])).toBe(true);
     },
   );

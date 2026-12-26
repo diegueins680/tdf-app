@@ -1,3 +1,4 @@
+import hashlib
 import itertools
 import json
 import os
@@ -5,7 +6,7 @@ import tempfile
 import threading
 import unittest
 import unittest.mock
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -15,6 +16,48 @@ import tu_escena_outreach as outreach
 
 NOON = datetime(2026, 12, 14, 12, tzinfo=offer.QUITO)
 FIRST = "Hola, Ana 👋 Vimos tu trabajo."
+CONTEST = "https://www.tdfrecords.net/concursos/batalla-de-bandas-2027"
+CONTEST_LABELS = "?utm_source=instagram&utm_medium=dm&utm_campaign=batalla_de_bandas_2027&utm_content="
+# Tu Escena Conectada as it was on main before the contest segment (177d9820d): each label
+# with its address up to the campaign labels, and the SHA-256 of each text.
+EARLIER_LABELS = "utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content="
+EARLIER_LINKS = {
+    "artista_a": "/login?signup=1&intent=artist_profile&roles=Artista&redirect=%2Fmi-artista&",
+    "artista_b": "/login?signup=1&intent=artist_profile&roles=Artista&redirect=%2Fmi-artista&",
+    "fan_a": "/login?signup=1&intent=follow_artists&roles=Fan&redirect=%2Ffans&",
+    "fan_b": "/login?signup=1&intent=follow_artists&roles=Fan&redirect=%2Ffans&",
+    "dj_productor_a": "/login?signup=1&intent=professional_tools&roles=DJ&redirect=%2Ffans&",
+    "dj_productor_b": "/login?signup=1&intent=professional_tools&roles=DJ&redirect=%2Ffans&",
+    "musico_a": "/login?signup=1&redirect=%2Ffans&",
+    "musico_b": "/login?signup=1&redirect=%2Ffans&",
+    "aliado_a": "/login?signup=1&redirect=%2Fmis-clasificados&",
+    "aliado_b": "/login?signup=1&redirect=%2Fmis-clasificados&",
+    "historial_cuenta": "/login?signup=1&redirect=%2Ffans&",
+    "historial_app": "/app?",
+}
+EARLIER_BODIES = {
+    "artista": "2fc9c3d3bd4a2cc11c499d63bad71b5ceff5420437ec128c347d93344ca773be",
+    "fan": "17615568ca37257e7041dcce924569b38cb635171a033d2bd7d90d88e994d12f",
+    "dj_productor": "377b4a2f0ad4a353dfddc73d086b0c66156324ba71fb786d081f656623e2afc7",
+    "musico": "a6dd63c597b61f92ea398296c482ab78ac0a737e10f6c56de6c6d533face5221",
+    "aliado": "ac1ff89e7a6bc3f94cd0e12a2452ffd696ca0d1be29214b09c12952c65c52de5",
+    "historial": "659714cb2a835a16281e0ed2467790dd6796d7362fb73737b9312c2896765f76",
+}
+EARLIER_HELP = {
+    "artista": "901f96210569693d92edcd2657dbb0c981230b8a2de6a8eb916a04cc111c2c89",
+    "fan": "a076ac75192c132f89867c17395ff4301063a5b34e220f38b57e3412ebfe988e",
+    "dj_productor": "af234a7c233a8c087e9ef4496cfe87d64a24b62a875638dc5ac8a465d7681aa0",
+    "musico": "4e339fefe97b19be082885e413f158097abaedac8c140c9249dcbdf716c30880",
+    "aliado": "8552a6fbdba337b0c28c17c3b9a4d2dcb438fa8b0b5e50497464c7157dbdae3f",
+    "historial": "d01f97db1513c539d5bbe037b62b7672c3a17a1b57e5615585b00c1d2afd640a",
+}
+EARLIER_MOBILE = "c3f1a508f8663d445477bff047936bbe730950a2f0b0a3adfdf3c6923f9100b6"
+LAST_DAY = datetime(2027, 2, 2, 12, tzinfo=offer.QUITO)
+CLOSED = datetime(2027, 2, 3, tzinfo=offer.QUITO)
+
+
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def every_link():
@@ -27,9 +70,10 @@ class OfferTest(unittest.TestCase):
         for name, content, address in every_link():
             url, query = urlsplit(address), parse_qs(urlsplit(address).query)
             self.assertEqual((url.scheme, url.netloc), ("https", "www.tdfrecords.net"))
-            self.assertIn(url.path, ("/login", "/app"))
+            self.assertIn(url.path, ("/login", "/app", "/concursos/batalla-de-bandas-2027"))
+            campaign = "batalla_de_bandas_2027" if name == "batalla" else "tu_escena_conectada_piloto"
             self.assertEqual((query["utm_source"], query["utm_medium"], query["utm_campaign"]),
-                             (["instagram"], ["dm"], [offer.CAMPAIGN]))
+                             (["instagram"], ["dm"], [campaign]))
             self.assertEqual(query["utm_content"], [content])
             self.assertEqual(offer.link_name(address), name)
         with self.assertRaises(ValueError):
@@ -55,7 +99,7 @@ class OfferTest(unittest.TestCase):
                 text = offer.invitation(segment, FIRST, dict(zip(names, labels)))
                 self.assertEqual(offer.violations(segment, text), [], segment)
                 self.assertTrue(text.endswith("— TDF Records"))
-                self.assertIn("gratis", text)
+                self.assertIn("gratuita" if segment == "batalla" else "gratis", text)
 
     def test_each_departure_from_the_offer_is_refused(self):
         for segment in offer.SEGMENTS:
@@ -86,6 +130,10 @@ class OfferTest(unittest.TestCase):
     def test_help_matches_the_invitation_the_person_received(self):
         for name, content, address in every_link():
             segment = offer.link_segment(address)
+            if name == "batalla":
+                # The follow-up service has no help for the contest: the team answers.
+                self.assertIsNone(segment)
+                continue
             answer = offer.help_reply(segment)
             self.assertTrue(answer.endswith("— TDF Records"))
             self.assertIn("gratis", answer)
@@ -130,6 +178,91 @@ class OfferTest(unittest.TestCase):
         self.assertFalse(offer.in_hours(NOON.replace(hour=23)))
 
 
+class ContestOfferTest(unittest.TestCase):
+    def test_the_contest_address_is_the_contest_page_with_its_own_campaign_label(self):
+        self.assertEqual(offer.link("batalla"), CONTEST + CONTEST_LABELS + "batalla_a")
+        self.assertEqual(offer.link("batalla", "batalla_a"), CONTEST + CONTEST_LABELS + "batalla_a")
+        self.assertEqual(offer.link("batalla", "batalla_b"), CONTEST + CONTEST_LABELS + "batalla_b")
+        self.assertEqual(offer.LINKS["batalla"][1], ())
+        self.assertEqual(offer.LANDING["batalla"], "/concursos/batalla-de-bandas-2027")
+        self.assertEqual(offer.INVITATION_LINKS["batalla"], ("batalla",))
+        for label in ("batalla_c", "artista_a", "anabanda"):
+            with self.assertRaises(ValueError):
+                offer.link("batalla", label)
+
+    def test_only_the_exact_contest_address_is_recognised(self):
+        good = offer.link("batalla")
+        for label in ("batalla_a", "batalla_b"):
+            self.assertEqual(offer.link_name(offer.link("batalla", label)), "batalla")
+        for other in (good.replace("batalla_de_bandas_2027", "tu_escena_conectada_piloto"),
+                      good.replace("batalla-de-bandas-2027", "spacetrip-2027"),
+                      good.replace("?", "?signup=1&"), good.replace("utm_content=batalla_a", "utm_content=artista_a"),
+                      good + "&ref=ana", good + "#bases", good.replace("https://", "http://"),
+                      good.replace("www.tdfrecords.net", "tdfrecords.net"), CONTEST,
+                      offer.link("artista").replace("tu_escena_conectada_piloto", "batalla_de_bandas_2027")):
+            self.assertIsNone(offer.link_name(other), other)
+        # The follow-up service answers only in threads invited to Tu Escena Conectada.
+        self.assertIsNone(offer.link_segment(good))
+        self.assertIsNone(followup.campaign_link(offer.invitation("batalla", FIRST)))
+        self.assertFalse(followup.invites(offer.invitation("batalla", FIRST)))
+
+    def test_the_contest_invitation_is_the_fixed_text_and_passes_the_same_rules(self):
+        text = offer.invitation("batalla", FIRST, {"batalla": "batalla_b"})
+        self.assertEqual(text, FIRST + "\n"
+                         "Soy Diego de TDF Records. Abrimos Batalla de Bandas 2027: una convocatoria gratuita "
+                         "para proyectos con música original, de cualquier género. La banda ganadora graba "
+                         "una sesión en vivo en nuestro estudio en Quito (hasta 5 temas, audio y video, mezcla "
+                         "y masterización).\n"
+                         "Se postula con una canción hasta el 2 de febrero:\n"
+                         + CONTEST + CONTEST_LABELS + "batalla_b — TDF Records")
+        self.assertEqual(offer.violations("batalla", text), [])
+        self.assertEqual(offer.violations("batalla", text, LAST_DAY), [])
+        self.assertEqual(offer.violations("artista", text), ["enlaces_de_otro_segmento"])
+        self.assertEqual(offer.violations("batalla", offer.invitation("artista", FIRST)),
+                         ["enlaces_de_otro_segmento"])
+        self.assertEqual(offer.violations("batalla", text + "\n" + offer.link("artista") + " — TDF Records"),
+                         ["enlaces_de_otro_segmento"])
+        self.assertEqual(offer.violations("batalla", text.replace(" — TDF Records", "")), ["cierre"])
+        self.assertEqual(offer.violations("batalla", text.split("\n", 1)[1]), ["primera_linea"])
+        retired = text.replace("— TDF Records", "Si no te interesa, no volvemos a escribir. — TDF Records")
+        self.assertEqual(offer.violations("batalla", retired), ["cierre_retirado"])
+        self.assertEqual(offer.violations("batalla", text.replace("batalla_b", "anabanda")), ["enlace_no_canonico"])
+
+    def test_the_contest_invitation_ends_when_applications_close(self):
+        # The text names the last day; the next day in Quito starts the refusal.
+        self.assertIn("hasta el 2 de febrero", offer.BODIES["batalla"])
+        self.assertEqual(offer.CLOSES, {"batalla": CLOSED})
+        self.assertEqual(CLOSED.utcoffset(), timedelta(hours=-5))
+        before = CLOSED - timedelta(seconds=1)
+        self.assertFalse(offer.closed("batalla", before))
+        self.assertTrue(offer.closed("batalla", CLOSED))
+        self.assertTrue(offer.closed("batalla", CLOSED + timedelta(days=400)))
+        # The instant decides, whatever zone the caller observed it in.
+        self.assertFalse(offer.closed("batalla", datetime(2027, 2, 3, 4, 59, 59, tzinfo=timezone.utc)))
+        self.assertTrue(offer.closed("batalla", datetime(2027, 2, 3, 5, tzinfo=timezone.utc)))
+        text = offer.invitation("batalla", FIRST)
+        self.assertEqual(offer.violations("batalla", text, before), [])
+        self.assertEqual(offer.violations("batalla", text, CLOSED), ["convocatoria_cerrada"])
+        self.assertEqual(offer.violations("batalla", text.replace(" — TDF Records", ""), CLOSED),
+                         ["convocatoria_cerrada", "cierre"])
+        for segment in EARLIER_BODIES:
+            self.assertFalse(offer.closed(segment, CLOSED + timedelta(days=400)), segment)
+            self.assertEqual(offer.violations(segment, offer.invitation(segment, FIRST), CLOSED), [])
+
+    def test_everything_tu_escena_conectada_sent_before_is_unchanged(self):
+        self.assertEqual(offer.SEGMENTS, tuple(EARLIER_BODIES) + ("batalla",))
+        self.assertEqual(offer.CAMPAIGN, "tu_escena_conectada_piloto")
+        found = {label: address for name, label, address in every_link() if name != "batalla"}
+        self.assertEqual(found, {label: "https://www.tdfrecords.net" + start + EARLIER_LABELS + label
+                                 for label, start in EARLIER_LINKS.items()})
+        self.assertEqual({s: digest(body) for s, body in offer.BODIES.items() if s != "batalla"}, EARLIER_BODIES)
+        self.assertEqual({s: digest(offer.help_reply(s)) for s in EARLIER_HELP}, EARLIER_HELP)
+        self.assertEqual(digest(offer.MOBILE_REPLY), EARLIER_MOBILE)
+        self.assertEqual({name: offer.link_segment(offer.link(name)) for name in offer.LINKS if name != "batalla"},
+                         {"artista": "artista", "fan": "fan", "dj_productor": "dj_productor", "musico": "musico",
+                          "aliado": "aliado", "historial_cuenta": "musico", "historial_app": "historial"})
+
+
 class OutreachTest(unittest.TestCase):
     def setUp(self):
         self.db = outreach.ledger(":memory:")
@@ -139,6 +272,51 @@ class OutreachTest(unittest.TestCase):
         with self.assertRaises(outreach.Refused) as raised:
             step(self.db, *args)
         self.assertEqual(str(raised.exception), reason)
+
+    def test_a_contest_invitation_is_refused_once_applications_close(self):
+        last = CLOSED - timedelta(hours=1, minutes=1)  # 22:59 on the last day
+        outreach.reserve(self.db, "ultima", "o", "batalla", last)
+        # One second before the end the day's hours are over, as for every segment.
+        self.refused("fuera_de_horario", outreach.reserve, "tarde", "o", "batalla", CLOSED - timedelta(seconds=1))
+        for at in (CLOSED, CLOSED + timedelta(hours=12), CLOSED + timedelta(days=30, hours=12)):
+            self.refused("convocatoria_cerrada", outreach.reserve, "tarde", "o", "batalla", at)
+        self.assertEqual(sorted(outreach.entries(self.db)), ["ultima"])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM history").fetchone()[0], 1)
+        # The other segments go on, and a contest invitation already reserved is still reported.
+        outreach.reserve(self.db, "tarde", "o", "artista", CLOSED + timedelta(hours=12))
+        outreach.lose(self.db, "ultima", last)
+        outreach.reconcile(self.db, "ultima", "visible", CLOSED + timedelta(hours=12))
+        self.assertEqual(outreach.entries(self.db)["ultima"][0], "sent")
+
+    def test_a_contest_invitation_takes_a_place_of_the_same_day_and_the_same_hours(self):
+        self.refused("fuera_de_horario", outreach.reserve, "a", "o", "batalla", LAST_DAY.replace(hour=7, minute=59))
+        self.refused("fuera_de_horario", outreach.reserve, "a", "o", "batalla", LAST_DAY.replace(hour=23))
+        for i in range(offer.DAILY_LIMIT):
+            outreach.reserve(self.db, "p%d" % i, "o", "batalla" if i % 2 else "artista", LAST_DAY)
+            outreach.confirm(self.db, "p%d" % i, LAST_DAY)
+        self.assertEqual(outreach.summary(self.db, LAST_DAY)["usados"], offer.DAILY_LIMIT)
+        for segment in ("batalla", "artista"):
+            self.refused("cupo_completo", outreach.reserve, "otra", "o", segment, LAST_DAY)
+
+    def test_a_profile_already_invited_is_not_invited_to_the_contest(self):
+        outreach.load(self.db, [("vieja", "sent", None), ("baja", "optout", None)], "carga", NOON)
+        outreach.reserve(self.db, "artista", "o", "artista", NOON)
+        outreach.confirm(self.db, "artista", NOON)
+        outreach.reserve(self.db, "rechazo", "o", "fan", NOON)
+        outreach.refuse(self.db, "rechazo", NOON)
+        outreach.reserve(self.db, "incierta", "o", "musico", NOON)
+        outreach.lose(self.db, "incierta", NOON)
+        outreach.reserve(self.db, "banda", "o", "batalla", NOON)
+        outreach.confirm(self.db, "banda", NOON)
+        for name, reason in (("vieja", "ya_invitado"), ("baja", "excluido"), ("artista", "ya_invitado"),
+                             ("rechazo", "excluido"), ("incierta", "por_conciliar"), ("banda", "ya_invitado")):
+            self.refused(reason, outreach.reserve, name, "o", "batalla", LAST_DAY)
+        # Nor does the contest invitation open the way to a second one of the campaign.
+        self.refused("ya_invitado", outreach.reserve, "banda", "o", "artista", LAST_DAY)
+        self.assertEqual(self.db.execute("SELECT segment FROM invitations WHERE profile='banda'").fetchone()[0],
+                         "batalla")
+        self.assertEqual(outreach.describe(self.db, [("banda", {"template": "batalla"})], "o", NOON),
+                         {"actualizados": 1})
 
     def test_past_invitations_are_loaded_once_and_then_refuse_a_new_invitation(self):
         today = offer.local_day(NOON)
@@ -312,6 +490,14 @@ class OutreachTest(unittest.TestCase):
             self.assertEqual(outreach.main(base + ["describe", "ana", "--country", "Perú"]), 1)
             self.assertEqual(outreach.main(base + ["report"]), 0)
             self.assertEqual(outreach.main(["--ledger", base[1], "--operator", "", "confirm", "a"]), 1)
+            # A contest draft is checked against the time the command observes.
+            with open(draft, "w", encoding="utf-8") as handle:
+                handle.write(offer.invitation("batalla", FIRST))
+            for at, code in ((CLOSED - timedelta(seconds=1), 0), (CLOSED, 1)):
+                clock = unittest.mock.Mock(now=lambda zone, at=at: at.astimezone(zone))
+                with unittest.mock.patch.object(outreach, "datetime", clock):
+                    self.assertEqual(outreach.main(base + ["check", "batalla", draft]), code)
+                    self.assertEqual(outreach.main(base + ["check", "artista", draft]), 1)
 
 
 if __name__ == "__main__":

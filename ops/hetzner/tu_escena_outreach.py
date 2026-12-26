@@ -3,6 +3,8 @@
 Model: formal/campaign/OutreachAdmission.tla. The decision and the write are one
 SQLite transaction, so two operators cannot both take the last place of a day or
 the same profile. The ledger records what operators report; it sends nothing.
+Invitations to the Batalla de Bandas call are one more segment of the same ledger:
+the same profiles, the same day's places and the same hours.
 """
 import argparse
 import json
@@ -20,7 +22,7 @@ OUTCOMES = {"visible": "sent", "failed": "refused", "absent": "new"}
 KINDS = ("artista", "banda", "dj", "productor", "musico", "espacio", "colectivo", "medio",
          "festival", "sello", "estudio", "otro")
 SOURCES = ("cartel", "seguidores", "etiqueta", "busqueda", "recomendacion", "crm", "otro")
-TEMPLATES = ("estandar", "historial")
+TEMPLATES = ("estandar", "historial", "batalla")
 DETAILS = ("country", "city", "kind", "source", "template", "thread", "crm_id",
            "account_id", "account_day")
 PAST = "anterior"  # the segment recorded for an invitation loaded from before the ledger
@@ -90,6 +92,8 @@ def reserve(db, profile, operator, segment, at, limit=offer.DAILY_LIMIT):
     profile = handle(profile)
     if segment not in offer.SEGMENTS:
         raise Refused("segmento_desconocido")
+    if offer.closed(segment, at):
+        raise Refused("convocatoria_cerrada")
     day = offer.local_day(at)
 
     def work():
@@ -351,7 +355,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     at = datetime.now(timezone.utc)
     if args.step == "check":
-        found = offer.violations(args.segment, Path(args.text_file).read_text(encoding="utf-8"))
+        found = offer.violations(args.segment, Path(args.text_file).read_text(encoding="utf-8"), at)
         print(json.dumps({"permitido": not found, "motivos": found}, ensure_ascii=False))
         return 1 if found else 0
     Path(args.ledger).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
