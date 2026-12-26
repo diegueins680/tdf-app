@@ -191,7 +191,8 @@ Three kinds of value that are not numbers are accepted, for `==`, `/=` and patte
 matching only. A data type whose constructors take no fields is read from its
 declaration, which must derive `Eq`; a value of it is the position of its
 constructor. A text is a string: a literal whose only escapes are `\\`, `\"`, `\'`,
-`\n`, `\r` and `\t`, or an input of type
+`\n`, `\r` and `\t` and which holds no run of white space (the source is read with
+every run of white space as one space, so such a literal would change), or an input of type
 `Text` when the module imports the strict `Data.Text` type and enables string
 literals for it. A `Maybe` of a number, a text or such a constructor is a presence
 flag with a payload, built by `Just` and `Nothing`; a function may return one.

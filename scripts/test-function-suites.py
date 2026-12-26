@@ -626,6 +626,10 @@ class ExtendedShapeTests(unittest.TestCase):
                 '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\ninstance Ord State where\n  compare _ _ = EQ\n\n')),
             'set of a type that derives no ordering': ('isLive', ['State'], ['live'], (
                 '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\n')),
+            'text whose spaces would be merged': ('allowed', ['State', 'State'], [], (
+                '(from, to) `Set.member` moves', '(from, to) `Set.member` moves && "a  b" == "a b"')),
+            'text whose spaces would be merged in a binding': ('allowed', ['State', 'State'], [], (
+                '      , (Draft, Closed)\n      ]\n', '      , (Draft, Closed)\n      ]\n    same = "a  b" == "a b"\n')),
             'set of numbers': ('allowed', ['State', 'State'], [], ('(from, to) `Set.member` moves',
                                                                    '(from, to) `Set.member` Set.fromList [1, 2]')),
             'set of another type': ('isLive', ['State'], ['live'], ('live = Set.fromList [Draft, Open]',
@@ -701,6 +705,12 @@ class ExtendedShapeTests(unittest.TestCase):
                                             'import Data.Char hiding (isDigit)'),
             'qualified import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
                                  'import qualified Data.Char'),
+            'own notElem': ('control', 'control :: Char', 'notElem :: Char -> String -> Bool\nnotElem _ _ = True\n\ncontrol :: Char'),
+            'own notElem written between its arguments': (
+                'control', 'control :: Char', 'notElem :: Char -> String -> Bool\nc `notElem` s = True\n\ncontrol :: Char'),
+            'string with two spaces': ('local', '("!#$%&', '("  !#$%&'),
+            'string with a tab': ('local', '("!#$%&', '("\t!#$%&'),
+            'character written as a tab': ('visible', "ch /= '\"'", "ch /= '\t'"),
             'own definition of a test': ('local', 'local :: Char', 'isDigit :: Char -> Bool\nisDigit _ = True\n\nlocal :: Char'),
             'string that is not annotated': ('control', '("\\n\\r\\t" :: String)', '"\\n\\r\\t"'),
             'string of another type': ('control', '"\\n\\r\\t" :: String)', '"\\n\\r\\t" :: Text)'),

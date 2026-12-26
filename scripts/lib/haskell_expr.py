@@ -527,7 +527,7 @@ def definition(source, name, parameters):
     block = rest[:following.start()] if following else rest
     if not (block.startswith(head + '\n') or block.startswith(head + ' ')):
         raise Unsupported('Unexpected parameters of ' + name)
-    return ' '.join(block[len(head):].split())
+    return squeeze(block[len(head):])
 
 
 def guards(body):
@@ -580,6 +580,16 @@ def ordered(source, name):
         raise Unsupported('Expected ' + name + ' to derive Ord in its declaration, as a member of a set')
 
 
+def squeeze(text):
+    """`text` with every run of white space as one space, refused if that would change a literal."""
+    for literal in re.finditer(r"""'(?:[^'\\\n]|\\[^\n']+)'|"((?:[^"\\\n]|\\.)*)""" + '"', text):
+        if literal.group(1) is not None and re.search(r'\s\s|[^\S ]', literal.group(1)):
+            raise Unsupported('A string literal with a run of white space is not read')
+    if re.search(r"'[^\S ]'", text):
+        raise Unsupported('A character literal written as white space other than a space is not read')
+    return ' '.join(text.split())
+
+
 def enumeration(name, names):
     """Values of the constructors of a data type, numbered in declaration order.
 
@@ -601,7 +611,7 @@ def layout(lines, name):
             items[-1] += ' ' + line.strip()
         else:
             raise Unsupported('Unexpected indentation in ' + name)
-    return [' '.join(item.split()) for item in items]
+    return [squeeze(item) for item in items]
 
 
 def structured(source, name):
@@ -648,7 +658,7 @@ def structured(source, name):
                 raise Unsupported('Unsupported case expression in ' + name)
             case = (found.group(2).strip(), layout(lines[heads[0] + 1:], name))
             lines = lines[:heads[0]] + [found.group(1) + CASE]
-        rest = ' '.join(' '.join(lines).split())[len(name):]
+        rest = squeeze(' '.join(lines))[len(name):]
         cuts = [position for position in (rest.find(' = '), rest.find(' | ')) if position >= 0]
         if not cuts:
             raise Unsupported('Clause without a body in ' + name)

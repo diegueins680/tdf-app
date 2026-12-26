@@ -17,7 +17,7 @@ import smt_suite
 
 LOW, HIGH = -2**63, 2**63 - 1
 NUMBERS = ('Int', 'Int64', 'Integer')
-RESERVED = ('max', 'min', 'not', 'otherwise', 'toInteger', 'fromInteger', 'even', 'odd', 'elem', 'div',
+RESERVED = ('max', 'min', 'not', 'otherwise', 'toInteger', 'fromInteger', 'even', 'odd', 'elem', 'notElem', 'div',
             'Just', 'Nothing', 'True', 'False', 'maxBound', 'minBound')
 
 
@@ -30,6 +30,8 @@ def check_context(text, source):
     for name in RESERVED:
         if re.search(r'(?m)^' + re.escape(name) + r"\b(?!')", text):
             raise hs.Unsupported('Module redefines ' + name)
+    if re.search(r"(?m)^[a-z_][A-Za-z0-9_']* +`(?:" + '|'.join(RESERVED) + r")` ", text):
+        raise hs.Unsupported('Module redefines a reserved name in infix form')
     if re.search(r'(?m)^\(', text) or re.search(r'(?m)^infix[lr]? ', text) \
             or re.search(r"(?m)^[a-z_][A-Za-z0-9_']* +[!#$%&*+./<=>?@\\^|~:-]+ +[a-z_][A-Za-z0-9_']* +=", text):
         raise hs.Unsupported('Module defines an operator')
