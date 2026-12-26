@@ -1590,7 +1590,7 @@
     {
       "id": "2026-12-15_music_contest_open_call",
       "path": "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
-      "introducedBy": "f9eb72cf6c8655514509b598334f9262c2b68219"
+      "introducedBy": "0cc5f27d9f42ab74d1a8e127a8296539a5e46649"
     },
     {
       "id": "2026-12-16_fan_identity_verification",
@@ -1600,12 +1600,12 @@
     {
       "id": "2026-12-17_music_contest_fan_score",
       "path": "tdf-hq/sql/2026-12-17_music_contest_fan_score.sql",
-      "introducedBy": "f9eb72cf6c8655514509b598334f9262c2b68219"
+      "introducedBy": "c1442c58df479656804cf3985392ac848049ff57"
     },
     {
       "id": "2026-12-18_music_contest_jury",
       "path": "tdf-hq/sql/2026-12-18_music_contest_jury.sql",
-      "introducedBy": "f9eb72cf6c8655514509b598334f9262c2b68219"
+      "introducedBy": "c1442c58df479656804cf3985392ac848049ff57"
     }
   ]
 }

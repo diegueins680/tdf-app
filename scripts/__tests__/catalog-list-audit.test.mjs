@@ -6761,10 +6761,10 @@ function combinedContestsDecision(decisions) {
 
 // Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the merch refunds and fees migration.
 const BATALLA_ENTRIES = [
-  ['2026-12-15_music_contest_open_call', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
+  ['2026-12-15_music_contest_open_call', '0cc5f27d9f42ab74d1a8e127a8296539a5e46649'],
   ['2026-12-16_fan_identity_verification', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
-  ['2026-12-17_music_contest_fan_score', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
-  ['2026-12-18_music_contest_jury', 'f9eb72cf6c8655514509b598334f9262c2b68219'],
+  ['2026-12-17_music_contest_fan_score', 'c1442c58df479656804cf3985392ac848049ff57'],
+  ['2026-12-18_music_contest_jury', 'c1442c58df479656804cf3985392ac848049ff57'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeBatallaBandas(manifest) {
   assert.deepEqual(manifest.migrations.slice(-BATALLA_ENTRIES.length), BATALLA_ENTRIES);
