@@ -122,3 +122,27 @@ it('keeps a failed search out of the way inside another page and offers a retry 
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
   await screen.findByRole('link', { name: 'Ver perfil de Ana Existente' });
 });
+
+it('loads the next page so people who share a name can all be reached', async () => {
+  search.mockImplementation(async ({ cursor }) => (cursor === 8
+    ? { items: [person(12, 'Ana Existente')], nextCursor: null }
+    : { items: [person(4, 'Ana Existente')], nextCursor: 8 }));
+  show(<PeopleSearchResults viewerPartyId={7} query="ana" announceEmpty />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver más personas' }));
+  await waitFor(() => expect(screen.getAllByRole('link', { name: 'Ver perfil de Ana Existente' })).toHaveLength(2));
+  expect(search.mock.calls.map(([params]) => params.cursor)).toEqual([undefined, 8]);
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/perfil/4', '/perfil/12']);
+  expect(screen.queryByRole('button', { name: 'Ver más personas' })).toBeNull();
+});
+
+it('keeps the people already listed when the next page fails', async () => {
+  search.mockImplementation(async ({ cursor }) => {
+    if (cursor === 8) throw new Error('Sin conexión.');
+    return { items: [person(4, 'Ana Existente')], nextCursor: 8 };
+  });
+  show(<PeopleSearchResults viewerPartyId={7} query="ana" heading="Personas en TDF" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver más personas' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Sin conexión.');
+  expect(screen.getByRole('link', { name: 'Ver perfil de Ana Existente' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Ver más personas' })).toBeTruthy();
+});
