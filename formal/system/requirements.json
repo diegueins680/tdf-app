@@ -38213,6 +38213,79 @@
         ],
         "parent": "MKT-DEMAND-OFFER-001"
       }
+    },
+    {
+      "id": "MKT-OFFER-AMOUNT-FUNCTION-001",
+      "title": "Offer amount admission function",
+      "statement": "offerAmountAcceptable admits an offer on a fixed-price classified exactly when a reference amount exists and the offer carries that same amount, and on an open or suggested classified exactly when the offer carries no amount or an amount that is not negative; with a reference that is absent or not negative, no accepted offer carries a negative amount.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Price mode (open, suggested or fixed)",
+        "Optional signed 64-bit reference amount in minor units",
+        "Optional signed 64-bit offered amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.offerAmountAcceptable and the PriceMode constructors; the currency comparison made beside the call, the stored reference price and its database constraints are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Fixed-price offer with another amount",
+        "Fixed-price offer without an amount",
+        "Fixed-price offer when the classified has no reference amount",
+        "Open or suggested offer with a negative amount"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-offer-amount.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function does not reject a negative reference amount: a fixed price with a negative reference admits the same negative offer. Whether a stored reference can be negative belongs to the classified write path."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "For every price mode and every absent or signed 64-bit reference r and offer o: mode = fixed implies (accepted iff r present, o present and o = r); mode /= fixed implies (accepted iff o absent or o >= 0); r absent or r >= 0, accepted and o present imply o >= 0",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.offerAmountAcceptable and the PriceMode constructors; the currency comparison made beside the call, the stored reference price and its database constraints are not part of this contract",
+        "obligations": [
+          "MKT-OFFER-AMOUNT-FUNCTION-001:fixed-exact",
+          "MKT-OFFER-AMOUNT-FUNCTION-001:negotiable-non-negative",
+          "MKT-OFFER-AMOUNT-FUNCTION-001:accepted-amount-bounds"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
     }
   ]
 }

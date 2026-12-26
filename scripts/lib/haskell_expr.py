@@ -3,7 +3,10 @@
 Only total integer and Boolean expressions over named values are accepted:
 literals, variables, + - *, `div` by a positive literal, comparisons, && ||,
 if/then/else, `(maxBound :: Int)` and `(minBound :: Int64)` style bounds, and
-applications of functions supplied by the caller. Every value
+applications of functions supplied by the caller. Two kinds of value that are
+not numbers are also accepted, for equality and pattern matching only:
+constructors of a data type whose constructors take no fields, and `Maybe` of
+a number or of such a constructor (`Just e`, `Nothing`). Every value
 carries its Haskell type; Int and Int64 arithmetic wraps at 64 bits exactly as
 GHC does on a 64-bit target, Integer arithmetic is exact, and mixing types
 without an explicit conversion is refused. Anything else raises Unsupported.
@@ -25,6 +28,16 @@ class Value:
     chose for a fromInteger result and that nothing in the expression has confirmed yet."""
     def __init__(self, term, kind, inferred=False):
         self.term, self.kind, self.inferred = term, kind, inferred
+
+
+def data(name):
+    """Kind of a data type whose constructors take no fields."""
+    return 'data ' + name
+
+
+def optional(kind):
+    """Kind of `Maybe kind`; its term is the pair (present, payload)."""
+    return 'Maybe ' + kind
 
 
 def unconfirmed(*values):
@@ -190,8 +203,14 @@ def builtins():
         if value.kind != 'Bool':
             raise Unsupported('not of a non-Boolean value')
         return Value(z3.Not(value.term), 'Bool')
+
+    def just(value):
+        if value.inferred or not (value.kind in ('Int', 'Int64', 'Integer') or value.kind.startswith('data ')):
+            raise Unsupported('Just of a value without a declared number or constructor type')
+        return Value((z3.BoolVal(True), value.term), optional(value.kind))
     return {'max': extreme(True), 'min': extreme(False), 'toInteger': Function(1, to_integer),
-            'not': Function(1, boolean_not), 'otherwise': Value(z3.BoolVal(True), 'Bool'),
+            'not': Function(1, boolean_not),
+            'Just': Function(1, just), 'Nothing': Value(None, 'Nothing'), 'otherwise': Value(z3.BoolVal(True), 'Bool'),
             'True': Value(z3.BoolVal(True), 'Bool'), 'False': Value(z3.BoolVal(False), 'Bool'),
             '__numeric__': numeric}
 
@@ -210,6 +229,20 @@ def from_integer(kind):
             raise Unsupported('fromInteger of a non-Integer value')
         return Value(wrap(value.term), kind, True)
     return Function(1, apply)
+
+
+def equality(left, right):
+    """Equality of two constructors or two Maybe values as a term; None for other kinds."""
+    import z3
+    if left.kind == right.kind and left.kind.startswith('data '):
+        return left.term == right.term
+    if left.kind == 'Nothing' and right.kind.startswith('Maybe '):
+        return z3.Not(right.term[0])
+    if right.kind == 'Nothing' and left.kind.startswith('Maybe '):
+        return z3.Not(left.term[0])
+    if left.kind == right.kind and left.kind.startswith('Maybe '):
+        return z3.And(left.term[0] == right.term[0], z3.Implies(left.term[0], left.term[1] == right.term[1]))
+    return None
 
 
 def lower(text, environment):
@@ -243,13 +276,20 @@ def lower(text, environment):
                 raise Unsupported('Non-Boolean condition')
             if accepted.kind == rejected.kind == 'Bool':
                 return Value(z3.If(condition.term, accepted.term, rejected.term), 'Bool')
-            return Value(z3.If(condition.term, accepted.term, rejected.term), numeric(accepted, rejected),
+            if accepted.kind == rejected.kind and accepted.kind.startswith('data '):
+                return Value(z3.If(condition.term, accepted.term, rejected.term), accepted.kind)
+            kind = numeric(accepted, rejected)
+            return Value(z3.If(condition.term, accepted.term, rejected.term), kind,
                          unconfirmed(accepted, rejected))
         operator, left, right = node[1], visit(node[2]), visit(node[3])
         if operator in ('&&', '||'):
             if left.kind != 'Bool' or right.kind != 'Bool':
                 raise Unsupported('Non-Boolean operand of ' + operator)
             return Value((z3.And if operator == '&&' else z3.Or)(left.term, right.term), 'Bool')
+        if operator in ('==', '/='):
+            equal = equality(left, right)
+            if equal is not None:
+                return Value(equal if operator == '==' else z3.Not(equal), 'Bool')
         kind = numeric(left, right)
         if operator in ('<', '<=', '>', '>=', '==', '/='):
             if unconfirmed(left, right):
@@ -314,3 +354,134 @@ def guards(body):
     if rows[-1][0] != 'otherwise' or any(guard == 'otherwise' for guard, _ in rows[:-1]):
         raise Unsupported('Guards must end in exactly one otherwise')
     return rows
+
+
+def constructors(source, name):
+    """Constructor names of `data name = A | B | ...`, none of which takes a field."""
+    text = strip_comments(source)
+    found = re.findall(r'(?m)^(?:data|newtype|type) ' + re.escape(name) + r'\b([^\n]*(?:\n[ \t]+[^\n]*)*)', text)
+    if len(found) != 1:
+        raise Unsupported('Expected one declaration of ' + name)
+    match = re.fullmatch(r"= ([A-Z][A-Za-z0-9_']*(?: \| [A-Z][A-Za-z0-9_']*)*)(?: deriving \([A-Za-z, ]*\))?",
+                         ' '.join(found[0].split()))
+    if not match or not re.search(r'(?m)^data ' + re.escape(name) + r'\b', text):
+        raise Unsupported('Expected constructors without fields in ' + name)
+    names = match.group(1).split(' | ')
+    if len(set(names)) != len(names):
+        raise Unsupported('Repeated constructor in ' + name)
+    return names
+
+
+def enumeration(name, names):
+    """Values of the constructors of a data type, numbered in declaration order.
+
+    A variable of the type is an integer the caller keeps between 0 and len(names) - 1.
+    """
+    import z3
+    return {constructor: Value(z3.IntVal(index), data(name)) for index, constructor in enumerate(names)}
+
+
+def clauses(source, name):
+    """[(patterns, body)] of every clause of the top-level function `name`, in source order.
+
+    The clauses must follow one another directly after the type signature. Each
+    body is `= expression` or guards, joined to one line.
+    """
+    text = strip_comments(source)
+    blocks = re.split(r'\n(?=\S)', text)
+    signature = re.compile(re.escape(name) + r'\s*(?:\n\s*)?::')
+    own = [index for index, block in enumerate(blocks) if re.match(re.escape(name) + r'\b', block)]
+    signed = [index for index in own if signature.match(blocks[index])]
+    defined = [index for index in own if index not in signed]
+    if len(signed) != 1 or not defined or defined != list(range(signed[0] + 1, signed[0] + 1 + len(defined))):
+        raise Unsupported('Expected one signature directly followed by the clauses of ' + name)
+    rows = []
+    for index in defined:
+        rest = ' '.join(blocks[index].split())[len(name):]
+        cuts = [position for position in (rest.find(' = '), rest.find(' | ')) if position >= 0]
+        if not cuts:
+            raise Unsupported('Clause without a body in ' + name)
+        rows.append((rest[:min(cuts)].strip(), rest[min(cuts) + 1:]))
+    return rows
+
+
+PATTERN = re.compile(r"\s*(?:\(Just ([a-z_][A-Za-z0-9_']*)\)|([A-Za-z_][A-Za-z0-9_']*))")
+
+
+def match(patterns, arguments, environment):
+    """(condition, bindings) of one clause's patterns against the argument Values.
+
+    A pattern is `_`, a variable, a constructor named in the environment,
+    `Nothing` or `(Just variable)`.
+    """
+    import z3
+    found, position = [], 0
+    while position < len(patterns):
+        token = PATTERN.match(patterns, position)
+        if not token:
+            raise Unsupported('Unsupported pattern: ' + patterns)
+        found.append(token.groups())
+        position = token.end()
+    if len(found) != len(arguments):
+        raise Unsupported('Wrong number of patterns: ' + patterns)
+    conditions, bindings = [], {}
+
+    def bind(variable, value):
+        if variable in KEYWORDS or variable in bindings:
+            raise Unsupported('Unsupported or repeated variable in pattern: ' + patterns)
+        if variable != '_':
+            bindings[variable] = value
+
+    for (inside, plain), argument in zip(found, arguments):
+        if inside is not None or plain == 'Nothing':
+            if not argument.kind.startswith('Maybe '):
+                raise Unsupported('Maybe pattern against another type: ' + patterns)
+            present, payload = argument.term
+            conditions.append(present if inside is not None else z3.Not(present))
+            if inside is not None:
+                bind(inside, Value(payload, argument.kind[len('Maybe '):]))
+        elif plain[0].isupper():
+            constructor = environment.get(plain)
+            if not isinstance(constructor, Value) or constructor.kind != argument.kind \
+                    or not argument.kind.startswith('data '):
+                raise Unsupported('Unknown constructor or wrong type in pattern: ' + plain)
+            conditions.append(argument.term == constructor.term)
+        else:
+            bind(plain, argument)
+    return z3.And(*conditions) if conditions else z3.BoolVal(True), bindings
+
+
+def function(source, name, arguments, environment, kind, domain):
+    """Value of `name` applied to the argument Values: the first matching clause decides.
+
+    `kind` is the result type of the signature, a number, Bool or a data kind,
+    which the caller checks. `domain` constrains the variables behind the
+    arguments; within it the clauses and their guards must cover every case, or
+    the definition is refused, because Haskell would fail at run time there.
+    """
+    import z3
+    rows = []
+    for patterns, body in clauses(source, name):
+        condition, bindings = match(patterns, arguments, environment)
+        scope = {**environment, **bindings}
+        # An unguarded clause is unconditional: `otherwise` is not looked up, a pattern may bind that name.
+        for guard, result in ([(None, body[2:])] if body.startswith('= ') else guards(body)):
+            accepted = Value(z3.BoolVal(True), 'Bool') if guard is None else lower(guard, scope)
+            value = lower(result, scope)
+            if accepted.kind != 'Bool':
+                raise Unsupported('Non-Boolean guard in ' + name)
+            if value.kind == 'literal' and kind in ('Int', 'Int64', 'Integer'):
+                if kind in FIXED and not -2**(BITS - 1) <= value.term.as_long() < 2**(BITS - 1):
+                    raise Unsupported('Literal result outside the 64-bit range in ' + name)
+            elif value.kind != kind or value.inferred or kind.startswith('Maybe '):
+                raise Unsupported('Unexpected result type in ' + name)
+            rows.append((z3.And(condition, accepted.term), value.term))
+    solver = z3.Solver()
+    solver.set(timeout=30_000)
+    solver.add(domain, z3.Not(z3.Or(*[condition for condition, _ in rows])))
+    if solver.check() != z3.unsat:
+        raise Unsupported('Clauses of ' + name + ' do not cover every case')
+    term = rows[-1][1]
+    for condition, result in reversed(rows[:-1]):
+        term = z3.If(condition, result, term)
+    return Value(term, kind)

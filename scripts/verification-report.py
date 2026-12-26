@@ -40,6 +40,7 @@ AGREEMENT_COMMISSION_CLAIMS = ('due-on-deposit', 'due-on-balance', 'due-bounds',
 AGREEMENT_AMOUNTS_CLAIMS = ('amounts-admission', 'amounts-commission', 'amounts-deposit', 'amounts-bounds')
 CLASSIFIED_SLOTS_CLAIMS = ('accept-admission', 'accept-consumes-one', 'release-returns-one', 'accept-then-release')
 NEGOTIATION_ROUNDS_CLAIMS = ('round-limit', 'counter-rounds', 'acceptance-fits')
+OFFER_AMOUNT_CLAIMS = ('fixed-exact', 'negotiable-non-negative', 'accepted-amount-bounds')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -81,6 +82,8 @@ FUNCTION_CONTRACTS = {
                                                for claim in CLASSIFIED_SLOTS_CLAIMS),
     'MKT-NEGOTIATION-ROUNDS-FUNCTION-001': tuple('MKT-NEGOTIATION-ROUNDS-FUNCTION-001:' + claim
                                                  for claim in NEGOTIATION_ROUNDS_CLAIMS),
+    'MKT-OFFER-AMOUNT-FUNCTION-001': tuple('MKT-OFFER-AMOUNT-FUNCTION-001:' + claim
+                                           for claim in OFFER_AMOUNT_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -275,6 +278,20 @@ SUITES = {
                ('eleven-rounds', 'counter-in-final-round', 'counter-as-first-round', 'no-upper-limit')},
         },
     },
+    'offeramount': {
+        'contract': 'formal/system/offer-amount-function.json',
+        'script': 'scripts/verify-offer-amount.py',
+        'paths': SUITE_PATHS, 'claims': OFFER_AMOUNT_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in OFFER_AMOUNT_CLAIMS},
+            **{'witness-' + identity: 'sat' for identity in
+               ('fixed-exact-amount', 'fixed-other-amount', 'fixed-without-reference',
+                'negotiable-below-reference', 'negotiable-without-amount', 'negative-fixed-reference')},
+            **{'control-' + identity: 'sat' for identity in
+               ('fixed-without-reference', 'fixed-any-amount', 'suggested-treated-as-fixed',
+                'negotiable-refuses-zero', 'negotiable-requires-amount', 'negotiable-negative-amount')},
+        },
+    },
 }
 
 
@@ -405,7 +422,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts the classified slot accounting and the negotiation counter-offer rounds can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts, the classified slot accounting, the negotiation counter-offer rounds and the offer amount admission can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
