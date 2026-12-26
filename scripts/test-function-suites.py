@@ -598,6 +598,10 @@ class ExtendedShapeTests(unittest.TestCase):
             'variable for a whole tuple': ('step', ['State', 'Event'], [], ('Just Closed\n  _ -> Nothing', 'Just Closed\n  other -> Nothing')),
             'constructor of another type in a pattern': ('step', ['State', 'Event'], [],
                                                          ('(Closed, _) -> Nothing', '(Send, _) -> Nothing')),
+            'set of a type with its own ordering': ('allowed', ['State', 'State'], [], (
+                '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\ninstance Ord State where\n  compare _ _ = EQ\n\n')),
+            'set of a type that derives no ordering': ('isLive', ['State'], ['live'], (
+                '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\n')),
             'set of numbers': ('allowed', ['State', 'State'], [], ('(from, to) `Set.member` moves',
                                                                    '(from, to) `Set.member` Set.fromList [1, 2]')),
             'set of another type': ('isLive', ['State'], ['live'], ('live = Set.fromList [Draft, Open]',

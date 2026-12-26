@@ -204,7 +204,9 @@ and the like), define an operator or a fixity, import the Prelude explicitly, us
 the C preprocessor, or enable `NoImplicitPrelude`, `RebindableSyntax`,
 `OverloadedLists` or `Strict`. A data type is read only when its own declaration
 derives `Eq`, so the equality of its constructors is the built-in one: a hand-written
-instance anywhere would then be a duplicate that does not compile. The project's cabal file sets no default extension;
+instance anywhere would then be a duplicate that does not compile. For the same reason a
+type whose constructors are members of a `Data.Set` must derive `Ord` in its declaration:
+the set finds a member with `compare`, and membership is read as equality with a listed member. The project's cabal file sets no default extension;
 that file is not read by the check.
 
 Every suite pins its whole source file by hash, so any edit to a pinned file,

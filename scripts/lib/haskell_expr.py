@@ -464,6 +464,21 @@ def constructors(source, name):
     return names
 
 
+def ordered(source, name):
+    """Require `data name` to derive Ord in its declaration.
+
+    Data.Set finds a member with `compare`. Membership of a written-out set is read as
+    equality with one of its members, which holds for the derived ordering; a hand-written
+    Ord instance could make unequal constructors compare equal. Deriving Ord in the
+    declaration rules such an instance out, as it does for Eq.
+    """
+    constructors(source, name)
+    found = re.search(r'(?m)^data ' + re.escape(name) + r'\b[^\n]*(?:\n(?:[ \t]+[^\n]*)?)*', strip_comments(source))
+    derived = re.search(r'deriving \(([A-Za-z, ]*)\)\s*$', found.group(0))
+    if 'Ord' not in [each.strip() for each in derived.group(1).split(',')]:
+        raise Unsupported('Expected ' + name + ' to derive Ord in its declaration, as a member of a set')
+
+
 def enumeration(name, names):
     """Values of the constructors of a data type, numbered in declaration order.
 

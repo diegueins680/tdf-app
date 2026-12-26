@@ -132,6 +132,10 @@ class Module:
                 len(re.findall(r'(?m)^import qualified Data\.Set as Set$', self.text)) != 1
                 or len(re.findall(r'\bas +Set\b', self.text)) != 1):
             raise hs.Unsupported('Set must be the qualified name of Data.Set')
+        if 'Set.' in repr(hs.structured(self.source, name)):
+            # Every constructor the body can name belongs to a type read so far.
+            for written in self.types:
+                hs.ordered(self.source, written)
         return hs.function(self.source, name, list(arguments), self.names, result, self.domain())
 
     def use(self, *names):
