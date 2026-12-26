@@ -116,6 +116,8 @@ interface Station {
   catalogAssetId?: string;
 }
 
+/** The most stations one `GET /radio/streams` answer holds (the server's limit). */
+const RADIO_STREAM_PAGE_SIZE = 400;
 const RADIO_STATION_INITIAL_ROWS_PER_PAGE: number = 3 * 8;
 const RADIO_STATION_ROWS_PER_PAGE_OPTIONS = [
   RADIO_STATION_INITIAL_ROWS_PER_PAGE,
@@ -782,11 +784,13 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     [genreOptions],
   );
   // Quick chips offer only countries and genres that a station in the list
-  // carries, so a chip never leads to an empty catalog.
+  // carries, so a chip never leads to an empty catalog. A full page of the
+  // unfiltered catalog may leave stations out, so then the facets decide alone.
   const { suggestedCountries, suggestedGenres } = useMemo(() => {
     const countryIds = new Set<string>();
     const genreIds = new Set<string>();
-    for (const stream of fullCatalog.data ?? []) {
+    const catalogComplete = (fullCatalog.data?.length ?? 0) < RADIO_STREAM_PAGE_SIZE;
+    for (const stream of [...(fullCatalog.data ?? []), ...(radioSearch.data ?? [])]) {
       const key = stream.rsStreamUrl?.toLowerCase();
       if (!key || stream.rsActive === false) continue;
       if ((!showHidden && hiddenSet.has(key)) || (showFavoritesOnly && !favoriteSet.has(key))) continue;
@@ -796,12 +800,13 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     const label = (item: CatalogItem) => ({ id: item.id, label: item.name });
     return {
       suggestedCountries: taxonomySuggestions(
-        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds, countryIds),
+        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds,
+        catalogComplete ? countryIds : null),
       suggestedGenres: taxonomySuggestions(
         genreOptions.map(label), radioFacets.data?.genres, taxonomySelection.genreIds,
-        withGenreAncestors(taxonomyOptions.data?.genres ?? [], genreIds)),
+        catalogComplete ? withGenreAncestors(taxonomyOptions.data?.genres ?? [], genreIds) : null),
     };
-  }, [countryOptions, genreOptions, fullCatalog.data, radioFacets.data, taxonomyOptions.data?.genres,
+  }, [countryOptions, genreOptions, fullCatalog.data, radioSearch.data, radioFacets.data, taxonomyOptions.data?.genres,
     taxonomySelection.countryIds, taxonomySelection.genreIds, showHidden, hiddenSet, showFavoritesOnly, favoriteSet]);
   const stationPrompts = promptState[activeStation.id] ?? activeStation.prompts;
   useEffect(() => {

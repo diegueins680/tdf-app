@@ -388,6 +388,39 @@ it('offers quick chips only for countries and genres that listed stations carry'
       fireEvent.click(chip('Ecuador')!);
     });
     expect(chip('Ecuador')!.getAttribute('aria-pressed')).toBe('false');
+
+  } finally {
+    await unmount();
+    search.mockResolvedValue([]);
+    radioFacets.mockResolvedValue({});
+    listItems.mockResolvedValue({ items: [], total: 0 });
+  }
+});
+
+// The server answers with at most 400 stations. A full answer may leave some
+// out, so it cannot show that no station carries a value: the facets decide.
+it('trusts the facet counts for quick chips when the station list is a full page', async () => {
+  const [EC, US] = [1, 2].map((n) => `bbbbbbbb-0000-4000-8000-00000000000${n}`) as [string, string];
+  const item = (id: string, name: string, sortOrder: number) => ({ id, name, sortOrder, active: true, workflowState: 'published' });
+  listItems.mockImplementation(async (catalog) => {
+    const items = catalog === 'countries' ? [item(EC, 'Ecuador', 1), item(US, 'Estados Unidos', 2)] : [];
+    return { items, total: items.length };
+  });
+  const counted = (...ids: string[]) => ids.map((id) => ({ id, count: 3 }));
+  radioFacets.mockResolvedValue({ countries: counted(US) });
+  search.mockResolvedValue(Array.from({ length: 400 }, (_, index) => ({
+    rsId: index + 1, rsName: `Radio ${index}`, rsStreamUrl: `https://radio.test/${index}`, rsActive: true,
+  } as RadioStreamDTO)));
+  setViewportWidth(1280);
+  const { container, unmount } = await renderWidget();
+  const chip = (label: string) => [...container.querySelectorAll<HTMLElement>('.MuiChip-root[aria-pressed]')]
+    .find((node) => node.textContent === label);
+  try {
+    await act(async () => {
+      fireEvent.click(container.querySelector('[aria-label="Expandir radio"]')!);
+    });
+    await waitFor(() => expect(chip('Estados Unidos')).toBeDefined());
+    expect(chip('Ecuador')).toBeUndefined();
   } finally {
     await unmount();
     search.mockResolvedValue([]);
