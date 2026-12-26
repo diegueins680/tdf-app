@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The nineteen requirements below are different in kind. Each
+no proof covers that much. The twenty requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -33,6 +33,7 @@ completely, for every input in the declared domain.
 | MKT-AGREEMENT-AMOUNTS-FUNCTION-001 | `TDF.Directory.Policy.agreementAmounts` | `amounts-admission`, `amounts-commission`, `amounts-deposit`, `amounts-bounds` | MKT-AGREEMENT-001 |
 | MKT-CLASSIFIED-SLOTS-FUNCTION-001 | `TDF.Directory.Policy.slotsAfterAccept`, `slotsAfterRelease` | `accept-admission`, `accept-consumes-one`, `release-returns-one`, `accept-then-release` | MKT-DEMAND-OFFER-001 |
 | MKT-NEGOTIATION-ROUNDS-FUNCTION-001 | `TDF.Directory.Policy.maxNegotiationRounds`, `counterRoundAllowed` | `round-limit`, `counter-rounds`, `acceptance-fits` | MKT-DEMAND-OFFER-001 |
+| MKT-OFFER-AMOUNT-FUNCTION-001 | `TDF.Directory.Policy.offerAmountAcceptable` | `fixed-exact`, `negotiable-non-negative`, `accepted-amount-bounds` | MKT-DEMAND-OFFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -100,7 +101,20 @@ results), because the compiler would default it to `Integer` there and not wrap.
 Guards must end in one `otherwise`; a second clause, a block
 comment, an unknown name or any other construct stops the suite. The record and
 constructor declarations are matched whole, so an added field or constructor also
-stops it. `scripts/test-function-suites.py` checks the translator on concrete values
+stops it.
+
+Two kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
+matching only. A data type whose constructors take no fields is read from its
+declaration; a value of it is the position of its constructor. A `Maybe` of a number
+or of such a constructor is a presence flag with a payload, built by `Just` and
+`Nothing`. A function written as several clauses is read with `function`: each
+pattern is `_`, a variable, a constructor, `Nothing` or `(Just variable)`, the first
+clause that matches decides, as in Haskell, and the clauses with their guards must
+cover every case of the declared domain, which the solver checks before anything is
+claimed. A literal pattern, a nested pattern, a `where` block, a `Maybe` result, an
+ordering comparison of such values or a clause placed after another definition is
+refused. Text, lists and records with fields are still outside the translator.
+`scripts/test-function-suites.py` checks the translator on concrete values
 (wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
 
@@ -361,6 +375,31 @@ initial and final rounds. Controls: a limit of eleven, a counter in the final ro
 a counter as the first round, and no upper limit. The validity of a whole chain
 (`negotiationRoundsValid`), who moves next and the stored rounds are outside it.
 
+## Offer amount admission — MKT-OFFER-AMOUNT-FUNCTION-001
+
+Contract [offer-amount-function.json](offer-amount-function.json), producer
+`scripts/verify-offer-amount.py`. This is the first contract read through clause
+matching: the three clauses of `offerAmountAcceptable` and the constructors of
+`PriceMode` come from the source. The price mode ranges over its three constructors;
+the reference and the offered amount are each absent or any signed 64-bit number.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fixed-exact | mode = fixed implies: accepted iff reference present, offer present and offered = reference |
+| negotiable-non-negative | mode /= fixed implies: accepted iff offer absent or offered >= 0 |
+| accepted-amount-bounds | reference absent or >= 0, accepted and offer present imply offered >= 0 |
+
+Witnesses: a fixed price accepting its exact amount and refusing another, a fixed
+price without a reference refusing, a negotiable price accepting an amount below
+the reference and an offer without an amount. One more witness marks the boundary of
+the contract: with a fixed price and a negative reference the function accepts the
+same negative offer, so the third claim needs its assumption about the reference.
+The source does not rule a negative reference out by itself; the classified write
+path and the `classified` constraints own that. Controls: a fixed price that needs
+no reference, one that takes any amount, the suggested mode treated as fixed, zero
+refused, an amount required, and a negative amount admitted. The currency comparison
+made beside the call is outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -384,7 +423,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty-three obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty-six obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -409,7 +448,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the nineteen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the twenty requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
