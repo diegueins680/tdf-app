@@ -2,6 +2,7 @@
 
 Only total integer and Boolean expressions over named values are accepted:
 literals, variables, + - *, `div` by a positive literal, comparisons, && ||,
+`elem` of a written-out list,
 if/then/else, `(maxBound :: Int)` and `(minBound :: Int64)` style bounds, and
 applications of functions supplied by the caller. Two kinds of value that are
 not numbers are also accepted, for equality and pattern matching only:
@@ -16,7 +17,7 @@ import re
 BITS = 64
 KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
-TOKEN = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_']*)|(`div`)|(::|<=|>=|==|/=|&&|\|\||[-+*<>()]))")
+TOKEN = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_']*)|(`div`|`elem`)|(::|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],]))")
 
 
 class Unsupported(ValueError):
@@ -60,7 +61,7 @@ def tokenize(text):
             raise Unsupported('Unsupported token at: ' + text[position:position + 20])
         number, name, backtick, symbol = match.groups()
         tokens.append(('int', int(number)) if number is not None else ('name', name) if name
-                      else ('op', 'div') if backtick else ('op', symbol))
+                      else ('op', backtick.strip('`')) if backtick else ('op', symbol))
         position = match.end()
     return tokens
 
@@ -106,10 +107,22 @@ def parse(text):
 
     def comparison():
         left = additive()
+        if peek() == ('op', 'elem'):
+            # `elem` has the precedence of a comparison; only a written-out, non-empty list is accepted.
+            take()
+            take(('op', '['))
+            items = [expression()]
+            while peek() == ('op', ','):
+                take()
+                items.append(expression())
+            take(('op', ']'))
+            if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/=', 'elem'):
+                raise Unsupported('Chained comparison in: ' + text)
+            return ('elem', left, items)
         if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/='):
             operator = take()[1]
             right = additive()
-            if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/='):
+            if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/=', 'elem'):
                 raise Unsupported('Chained comparison in: ' + text)
             return ('bin', operator, left, right)
         return left
@@ -281,6 +294,9 @@ def lower(text, environment):
             kind = numeric(accepted, rejected)
             return Value(z3.If(condition.term, accepted.term, rejected.term), kind,
                          unconfirmed(accepted, rejected))
+        if tag == 'elem':
+            # Membership in a written-out list is the disjunction of the equalities, as Prelude's elem.
+            return Value(z3.Or(*[visit(('bin', '==', node[1], item)).term for item in node[2]]), 'Bool')
         operator, left, right = node[1], visit(node[2]), visit(node[3])
         if operator in ('&&', '||'):
             if left.kind != 'Bool' or right.kind != 'Bool':

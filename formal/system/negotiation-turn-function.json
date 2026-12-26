@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-NEGOTIATION-TURN-FUNCTION-001",
+      "category": "source-derived-negotiationturn-SMT",
+      "implementation": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The two clauses of each function and the constructors of ApplicationStatus and NegotiationActor are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; membership in a written-out list is the disjunction of the equalities, and a status or an actor is the position of its constructor. The claims about both participants lower each function once per actor",
+      "assumptions": [
+        "Defined values",
+        "Standard Prelude semantics for ==, elem and first-match clause selection",
+        "The derived Eq instances of ApplicationStatus and NegotiationActor are structural",
+        "The status is one of the eleven constructors and the actor one of the two",
+        "The applicant made the last move in the submitted, viewed, shortlisted and countered-by-applicant states and the author in the countered-by-author state, as MKT-DEMAND-OFFER-001 describes them",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which participant a session stands for, the stored status, the round limit, fixed prices and the application transition relation are not covered.",
+      "id": "accept-turn",
+      "claim": "acceptAllowedFor holds exactly for the author while the applicant made the last move and for the applicant after an author counter-offer."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-NEGOTIATION-TURN-FUNCTION-001",
+      "category": "source-derived-negotiationturn-SMT",
+      "implementation": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The two clauses of each function and the constructors of ApplicationStatus and NegotiationActor are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; membership in a written-out list is the disjunction of the equalities, and a status or an actor is the position of its constructor. The claims about both participants lower each function once per actor",
+      "assumptions": [
+        "Defined values",
+        "Standard Prelude semantics for ==, elem and first-match clause selection",
+        "The derived Eq instances of ApplicationStatus and NegotiationActor are structural",
+        "The status is one of the eleven constructors and the actor one of the two",
+        "The applicant made the last move in the submitted, viewed, shortlisted and countered-by-applicant states and the author in the countered-by-author state, as MKT-DEMAND-OFFER-001 describes them",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which participant a session stands for, the stored status, the round limit, fixed prices and the application transition relation are not covered.",
+      "id": "counter-turn",
+      "claim": "counterAllowedFor holds exactly in the same cases."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-NEGOTIATION-TURN-FUNCTION-001",
+      "category": "source-derived-negotiationturn-SMT",
+      "implementation": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The two clauses of each function and the constructors of ApplicationStatus and NegotiationActor are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; membership in a written-out list is the disjunction of the equalities, and a status or an actor is the position of its constructor. The claims about both participants lower each function once per actor",
+      "assumptions": [
+        "Defined values",
+        "Standard Prelude semantics for ==, elem and first-match clause selection",
+        "The derived Eq instances of ApplicationStatus and NegotiationActor are structural",
+        "The status is one of the eleven constructors and the actor one of the two",
+        "The applicant made the last move in the submitted, viewed, shortlisted and countered-by-applicant states and the author in the countered-by-author state, as MKT-DEMAND-OFFER-001 describes them",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which participant a session stands for, the stored status, the round limit, fixed prices and the application transition relation are not covered.",
+      "id": "one-side-at-a-time",
+      "claim": "In no state may both participants accept, and in no state may both counter."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-NEGOTIATION-TURN-FUNCTION-001",
+      "category": "source-derived-negotiationturn-SMT",
+      "implementation": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The two clauses of each function and the constructors of ApplicationStatus and NegotiationActor are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; membership in a written-out list is the disjunction of the equalities, and a status or an actor is the position of its constructor. The claims about both participants lower each function once per actor",
+      "assumptions": [
+        "Defined values",
+        "Standard Prelude semantics for ==, elem and first-match clause selection",
+        "The derived Eq instances of ApplicationStatus and NegotiationActor are structural",
+        "The status is one of the eleven constructors and the actor one of the two",
+        "The applicant made the last move in the submitted, viewed, shortlisted and countered-by-applicant states and the author in the countered-by-author state, as MKT-DEMAND-OFFER-001 describes them",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which participant a session stands for, the stored status, the round limit, fixed prices and the application transition relation are not covered.",
+      "id": "last-mover-waits",
+      "claim": "The participant who made the last move may neither accept nor counter."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-NEGOTIATION-TURN-FUNCTION-001",
+      "category": "source-derived-negotiationturn-SMT",
+      "implementation": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The two clauses of each function and the constructors of ApplicationStatus and NegotiationActor are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; membership in a written-out list is the disjunction of the equalities, and a status or an actor is the position of its constructor. The claims about both participants lower each function once per actor",
+      "assumptions": [
+        "Defined values",
+        "Standard Prelude semantics for ==, elem and first-match clause selection",
+        "The derived Eq instances of ApplicationStatus and NegotiationActor are structural",
+        "The status is one of the eleven constructors and the actor one of the two",
+        "The applicant made the last move in the submitted, viewed, shortlisted and countered-by-applicant states and the author in the countered-by-author state, as MKT-DEMAND-OFFER-001 describes them",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which participant a session stands for, the stored status, the round limit, fixed prices and the application transition relation are not covered.",
+      "id": "closed-offers-refuse",
+      "claim": "Once an offer is accepted, rejected, withdrawn, expired, in conversation or converted, nobody may accept or counter it."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "dedd5862c",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "The module defines no operator and shadows no Prelude name and hides nothing. ApplicationStatus has eleven constructors and NegotiationActor two, all without fields, deriving Eq. Each function has two clauses directly after its signature; counterAllowedFor is called by the counter-offer handler, acceptAllowedFor by the unit tests and through the transition checks.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definition before the pin is updated."
+    }
+  ]
+}
