@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 40 requirements below are different in kind. Each
+no proof covers that much. The 68 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -54,6 +54,34 @@ completely, for every input in the declared domain.
 | SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001 | `TDF.Social.DiscoverAffinity.evidenceUnits`, `TDF.Social.DiscoverAffinity.interactionCap`, `TDF.Social.DiscoverAffinity.replyWeight` | `cap-and-weight`, `capped-weighted-sum`, `unit-bounds` | SOCIAL-DISCOVER-AFFINITY-001 |
 | MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001 | `TDF.Directory.Policy.nextRoundActor` | `other-participant`, `turn-returns-after-two-rounds` | MKT-DEMAND-OFFER-001 |
 | MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001 | `TDF.Directory.Policy.classifiedClosesOffers` | `closing-states`, `open-states-keep-offers`, `every-state-decided` | MKT-DEMAND-OFFER-001 |
+| DIR-PROFILE-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedProfileTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | DIR-PROFILE-AUTHORING-001 |
+| DIR-CLASSIFIED-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedClassifiedTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | DIR-CLASSIFIEDS-001 |
+| MKT-AGREEMENT-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedAgreementTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | MKT-AGREEMENT-001 |
+| MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedAgreementPaymentTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-APPLICATION-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedApplicationTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | MKT-DEMAND-OFFER-001 |
+| DIR-INVITATION-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedInvitationTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | DIR-ENGAGEMENT-001 |
+| MKT-PRICE-MODE-TEXT-FUNCTION-001 | `TDF.Directory.Policy.priceModeText` | `wire-values`, `distinct-values` | MKT-DEMAND-OFFER-001 |
+| EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001 | `TDF.EventOperations.Types.eventLifecycleStateText` | `wire-values`, `distinct-values` | EVT-OPERATIONS-COMMANDS-001 |
+| EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001 | `TDF.EventOperations.Types.taskStatusText` | `wire-values`, `distinct-values` | EVT-OPERATIONS-COMMANDS-001 |
+| EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001 | `TDF.EventOperations.Types.raciRoleText` | `wire-values`, `distinct-values` | EVT-OPERATIONS-COMMANDS-001 |
+| MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001 | `TDF.MusicRelease.DDEX.ERN432.releaseKindText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-DDEX-001 |
+| MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001 | `TDF.MusicRelease.Loudness.loudnessFlagText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-LOUDNESS-001 |
+| MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001 | `TDF.MusicRelease.Loudness.measurementStateText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-LOUDNESS-001 |
+| MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001 | `TDF.MusicRelease.Loudness.checkStatusText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-LOUDNESS-001 |
+| OPS-WORK-STATUS-TEXT-FUNCTION-001 | `TDF.Operations.Types.workStatusText` | `wire-values`, `distinct-values` | OPS-COMMAND-001 |
+| OPS-WORK-PRIORITY-TEXT-FUNCTION-001 | `TDF.Operations.Types.workPriorityText` | `wire-values`, `distinct-values` | OPS-COMMAND-001 |
+| EVT-INCENTIVE-ACTION-CODE-FUNCTION-001 | `TDF.Server.EventIncentive.actionCode` | `wire-values`, `distinct-values` | EVT-INCENTIVE-001 |
+| REC-DDEX-FAMILY-TEXT-FUNCTION-001 | `TDF.DDEX.Types.familyToText` | `wire-values`, `distinct-values` | REC-DDEX-001 |
+| REC-DDEX-FAMILY-PARSE-FUNCTION-001 | `TDF.DDEX.Types.textToFamily`, `TDF.DDEX.Types.familyToText` | `parse-table`, `round-trip` | REC-DDEX-001 |
+| MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001 | `TDF.MusicRelease.DDEX.ERN432.explicitText` | `explicit-values`, `distinct-values` | MEDIA-MUSIC-DDEX-001 |
+| MKT-APPLICATION-OPEN-FUNCTION-001 | `TDF.Directory.Policy.applicationIsOpen`, `TDF.Directory.Policy.openApplicationStatuses` | `open-states`, `decided-states-not-open`, `every-state-decided` | MKT-DEMAND-OFFER-001 |
+| MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.agreementTransitionAllowedFor`, `TDF.Directory.Policy.allowedAgreementTransition` | `party-moves`, `within-agreement-moves`, `administrator-only-resolves-disputes`, `provider-starts-buyer-completes` | MKT-AGREEMENT-001 |
+| ID-CLAIM-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedClaimTransition` | `claim-moves`, `unknown-states-refused`, `final-states-stay`, `approved-only-revoked` | ID-CLAIM-REVIEW-001 |
+| DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001 | `TDF.Directory.Policy.publicSearchEligible` | `all-four-conditions`, `unpublished-never-listed`, `moderated-never-listed` | DIR-PROFILE-AUTHORING-001 |
+| DIR-AGE-ASSURANCE-GATE-FUNCTION-001 | `TDF.Directory.Policy.minorMayPublishOrRespond` | `accepted-assurances`, `missing-assurance-refused` | DIR-AGE-ASSURANCE-001 |
+| PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.safeToFallback` | `safe-outcomes`, `possible-charge-never-retried` | MKT-AGREEMENT-PAYMENT-001 |
+| MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001 | `TDF.MusicRelease.Loudness.stepMeasurement` | `measurement-steps`, `superseded-is-final`, `result-recorded-once` | MEDIA-MUSIC-LOUDNESS-001 |
+| MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.advanceExecution` | `execution-steps`, `succeeded-is-final`, `success-needs-verification`, `never-back-to-executing` | MKT-MERCH-REFUND-EXEC-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -106,8 +134,8 @@ decoder, or what a client does with it.
 
 ## Expression translator
 
-The five contracts below read whole function bodies, not one comparison. They share
-`scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
+The contracts below read whole function bodies, not one comparison. They share
+`scripts/lib/haskell_expr.py`, which accepts a small set of expressions:
 literals, names, `+ - *`, `div` by a positive literal, comparisons,
 `&&`, `||`, `if`, `max`, `min`, `not`, `even`, `odd`, `toInteger`, `(maxBound :: Int)` style bounds
 and functions the suite supplies.
@@ -123,19 +151,35 @@ comment, an unknown name or any other construct stops the suite. The record and
 constructor declarations are matched whole, so an added field or constructor also
 stops it.
 
-Two kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
+Three kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
 matching only. A data type whose constructors take no fields is read from its
-declaration; a value of it is the position of its constructor. A `Maybe` of a number
-or of such a constructor is a presence flag with a payload, built by `Just` and
-`Nothing`. A function written as several clauses is read with `function`: each
-pattern is `_`, a variable, a constructor, `Nothing` or `(Just variable)`, the first
-clause that matches decides, as in Haskell, and the clauses with their guards must
-cover every case of the declared domain, which the solver checks before anything is
-claimed. A literal pattern, a nested pattern, a `where` block, a `Maybe` result, an
-ordering comparison of such values or a clause placed after another definition is
-refused. Membership in a written-out, non-empty list (``x `elem` [a, b]``) is the
-disjunction of the equalities; a list given by name, an empty list or any other use
-of a list is refused. Text and records with fields are still outside the translator.
+declaration, which must derive `Eq`; a value of it is the position of its
+constructor. A text is a string: a literal without escapes, or an input of type
+`Text` when the module imports the strict `Data.Text` type and enables string
+literals for it. A `Maybe` of a number, a text or such a constructor is a presence
+flag with a payload, built by `Just` and `Nothing`; a function may return one.
+
+A function written as several clauses is read with `function`: each pattern is
+`_`, a variable, a constructor, `True`, `False`, a string literal, `Nothing` or
+`(Just variable)`, the first clause that matches decides, as in Haskell, and the
+clauses with their guards must cover every case of the declared domain, which the
+solver checks before anything is claimed. A clause may end in one `case` expression
+on a value or on a tuple of values, with one alternative per line; alternatives are
+read in order, a tuple pattern must have the size of the tuple, an alternative may
+carry guards, and the alternatives must cover every case of their clause. The case
+may be the whole body or the last operand of the body (`a && case ... of`). A
+clause may close with a `where` block of plain `name = expression` bindings, read
+in order; a binding that reuses a name already visible, or that takes parameters,
+is refused.
+
+Membership in a written-out, non-empty list (``x `elem` [a, b]``) is the
+disjunction of the equalities. A set written out in full with `Set.fromList [...]`
+of constructors, texts or tuples of them is read the same way for
+`` `Set.member` ``, when `Set` is the qualified name of `Data.Set` and of nothing
+else; a top-level set of constructors may be named by the suite. A list or set
+given any other way, a nested or second `case`, a `case` under guards, an ordering
+comparison of such values, string operations, records with fields or a clause
+placed after another definition are refused.
 `scripts/test-function-suites.py` checks the translator on concrete values
 (wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
@@ -149,7 +193,9 @@ one-line type signature, reads a data type from its declaration, keeps every
 fixed-width input inside its 64-bit range and every constructor input inside its
 declaration, and lowers the bodies with the translator above. Definitions that a
 body refers to (a constant, another function of the module) are named by the
-producer and read the same way. `even` and `odd` are recognized.
+producer and read the same way. `even` and `odd` are recognized. Suites whose
+inputs include texts are written in the solver's combined logic (`ALL`) so strings
+and integers can be mixed; CVC5 replays them the same way.
 
 For these suites the surrounding module is checked mechanically on every run, in
 place of a person reading the file: the module must not redefine a name the
@@ -784,6 +830,517 @@ Witnesses: filled closes; paused keeps; published keeps. Controls: pausing close
 expired keeps; tenth state. The reason recorded on a closed offer and the statements
 that close the offers are outside this contract.
 
+## Directory profile moves — DIR-PROFILE-TRANSITION-FUNCTION-001
+
+Contract [profile-transition-function.json](profile-transition-function.json), producer
+`scripts/verify-profile-transition.py`. Both states range over the 7 constructors of ProfileStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: ProfileDraft to ProfilePendingReview; ProfileDraft to ProfilePublished;
+ProfileDraft to ProfileArchived; ProfilePendingReview to ProfileDraft;
+ProfilePendingReview to ProfilePublished; ProfilePendingReview to ProfileSuspended;
+ProfilePublished to ProfilePaused; ProfilePublished to ProfileArchived;
+ProfilePublished to ProfileSuspended; ProfilePublished to ProfileMerged;
+ProfilePaused to ProfilePublished; ProfilePaused to ProfileArchived; ProfilePaused
+to ProfileSuspended; ProfileSuspended to ProfilePublished; ProfileSuspended to
+ProfileArchived. Witnesses: listed move allowed; reverse move refused; final state
+kept. Controls: move reversed; final state left; same state refused. Who may request
+a move, the conditions the handlers add and the database constraints on the stored
+state are outside this contract.
+
+## Classified moves — DIR-CLASSIFIED-TRANSITION-FUNCTION-001
+
+Contract [classified-transition-function.json](classified-transition-function.json), producer
+`scripts/verify-classified-transition.py`. Both states range over the 9 constructors of ClassifiedStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: Draft to PendingModeration; Draft to Published; Draft to Withdrawn;
+PendingModeration to Published; PendingModeration to Withdrawn; PendingModeration to
+Rejected; Published to Paused; Published to Filled; Published to Expired; Published
+to Withdrawn; Published to Moderated; Paused to Published; Paused to Filled; Paused
+to Expired; Paused to Withdrawn; Paused to Moderated; Filled to Published; Expired
+to Published; Expired to Withdrawn; Rejected to Draft; Rejected to Withdrawn;
+Moderated to Draft; Moderated to Withdrawn. Witnesses: listed move allowed; reverse
+move refused; final state kept. Controls: move reversed; final state left; same
+state refused. Who may request a move, the conditions the handlers add and the
+database constraints on the stored state are outside this contract.
+
+## Agreement moves — MKT-AGREEMENT-TRANSITION-FUNCTION-001
+
+Contract [agreement-transition-function.json](agreement-transition-function.json), producer
+`scripts/verify-agreement-transition.py`. Both states range over the 8 constructors of AgreementStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: AgreementPendingDeposit to AgreementConfirmed; AgreementPendingDeposit to
+AgreementCancelled; AgreementPendingDeposit to AgreementExpired; AgreementConfirmed
+to AgreementInProgress; AgreementConfirmed to AgreementBalanceDue;
+AgreementConfirmed to AgreementCompleted; AgreementConfirmed to AgreementCancelled;
+AgreementConfirmed to AgreementDisputed; AgreementInProgress to AgreementBalanceDue;
+AgreementInProgress to AgreementCompleted; AgreementInProgress to
+AgreementCancelled; AgreementInProgress to AgreementDisputed; AgreementBalanceDue to
+AgreementCompleted; AgreementBalanceDue to AgreementDisputed; AgreementDisputed to
+AgreementCompleted; AgreementDisputed to AgreementCancelled. Witnesses: listed move
+allowed; reverse move refused; final state kept. Controls: move reversed; final
+state left; same state refused. Who may request a move, the conditions the handlers
+add and the database constraints on the stored state are outside this contract.
+
+## Agreement payment moves — MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001
+
+Contract [agreement-payment-transition-function.json](agreement-payment-transition-function.json), producer
+`scripts/verify-agreement-payment-transition.py`. Both states range over the 4 constructors of AgreementPaymentStatus, read from the
+source together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: AgreementPaymentPending to AgreementPaymentPaid; AgreementPaymentPending to
+AgreementPaymentExpired; AgreementPaymentPending to AgreementPaymentCancelled.
+Witnesses: listed move allowed; reverse move refused; final state kept. Controls:
+move reversed; final state left; same state refused. Who may request a move, the
+conditions the handlers add and the database constraints on the stored state are
+outside this contract.
+
+## Application moves — MKT-APPLICATION-TRANSITION-FUNCTION-001
+
+Contract [application-transition-function.json](application-transition-function.json), producer
+`scripts/verify-application-transition.py`. Both states range over the 11 constructors of ApplicationStatus, read from the
+source together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: ApplicationSubmitted to ApplicationViewed; ApplicationSubmitted to
+ApplicationShortlisted; ApplicationSubmitted to ApplicationCounteredByAuthor;
+ApplicationSubmitted to ApplicationAccepted; ApplicationSubmitted to
+ApplicationRejected; ApplicationSubmitted to ApplicationWithdrawn;
+ApplicationSubmitted to ApplicationExpired; ApplicationViewed to
+ApplicationShortlisted; ApplicationViewed to ApplicationCounteredByAuthor;
+ApplicationViewed to ApplicationAccepted; ApplicationViewed to ApplicationRejected;
+ApplicationViewed to ApplicationWithdrawn; ApplicationViewed to ApplicationExpired;
+ApplicationShortlisted to ApplicationCounteredByAuthor; ApplicationShortlisted to
+ApplicationAccepted; ApplicationShortlisted to ApplicationRejected;
+ApplicationShortlisted to ApplicationWithdrawn; ApplicationShortlisted to
+ApplicationExpired; ApplicationCounteredByAuthor to ApplicationCounteredByApplicant;
+ApplicationCounteredByAuthor to ApplicationAccepted; ApplicationCounteredByAuthor to
+ApplicationRejected; ApplicationCounteredByAuthor to ApplicationWithdrawn;
+ApplicationCounteredByAuthor to ApplicationExpired; ApplicationCounteredByApplicant
+to ApplicationCounteredByAuthor; ApplicationCounteredByApplicant to
+ApplicationAccepted; ApplicationCounteredByApplicant to ApplicationRejected;
+ApplicationCounteredByApplicant to ApplicationWithdrawn;
+ApplicationCounteredByApplicant to ApplicationExpired; ApplicationAccepted to
+ApplicationWithdrawn; ApplicationAccepted to ApplicationConversationOpen;
+ApplicationAccepted to ApplicationConverted; ApplicationConversationOpen to
+ApplicationWithdrawn; ApplicationConversationOpen to ApplicationConverted.
+Witnesses: listed move allowed; reverse move refused; final state kept. Controls:
+move reversed; final state left; same state refused. Who may request a move, the
+conditions the handlers add and the database constraints on the stored state are
+outside this contract.
+
+## Directory invitation moves — DIR-INVITATION-TRANSITION-FUNCTION-001
+
+Contract [invitation-transition-function.json](invitation-transition-function.json), producer
+`scripts/verify-invitation-transition.py`. Both states range over the 8 constructors of InvitationStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: InvitationPending to InvitationAccepted; InvitationPending to
+InvitationDeclined; InvitationPending to InvitationWithdrawn; InvitationPending to
+InvitationBlocked; InvitationPending to InvitationExpired; InvitationAccepted to
+InvitationWithdrawn; InvitationAccepted to InvitationBlocked; InvitationAccepted to
+InvitationConversationOpen; InvitationAccepted to InvitationConverted;
+InvitationConversationOpen to InvitationWithdrawn; InvitationConversationOpen to
+InvitationBlocked; InvitationConversationOpen to InvitationConverted. Witnesses:
+listed move allowed; reverse move refused; final state kept. Controls: move
+reversed; final state left; same state refused. Who may request a move, the
+conditions the handlers add and the database constraints on the stored state are
+outside this contract.
+
+## Price mode text — MKT-PRICE-MODE-TEXT-FUNCTION-001
+
+Contract [price-mode-text-function.json](price-mode-text-function.json), producer
+`scripts/verify-price-mode-text.py`. The value ranges over the 3 constructors of PriceMode, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | priceModeText(v) is the listed text of v |
+| distinct-values | v /= w implies priceModeText(v) /= priceModeText(w) |
+
+Witnesses: price open written; price fixed written. Controls: two values share a
+text; text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Event lifecycle state text — EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001
+
+Contract [operations-lifecycle-text-function.json](operations-lifecycle-text-function.json), producer
+`scripts/verify-operations-lifecycle-text.py`. The value ranges over the 14 constructors of EventLifecycleState, read from the
+source; the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | eventLifecycleStateText(v) is the listed text of v |
+| distinct-values | v /= w implies eventLifecycleStateText(v) /= eventLifecycleStateText(w) |
+
+Witnesses: draft written; cancelled written. Controls: two values share a text; text
+changed. The columns, constraints and clients that use the texts, and any parser of
+the same texts are outside this contract.
+
+## Event task status text — EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001
+
+Contract [operations-task-status-text-function.json](operations-task-status-text-function.json), producer
+`scripts/verify-operations-task-status-text.py`. The value ranges over the 5 constructors of EventTaskStatus, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | taskStatusText(v) is the listed text of v |
+| distinct-values | v /= w implies taskStatusText(v) /= taskStatusText(w) |
+
+Witnesses: task planned written; task cancelled written. Controls: two values share
+a text; text changed. The columns, constraints and clients that use the texts, and
+any parser of the same texts are outside this contract.
+
+## RACI role text — EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001
+
+Contract [operations-raci-role-text-function.json](operations-raci-role-text-function.json), producer
+`scripts/verify-operations-raci-role-text.py`. The value ranges over the 4 constructors of EventRaciRole, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | raciRoleText(v) is the listed text of v |
+| distinct-values | v /= w implies raciRoleText(v) /= raciRoleText(w) |
+
+Witnesses: raci responsible written; raci informed written. Controls: two values
+share a text; text changed. The columns, constraints and clients that use the texts,
+and any parser of the same texts are outside this contract.
+
+## ERN release kind text — MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001
+
+Contract [ern-release-kind-text-function.json](ern-release-kind-text-function.json), producer
+`scripts/verify-ern-release-kind-text.py`. The value ranges over the 3 constructors of Ern432ReleaseKind, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | releaseKindText(v) is the listed text of v |
+| distinct-values | v /= w implies releaseKindText(v) /= releaseKindText(w) |
+
+Witnesses: ern single written; ern album written. Controls: two values share a text;
+text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Loudness flag text — MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001
+
+Contract [loudness-flag-text-function.json](loudness-flag-text-function.json), producer
+`scripts/verify-loudness-flag-text.py`. The value ranges over the 3 constructors of LoudnessFlag, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | loudnessFlagText(v) is the listed text of v |
+| distinct-values | v /= w implies loudnessFlagText(v) /= loudnessFlagText(w) |
+
+Witnesses: too loud written; true peak over written. Controls: two values share a
+text; text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Loudness measurement state text — MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001
+
+Contract [loudness-measurement-state-text-function.json](loudness-measurement-state-text-function.json), producer
+`scripts/verify-loudness-measurement-state-text.py`. The value ranges over the 4 constructors of MeasurementState, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | measurementStateText(v) is the listed text of v |
+| distinct-values | v /= w implies measurementStateText(v) /= measurementStateText(w) |
+
+Witnesses: pending written; superseded written. Controls: two values share a text;
+text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Loudness check status text — MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001
+
+Contract [loudness-check-status-text-function.json](loudness-check-status-text-function.json), producer
+`scripts/verify-loudness-check-status-text.py`. The value ranges over the 5 constructors of CheckStatus, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | checkStatusText(v) is the listed text of v |
+| distinct-values | v /= w implies checkStatusText(v) /= checkStatusText(w) |
+
+Witnesses: check pass written; check not measured written. Controls: two values
+share a text; text changed. The columns, constraints and clients that use the texts,
+and any parser of the same texts are outside this contract.
+
+## Work item status text — OPS-WORK-STATUS-TEXT-FUNCTION-001
+
+Contract [work-status-text-function.json](work-status-text-function.json), producer
+`scripts/verify-work-status-text.py`. The value ranges over the 7 constructors of WorkStatus, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | workStatusText(v) is the listed text of v |
+| distinct-values | v /= w implies workStatusText(v) /= workStatusText(w) |
+
+Witnesses: work new written; work archived written. Controls: two values share a
+text; text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Work item priority text — OPS-WORK-PRIORITY-TEXT-FUNCTION-001
+
+Contract [work-priority-text-function.json](work-priority-text-function.json), producer
+`scripts/verify-work-priority-text.py`. The value ranges over the 4 constructors of WorkPriority, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | workPriorityText(v) is the listed text of v |
+| distinct-values | v /= w implies workPriorityText(v) /= workPriorityText(w) |
+
+Witnesses: urgent written; low written. Controls: two values share a text; text
+changed. The columns, constraints and clients that use the texts, and any parser of
+the same texts are outside this contract.
+
+## Incentive action code — EVT-INCENTIVE-ACTION-CODE-FUNCTION-001
+
+Contract [incentive-action-code-function.json](incentive-action-code-function.json), producer
+`scripts/verify-incentive-action-code.py`. The value ranges over the 3 constructors of IncentiveAction, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | actionCode(v) is the listed text of v |
+| distinct-values | v /= w implies actionCode(v) /= actionCode(w) |
+
+Witnesses: account action written; moment action written. Controls: two values share
+a text; text changed. The columns, constraints and clients that use the texts, and
+any parser of the same texts are outside this contract.
+
+## DDEX message family text — REC-DDEX-FAMILY-TEXT-FUNCTION-001
+
+Contract [ddex-family-text-function.json](ddex-family-text-function.json), producer
+`scripts/verify-ddex-family-text.py`. The value ranges over the 4 constructors of DdexFamily, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | familyToText(v) is the listed text of v |
+| distinct-values | v /= w implies familyToText(v) /= familyToText(w) |
+
+Witnesses: family e r n written; family m e a d written. Controls: two values share
+a text; text changed. The columns, constraints and clients that use the texts, and
+any parser of the same texts are outside this contract.
+
+## DDEX message family parser — REC-DDEX-FAMILY-PARSE-FUNCTION-001
+
+Contract [ddex-family-parse-function.json](ddex-family-parse-function.json), producer
+`scripts/verify-ddex-family-parse.py`. The text ranges over every string and the family over the four constructors of
+DdexFamily, read from the source; the parser is applied to the result of the writer
+for the round trip.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| parse-table | textToFamily(t) = Just f iff t is the listed text of f |
+| round-trip | textToFamily(familyToText(f)) = Just f |
+
+Witnesses: ern read; lower case refused; empty text refused. Controls: rin read as
+ern; everything read; writer in lower case. Normalization by callers and the
+documents the family is taken from are outside this contract.
+
+## ERN parental warning text — MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001
+
+Contract [ern-explicit-text-function.json](ern-explicit-text-function.json), producer
+`scripts/verify-ern-explicit-text.py`. The flag takes both truth values; the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| explicit-values | explicitText(True) = "Explicit" and explicitText(False) = "NotExplicit" |
+| distinct-values | explicitText(True) /= explicitText(False) |
+
+Witnesses: explicit written; not explicit written. Controls: both not explicit;
+spaced text. Where the flag comes from and the other parental warning values of the
+standard are outside this contract.
+
+## Open application states — MKT-APPLICATION-OPEN-FUNCTION-001
+
+Contract [application-open-function.json](application-open-function.json), producer
+`scripts/verify-application-open.py`. The status ranges over the eleven constructors of ApplicationStatus, read from the
+source with the written-out set openApplicationStatuses.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| open-states | open(s) iff s is one of the five open states |
+| decided-states-not-open | s in the six other states implies not open(s) |
+| every-state-decided | every status is in one of the two groups |
+
+Witnesses: submitted open; countered open; accepted not open. Controls: counter by
+applicant closed; accepted open; twelfth state. What the callers do with an open
+application are outside this contract.
+
+## Agreement moves by party — MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001
+
+Contract [agreement-party-transition-function.json](agreement-party-transition-function.json), producer
+`scripts/verify-agreement-party-transition.py`. The party ranges over the three constructors of AgreementParty and both states over
+the eight of AgreementStatus, read from the source; the case expression is read with
+its wildcard alternatives in order, and allowedAgreementTransition is read from its
+own definition.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| party-moves | allowedFor(p, a, b) iff (p, a, b) is one of the 17 listed triples |
+| within-agreement-moves | allowedFor(p, a, b) implies a /= b and allowedAgreementTransition(a, b) |
+| administrator-only-resolves-disputes | allowedFor(p, a, b) implies (p = administrator iff a = disputed) |
+| provider-starts-buyer-completes | allowedFor and b = in progress implies p = provider; allowedFor and b = completed and a /= disputed implies p = buyer |
+
+Buyer: pending deposit to cancelled; confirmed to completed, cancelled or disputed;
+in progress to completed, cancelled or disputed; balance due to disputed. Provider:
+pending deposit to cancelled; confirmed to in progress, cancelled or disputed; in
+progress to cancelled or disputed; balance due to disputed. Administrator: disputed
+to completed or cancelled. Witnesses: provider starts work; buyer completes;
+administrator resolves dispute; buyer cannot start work. Controls: buyer starts
+work; administrator acts anywhere; balance dispute refused; agreement moves not
+checked. The moves the system makes by itself, the handlers and the payments tied to
+a move are outside this contract.
+
+## Directory claim moves — ID-CLAIM-TRANSITION-FUNCTION-001
+
+Contract [claim-transition-function.json](claim-transition-function.json), producer
+`scripts/verify-claim-transition.py`. Both states range over every string; the eight states and the twelve moves are the
+written-out sets of the where block, read from the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| claim-moves | allowed(a, b) iff (a = b and a is a state) or (a, b) is a listed move |
+| unknown-states-refused | allowed(a, b) implies a and b are states |
+| final-states-stay | a in {withdrawn, revoked} and a /= b implies not allowed(a, b) |
+| approved-only-revoked | a = approved and allowed(a, b) implies b in {approved, revoked} |
+
+Moves: draft to submitted or withdrawn; submitted to under_review or withdrawn;
+under_review to approved, rejected, more_evidence_requested or withdrawn;
+more_evidence_requested to submitted or withdrawn; rejected to submitted; approved
+to revoked. Witnesses: draft submitted; approved revoked; revoked stays revoked;
+unknown state refused against itself. Controls: revocation reversed; rejected
+approved directly; unknown state kept; approved resubmitted. Who may decide a claim,
+the evidence required and the database constraint on the stored state are outside
+this contract.
+
+## Public search eligibility — DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001
+
+Contract [public-search-eligible-function.json](public-search-eligible-function.json), producer
+`scripts/verify-public-search-eligible.py`. The three texts range over every string and the flag over both truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| all-four-conditions | eligible iff l = "published" and v = "public" and m = "allowed" and current |
+| unpublished-never-listed | l /= "published" implies not eligible |
+| moderated-never-listed | m /= "allowed" implies not eligible |
+
+Witnesses: published public allowed current; draft kept out; capitalized text kept
+out; stale record kept out. Controls: lifecycle ignored; currency ignored;
+moderation ignored. How the callers compute the three texts and the flag, and the
+search queries themselves are outside this contract.
+
+## Age assurance gate — DIR-AGE-ASSURANCE-GATE-FUNCTION-001
+
+Contract [age-assurance-gate-function.json](age-assurance-gate-function.json), producer
+`scripts/verify-age-assurance-gate.py`. The assurance value ranges over every string; the accepted values are the written-
+out list in the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-assurances | may(a) iff a in {"adult_attested", "adult_verified", "guardian_approved"} |
+| missing-assurance-refused | a in {"", "unknown", "guardian_pending"} implies not may(a) |
+
+Witnesses: guardian approved accepted; adult attested accepted; empty value refused.
+Controls: guardian approval not accepted; pending guardian accepted; empty value
+accepted. How an assurance value is recorded and which actions the callers gate with
+it are outside this contract.
+
+## Payment provider fallback safety — PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001
+
+Contract [provider-fallback-safe-function.json](provider-fallback-safe-function.json), producer
+`scripts/verify-provider-fallback-safe.py`. The outcome ranges over the five constructors of ProviderOutcomeCertainty, read from
+the source; the case expression is read alternative by alternative.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| safe-outcomes | safe(o) iff o in {not contacted, rejected before creation, confirmed no charge} |
+| possible-charge-never-retried | o in {ambiguous, succeeded} implies not safe(o) |
+
+Witnesses: not contacted safe; ambiguous not safe; succeeded not safe. Controls:
+ambiguous retried; confirmed no charge blocked. How provider answers are classified
+and what the caller does after a refusal are outside this contract.
+
+## Loudness measurement lifecycle — MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001
+
+Contract [loudness-measurement-step-function.json](loudness-measurement-step-function.json), producer
+`scripts/verify-loudness-measurement-step.py`. The state ranges over the four constructors of MeasurementState and the event over
+the three of MeasurementEvent, read from the source; the case expression on the pair
+is read with its wildcard alternatives in order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| measurement-steps | stepMeasurement(s, e) is the listed next state or Nothing, for all twelve pairs |
+| superseded-is-final | s = superseded implies stepMeasurement(s, e) = Nothing |
+| result-recorded-once | e /= supersede and s /= pending implies stepMeasurement(s, e) = Nothing |
+
+Witnesses: pending measured; failed superseded; measured not measured again.
+Controls: superseded reopened; failure recorded anywhere; superseding marks failed.
+The database trigger, the worker that produces results and what superseding does to
+the files are outside this contract.
+
+## Store refund execution lifecycle — MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001
+
+Contract [refund-execution-step-function.json](refund-execution-step-function.json), producer
+`scripts/verify-refund-execution-step.py`. The state ranges over the four constructors of ExecutionState and the event over the
+three of ExecutionEvent, read from the source; the clauses are read in order, the
+last one refusing everything else.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| execution-steps | advanceExecution(s, e) is the listed next state or Nothing, for all twelve pairs |
+| succeeded-is-final | s = succeeded implies advanceExecution(s, e) = Nothing |
+| success-needs-verification | advanceExecution(s, e) = Just succeeded implies e = verified complete |
+| never-back-to-executing | advanceExecution(s, e) /= Just executing |
+
+Witnesses: provider named refund; readback verified; readback does not become
+unknown. Controls: unlisted steps restart; named refund counts as success; succeeded
+verified again. The provider transport, the permit that starts an execution and the
+balances a refund holds are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -807,7 +1364,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 97 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 168 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -832,7 +1389,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 40 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 68 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

@@ -39301,6 +39301,1918 @@
         ],
         "parent": "MKT-DEMAND-OFFER-001"
       }
+    },
+    {
+      "id": "DIR-PROFILE-TRANSITION-FUNCTION-001",
+      "title": "Directory profile moves function",
+      "statement": "allowedProfileTransition lets a directory profile stay in its state or make one of 15 listed moves, and nothing else. ProfileArchived and ProfileMerged are final: nothing leaves them.",
+      "domain": "DIR",
+      "actors": [
+        "Caller of the named function; see DIR-PROFILE-AUTHORING-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state (one of 7)",
+        "Requested state (one of 7)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedProfileTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "Leaving a final state"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; DIR-PROFILE-AUTHORING-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to DIR-PROFILE-AUTHORING-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; DIR-PROFILE-AUTHORING-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-profile-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may ask for a move, and what else a move requires, belongs to the handlers; this function only lists the moves."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all states a, b of ProfileStatus: allowedProfileTransition(a, b) iff a = b or (a, b) is one of the 15 listed moves; a final and a /= b implies not allowedProfileTransition(a, b)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedProfileTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "obligations": [
+          "DIR-PROFILE-TRANSITION-FUNCTION-001:listed-moves",
+          "DIR-PROFILE-TRANSITION-FUNCTION-001:final-states-stay",
+          "DIR-PROFILE-TRANSITION-FUNCTION-001:same-state-allowed"
+        ],
+        "parent": "DIR-PROFILE-AUTHORING-001"
+      }
+    },
+    {
+      "id": "DIR-CLASSIFIED-TRANSITION-FUNCTION-001",
+      "title": "Classified moves function",
+      "statement": "allowedClassifiedTransition lets a classified stay in its state or make one of 23 listed moves, and nothing else. Withdrawn is final: nothing leaves it.",
+      "domain": "DIR",
+      "actors": [
+        "Caller of the named function; see DIR-CLASSIFIEDS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state (one of 9)",
+        "Requested state (one of 9)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedClassifiedTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "Leaving a final state"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; DIR-CLASSIFIEDS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to DIR-CLASSIFIEDS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; DIR-CLASSIFIEDS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-classified-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may ask for a move, and what else a move requires, belongs to the handlers; this function only lists the moves."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all states a, b of ClassifiedStatus: allowedClassifiedTransition(a, b) iff a = b or (a, b) is one of the 23 listed moves; a final and a /= b implies not allowedClassifiedTransition(a, b)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedClassifiedTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "obligations": [
+          "DIR-CLASSIFIED-TRANSITION-FUNCTION-001:listed-moves",
+          "DIR-CLASSIFIED-TRANSITION-FUNCTION-001:final-states-stay",
+          "DIR-CLASSIFIED-TRANSITION-FUNCTION-001:same-state-allowed"
+        ],
+        "parent": "DIR-CLASSIFIEDS-001"
+      }
+    },
+    {
+      "id": "MKT-AGREEMENT-TRANSITION-FUNCTION-001",
+      "title": "Agreement moves function",
+      "statement": "allowedAgreementTransition lets a agreement stay in its state or make one of 16 listed moves, and nothing else. AgreementCompleted, AgreementCancelled and AgreementExpired are final: nothing leaves them.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state (one of 8)",
+        "Requested state (one of 8)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedAgreementTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "Leaving a final state"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may ask for a move, and what else a move requires, belongs to the handlers; this function only lists the moves."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all states a, b of AgreementStatus: allowedAgreementTransition(a, b) iff a = b or (a, b) is one of the 16 listed moves; a final and a /= b implies not allowedAgreementTransition(a, b)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedAgreementTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-TRANSITION-FUNCTION-001:listed-moves",
+          "MKT-AGREEMENT-TRANSITION-FUNCTION-001:final-states-stay",
+          "MKT-AGREEMENT-TRANSITION-FUNCTION-001:same-state-allowed"
+        ],
+        "parent": "MKT-AGREEMENT-001"
+      }
+    },
+    {
+      "id": "MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001",
+      "title": "Agreement payment moves function",
+      "statement": "allowedAgreementPaymentTransition lets a payment of an agreement stay in its state or make one of 3 listed moves, and nothing else. AgreementPaymentPaid, AgreementPaymentExpired and AgreementPaymentCancelled are final: nothing leaves them.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state (one of 4)",
+        "Requested state (one of 4)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedAgreementPaymentTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "Leaving a final state"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-payment-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may ask for a move, and what else a move requires, belongs to the handlers; this function only lists the moves."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all states a, b of AgreementPaymentStatus: allowedAgreementPaymentTransition(a, b) iff a = b or (a, b) is one of the 3 listed moves; a final and a /= b implies not allowedAgreementPaymentTransition(a, b)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedAgreementPaymentTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001:listed-moves",
+          "MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001:final-states-stay",
+          "MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001:same-state-allowed"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-APPLICATION-TRANSITION-FUNCTION-001",
+      "title": "Application moves function",
+      "statement": "allowedApplicationTransition lets a application to a classified stay in its state or make one of 33 listed moves, and nothing else. ApplicationRejected, ApplicationWithdrawn, ApplicationExpired and ApplicationConverted are final: nothing leaves them.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state (one of 11)",
+        "Requested state (one of 11)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedApplicationTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "Leaving a final state"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-application-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may ask for a move, and what else a move requires, belongs to the handlers; this function only lists the moves."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all states a, b of ApplicationStatus: allowedApplicationTransition(a, b) iff a = b or (a, b) is one of the 33 listed moves; a final and a /= b implies not allowedApplicationTransition(a, b)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedApplicationTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "obligations": [
+          "MKT-APPLICATION-TRANSITION-FUNCTION-001:listed-moves",
+          "MKT-APPLICATION-TRANSITION-FUNCTION-001:final-states-stay",
+          "MKT-APPLICATION-TRANSITION-FUNCTION-001:same-state-allowed"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "DIR-INVITATION-TRANSITION-FUNCTION-001",
+      "title": "Directory invitation moves function",
+      "statement": "allowedInvitationTransition lets a directory invitation stay in its state or make one of 12 listed moves, and nothing else. InvitationDeclined, InvitationWithdrawn, InvitationBlocked, InvitationConverted and InvitationExpired are final: nothing leaves them.",
+      "domain": "DIR",
+      "actors": [
+        "Caller of the named function; see DIR-ENGAGEMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state (one of 8)",
+        "Requested state (one of 8)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedInvitationTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "Leaving a final state"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; DIR-ENGAGEMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to DIR-ENGAGEMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; DIR-ENGAGEMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-invitation-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may ask for a move, and what else a move requires, belongs to the handlers; this function only lists the moves."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all states a, b of InvitationStatus: allowedInvitationTransition(a, b) iff a = b or (a, b) is one of the 12 listed moves; a final and a /= b implies not allowedInvitationTransition(a, b)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedInvitationTransition; who may request a move, the conditions the handlers add and the database constraints on the stored state are not part of this contract",
+        "obligations": [
+          "DIR-INVITATION-TRANSITION-FUNCTION-001:listed-moves",
+          "DIR-INVITATION-TRANSITION-FUNCTION-001:final-states-stay",
+          "DIR-INVITATION-TRANSITION-FUNCTION-001:same-state-allowed"
+        ],
+        "parent": "DIR-ENGAGEMENT-001"
+      }
+    },
+    {
+      "id": "MKT-PRICE-MODE-TEXT-FUNCTION-001",
+      "title": "Price mode text function",
+      "statement": "priceModeText writes each price mode as one fixed text: PriceOpen as \"open\", PriceSuggested as \"suggested\", PriceFixed as \"fixed\". The texts are pairwise different, so a stored or transmitted text names exactly one price mode.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Price mode (one of its 3 values)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.priceModeText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-price-mode-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of PriceMode: priceModeText(v) is the listed text; v /= w implies priceModeText(v) /= priceModeText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.priceModeText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "MKT-PRICE-MODE-TEXT-FUNCTION-001:wire-values",
+          "MKT-PRICE-MODE-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001",
+      "title": "Event lifecycle state text function",
+      "statement": "eventLifecycleStateText writes each event lifecycle state as one fixed text: Draft as \"draft\", Planning as \"planning\", PendingApproval as \"pending_approval\", Approved as \"approved\", Published as \"published\", Staffing as \"staffing\", Ready as \"ready\", InProgress as \"in_progress\", Completed as \"completed\", SettlementPending as \"settlement_pending\", Settled as \"settled\", Archived as \"archived\", Reprogrammed as \"reprogrammed\", Cancelled as \"cancelled\". The texts are pairwise different, so a stored or transmitted text names exactly one event lifecycle state.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-OPERATIONS-COMMANDS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Event lifecycle state (one of its 14 values)"
+      ],
+      "state": {
+        "boundary": "TDF.EventOperations.Types.eventLifecycleStateText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-OPERATIONS-COMMANDS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-OPERATIONS-COMMANDS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-OPERATIONS-COMMANDS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/EventOperations/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-operations-lifecycle-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of EventLifecycleState: eventLifecycleStateText(v) is the listed text; v /= w implies eventLifecycleStateText(v) /= eventLifecycleStateText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.EventOperations.Types.eventLifecycleStateText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001:wire-values",
+          "EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "EVT-OPERATIONS-COMMANDS-001"
+      }
+    },
+    {
+      "id": "EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001",
+      "title": "Event task status text function",
+      "statement": "taskStatusText writes each event task status as one fixed text: TaskPlanned as \"planned\", TaskConfirmed as \"confirmed\", TaskInProgress as \"in_progress\", TaskCompleted as \"completed\", TaskCancelled as \"cancelled\". The texts are pairwise different, so a stored or transmitted text names exactly one event task status.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-OPERATIONS-COMMANDS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Event task status (one of its 5 values)"
+      ],
+      "state": {
+        "boundary": "TDF.EventOperations.Types.taskStatusText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-OPERATIONS-COMMANDS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-OPERATIONS-COMMANDS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-OPERATIONS-COMMANDS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/EventOperations/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-operations-task-status-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of EventTaskStatus: taskStatusText(v) is the listed text; v /= w implies taskStatusText(v) /= taskStatusText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.EventOperations.Types.taskStatusText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001:wire-values",
+          "EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "EVT-OPERATIONS-COMMANDS-001"
+      }
+    },
+    {
+      "id": "EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001",
+      "title": "RACI role text function",
+      "statement": "raciRoleText writes each RACI role as one fixed text: RaciResponsible as \"responsible\", RaciAccountable as \"accountable\", RaciConsulted as \"consulted\", RaciInformed as \"informed\". The texts are pairwise different, so a stored or transmitted text names exactly one RACI role.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-OPERATIONS-COMMANDS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "RACI role (one of its 4 values)"
+      ],
+      "state": {
+        "boundary": "TDF.EventOperations.Types.raciRoleText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-OPERATIONS-COMMANDS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-OPERATIONS-COMMANDS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-OPERATIONS-COMMANDS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/EventOperations/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-operations-raci-role-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of EventRaciRole: raciRoleText(v) is the listed text; v /= w implies raciRoleText(v) /= raciRoleText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.EventOperations.Types.raciRoleText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001:wire-values",
+          "EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "EVT-OPERATIONS-COMMANDS-001"
+      }
+    },
+    {
+      "id": "MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001",
+      "title": "ERN release kind text function",
+      "statement": "releaseKindText writes each ERN release kind as one fixed text: ErnSingle as \"Single\", ErnEP as \"EP\", ErnAlbum as \"Album\". The texts are pairwise different, so a stored or transmitted text names exactly one ERN release kind.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-DDEX-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "ERN release kind (one of its 3 values)"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.DDEX.ERN432.releaseKindText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-DDEX-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-DDEX-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-DDEX-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/DDEX/ERN432.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-ern-release-kind-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of Ern432ReleaseKind: releaseKindText(v) is the listed text; v /= w implies releaseKindText(v) /= releaseKindText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.DDEX.ERN432.releaseKindText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001:wire-values",
+          "MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "MEDIA-MUSIC-DDEX-001"
+      }
+    },
+    {
+      "id": "MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001",
+      "title": "Loudness flag text function",
+      "statement": "loudnessFlagText writes each loudness flag as one fixed text: TooLoud as \"too_loud\", TooQuiet as \"too_quiet\", TruePeakOver as \"true_peak_over\". The texts are pairwise different, so a stored or transmitted text names exactly one loudness flag.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-LOUDNESS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Loudness flag (one of its 3 values)"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.Loudness.loudnessFlagText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-LOUDNESS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-LOUDNESS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-LOUDNESS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/Loudness.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-loudness-flag-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of LoudnessFlag: loudnessFlagText(v) is the listed text; v /= w implies loudnessFlagText(v) /= loudnessFlagText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.Loudness.loudnessFlagText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001:wire-values",
+          "MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "MEDIA-MUSIC-LOUDNESS-001"
+      }
+    },
+    {
+      "id": "MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001",
+      "title": "Loudness measurement state text function",
+      "statement": "measurementStateText writes each loudness measurement state as one fixed text: Pending as \"pending\", Measured as \"measured\", Failed as \"failed\", Superseded as \"superseded\". The texts are pairwise different, so a stored or transmitted text names exactly one loudness measurement state.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-LOUDNESS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Loudness measurement state (one of its 4 values)"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.Loudness.measurementStateText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-LOUDNESS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-LOUDNESS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-LOUDNESS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/Loudness.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-loudness-measurement-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of MeasurementState: measurementStateText(v) is the listed text; v /= w implies measurementStateText(v) /= measurementStateText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.Loudness.measurementStateText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001:wire-values",
+          "MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "MEDIA-MUSIC-LOUDNESS-001"
+      }
+    },
+    {
+      "id": "MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001",
+      "title": "Loudness check status text function",
+      "statement": "checkStatusText writes each loudness check status as one fixed text: CheckPass as \"pass\", CheckWarn as \"warn\", CheckFailed as \"failed\", CheckPending as \"pending\", CheckNotMeasured as \"not_measured\". The texts are pairwise different, so a stored or transmitted text names exactly one loudness check status.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-LOUDNESS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Loudness check status (one of its 5 values)"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.Loudness.checkStatusText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-LOUDNESS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-LOUDNESS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-LOUDNESS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/Loudness.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-loudness-check-status-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of CheckStatus: checkStatusText(v) is the listed text; v /= w implies checkStatusText(v) /= checkStatusText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.Loudness.checkStatusText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001:wire-values",
+          "MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "MEDIA-MUSIC-LOUDNESS-001"
+      }
+    },
+    {
+      "id": "OPS-WORK-STATUS-TEXT-FUNCTION-001",
+      "title": "Work item status text function",
+      "statement": "workStatusText writes each work item status as one fixed text: WorkNew as \"new\", WorkSeen as \"seen\", WorkAssigned as \"assigned\", WorkInProgress as \"in_progress\", WorkWaiting as \"waiting\", WorkResolved as \"resolved\", WorkArchived as \"archived\". The texts are pairwise different, so a stored or transmitted text names exactly one work item status.",
+      "domain": "OPS",
+      "actors": [
+        "Caller of the named function; see OPS-COMMAND-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Work item status (one of its 7 values)"
+      ],
+      "state": {
+        "boundary": "TDF.Operations.Types.workStatusText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; OPS-COMMAND-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to OPS-COMMAND-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; OPS-COMMAND-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Operations/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-work-status-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of WorkStatus: workStatusText(v) is the listed text; v /= w implies workStatusText(v) /= workStatusText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Operations.Types.workStatusText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "OPS-WORK-STATUS-TEXT-FUNCTION-001:wire-values",
+          "OPS-WORK-STATUS-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "OPS-COMMAND-001"
+      }
+    },
+    {
+      "id": "OPS-WORK-PRIORITY-TEXT-FUNCTION-001",
+      "title": "Work item priority text function",
+      "statement": "workPriorityText writes each work item priority as one fixed text: Urgent as \"urgent\", High as \"high\", Normal as \"normal\", Low as \"low\". The texts are pairwise different, so a stored or transmitted text names exactly one work item priority.",
+      "domain": "OPS",
+      "actors": [
+        "Caller of the named function; see OPS-COMMAND-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Work item priority (one of its 4 values)"
+      ],
+      "state": {
+        "boundary": "TDF.Operations.Types.workPriorityText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; OPS-COMMAND-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to OPS-COMMAND-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; OPS-COMMAND-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Operations/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-work-priority-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of WorkPriority: workPriorityText(v) is the listed text; v /= w implies workPriorityText(v) /= workPriorityText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Operations.Types.workPriorityText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "OPS-WORK-PRIORITY-TEXT-FUNCTION-001:wire-values",
+          "OPS-WORK-PRIORITY-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "OPS-COMMAND-001"
+      }
+    },
+    {
+      "id": "EVT-INCENTIVE-ACTION-CODE-FUNCTION-001",
+      "title": "Incentive action code function",
+      "statement": "actionCode writes each incentive action as one fixed text: AccountAction as \"account\", FollowAction as \"follow\", MomentAction as \"moment\". The texts are pairwise different, so a stored or transmitted text names exactly one incentive action.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-INCENTIVE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Incentive action (one of its 3 values)"
+      ],
+      "state": {
+        "boundary": "TDF.Server.EventIncentive.actionCode; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-INCENTIVE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-INCENTIVE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-INCENTIVE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/EventIncentive.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-incentive-action-code.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of IncentiveAction: actionCode(v) is the listed text; v /= w implies actionCode(v) /= actionCode(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Server.EventIncentive.actionCode; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "EVT-INCENTIVE-ACTION-CODE-FUNCTION-001:wire-values",
+          "EVT-INCENTIVE-ACTION-CODE-FUNCTION-001:distinct-values"
+        ],
+        "parent": "EVT-INCENTIVE-001"
+      }
+    },
+    {
+      "id": "REC-DDEX-FAMILY-TEXT-FUNCTION-001",
+      "title": "DDEX message family text function",
+      "statement": "familyToText writes each DDEX message family as one fixed text: FamilyERN as \"ERN\", FamilyRIN as \"RIN\", FamilyDSR as \"DSR\", FamilyMEAD as \"MEAD\". The texts are pairwise different, so a stored or transmitted text names exactly one DDEX message family.",
+      "domain": "REC",
+      "actors": [
+        "Caller of the named function; see REC-DDEX-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "DDEX message family (one of its 4 values)"
+      ],
+      "state": {
+        "boundary": "TDF.DDEX.Types.familyToText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two values written as the same text",
+        "A text other than the listed ones"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; REC-DDEX-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to REC-DDEX-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; REC-DDEX-001",
+      "implementation": [
+        "tdf-hq/src/TDF/DDEX/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-ddex-family-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Whether the texts equal a database constraint or a client list is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value v of DdexFamily: familyToText(v) is the listed text; v /= w implies familyToText(v) /= familyToText(w)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.DDEX.Types.familyToText; the columns, constraints and clients that use the texts, and any parser of the same texts are not part of this contract",
+        "obligations": [
+          "REC-DDEX-FAMILY-TEXT-FUNCTION-001:wire-values",
+          "REC-DDEX-FAMILY-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "REC-DDEX-001"
+      }
+    },
+    {
+      "id": "REC-DDEX-FAMILY-PARSE-FUNCTION-001",
+      "title": "DDEX message family parser function",
+      "statement": "textToFamily reads exactly the four texts ERN, RIN, DSR and MEAD, in that spelling, as their message family and refuses every other text; reading the text that familyToText writes gives back the same family.",
+      "domain": "REC",
+      "actors": [
+        "Caller of the named function; see REC-DDEX-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Text to read, any string"
+      ],
+      "state": {
+        "boundary": "TDF.DDEX.Types.textToFamily, TDF.DDEX.Types.familyToText; normalization by callers and the documents the family is taken from are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A family read from another spelling",
+        "A written family that does not read back as itself"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; REC-DDEX-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to REC-DDEX-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; REC-DDEX-001",
+      "implementation": [
+        "tdf-hq/src/TDF/DDEX/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-ddex-family-parse.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The comparison is exact: lower case or surrounding spaces are refused. Whether callers normalize first is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every text t: textToFamily(t) = Just f iff t is the listed text of f; for every family f: textToFamily(familyToText(f)) = Just f",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.DDEX.Types.textToFamily, TDF.DDEX.Types.familyToText; normalization by callers and the documents the family is taken from are not part of this contract",
+        "obligations": [
+          "REC-DDEX-FAMILY-PARSE-FUNCTION-001:parse-table",
+          "REC-DDEX-FAMILY-PARSE-FUNCTION-001:round-trip"
+        ],
+        "parent": "REC-DDEX-001"
+      }
+    },
+    {
+      "id": "MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001",
+      "title": "ERN parental warning text function",
+      "statement": "explicitText writes an explicit recording as \"Explicit\" and any other as \"NotExplicit\"; the two texts differ.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-DDEX-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Whether the recording is explicit"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.DDEX.ERN432.explicitText; where the flag comes from and the other parental warning values of the standard are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "The same text for both values",
+        "A text other than Explicit or NotExplicit"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-DDEX-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-DDEX-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-DDEX-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/DDEX/ERN432.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-ern-explicit-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The ERN standard has further values (such as unknown); the function writes only these two."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "explicitText(True) = \"Explicit\"; explicitText(False) = \"NotExplicit\"; the two differ",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.DDEX.ERN432.explicitText; where the flag comes from and the other parental warning values of the standard are not part of this contract",
+        "obligations": [
+          "MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001:explicit-values",
+          "MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001:distinct-values"
+        ],
+        "parent": "MEDIA-MUSIC-DDEX-001"
+      }
+    },
+    {
+      "id": "MKT-APPLICATION-OPEN-FUNCTION-001",
+      "title": "Open application states function",
+      "statement": "applicationIsOpen holds exactly for the submitted, viewed, shortlisted, countered-by-author and countered-by-applicant states of an application; an accepted, rejected, withdrawn, expired, conversation-open or converted application is not open.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Application status (one of its eleven states)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.applicationIsOpen, TDF.Directory.Policy.openApplicationStatuses; what the callers do with an open application are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "An accepted or closed application treated as open",
+        "A submitted, viewed, shortlisted or countered application treated as closed"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-application-open.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "What an open application permits (counter-offers, capacity) belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every application status s: open(s) iff s in {submitted, viewed, shortlisted, countered by author, countered by applicant}",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.applicationIsOpen, TDF.Directory.Policy.openApplicationStatuses; what the callers do with an open application are not part of this contract",
+        "obligations": [
+          "MKT-APPLICATION-OPEN-FUNCTION-001:open-states",
+          "MKT-APPLICATION-OPEN-FUNCTION-001:decided-states-not-open",
+          "MKT-APPLICATION-OPEN-FUNCTION-001:every-state-decided"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001",
+      "title": "Agreement moves by party function",
+      "statement": "agreementTransitionAllowedFor says which party may make which agreement move. The provider starts the work; the buyer completes a confirmed or in-progress agreement; either of them may cancel before completion, or open a dispute on a confirmed, in-progress or balance-due agreement; an administrator acts only on a disputed agreement, resolving it as completed or cancelled. Every permitted move is also one of the agreement moves, and never a move to the same state.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Acting party (buyer, provider or administrator)",
+        "Current agreement state (one of eight)",
+        "Requested agreement state (one of eight)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementTransitionAllowedFor, TDF.Directory.Policy.allowedAgreementTransition; the moves the system makes by itself, the handlers and the payments tied to a move are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A buyer starting the work",
+        "A provider completing the agreement",
+        "An administrator acting on an agreement that is not disputed",
+        "A buyer or provider resolving a dispute",
+        "A move outside the agreement moves"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-party-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Moves made by the system (deposit confirmed, expiry, balance due) are not made by a party and are not in this function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every party p and states a, b: allowedFor(p, a, b) iff (p, a, b) is one of the 17 listed triples; allowedFor implies a /= b and allowedAgreementTransition(a, b); allowedFor implies (p = administrator iff a = disputed); a move to in-progress is the provider's and a completion of an undisputed agreement is the buyer's",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementTransitionAllowedFor, TDF.Directory.Policy.allowedAgreementTransition; the moves the system makes by itself, the handlers and the payments tied to a move are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001:party-moves",
+          "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001:within-agreement-moves",
+          "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001:administrator-only-resolves-disputes",
+          "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001:provider-starts-buyer-completes"
+        ],
+        "parent": "MKT-AGREEMENT-001"
+      }
+    },
+    {
+      "id": "ID-CLAIM-TRANSITION-FUNCTION-001",
+      "title": "Directory claim moves function",
+      "statement": "allowedClaimTransition lets a directory claim stay in one of its eight states or make one of twelve listed moves, and nothing else. A text that is not one of the eight states is refused, also against itself. Withdrawn and revoked are final, and an approved claim can only be revoked.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see ID-CLAIM-REVIEW-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Current state, any text",
+        "Requested state, any text"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.allowedClaimTransition; who may decide a claim, the evidence required and the database constraint on the stored state are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A move that is not listed",
+        "A state the function does not know",
+        "Leaving withdrawn or revoked",
+        "An approved claim moved anywhere but to revoked"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-CLAIM-REVIEW-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-CLAIM-REVIEW-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; ID-CLAIM-REVIEW-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-claim-transition.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Who may decide a claim and the evidence a decision needs belong to the review handlers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all texts a, b: allowed(a, b) iff (a = b and a is one of the eight states) or (a, b) is one of the twelve listed moves",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.allowedClaimTransition; who may decide a claim, the evidence required and the database constraint on the stored state are not part of this contract",
+        "obligations": [
+          "ID-CLAIM-TRANSITION-FUNCTION-001:claim-moves",
+          "ID-CLAIM-TRANSITION-FUNCTION-001:unknown-states-refused",
+          "ID-CLAIM-TRANSITION-FUNCTION-001:final-states-stay",
+          "ID-CLAIM-TRANSITION-FUNCTION-001:approved-only-revoked"
+        ],
+        "parent": "ID-CLAIM-REVIEW-001"
+      }
+    },
+    {
+      "id": "DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001",
+      "title": "Public search eligibility function",
+      "statement": "publicSearchEligible holds exactly when the lifecycle is \"published\", the visibility is \"public\", the moderation is \"allowed\" and the record is current; any other text in any of the three, or a record that is not current, keeps it out of public search.",
+      "domain": "DIR",
+      "actors": [
+        "Caller of the named function; see DIR-PROFILE-AUTHORING-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Lifecycle, any text",
+        "Visibility, any text",
+        "Moderation, any text",
+        "Whether the record is current"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.publicSearchEligible; how the callers compute the three texts and the flag, and the search queries themselves are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "An unpublished, non-public or moderated record in public search",
+        "A record that is not current in public search"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; DIR-PROFILE-AUTHORING-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to DIR-PROFILE-AUTHORING-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; DIR-PROFILE-AUTHORING-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-public-search-eligible.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The comparison is exact; how the three texts and the flag are computed belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all texts l, v, m and both values of current: eligible iff l = \"published\" and v = \"public\" and m = \"allowed\" and current",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.publicSearchEligible; how the callers compute the three texts and the flag, and the search queries themselves are not part of this contract",
+        "obligations": [
+          "DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001:all-four-conditions",
+          "DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001:unpublished-never-listed",
+          "DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001:moderated-never-listed"
+        ],
+        "parent": "DIR-PROFILE-AUTHORING-001"
+      }
+    },
+    {
+      "id": "DIR-AGE-ASSURANCE-GATE-FUNCTION-001",
+      "title": "Age assurance gate function",
+      "statement": "minorMayPublishOrRespond holds exactly for the assurance values \"adult_attested\", \"adult_verified\" and \"guardian_approved\"; every other value, including an empty one, may neither publish nor respond.",
+      "domain": "DIR",
+      "actors": [
+        "Caller of the named function; see DIR-AGE-ASSURANCE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Age assurance value, any text"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.minorMayPublishOrRespond; how an assurance value is recorded and which actions the callers gate with it are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Publishing or responding with an assurance that is not one of the three",
+        "Publishing or responding with no assurance"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; DIR-AGE-ASSURANCE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to DIR-AGE-ASSURANCE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; DIR-AGE-ASSURANCE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-age-assurance-gate.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The comparison is exact; how an assurance value is recorded belongs to the age assurance route."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every text a: may(a) iff a in {\"adult_attested\", \"adult_verified\", \"guardian_approved\"}",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.minorMayPublishOrRespond; how an assurance value is recorded and which actions the callers gate with it are not part of this contract",
+        "obligations": [
+          "DIR-AGE-ASSURANCE-GATE-FUNCTION-001:accepted-assurances",
+          "DIR-AGE-ASSURANCE-GATE-FUNCTION-001:missing-assurance-refused"
+        ],
+        "parent": "DIR-AGE-ASSURANCE-001"
+      }
+    },
+    {
+      "id": "PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001",
+      "title": "Payment provider fallback safety function",
+      "statement": "safeToFallback allows trying another payment provider only when the first one was not contacted, rejected the request before creating anything, or confirmed that nothing was charged; after an ambiguous outcome or a success it never does, so one purchase cannot be charged twice through a fallback.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Certainty of the first provider's outcome (one of five)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.safeToFallback; how provider answers are classified and what the caller does after a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A fallback after an ambiguous outcome",
+        "A fallback after a success"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-provider-fallback-safe.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "How an outcome is classified from a provider answer belongs to the provider adapters."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every outcome o: safe(o) iff o in {not contacted, rejected before creation, confirmed no charge}",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.safeToFallback; how provider answers are classified and what the caller does after a refusal are not part of this contract",
+        "obligations": [
+          "PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001:safe-outcomes",
+          "PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001:possible-charge-never-retried"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001",
+      "title": "Loudness measurement lifecycle function",
+      "statement": "stepMeasurement moves a pending measurement to measured or failed when its result is recorded, and any measurement that is not yet superseded to superseded. Every other step is refused: a result is recorded once, only on a pending measurement, and a superseded measurement never changes.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-LOUDNESS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Measurement state (pending, measured, failed or superseded)",
+        "Event (record measured, record failed or supersede)"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.Loudness.stepMeasurement; the database trigger, the worker that produces results and what superseding does to the files are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result recorded on a measurement that is not pending",
+        "Any step from superseded"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-LOUDNESS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-LOUDNESS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-LOUDNESS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/Loudness.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-loudness-measurement-step.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The database trigger that refuses the same steps is separate evidence and is not compared here."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every state s and event e: stepMeasurement(s, e) is the listed next state, or Nothing; s = superseded implies Nothing; e records a result and s /= pending implies Nothing",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.Loudness.stepMeasurement; the database trigger, the worker that produces results and what superseding does to the files are not part of this contract",
+        "obligations": [
+          "MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001:measurement-steps",
+          "MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001:superseded-is-final",
+          "MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001:result-recorded-once"
+        ],
+        "parent": "MEDIA-MUSIC-LOUDNESS-001"
+      }
+    },
+    {
+      "id": "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001",
+      "title": "Store refund execution lifecycle function",
+      "statement": "advanceExecution moves a refund execution forward only: from executing to awaiting readback when the provider names a refund, to outcome unknown when there is no usable answer, or to succeeded when completion is verified; from outcome unknown to awaiting readback or succeeded; from awaiting readback to succeeded. Every other step is refused. An execution succeeds only on verified completion, a succeeded execution never changes, and nothing returns to executing.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-REFUND-EXEC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Execution state (executing, awaiting readback, outcome unknown or succeeded)",
+        "Event (provider named a refund, no usable answer or verified complete)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MerchRefundExecution.advanceExecution; the provider transport, the permit that starts an execution and the balances a refund holds are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Success without verified completion",
+        "Any step from succeeded",
+        "A return to executing",
+        "Awaiting readback falling back to outcome unknown"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-REFUND-EXEC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-REFUND-EXEC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-REFUND-EXEC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-refund-execution-step.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "There is no failed state: the transport infers nothing from an error, so an unanswered request stays outcome unknown."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every state s and event e: advanceExecution(s, e) is the listed next state, or Nothing; s = succeeded implies Nothing; a result of succeeded implies e = verified complete; the result is never executing",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MerchRefundExecution.advanceExecution; the provider transport, the permit that starts an execution and the balances a refund holds are not part of this contract",
+        "obligations": [
+          "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001:execution-steps",
+          "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001:succeeded-is-final",
+          "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001:success-needs-verification",
+          "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001:never-back-to-executing"
+        ],
+        "parent": "MKT-MERCH-REFUND-EXEC-001"
+      }
     }
   ]
 }

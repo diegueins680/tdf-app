@@ -52,6 +52,19 @@ class Module:
             written = written[1:-1].strip()
         if written in NUMBERS or written == 'Bool':
             return written
+        if written == 'Text':
+            # Equality of string literals is read as equality of their characters.
+            if len(re.findall(r'(?m)^import Data\.Text \((?:[^)\n]*, )?Text(?:, [^)\n]*)?\)$', self.text)) != 1 \
+                    or re.search(r'(?m)^(?:type|data|newtype) +Text\b', self.text) \
+                    or not re.search(r'\{-#\s*LANGUAGE\b[^#]*\bOverloadedStrings\b[^#]*#-\}', self.source):
+                raise hs.Unsupported('Text must be the strict text type with string literals enabled')
+            return written
+        members = re.fullmatch(r"Set ([A-Z][A-Za-z0-9_']*)", written)
+        if members:
+            kind = self.kind(members.group(1))
+            if not kind.startswith('data '):
+                raise hs.Unsupported('Only a set of constructors is supported')
+            return 'Set ' + kind
         inner = re.fullmatch(r"Maybe ([A-Z][A-Za-z0-9_']*)", written)
         if inner:
             kind = self.kind(inner.group(1))
@@ -82,8 +95,12 @@ class Module:
         kind = self.kind(written)
         if kind == 'Bool':
             return hs.Value(z3.Bool(name), kind)
+        if kind == 'Text':
+            return hs.Value(z3.String(name), kind)
+        if kind.startswith('Set '):
+            raise hs.Unsupported('A set cannot be an input')
         if kind.startswith('Maybe '):
-            payload = z3.Int(name)
+            payload = z3.String(name) if kind == 'Maybe Text' else z3.Int(name)
             self._range(payload, kind[len('Maybe '):])
             return hs.Value((z3.Bool('has_' + name), payload), kind)
         term = z3.Int(name)
@@ -111,6 +128,10 @@ class Module:
         parameters, result = self.signature(name)
         if [argument.kind for argument in arguments] != parameters or any(a.inferred for a in arguments):
             raise hs.Unsupported('Arguments do not match the signature of ' + name)
+        if 'Set.' in repr(hs.structured(self.source, name)) and (
+                len(re.findall(r'(?m)^import qualified Data\.Set as Set$', self.text)) != 1
+                or len(re.findall(r'\bas +Set\b', self.text)) != 1):
+            raise hs.Unsupported('Set must be the qualified name of Data.Set')
         return hs.function(self.source, name, list(arguments), self.names, result, self.domain())
 
     def use(self, *names):

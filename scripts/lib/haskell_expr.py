@@ -17,7 +17,10 @@ import re
 BITS = 64
 KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
-TOKEN = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_']*)|(`div`|`elem`)|(::|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],]))")
+TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|[A-Za-z_][A-Za-z0-9_']*)|(`div`|`elem`|`Set\.member`)"
+                   r'|"([^"\\\n]*)"|(::|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],]))')
+COMPARISONS = ('<', '<=', '>', '>=', '==', '/=', 'elem', 'Set.member')
+CASE = '__case__'  # stands for the case expression that ends a clause
 
 
 class Unsupported(ValueError):
@@ -27,8 +30,8 @@ class Unsupported(ValueError):
 class Value:
     """A lowered term and its type. `inferred` marks a fixed-width type that the caller
     chose for a fromInteger result and that nothing in the expression has confirmed yet."""
-    def __init__(self, term, kind, inferred=False):
-        self.term, self.kind, self.inferred = term, kind, inferred
+    def __init__(self, term, kind, inferred=False, parts=None):
+        self.term, self.kind, self.inferred, self.parts = term, kind, inferred, parts
 
 
 def data(name):
@@ -59,9 +62,10 @@ def tokenize(text):
         match = TOKEN.match(text, position)
         if not match:
             raise Unsupported('Unsupported token at: ' + text[position:position + 20])
-        number, name, backtick, symbol = match.groups()
+        number, name, backtick, string, symbol = match.groups()
         tokens.append(('int', int(number)) if number is not None else ('name', name) if name
-                      else ('op', backtick.strip('`')) if backtick else ('op', symbol))
+                      else ('op', backtick.strip('`')) if backtick
+                      else ('str', string) if string is not None else ('op', symbol))
         position = match.end()
     return tokens
 
@@ -116,13 +120,19 @@ def parse(text):
                 take()
                 items.append(expression())
             take(('op', ']'))
-            if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/=', 'elem'):
+            if peek()[0] == 'op' and peek()[1] in COMPARISONS:
                 raise Unsupported('Chained comparison in: ' + text)
             return ('elem', left, items)
+        if peek() == ('op', 'Set.member'):
+            take()
+            right = additive()
+            if peek()[0] == 'op' and peek()[1] in COMPARISONS:
+                raise Unsupported('Chained comparison in: ' + text)
+            return ('member', left, right)
         if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/='):
             operator = take()[1]
             right = additive()
-            if peek()[0] == 'op' and peek()[1] in ('<', '<=', '>', '>=', '==', '/=', 'elem'):
+            if peek()[0] == 'op' and peek()[1] in COMPARISONS:
                 raise Unsupported('Chained comparison in: ' + text)
             return ('bin', operator, left, right)
         return left
@@ -141,7 +151,8 @@ def parse(text):
 
     def starts_atom():
         kind, value = peek()
-        return kind == 'int' or (kind == 'name' and value not in KEYWORDS) or (kind, value) == ('op', '(')
+        return kind in ('int', 'str') or (kind == 'name' and value not in KEYWORDS) \
+            or (kind, value) in (('op', '('), ('op', '['))
 
     def atom():
         kind, value = take()
@@ -149,8 +160,26 @@ def parse(text):
             return ('int', value)
         if kind == 'name' and value not in KEYWORDS:
             return ('name', value)
+        if kind == 'str':
+            return ('str', value)
+        if (kind, value) == ('op', '['):
+            items = []
+            if peek() != ('op', ']'):
+                items.append(expression())
+                while peek() == ('op', ','):
+                    take()
+                    items.append(expression())
+            take(('op', ']'))
+            return ('list', items)
         if (kind, value) == ('op', '('):
             inner = expression()
+            if peek() == ('op', ','):
+                items = [inner]
+                while peek() == ('op', ','):
+                    take()
+                    items.append(expression())
+                take(('op', ')'))
+                return ('tuple', items)
             if peek() == ('op', '::'):
                 take()
                 kind, annotation = take()
@@ -218,8 +247,8 @@ def builtins():
         return Value(z3.Not(value.term), 'Bool')
 
     def just(value):
-        if value.inferred or not (value.kind in ('Int', 'Int64', 'Integer') or value.kind.startswith('data ')):
-            raise Unsupported('Just of a value without a declared number or constructor type')
+        if value.inferred or not (value.kind in ('Int', 'Int64', 'Integer', 'Text') or value.kind.startswith('data ')):
+            raise Unsupported('Just of a value without a declared number, text or constructor type')
         return Value((z3.BoolVal(True), value.term), optional(value.kind))
 
     def parity(wanted):
@@ -254,7 +283,7 @@ def from_integer(kind):
 def equality(left, right):
     """Equality of two constructors or two Maybe values as a term; None for other kinds."""
     import z3
-    if left.kind == right.kind and left.kind.startswith('data '):
+    if left.kind == right.kind and (left.kind.startswith('data ') or left.kind == 'Text'):
         return left.term == right.term
     if left.kind == 'Nothing' and right.kind.startswith('Maybe '):
         return z3.Not(right.term[0])
@@ -263,6 +292,18 @@ def equality(left, right):
     if left.kind == right.kind and left.kind.startswith('Maybe '):
         return z3.And(left.term[0] == right.term[0], z3.Implies(left.term[0], left.term[1] == right.term[1]))
     return None
+
+
+def same(left, right):
+    """Equality of two members of a written-out set: constructors, texts, or tuples of them."""
+    import z3
+    if left.kind != right.kind:
+        raise Unsupported('Members of different types')
+    if left.parts is not None:
+        return z3.And(*[same(one, other) for one, other in zip(left.parts, right.parts)])
+    if left.kind.startswith('data ') or left.kind == 'Text':
+        return left.term == right.term
+    raise Unsupported('Only constructors, texts and tuples of them can be members of a set')
 
 
 def lower(text, environment):
@@ -285,6 +326,30 @@ def lower(text, environment):
             if node[1] not in limits or node[2] not in FIXED:
                 raise Unsupported('Only maxBound and minBound of Int or Int64 may be annotated')
             return Value(z3.IntVal(limits[node[1]]), node[2])
+        if tag == 'str':
+            return Value(z3.StringVal(node[1]), 'Text')
+        if tag == 'tuple':
+            parts = [visit(part) for part in node[1]]
+            if any(part.kind in ('literal', 'Nothing') or part.inferred or part.kind.startswith('Set ') for part in parts):
+                raise Unsupported('Tuple component without a declared type')
+            return Value(tuple(part.term for part in parts), 'tuple (' + ', '.join(part.kind for part in parts) + ')',
+                         parts=parts)
+        if tag == 'list':
+            raise Unsupported('A list is accepted only after elem or Set.fromList')
+        if tag == 'app' and node[1] == 'Set.fromList':
+            # A set written out in full; membership is then the disjunction of the equalities.
+            if 'Set.fromList' in scope or len(node[2]) != 1 or node[2][0][0] != 'list':
+                raise Unsupported('Set.fromList is accepted only with a written-out list')
+            items = [visit(item) for item in node[2][0][1]]
+            if len({item.kind for item in items}) != 1:
+                raise Unsupported('Set.fromList needs a non-empty list of one type')
+            same(items[0], items[0])
+            return Value(items, 'Set ' + items[0].kind)
+        if tag == 'member':
+            element, collection = visit(node[1]), visit(node[2])
+            if collection.kind != 'Set ' + element.kind:
+                raise Unsupported('Set.member needs an element of the type of the set')
+            return Value(z3.Or(*[same(element, item) for item in collection.term]), 'Bool')
         if tag == 'app':
             function = scope.get(node[1])
             if not isinstance(function, Function) or function.arity != len(node[2]):
@@ -296,7 +361,7 @@ def lower(text, environment):
                 raise Unsupported('Non-Boolean condition')
             if accepted.kind == rejected.kind == 'Bool':
                 return Value(z3.If(condition.term, accepted.term, rejected.term), 'Bool')
-            if accepted.kind == rejected.kind and accepted.kind.startswith('data '):
+            if accepted.kind == rejected.kind and (accepted.kind.startswith('data ') or accepted.kind == 'Text'):
                 return Value(z3.If(condition.term, accepted.term, rejected.term), accepted.kind)
             kind = numeric(accepted, rejected)
             return Value(z3.If(condition.term, accepted.term, rejected.term), kind,
@@ -382,7 +447,7 @@ def guards(body):
 def constructors(source, name):
     """Constructor names of `data name = A | B | ... deriving (Eq, ...)`, none of which takes a field."""
     text = strip_comments(source)
-    found = re.findall(r'(?m)^(?:data|newtype|type) ' + re.escape(name) + r'\b([^\n]*(?:\n[ \t]+[^\n]*)*)', text)
+    found = re.findall(r'(?m)^(?:data|newtype|type) ' + re.escape(name) + r'\b([^\n]*(?:\n(?:[ \t]+[^\n]*)?)*)', text)
     if len(found) != 1:
         raise Unsupported('Expected one declaration of ' + name)
     match = re.fullmatch(r"= ([A-Z][A-Za-z0-9_']*(?: \| [A-Z][A-Za-z0-9_']*)*) deriving \(([A-Za-z, ]*)\)",
@@ -408,13 +473,34 @@ def enumeration(name, names):
     return {constructor: Value(z3.IntVal(index), data(name)) for index, constructor in enumerate(names)}
 
 
-def clauses(source, name):
-    """[(patterns, body)] of every clause of the top-level function `name`, in source order.
+def layout(lines, name):
+    """Items of an indented block: a line at the first line's indentation starts one, deeper lines continue it."""
+    base = len(lines[0]) - len(lines[0].lstrip())
+    items = []
+    for line in lines:
+        indent = len(line) - len(line.lstrip())
+        if indent == base:
+            items.append(line.strip())
+        elif indent > base:
+            items[-1] += ' ' + line.strip()
+        else:
+            raise Unsupported('Unexpected indentation in ' + name)
+    return [' '.join(item.split()) for item in items]
+
+
+def structured(source, name):
+    """[(patterns, body, case, bindings)] of every clause of the top-level function `name`, in source order.
 
     The clauses must follow one another directly after the type signature. Each
-    body is `= expression` or guards, joined to one line.
+    body is `= expression` or guards, joined to one line. A clause may end in one
+    `case scrutinee of` with its alternatives on the following lines: the body
+    then holds CASE in its place and `case` is (scrutinee, [alternative]). A
+    clause may close with `where` alone on a line followed by `name = expression`
+    bindings: `bindings` is [(name, expression)].
     """
     text = strip_comments(source)
+    if CASE in text:
+        raise Unsupported('Reserved name in the source')
     blocks = re.split(r'\n(?=\S)', text)
     signature = re.compile(re.escape(name) + r'\s*(?:\n\s*)?::')
     own = [index for index, block in enumerate(blocks) if re.match(re.escape(name) + r'\b', block)]
@@ -424,22 +510,52 @@ def clauses(source, name):
         raise Unsupported('Expected one signature directly followed by the clauses of ' + name)
     rows = []
     for index in defined:
-        rest = ' '.join(blocks[index].split())[len(name):]
+        lines = [line for line in blocks[index].split('\n') if line.strip()]
+        if any('\t' in line for line in lines):
+            raise Unsupported('Tab in the definition of ' + name)
+        bindings, case = [], None
+        marks = [number for number, line in enumerate(lines) if re.match(r'\s+where\b', line)]
+        if marks:
+            if lines[marks[0]].strip() != 'where' or marks[0] + 1 == len(lines):
+                raise Unsupported('Unsupported where in ' + name)
+            for item in layout(lines[marks[0] + 1:], name):
+                found = re.fullmatch(r"([a-z_][A-Za-z0-9_']*) = (.+)", item)
+                if not found:
+                    raise Unsupported('Unsupported where binding in ' + name)
+                bindings.append(found.groups())
+            lines = lines[:marks[0]]
+        heads = [number for number, line in enumerate(lines) if re.search(r'\bcase\b', line)]
+        if heads:
+            found = re.fullmatch(r'(.*)\bcase (.+) of', lines[heads[0]])
+            if len(heads) != 1 or not found or re.search(r'\bcase\b', found.group(1) + found.group(2)) \
+                    or heads[0] + 1 == len(lines):
+                raise Unsupported('Unsupported case expression in ' + name)
+            case = (found.group(2).strip(), layout(lines[heads[0] + 1:], name))
+            lines = lines[:heads[0]] + [found.group(1) + CASE]
+        rest = ' '.join(' '.join(lines).split())[len(name):]
         cuts = [position for position in (rest.find(' = '), rest.find(' | ')) if position >= 0]
         if not cuts:
             raise Unsupported('Clause without a body in ' + name)
-        rows.append((rest[:min(cuts)].strip(), rest[min(cuts) + 1:]))
+        rows.append((rest[:min(cuts)].strip(), rest[min(cuts) + 1:], case, bindings))
     return rows
 
 
-PATTERN = re.compile(r"\s*(?:\(Just ([a-z_][A-Za-z0-9_']*)\)|([A-Za-z_][A-Za-z0-9_']*))")
+def clauses(source, name):
+    """[(patterns, body)] of every clause of `name`; a case expression or a where block is refused."""
+    rows = structured(source, name)
+    if any(case is not None or bindings for _, _, case, bindings in rows):
+        raise Unsupported('case and where need the function reader: ' + name)
+    return [(patterns, body) for patterns, body, _, _ in rows]
+
+
+PATTERN = re.compile(r"\s*(?:\(Just ([a-z_][A-Za-z0-9_']*)\)|\"([^\"\\\n]*)\"|([A-Za-z_][A-Za-z0-9_']*))")
 
 
 def match(patterns, arguments, environment):
     """(condition, bindings) of one clause's patterns against the argument Values.
 
     A pattern is `_`, a variable, a constructor named in the environment,
-    `Nothing` or `(Just variable)`.
+    `True`, `False`, a string literal, `Nothing` or `(Just variable)`.
     """
     import z3
     found, position = [], 0
@@ -459,8 +575,16 @@ def match(patterns, arguments, environment):
         if variable != '_':
             bindings[variable] = value
 
-    for (inside, plain), argument in zip(found, arguments):
-        if inside is not None or plain == 'Nothing':
+    for (inside, literal, plain), argument in zip(found, arguments):
+        if literal is not None:
+            if argument.kind != 'Text':
+                raise Unsupported('String pattern against another type: ' + patterns)
+            conditions.append(argument.term == z3.StringVal(literal))
+        elif plain in ('True', 'False'):
+            if argument.kind != 'Bool':
+                raise Unsupported('Boolean pattern against another type: ' + patterns)
+            conditions.append(argument.term if plain == 'True' else z3.Not(argument.term))
+        elif inside is not None or plain == 'Nothing':
             if not argument.kind.startswith('Maybe '):
                 raise Unsupported('Maybe pattern against another type: ' + patterns)
             present, payload = argument.term
@@ -478,37 +602,124 @@ def match(patterns, arguments, environment):
     return z3.And(*conditions) if conditions else z3.BoolVal(True), bindings
 
 
-def function(source, name, arguments, environment, kind, domain):
-    """Value of `name` applied to the argument Values: the first matching clause decides.
+def case_patterns(pattern, count, tupled):
+    """Patterns of one case alternative in the form `match` reads."""
+    if tupled and pattern == '_':
+        return ' '.join('_' * count)
+    if tupled:
+        if not (pattern.startswith('(') and pattern.endswith(')')):
+            raise Unsupported('Expected a tuple pattern: ' + pattern)
+        parts = [part.strip() for part in pattern[1:-1].split(',')]
+    else:
+        parts = [pattern]
+    found = []
+    for part in parts:
+        inside = re.fullmatch(r"Just ([a-z_][A-Za-z0-9_']*)|\(Just ([a-z_][A-Za-z0-9_']*)\)", part)
+        if inside:
+            found.append('(Just ' + (inside.group(1) or inside.group(2)) + ')')
+        elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*|\"[^\"\\\n,()]*\"", part):
+            found.append(part)
+        else:
+            raise Unsupported('Unsupported pattern: ' + pattern)
+    return ' '.join(found)
 
-    `kind` is the result type of the signature, a number, Bool or a data kind,
-    which the caller checks. `domain` constrains the variables behind the
-    arguments; within it the clauses and their guards must cover every case, or
-    the definition is refused, because Haskell would fail at run time there.
-    """
+
+def alternatives(case, scope, kind, domain, name):
+    """Value of a case expression: the first alternative whose pattern and guard hold decides."""
     import z3
+    scrutinee, items = case
+    subject = lower(scrutinee, scope)
+    arguments = subject.parts if subject.parts is not None else [subject]
     rows = []
-    for patterns, body in clauses(source, name):
-        condition, bindings = match(patterns, arguments, environment)
-        scope = {**environment, **bindings}
-        # An unguarded clause is unconditional: `otherwise` is not looked up, a pattern may bind that name.
-        for guard, result in ([(None, body[2:])] if body.startswith('= ') else guards(body)):
-            accepted = Value(z3.BoolVal(True), 'Bool') if guard is None else lower(guard, scope)
-            value = lower(result, scope)
+    for item in items:
+        if ' -> ' not in item:
+            raise Unsupported('Unsupported case alternative in ' + name)
+        if ' | ' in item.split(' -> ')[0]:
+            pattern, _, guarded = item.partition(' | ')
+            pairs = []
+            for alternative in guarded.split(' | '):
+                if alternative.count(' -> ') != 1:
+                    raise Unsupported('Unsupported guard in a case alternative of ' + name)
+                pairs.append(tuple(part.strip() for part in alternative.split(' -> ')))
+        else:
+            pattern, result = item.split(' -> ', 1)
+            pairs = [(None, result.strip())]
+        condition, bound = match(case_patterns(pattern.strip(), len(arguments), subject.parts is not None),
+                                 arguments, scope)
+        inner = {**scope, **bound}
+        for guard, result in pairs:
+            accepted = Value(z3.BoolVal(True), 'Bool') if guard is None else lower(guard, inner)
             if accepted.kind != 'Bool':
                 raise Unsupported('Non-Boolean guard in ' + name)
-            if value.kind == 'literal' and kind in ('Int', 'Int64', 'Integer'):
-                if kind in FIXED and not -2**(BITS - 1) <= value.term.as_long() < 2**(BITS - 1):
-                    raise Unsupported('Literal result outside the 64-bit range in ' + name)
-            elif value.kind != kind or value.inferred or kind.startswith('Maybe '):
-                raise Unsupported('Unexpected result type in ' + name)
-            rows.append((z3.And(condition, accepted.term), value.term))
+            rows.append((z3.And(condition, accepted.term), lower(result, inner)))
+    return decide(rows, kind, domain, name)
+
+
+def decide(rows, kind, domain, name):
+    """Value chosen by the first row whose condition holds; within `domain` the rows must cover every case."""
+    import z3
+    maybe = kind.startswith('Maybe ')
+    terms = []
+    for _, value in rows:
+        if value.kind == 'literal' and kind in ('Int', 'Int64', 'Integer'):
+            if kind in FIXED and not -2**(BITS - 1) <= value.term.as_long() < 2**(BITS - 1):
+                raise Unsupported('Literal result outside the 64-bit range in ' + name)
+            terms.append(value.term)
+        elif maybe and value.kind == 'Nothing':
+            terms.append((z3.BoolVal(False), z3.StringVal('') if kind == 'Maybe Text' else z3.IntVal(0)))
+        elif value.kind != kind or value.inferred:
+            raise Unsupported('Unexpected result type in ' + name)
+        else:
+            terms.append(value.term)
     solver = z3.Solver()
     solver.set(timeout=30_000)
     solver.add(domain, z3.Not(z3.Or(*[condition for condition, _ in rows])))
     if solver.check() != z3.unsat:
         raise Unsupported('Clauses of ' + name + ' do not cover every case')
-    term = rows[-1][1]
-    for condition, result in reversed(rows[:-1]):
-        term = z3.If(condition, result, term)
+    if kind.startswith(('Set ', 'tuple ')):
+        if len(rows) != 1:
+            raise Unsupported('A set or a tuple must have one unconditional definition: ' + name)
+        return rows[0][1]
+
+    def choose(condition, accepted, rejected):
+        if maybe:
+            return tuple(z3.If(condition, one, other) for one, other in zip(accepted, rejected))
+        return z3.If(condition, accepted, rejected)
+    term = terms[-1]
+    for (condition, _), result in reversed(list(zip(rows, terms))[:-1]):
+        term = choose(condition, result, term)
     return Value(term, kind)
+
+
+def function(source, name, arguments, environment, kind, domain):
+    """Value of `name` applied to the argument Values: the first matching clause decides.
+
+    `kind` is the result type of the signature, which the caller checks. `domain`
+    constrains the variables behind the arguments; within it the clauses and
+    their guards must cover every case, or the definition is refused, because
+    Haskell would fail at run time there. A where binding may not reuse a name
+    that is already visible, and a case expression must itself cover every case
+    of its clause.
+    """
+    import z3
+    reserved = builtins()
+    rows = []
+    for patterns, body, case, bindings in structured(source, name):
+        condition, bound = match(patterns, arguments, environment)
+        scope = {**environment, **bound}
+        for local, expression in bindings:
+            if local in scope or local in reserved or local in KEYWORDS:
+                raise Unsupported('where binding reuses a visible name in ' + name)
+            scope[local] = lower(expression, scope)
+        if case is not None:
+            if not body.startswith('= '):
+                raise Unsupported('case under guards is not supported in ' + name)
+            scope[CASE] = alternatives(case, scope, kind if body == '= ' + CASE else 'Bool',
+                                       z3.And(domain, condition), name)
+        # An unguarded clause is unconditional: `otherwise` is not looked up, a pattern may bind that name.
+        for guard, result in ([(None, body[2:])] if body.startswith('= ') else guards(body)):
+            accepted = Value(z3.BoolVal(True), 'Bool') if guard is None else lower(guard, scope)
+            if accepted.kind != 'Bool':
+                raise Unsupported('Non-Boolean guard in ' + name)
+            rows.append((z3.And(condition, accepted.term), lower(result, scope)))
+    return decide(rows, kind, domain, name)

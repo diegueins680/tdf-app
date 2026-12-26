@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001",
+      "category": "source-derived-agreementpartytransition-SMT",
+      "implementation": "TDF.Directory.Policy.agreementTransitionAllowedFor, TDF.Directory.Policy.allowedAgreementTransition",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The party ranges over the three constructors of AgreementParty and both states over the eight of AgreementStatus, read from the source; the case expression is read with its wildcard alternatives in order, and allowedAgreementTransition is read from its own definition.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the moves the system makes by itself, the handlers and the payments tied to a move are not covered.",
+      "id": "party-moves",
+      "claim": "agreementTransitionAllowedFor allows exactly the listed moves of the buyer, the provider and the administrator."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001",
+      "category": "source-derived-agreementpartytransition-SMT",
+      "implementation": "TDF.Directory.Policy.agreementTransitionAllowedFor, TDF.Directory.Policy.allowedAgreementTransition",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The party ranges over the three constructors of AgreementParty and both states over the eight of AgreementStatus, read from the source; the case expression is read with its wildcard alternatives in order, and allowedAgreementTransition is read from its own definition.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the moves the system makes by itself, the handlers and the payments tied to a move are not covered.",
+      "id": "within-agreement-moves",
+      "claim": "Every move a party may make is an agreement move to a different state."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001",
+      "category": "source-derived-agreementpartytransition-SMT",
+      "implementation": "TDF.Directory.Policy.agreementTransitionAllowedFor, TDF.Directory.Policy.allowedAgreementTransition",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The party ranges over the three constructors of AgreementParty and both states over the eight of AgreementStatus, read from the source; the case expression is read with its wildcard alternatives in order, and allowedAgreementTransition is read from its own definition.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the moves the system makes by itself, the handlers and the payments tied to a move are not covered.",
+      "id": "administrator-only-resolves-disputes",
+      "claim": "An administrator acts only on a disputed agreement, and only an administrator does."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001",
+      "category": "source-derived-agreementpartytransition-SMT",
+      "implementation": "TDF.Directory.Policy.agreementTransitionAllowedFor, TDF.Directory.Policy.allowedAgreementTransition",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The party ranges over the three constructors of AgreementParty and both states over the eight of AgreementStatus, read from the source; the case expression is read with its wildcard alternatives in order, and allowedAgreementTransition is read from its own definition.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the moves the system makes by itself, the handlers and the payments tied to a move are not covered.",
+      "id": "provider-starts-buyer-completes",
+      "claim": "Only the provider starts the work and only the buyer completes an undisputed agreement."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "ee91ffbb9",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

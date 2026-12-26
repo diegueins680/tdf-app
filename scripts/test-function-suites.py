@@ -199,7 +199,7 @@ class ExpressionTests(unittest.TestCase):
         for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
                      'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
                      'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
-                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
+                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"te\\nxt"', '"text" + 1', "a + 'c'",
                      'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
                      '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
                      'max a 9223372036854775808', 'a + 9223372036854775808', 'a `div` 9223372036854775808',
@@ -328,7 +328,9 @@ class ExpressionTests(unittest.TestCase):
             'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
             'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
             'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
-            'where block': source.replace(last, last + '  where\n    spare = 1\n'),
+            'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
+            'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
+            'where binding with a parameter': source.replace(last, last + '  where\n    spare x = x\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.assertNotEqual(changed, source)
@@ -474,6 +476,170 @@ class FunctionContractLibraryTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout.strip()), (0, 'all function contract pins are current'))
 
 
+class ExtendedShapeTests(unittest.TestCase):
+    """case expressions, tuples, written-out sets, where blocks, optional results and text literals."""
+    SOURCE = ('{-# LANGUAGE OverloadedStrings #-}\nmodule Sample where\n\n'
+              'import qualified Data.Set as Set\nimport Data.Set (Set)\nimport Data.Text (Text)\n\n'
+              'data State\n  = Draft\n  -- ^ not yet sent\n  | Open\n  | Closed\n  deriving (Eq, Ord, Show)\n\n'
+              'data Event = Send | Close | Reopen\n  deriving (Eq, Show)\n\n'
+              'step :: State -> Event -> Maybe State\n'
+              'step state event = case (state, event) of\n'
+              '  (Draft, Send) -> Just Open\n'
+              '  -- a closed item stays closed\n'
+              '  (Closed, _) -> Nothing\n'
+              '  (_, Close) -> Just Closed\n'
+              '  _ -> Nothing\n\n'
+              'allowed :: State -> State -> Bool\n'
+              'allowed from to =\n'
+              '  from == to || (from, to) `Set.member` moves\n'
+              '  where\n'
+              '    moves = Set.fromList\n'
+              '      [ (Draft, Open), (Open, Closed)\n'
+              '      , (Draft, Closed)\n'
+              '      ]\n\n'
+              'live :: Set State\nlive = Set.fromList [Draft, Open]\n\n'
+              'isLive :: State -> Bool\nisLive state = state `Set.member` live\n\n'
+              'mayMove :: Bool -> State -> State -> Bool\n'
+              'mayMove admin from to =\n'
+              '  from /= to && allowed from to && case (admin, to) of\n'
+              '    (True, _) -> True\n'
+              '    (_, Closed) -> False\n'
+              '    _ -> True\n\n'
+              'kept :: Maybe Int -> Maybe Int\n'
+              'kept budget =\n'
+              '  case budget of\n'
+              '    Just n | n >= 0 -> Just n\n'
+              '    _ -> Nothing\n\n'
+              'label :: State -> Text\n'
+              'label state = case state of\n'
+              '  Draft -> "draft"\n'
+              '  Open -> "open"\n'
+              '  Closed -> "closed"\n\n'
+              'named :: Text -> Maybe State\n'
+              'named "draft" = Just Draft\n'
+              'named raw\n'
+              '  | raw == "open" = Just Open\n'
+              '  | raw `elem` ["closed", "done"] = Just Closed\n'
+              '  | otherwise = Nothing\n')
+    STATES, EVENTS = ('Draft', 'Open', 'Closed'), ('Send', 'Close', 'Reopen')
+
+    def value(self, source, name, written, given, uses=()):
+        """Concrete result of `name` on the given inputs, as Python values."""
+        import z3
+        module = fc.Module(source)
+        variables = [module.variable('v' + str(index), kind) for index, kind in enumerate(written)]
+        module.use(*uses)
+        result = module.call(name, *variables)
+        pairs = []
+        for variable, kind, item in zip(variables, written, given):
+            if kind.startswith('Maybe '):
+                pairs += [(variable.term[0], z3.BoolVal(item is not None)), (variable.term[1], z3.IntVal(item or 0))]
+            elif kind == 'Bool':
+                pairs.append((variable.term, z3.BoolVal(item)))
+            elif kind == 'Text':
+                pairs.append((variable.term, z3.StringVal(item)))
+            elif kind == 'Int':
+                pairs.append((variable.term, z3.IntVal(item)))
+            else:
+                pairs.append((variable.term, module.constructor(item)))
+
+        def concrete(term, kind):
+            found = z3.simplify(z3.substitute(term, *pairs))
+            if kind == 'Bool':
+                return z3.is_true(found)
+            if kind == 'Text':
+                return found.as_string()
+            if kind == 'Int':
+                return found.as_long()
+            names = module.types[kind[len('data '):]]
+            return names[found.as_long()]
+        if result.kind.startswith('Maybe '):
+            return concrete(result.term[1], result.kind[len('Maybe '):]) if concrete(result.term[0], 'Bool') else None
+        return concrete(result.term, result.kind)
+
+    def test_case_tuples_sets_where_and_optional_results_follow_haskell(self):
+        steps = {('Draft', 'Send'): 'Open', ('Draft', 'Close'): 'Closed', ('Open', 'Close'): 'Closed'}
+        moves = {('Draft', 'Open'), ('Open', 'Closed'), ('Draft', 'Closed')}
+        for state in self.STATES:
+            self.assertEqual(self.value(self.SOURCE, 'isLive', ['State'], [state], uses=['live']), state != 'Closed')
+            self.assertEqual(self.value(self.SOURCE, 'label', ['State'], [state]), state.lower())
+            for event in self.EVENTS:
+                with self.subTest(state=state, event=event):
+                    self.assertEqual(self.value(self.SOURCE, 'step', ['State', 'Event'], [state, event]),
+                                     steps.get((state, event)))
+            for target in self.STATES:
+                expected = state == target or (state, target) in moves
+                with self.subTest(state=state, target=target):
+                    self.assertEqual(self.value(self.SOURCE, 'allowed', ['State', 'State'], [state, target]), expected)
+                    for admin in (False, True):
+                        self.assertEqual(
+                            self.value(self.SOURCE, 'mayMove', ['Bool', 'State', 'State'], [admin, state, target],
+                                       uses=['allowed']),
+                            state != target and expected and (admin or target != 'Closed'))
+        for budget, expected in ((None, None), (0, 0), (7, 7), (-1, None)):
+            self.assertEqual(self.value(self.SOURCE, 'kept', ['Maybe Int'], [budget]), expected)
+        for raw, expected in (('draft', 'Draft'), ('open', 'Open'), ('closed', 'Closed'), ('done', 'Closed'),
+                              ('Draft', None), ('', None), ('draft ', None)):
+            self.assertEqual(self.value(self.SOURCE, 'named', ['Text'], [raw]), expected)
+
+    def test_unreadable_shapes_are_refused(self):
+        cases = {
+            'case that misses a state': ('label', ['State'], [], ('  Closed -> "closed"\n', '')),
+            'case alternative of another type': ('label', ['State'], [], ('Open -> "open"', 'Open -> Open')),
+            'two case expressions': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                     ('    _ -> True\n', '    _ -> case to of\n      _ -> True\n')),
+            'case before the end of the clause': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                                  ('allowed from to && case (admin, to) of',
+                                                   'allowed from to && (case (admin, to) of')),
+            'case under a guard': ('kept', ['Maybe Int'], [], ('kept budget =\n  case budget of',
+                                                               'kept budget\n  | True = case budget of')),
+            'tuple pattern of the wrong size': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing',
+                                                                                 '(Closed, _, _) -> Nothing')),
+            'variable for a whole tuple': ('step', ['State', 'Event'], [], ('Just Closed\n  _ -> Nothing', 'Just Closed\n  other -> Nothing')),
+            'constructor of another type in a pattern': ('step', ['State', 'Event'], [],
+                                                         ('(Closed, _) -> Nothing', '(Send, _) -> Nothing')),
+            'set of numbers': ('allowed', ['State', 'State'], [], ('(from, to) `Set.member` moves',
+                                                                   '(from, to) `Set.member` Set.fromList [1, 2]')),
+            'set of another type': ('isLive', ['State'], ['live'], ('live = Set.fromList [Draft, Open]',
+                                                                   'live = Set.fromList [Send]')),
+            'set of mixed types': ('allowed', ['State', 'State'], [], ('(Draft, Open), (Open, Closed)',
+                                                                       '(Draft, Open), (Open, Send)')),
+            'computed set': ('allowed', ['State', 'State'], [], ('moves = Set.fromList\n', 'moves = Set.union extra $ Set.fromList\n')),
+            'set under another name': ('allowed', ['State', 'State'], [],
+                                       ('import qualified Data.Set as Set', 'import qualified Data.IntSet as Set')),
+            'second module named Set': ('allowed', ['State', 'State'], [],
+                                        ('import Data.Set (Set)', 'import Data.Set (Set)\nimport qualified Data.HashSet as Set')),
+            'where binding that hides a parameter': ('allowed', ['State', 'State'], [],
+                                                     ('    moves = Set.fromList', '    to = Draft\n    moves = Set.fromList')),
+            'where binding used before it is defined': ('allowed', ['State', 'State'], [],
+                                                        ('    moves = Set.fromList', '    moves = later\n    later = Set.fromList')),
+            'text of another module': ('label', ['State'], [], ('import Data.Text (Text)', 'import Data.Text.Lazy (Text)')),
+            'text without string literals': ('label', ['State'], [], ('{-# LANGUAGE OverloadedStrings #-}\n', '')),
+            'local text type': ('label', ['State'], [], ('data Event', 'type Text = String\n\ndata Event')),
+            'optional result of another type': ('kept', ['Maybe Int'], [], ('Just n | n >= 0 -> Just n',
+                                                                          'Just n | n >= 0 -> n')),
+            'optional literal': ('kept', ['Maybe Int'], [], ('    _ -> Nothing', '    _ -> Just 0')),
+            'unmatched optional result': ('named', ['Text'], [], ('  | otherwise = Nothing\n', '')),
+            'string pattern against a state': ('label', ['State'], [], ('  Draft -> "draft"', '  "draft" -> "draft"')),
+            'boolean pattern against a state': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing', '(True, _) -> Nothing')),
+        }
+        for name, (function, written, uses, (old, new)) in cases.items():
+            self.assertEqual(self.SOURCE.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.value(self.SOURCE.replace(old, new), function, written,
+                           [None if kind.startswith('Maybe ') else True if kind == 'Bool' else 'x' if kind == 'Text'
+                            else 'Draft' for kind in written], uses=uses)
+        import z3
+        text = hs.Value(z3.String('t'), 'Text')
+        for expression in ('t < "a"', 't + "a"', '(t, t) == (t, t)', '[t]', 't `Set.member` [t]', 'Set.fromList []',
+                           'Set.fromList [t] == Set.fromList [t]', 't `Set.member` Set.fromList [(t, t)]',
+                           'Set.member t t', '(t, 1) `Set.member` Set.fromList [(t, 1)]', '"a\\"b" == t'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, {'t': text})
+        self.assertTrue(z3.is_true(z3.simplify(hs.lower('"a" `Set.member` Set.fromList ["b", "a"]', {}).term)))
+        self.assertTrue(z3.is_false(z3.simplify(hs.lower('"a" == "A"', {}).term)))
+
+
 # Extra source mutations and refused shapes for the suites built on scripts/lib/function_contract.py:
 # suite name -> ({label: (old, new, refuted claim)}, {label: (old, new)}).
 GENERIC_CASES = {
@@ -574,6 +740,119 @@ GENERIC_CASES = {
                           'open-states-keep-offers')},
         {'named list': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `elem` closingStates'),
          'notElem': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `notElem` [Draft, PendingModeration, Published, Paused]')}),
+    'profiletransition': (
+        {'move removed': ('(ProfileDraft, ProfilePendingReview)', '(ProfileDraft, ProfilePublished)', 'listed-moves')},
+        {'computed move': ('(ProfileDraft, ProfilePublished)', 'pair ProfileDraft ProfilePublished'),
+         'state of another type': ('(ProfileDraft, ProfilePublished)', '(ProfileDraft, True)')}),
+    'classifiedtransition': (
+        {'move removed': ('(Draft, Withdrawn)', '(Draft, PendingModeration)', 'listed-moves')},
+        {'computed move': ('(Draft, PendingModeration)', 'pair Draft PendingModeration'), 'state of another type': ('(Draft, PendingModeration)', '(Draft, True)')}),
+    'agreementtransition': (
+        {'move removed': ('(AgreementPendingDeposit, AgreementExpired)', '(AgreementPendingDeposit, AgreementConfirmed)', 'listed-moves')},
+        {'computed move': ('(AgreementPendingDeposit, AgreementConfirmed)', 'pair AgreementPendingDeposit AgreementConfirmed'),
+         'state of another type': ('(AgreementPendingDeposit, AgreementConfirmed)', '(AgreementPendingDeposit, True)')}),
+    'agreementpaymenttransition': (
+        {'move removed': ('(AgreementPaymentPending, AgreementPaymentCancelled)', '(AgreementPaymentPending, AgreementPaymentPaid)', 'listed-moves')},
+        {'computed move': ('(AgreementPaymentPending, AgreementPaymentPaid)', 'pair AgreementPaymentPending AgreementPaymentPaid'),
+         'state of another type': ('(AgreementPaymentPending, AgreementPaymentPaid)', '(AgreementPaymentPending, True)')}),
+    'applicationtransition': (
+        {'move removed': ('(ApplicationSubmitted, ApplicationCounteredByAuthor)', '(ApplicationSubmitted, ApplicationViewed)', 'listed-moves')},
+        {'computed move': ('(ApplicationSubmitted, ApplicationViewed)', 'pair ApplicationSubmitted ApplicationViewed'),
+         'state of another type': ('(ApplicationSubmitted, ApplicationViewed)', '(ApplicationSubmitted, True)')}),
+    'invitationtransition': (
+        {'move removed': ('(InvitationPending, InvitationWithdrawn)', '(InvitationPending, InvitationAccepted)', 'listed-moves')},
+        {'computed move': ('(InvitationPending, InvitationAccepted)', 'pair InvitationPending InvitationAccepted'),
+         'state of another type': ('(InvitationPending, InvitationAccepted)', '(InvitationPending, True)')}),
+    'pricemodetext': (
+        {'second text changed': ('priceModeText PriceSuggested = "suggested"', 'priceModeText PriceSuggested = "suggested-"', 'wire-values')},
+        {'computed text': ('priceModeText PriceFixed = "fixed"', 'priceModeText PriceFixed = T.pack "fixed"'),
+         'missing value': ('\npriceModeText PriceSuggested = "suggested"\n', '\n')}),
+    'opslifecycletext': (
+        {'second text changed': ('  Planning -> "planning"', '  Planning -> "planning-"', 'wire-values')},
+        {'computed text': ('  Cancelled -> "cancelled"', '  Cancelled -> T.pack "cancelled"'), 'missing value': ('\n  Planning -> "planning"\n', '\n')}),
+    'opstaskstatustext': (
+        {'second text changed': ('  TaskConfirmed -> "confirmed"', '  TaskConfirmed -> "confirmed-"', 'wire-values')},
+        {'computed text': ('  TaskCancelled -> "cancelled"', '  TaskCancelled -> T.pack "cancelled"'), 'missing value': ('\n  TaskConfirmed -> "confirmed"\n', '\n')}),
+    'opsracitext': (
+        {'second text changed': ('  RaciAccountable -> "accountable"', '  RaciAccountable -> "accountable-"', 'wire-values')},
+        {'computed text': ('  RaciInformed -> "informed"', '  RaciInformed -> T.pack "informed"'), 'missing value': ('\n  RaciAccountable -> "accountable"\n', '\n')}),
+    'ernreleasekindtext': (
+        {'second text changed': ('releaseKindText ErnEP = "EP"', 'releaseKindText ErnEP = "EP-"', 'wire-values')},
+        {'computed text': ('releaseKindText ErnAlbum = "Album"', 'releaseKindText ErnAlbum = T.pack "Album"'),
+         'missing value': ('\nreleaseKindText ErnEP = "EP"\n', '\n')}),
+    'loudnessflagtext': (
+        {'second text changed': ('  TooQuiet -> "too_quiet"', '  TooQuiet -> "too_quiet-"', 'wire-values')},
+        {'computed text': ('  TruePeakOver -> "true_peak_over"', '  TruePeakOver -> T.pack "true_peak_over"'), 'missing value': ('\n  TooQuiet -> "too_quiet"\n', '\n')}),
+    'loudnessstatetext': (
+        {'second text changed': ('  Measured -> "measured"', '  Measured -> "measured-"', 'wire-values')},
+        {'computed text': ('  Superseded -> "superseded"', '  Superseded -> T.pack "superseded"'), 'missing value': ('\n  Measured -> "measured"\n', '\n')}),
+    'loudnesschecktext': (
+        {'second text changed': ('  CheckWarn -> "warn"', '  CheckWarn -> "warn-"', 'wire-values')},
+        {'computed text': ('  CheckNotMeasured -> "not_measured"', '  CheckNotMeasured -> T.pack "not_measured"'), 'missing value': ('\n  CheckWarn -> "warn"\n', '\n')}),
+    'workstatustext': (
+        {'second text changed': ('workStatusText WorkSeen = "seen"', 'workStatusText WorkSeen = "seen-"', 'wire-values')},
+        {'computed text': ('workStatusText WorkArchived = "archived"', 'workStatusText WorkArchived = T.pack "archived"'),
+         'missing value': ('\nworkStatusText WorkSeen = "seen"\n', '\n')}),
+    'workprioritytext': (
+        {'second text changed': ('workPriorityText High = "high"', 'workPriorityText High = "high-"', 'wire-values')},
+        {'computed text': ('workPriorityText Low = "low"', 'workPriorityText Low = T.pack "low"'), 'missing value': ('\nworkPriorityText High = "high"\n', '\n')}),
+    'incentiveactioncode': (
+        {'second text changed': ('actionCode FollowAction = "follow"', 'actionCode FollowAction = "follow-"', 'wire-values')},
+        {'computed text': ('actionCode MomentAction = "moment"', 'actionCode MomentAction = T.pack "moment"'),
+         'missing value': ('\nactionCode FollowAction = "follow"\n', '\n')}),
+    'ddexfamilytext': (
+        {'second text changed': ('familyToText FamilyRIN  = "RIN"', 'familyToText FamilyRIN  = "RIN-"', 'wire-values')},
+        {'computed text': ('familyToText FamilyMEAD = "MEAD"', 'familyToText FamilyMEAD = T.pack "MEAD"'),
+         'missing value': ('\nfamilyToText FamilyRIN  = "RIN"\n', '\n')}),
+    'ddexfamilyparse': (
+        {'MEAD not read': ('textToFamily "MEAD" = Just FamilyMEAD\n', '', 'round-trip')},
+        {'no refusal clause': ('textToFamily _      = Nothing\n', ''),
+         'normalizing guard': ('textToFamily "ERN"  = Just FamilyERN', 'textToFamily raw | T.toUpper raw == "ERN" = Just FamilyERN')}),
+    'ernexplicittext': (
+        {'lower case': ('explicitText True = "Explicit"', 'explicitText True = "explicit"', 'explicit-values')},
+        {'computed text': ('explicitText True = "Explicit"', 'explicitText True = T.pack "Explicit"'), 'missing value': ('explicitText False = "NotExplicit"\n', '')}),
+    'applicationopen': (
+        {'meaning inverted': ('applicationIsOpen status = status `Set.member` openApplicationStatuses',
+                              'applicationIsOpen status = not (status `Set.member` openApplicationStatuses)',
+                              'open-states')},
+        {'set built another way': ('openApplicationStatuses = Set.fromList', 'openApplicationStatuses = Set.fromDistinctAscList'),
+         'unknown set': ('applicationIsOpen status = status `Set.member` openApplicationStatuses',
+                         'applicationIsOpen status = status `Set.member` closedApplicationStatuses')}),
+    'agreementpartytransition': (
+        {'provider completes': ('(PartyBuyer, AgreementInProgress, AgreementCompleted) -> True',
+                                '(_, AgreementInProgress, AgreementCompleted) -> True',
+                                'provider-starts-buyer-completes')},
+        {'no final alternative': ('(_, AgreementBalanceDue, AgreementDisputed) -> True\n    _ -> False', '(_, AgreementBalanceDue, AgreementDisputed) -> True'),
+         'pattern of the wrong size': ('(PartyAdmin, _, _) -> False', '(PartyAdmin, _) -> False')}),
+    'claimtransition': (
+        {'draft approved directly': ('("draft", "submitted")', '("draft", "approved")', 'claim-moves')},
+        {'computed state': ('("draft", "submitted")', '(T.toLower "draft", "submitted")'),
+         'number among the states': ('"approved", "rejected", "withdrawn", "revoked"]', '"approved", "rejected", "withdrawn", 1]')}),
+    'publicsearcheligible': (
+        {'anything but private': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
+                                  '  lifecycle == "published" && visibility /= "private" && moderation == "allowed" && current',
+                                  'all-four-conditions')},
+        {'normalized comparison': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
+                                   '  T.toLower lifecycle == "published" && visibility == "public" && moderation == "allowed" && current'),
+         'three inputs': ('publicSearchEligible :: Text -> Text -> Text -> Bool -> Bool\n', 'publicSearchEligible :: Text -> Text -> Bool -> Bool\n')}),
+    'ageassurancegate': (
+        {'unverified adult': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                              'minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_unverified", "guardian_approved"]',
+                              'accepted-assurances')},
+        {'excluded values': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                             'minorMayPublishOrRespond assurance = assurance `notElem` ["adult_attested", "adult_verified", "guardian_approved"]'),
+         'normalized value': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                              'minorMayPublishOrRespond assurance = T.toLower assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]')}),
+    'providerfallbacksafe': (
+        {'success retried': ('  ProviderSucceeded -> False', '  ProviderSucceeded -> True', 'possible-charge-never-retried')},
+        {'computed answer': ('  ProviderAmbiguous -> False', '  ProviderAmbiguous -> retryAllowed'), 'missing outcome': ('  ProviderSucceeded -> False\n', '')}),
+    'loudnessstep': (
+        {'measured recorded as failed': ('  (Pending, RecordMeasured) -> Just Measured', '  (Pending, RecordMeasured) -> Just Failed', 'measurement-steps')},
+        {'no final alternative': ('  (_, Supersede) -> Just Superseded\n  _ -> Nothing', '  (_, Supersede) -> Just Superseded'),
+         'pattern of the wrong size': ('  (Superseded, _) -> Nothing', '  (Superseded, _, _) -> Nothing')}),
+    'refundexecutionstep': (
+        {'unanswered request refused': ('advanceExecution Executing NoUsableAnswer = Just OutcomeUnknown\n', '', 'execution-steps')},
+        {'clause with one pattern': ('advanceExecution _ _ = Nothing', 'advanceExecution _ = Nothing'), 'no refusal clause': ('advanceExecution _ _ = Nothing\n', '')}),
     # GENERIC-CASE-ROWS
 }
 
