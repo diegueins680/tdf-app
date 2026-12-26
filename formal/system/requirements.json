@@ -133,6 +133,8 @@
       "contract": "formal/system/alloy-negative-controls.md",
       "implementation": [
         "scripts/lib/haskell_expr.py",
+        "scripts/lib/function_contract.py",
+        "scripts/repin-function-contracts.py",
         "scripts/lib/smt_suite.py",
         "scripts/lib/verification-evidence.mjs",
         "scripts/verify-system-evidence.mjs",
