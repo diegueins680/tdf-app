@@ -16,6 +16,7 @@ let settlementStatus: MerchSettlement['status'] = 'held';
 let financialOperationsEnabled = false;
 let refundStatus: MerchRefund['status'] = 'requested';
 let language: 'es' | 'en' = 'es';
+let settlementReads = 0;
 
 const refund = {
   id: '9f000000-0000-4000-8000-000000000001',
@@ -113,8 +114,9 @@ jest.unstable_mockModule('../api/merch', () => ({
     adminIssues: () => Promise.resolve([]),
     adminRefunds: () => Promise.resolve(financialOperationsEnabled ? [{ ...refund, status: refundStatus, executionAvailable: refundStatus === 'approved' }] : []),
     adminDisputes: () => Promise.resolve(financialOperationsEnabled ? [dispute] : []),
-    adminSettlements: () => Promise.resolve([buildSettlement()]),
+    adminSettlements: () => { settlementReads += 1; return Promise.resolve([buildSettlement()]); },
     settlementEligibleOrders: () => Promise.resolve([]),
+    executeAdminRefund: () => Promise.resolve({ ...refund, status: 'processing' }),
     reviewStore: jest.fn(),
     reviewProduct: jest.fn(),
     updateAdminIssue: jest.fn(),
@@ -226,6 +228,29 @@ describe('merch settlement administration', () => {
       expect(view.container.textContent).toContain('Requiere respuesta');
       expect(view.container.textContent).not.toContain('Resolver disputa');
       await expectNoSeriousAccessibilityViolations(view.container);
+    } finally {
+      await view.cleanup();
+    }
+  });
+
+  it('reads the settlements again after a refund step, since an unpaid settlement may now be on hold', async () => {
+    financialOperationsEnabled = true;
+    refundStatus = 'approved';
+    const view = await renderPage();
+    try {
+      const before = settlementReads;
+      const send = Array.from(view.container.querySelectorAll('button')).find((button) => button.textContent?.includes('Enviar reembolso de'));
+      expect(send).toBeTruthy();
+      await act(async () => {
+        send?.click();
+        await flushPromises();
+      });
+      for (let attempt = 0; attempt < 20 && settlementReads === before; attempt += 1) {
+        await act(async () => {
+          await flushPromises();
+        });
+      }
+      expect(settlementReads).toBeGreaterThan(before);
     } finally {
       await view.cleanup();
     }

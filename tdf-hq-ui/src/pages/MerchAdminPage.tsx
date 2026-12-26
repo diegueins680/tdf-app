@@ -109,6 +109,15 @@ export default function MerchAdminPage() {
     enabled: Boolean(settlementStoreId),
     retry: false,
   });
+  // A completed refund changes more than the refund: its order, its case, and
+  // an unpaid settlement that contains the order, which is recalculated and
+  // put on hold. Staff must see that before paying anyone.
+  const refreshAfterRefundStep = () => {
+    void client.invalidateQueries({ queryKey: ['merch-admin-refunds'] });
+    void client.invalidateQueries({ queryKey: ['merch-admin-issues'] });
+    void client.invalidateQueries({ queryKey: ['merch-admin-settlements'] });
+    void client.invalidateQueries({ queryKey: ['merch-admin-settlement-orders'] });
+  };
   const storeReview = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: 'approve' | 'reject' | 'suspend' | 'reactivate' }) => Merch.reviewStore(id, {
       decision,
@@ -230,7 +239,7 @@ export default function MerchAdminPage() {
                 </Stack>
                 <Typography variant="body2" color="text.secondary">{language === 'en' ? 'Requested by' : 'Solicitado por'} {refund.requestedByName}{refund.approvedByName ? ` · ${language === 'en' ? 'Approved by' : 'Aprobado por'} ${refund.approvedByName}` : ''}</Typography>
                 {refund.requestNote && <Typography>{refund.requestNote}</Typography>}
-                <MerchRefundExecution refund={refund} language={language} onChanged={() => void client.invalidateQueries({ queryKey: ['merch-admin-refunds'] })} />
+                <MerchRefundExecution refund={refund} language={language} onChanged={refreshAfterRefundStep} />
                 {(refund.status === 'processing' || refund.status === 'failed') && <Alert severity="warning">{language === 'en' ? 'Funds remain reserved in the refundable balance until the original refund is reconciled. Do not cancel or submit another refund.' : 'Los fondos siguen reservados en el saldo reembolsable hasta conciliar el reembolso original. No lo canceles ni envíes otro reembolso.'}</Alert>}
                 {(refund.status === 'requested' || refund.status === 'approved') && <>
                   <TextField multiline minRows={2} required inputProps={{ minLength: 10, maxLength: 2000 }} label={language === 'en' ? 'Independent review note' : 'Nota de revisión independiente'} value={reviewNote} onChange={(event) => setRefundReviewNotes({ ...refundReviewNotes, [refund.id]: event.target.value })} />
