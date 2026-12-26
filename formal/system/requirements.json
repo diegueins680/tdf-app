@@ -9490,6 +9490,100 @@
       "historicalStatus": "new"
     },
     {
+      "id": "COMMUNITY-PEOPLE-SEARCH-001",
+      "title": "People search on every screen, with add-friend, for accounts that all have a fan profile",
+      "statement": "A signed-in person finds any other person with an active TDF account by name from every screen of the web application and adds them as a friend from the result. The community search and the global search also list the matching accounts. Every account has a fan profile from the moment it is created, whichever flow creates it. People search neither matches on nor returns the sign-in name of an account.",
+      "authority": "product owner requests (2026-12-26): any new user can add any existing user as a friend; creating a user creates a fan profile automatically; the profile search is reachable from anywhere in the application",
+      "domain": "COMMUNITY",
+      "actors": [
+        "New account",
+        "Signed-in person",
+        "Administrator creating an account"
+      ],
+      "preconditions": [
+        "Authenticated bearer session for the search and the friendship.",
+        "Strict administrator session for account creation by an administrator."
+      ],
+      "inputs": [
+        "GET /parties/search?context=social_connection&kind=person&accountOnly=true",
+        "POST /social/friends/:partyId",
+        "POST /admin/users",
+        "party.display_name",
+        "user_credential.username"
+      ],
+      "state": {
+        "boundary": "The two web headers, the community and global search pages, the party selector's public contexts and account creation",
+        "states": [
+          "account without fan profile",
+          "account with fan profile",
+          "person found, not a friend",
+          "person found, friend"
+        ]
+      },
+      "allowedTransitions": [
+        "sign-up, first provider sign-in or account creation by an administrator -> account with fan profile",
+        "search by name from any screen -> person found",
+        "add friend on a found person -> person found, friend"
+      ],
+      "forbiddenTransitions": [
+        "account created -> account without fan profile",
+        "account creation -> existing fan profile rewritten",
+        "people search in a public selector context -> sign-in name matched or returned",
+        "people search -> the searching person, an organization or a party without an active account returned",
+        "signed-out visitor -> people search requested or its header entry shown"
+      ],
+      "effects": [
+        "fan_profile row with the party's display name, inserted in the same transaction as the credential an administrator creates.",
+        "party_follow rows in both directions through the existing friendship write (SOCIAL-RELATIONSHIP-WRITES-001).",
+        "The username field of public selector results is null."
+      ],
+      "authorization": "The search needs only an authenticated session and keeps the existing per-party daily quota; the friendship keeps the authorization of POST /social/friends/:partyId; account creation by an administrator keeps ensureStrictAdmin.",
+      "privacy": "Results carry display name, avatar and account state only. A sign-in name is an email address, a provider subject or a name derived from an email address, so the public contexts (social_connection, event_invitation) neither match on it nor return it; staff contexts are unchanged.",
+      "concurrency": "The fan profile insert is guarded by a lookup inside the credential's transaction; fan_profile is unique per party, so a concurrent creation fails instead of duplicating.",
+      "idempotency": "An existing fan profile is never touched; adding an existing friend leaves the friendship as it is.",
+      "failure": "A refused friendship is explained next to the person and the action stays available; a failed search offers a retry in the dialog and stays silent inside the search pages.",
+      "recovery": "Retry the search or the friendship; the person removes a friend from the profile or from Conexiones.",
+      "observability": "HTTP status, the stored fan_profile and party_follow rows and the existing user_account create activity record.",
+      "source": "Product owner requests in conversation (2026-12-26).",
+      "implementation": [
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/ServerAdmin.hs",
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/src/TDF/Auth/ProviderPicture.hs",
+        "tdf-hq-ui/src/components/people/PeopleSearch.tsx",
+        "tdf-hq-ui/src/components/people/PeopleSearchButton.tsx",
+        "tdf-hq-ui/src/components/TopBar.tsx",
+        "tdf-hq-ui/src/components/PublicBranding.tsx",
+        "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
+        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
+        "tdf-hq-ui/src/pages/FanHubPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/ServerSpec.hs",
+        "tdf-hq/test/TDF/ServerAdminSpec.hs",
+        "tdf-hq-ui/src/components/people/PeopleSearch.test.tsx",
+        "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Unit and component tests plus a local full-stack walk on PostgreSQL; deployed verification pending.",
+      "ambiguity": [
+        "The mobile application is not covered: its people search and add-friend entry points are unchanged.",
+        "Accounts created before this change by an administrator are not backfilled; they receive a fan profile only through the existing lazy creation on GET /fans/me/profile, which needs the Fan or Customer role.",
+        "Once social v2 is activated the legacy friendship write answers 410 and the result action must move to the consent-based connection request."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Tests pass; deployed smoke pending."
+      },
+      "critical": false,
+      "property": "PeopleSearchReachesEveryAccountWithoutSignInNames",
+      "contract": "formal/system/requirements.json",
+      "verification": "ServerSpec checks that public selector contexts hide and do not match the sign-in name while staff contexts keep it; ServerAdminSpec checks that an account receives its fan profile once and that a later call leaves it untouched; PeopleSearch tests check the header entry for signed-in people only, the search request, the add-friend action, the existing-friend state, the refusal message and the silent embedded states; a local walk on PostgreSQL created accounts by sign-up and by an administrator, found each by name as a new account and added them as friends.",
+      "evidence": "Local test runs and local full-stack walk on the change branch.",
+      "historicalStatus": "new"
+    },
+    {
       "id": "AUTH-ENTRY-003",
       "title": "Ask accounts that still carry the placeholder name to choose one",
       "statement": "While a signed-in fan or customer account is still named \"Cuenta TDF\", the signed-in shell shows a one-field prompt for a name. Saving stores it as the fan profile public name and, only while the account still carries the placeholder, as the account name. \"Ahora no\" hides the prompt for the current browser session.",
