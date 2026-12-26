@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The twenty-two requirements below are different in kind. Each
+no proof covers that much. The 40 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -36,6 +36,24 @@ completely, for every input in the declared domain.
 | MKT-OFFER-AMOUNT-FUNCTION-001 | `TDF.Directory.Policy.offerAmountAcceptable` | `fixed-exact`, `negotiable-non-negative`, `accepted-amount-bounds` | MKT-DEMAND-OFFER-001 |
 | MKT-AGREEMENT-COMPLETION-FUNCTION-001 | `TDF.Directory.Policy.agreementCompletionTarget`, `agreementParticipantCancelAllowed` | `completion-waits-for-balance`, `completion-completes-otherwise`, `cancel-rule` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-NEGOTIATION-TURN-FUNCTION-001 | `TDF.Directory.Policy.counterAllowedFor`, `acceptAllowedFor` | `accept-turn`, `counter-turn`, `one-side-at-a-time`, `last-mover-waits`, `closed-offers-refuse` | MKT-DEMAND-OFFER-001 |
+| PAY-COURSE-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.CourseCheckout.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | PAY-COURSE-PRICE-001 |
+| PAY-DOMO-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.DomoQuotes.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | PAY-DOMO-QUOTE-001 |
+| EVT-TICKET-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.EventTickets.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | EVT-TICKET-001 |
+| BOOK-SERVICE-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.ServiceBookings.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | BOOK-PUBLIC-INTAKE-001 |
+| MKT-MERCH-SETTLEMENT-NET-FUNCTION-001 | `TDF.Commerce.MerchProcessorFee.settlementOrderNet` | `net-exact`, `net-sign` | MKT-MERCH-FEE-001 |
+| EVT-OPERATIONS-SAFE-ID-FUNCTION-001 | `TDF.EventOperations.Types.isSafePositiveInteger` | `safe-range` | EVT-OPERATIONS-COMMANDS-001 |
+| EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001 | `TDF.Events.TournamentBracket.thirdPlaceEffective` | `requested-with-four-pairs`, `never-below-four-pairs` | EVT-TOURNAMENT-001 |
+| EVT-TOURNAMENT-SIDE-FUNCTION-001 | `TDF.Events.TournamentBracket.sideFor` | `even-on-side-a`, `only-two-sides`, `neighbours-on-opposite-sides` | EVT-TOURNAMENT-001 |
+| COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001 | `TDF.Fans.ArtistSimilarity.playPoints` | `points-table`, `saturates-at-three`, `never-fewer-for-more` | COMMUNITY-ARTIST-SIMILARITY-001 |
+| EVT-INVOICE-PROVINCE-FUNCTION-001 | `TDF.Invoice.BuyerIdentity.provinceValid` | `province-codes`, `gap-refused` | EVT-TICKET-INVOICE-001 |
+| REP-CONFIDENCE-FUNCTION-001 | `TDF.Reputation.confidenceFor` | `confidence-bands`, `never-lower-for-more` | REP-SELF-SERVICE-001 |
+| PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001 | `TDF.Server.PaymentAvailability.payPhoneButtonConfirmationReady` | `all-four-parts`, `any-missing-part-blocks` | PAY-PAYPHONE-CARD-001 |
+| AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001 | `TDF.Social.AccountOwnership.deliveryEligible` | `all-three-conditions`, `undesignated-never-delivers` | AUTH-SOCIAL-OAUTH-001 |
+| SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001 | `TDF.Social.DiscoverAffinity.promotedCount` | `at-most-half-a-page`, `half-rounded-down` | SOCIAL-DISCOVER-AFFINITY-001 |
+| SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001 | `TDF.Social.DiscoverAffinity.runsAffinityStatement` | `gate-and-installation`, `gate-off-never-runs` | SOCIAL-DISCOVER-AFFINITY-001 |
+| SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001 | `TDF.Social.DiscoverAffinity.evidenceUnits`, `TDF.Social.DiscoverAffinity.interactionCap`, `TDF.Social.DiscoverAffinity.replyWeight` | `cap-and-weight`, `capped-weighted-sum`, `unit-bounds` | SOCIAL-DISCOVER-AFFINITY-001 |
+| MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001 | `TDF.Directory.Policy.nextRoundActor` | `other-participant`, `turn-returns-after-two-rounds` | MKT-DEMAND-OFFER-001 |
+| MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001 | `TDF.Directory.Policy.classifiedClosesOffers` | `closing-states`, `open-states-keep-offers`, `every-state-decided` | MKT-DEMAND-OFFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -91,7 +109,7 @@ decoder, or what a client does with it.
 The five contracts below read whole function bodies, not one comparison. They share
 `scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
 literals, names, `+ - *`, `div` by a positive literal, comparisons,
-`&&`, `||`, `if`, `max`, `min`, `not`, `toInteger`, `(maxBound :: Int)` style bounds
+`&&`, `||`, `if`, `max`, `min`, `not`, `even`, `odd`, `toInteger`, `(maxBound :: Int)` style bounds
 and functions the suite supplies.
 Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
 `Integer` is exact, and operands of different types are refused, as the compiler
@@ -121,6 +139,41 @@ of a list is refused. Text and records with fields are still outside the transla
 `scripts/test-function-suites.py` checks the translator on concrete values
 (wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
+
+## Shared contract library and source pins
+
+The contracts from "Basis-point rounding" onward are built on
+`scripts/lib/function_contract.py`. A producer declares its inputs by their written
+types, applies the named definitions and states its claims; the library reads each
+one-line type signature, reads a data type from its declaration, keeps every
+fixed-width input inside its 64-bit range and every constructor input inside its
+declaration, and lowers the bodies with the translator above. Definitions that a
+body refers to (a constant, another function of the module) are named by the
+producer and read the same way. `even` and `odd` are recognized.
+
+For these suites the surrounding module is checked mechanically on every run, in
+place of a person reading the file: the module must not redefine a name the
+translator gives a fixed meaning (`max`, `min`, `not`, `otherwise`, `even`, `elem`
+and the like), define an operator or a fixity, import the Prelude explicitly, use
+the C preprocessor, or enable `NoImplicitPrelude`, `RebindableSyntax`,
+`OverloadedLists` or `Strict`. The project's cabal file sets no default extension;
+that file is not read by the check.
+
+Every suite pins its whole source file by hash, so any edit to a pinned file,
+even far from the function, makes the suite refuse to run and its requirement
+UNPROVEN until the pin is updated. After reviewing the change run:
+
+```
+python3 scripts/repin-function-contracts.py
+```
+
+It reruns each affected producer of this library on the new text and rewrites the
+pin only if every claim, witness and mutation control still comes out as the report
+expects. If the function itself changed so that the contract no longer holds, or a
+mutation control no longer applies, nothing is rewritten and the contract needs a
+person. `--check` lists stale pins without changing anything. The older,
+hand-written suites are not handled by the tool; their pins still need the manual
+review recorded in their contract files.
 
 ## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001
 
@@ -450,6 +503,285 @@ accepting and countering a first offer, the applicant accepting and countering a
 author counter, and an accepted offer refusing both. Which participant a session
 stands for and the round limit are outside this contract.
 
+## Basis-point rounding, course checkout — PAY-COURSE-BASIS-POINTS-FUNCTION-001
+
+Contract [course-basis-points-function.json](course-basis-points-function.json), producer
+`scripts/verify-course-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Basis-point rounding, Domo quotes — PAY-DOMO-BASIS-POINTS-FUNCTION-001
+
+Contract [domo-basis-points-function.json](domo-basis-points-function.json), producer
+`scripts/verify-domo-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Basis-point rounding, event tickets — EVT-TICKET-BASIS-POINTS-FUNCTION-001
+
+Contract [ticket-basis-points-function.json](ticket-basis-points-function.json), producer
+`scripts/verify-ticket-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Basis-point rounding, service bookings — BOOK-SERVICE-BASIS-POINTS-FUNCTION-001
+
+Contract [service-basis-points-function.json](service-basis-points-function.json), producer
+`scripts/verify-service-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Store settlement order net — MKT-MERCH-SETTLEMENT-NET-FUNCTION-001
+
+Contract [merch-settlement-net-function.json](merch-settlement-net-function.json), producer
+`scripts/verify-merch-settlement-net.py`. The three amounts range over every signed 64-bit value and the result is an exact
+Integer, so it cannot wrap.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| net-exact | net = s - f + a over the integers |
+| net-sign | net < 0 iff s + a < f |
+
+Witnesses: refund beyond the net; no refund; beyond 64 bits. Controls: refund added;
+adjustment dropped; computed in 64 bits. How the three amounts are read from the
+settlement rows and what a negative line does to a settlement are outside this
+contract.
+
+## Event operations safe identifier — EVT-OPERATIONS-SAFE-ID-FUNCTION-001
+
+Contract [operations-safe-id-function.json](operations-safe-id-function.json), producer
+`scripts/verify-operations-safe-id.py`. The identifier ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| safe-range | safe(v) iff 1 <= v <= 2^53 - 1 |
+
+Witnesses: largest safe; first unsafe; zero refused. Controls: zero accepted; two to
+the 53 accepted; no upper limit. The handlers that call the function and whether an
+identifier in range exists are outside this contract.
+
+## Tournament third-place match — EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001
+
+Contract [tournament-third-place-function.json](tournament-third-place-function.json), producer
+`scripts/verify-tournament-third-place.py`. The request flag takes both truth values and the number of pairs ranges over every
+signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| requested-with-four-pairs | effective iff requested and pairs >= 4 |
+| never-below-four-pairs | pairs <= 3 implies not effective |
+
+Witnesses: four pairs requested; three pairs requested; not requested. Controls:
+three pairs enough; request ignored; five pairs needed. The draw size limits and how
+the bracket places the match are outside this contract.
+
+## Tournament bracket side — EVT-TOURNAMENT-SIDE-FUNCTION-001
+
+Contract [tournament-side-function.json](tournament-side-function.json), producer
+`scripts/verify-tournament-side.py`. The position ranges over every signed 64-bit value; the constructors of Side are
+read from the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| even-on-side-a | sideFor(p) = A iff p mod 2 = 0 |
+| only-two-sides | sideFor(p) is A or B |
+| neighbours-on-opposite-sides | q = p + 1 implies sideFor(p) /= sideFor(q) |
+
+Witnesses: position zero on a; position one on b; negative odd on b. Controls: sides
+swapped; everyone on a; odd on a. How positions are assigned to matches and pairs
+are outside this contract.
+
+## Artist similarity play points — COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001
+
+Contract [similarity-play-points-function.json](similarity-play-points-function.json), producer
+`scripts/verify-similarity-play-points.py`. The number of plays ranges over every signed 64-bit value; the four guards are read
+in order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| points-table | points = 3 if n >= 10; 2 if n >= 3; 1 if n >= 1; else 0 |
+| saturates-at-three | 0 <= points <= 3 |
+| never-fewer-for-more | n <= k implies points(n) <= points(k) |
+
+Witnesses: ten plays; three plays; one play; no play. Controls: four points; two
+plays count as three; bands out of order. Which plays are eligible, the window and
+how the points enter the similarity weight are outside this contract.
+
+## Buyer identification province code — EVT-INVOICE-PROVINCE-FUNCTION-001
+
+Contract [invoice-province-function.json](invoice-province-function.json), producer
+`scripts/verify-invoice-province.py`. The province code ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| province-codes | valid(p) iff 1 <= p <= 24 or p = 30 |
+| gap-refused | 25 <= p <= 29 implies not valid(p) |
+
+Witnesses: first province; last province; issued abroad; zero refused. Controls:
+twenty five accepted; abroad refused; zero accepted. How the code is taken from an
+identification number and the check digit are outside this contract.
+
+## Reputation confidence band — REP-CONFIDENCE-FUNCTION-001
+
+Contract [reputation-confidence-function.json](reputation-confidence-function.json), producer
+`scripts/verify-reputation-confidence.py`. The number of ratings ranges over every signed 64-bit value; the constructors of
+Confidence are read from the source and compared in declaration order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| confidence-bands | band = Forming if n <= 2; Low if n <= 7; Moderate if n <= 24; else High |
+| never-lower-for-more | n <= k implies band(n) <= band(k) |
+
+Witnesses: two ratings forming; three ratings low; eight ratings moderate; twenty
+five ratings high. Controls: low from two; high from twenty; bands out of order.
+Which ratings count and how the band is shown are outside this contract.
+
+## PayPhone Button confirmation readiness — PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001
+
+Contract [payphone-confirmation-ready-function.json](payphone-confirmation-ready-function.json), producer
+`scripts/verify-payphone-confirmation-ready.py`. The four flags take every combination of truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| all-four-parts | ready iff worker and permitted and intake and key |
+| any-missing-part-blocks | any part missing implies not ready |
+
+Witnesses: everything available; worker missing; key missing. Controls: worker not
+needed; key not needed; either intake part. How each flag is determined and what the
+checkout does with the result are outside this contract.
+
+## Social account delivery eligibility — AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001
+
+Contract [social-delivery-eligible-function.json](social-delivery-eligible-function.json), producer
+`scripts/verify-social-delivery-eligible.py`. The three flags take every combination of truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| all-three-conditions | eligible iff designated and connected and hasToken |
+| undesignated-never-delivers | not designated implies not eligible |
+
+Witnesses: designated connected with token; disconnected; no token. Controls:
+designation not needed; token not needed; connected or token. How the flags are read
+from the stored account and whether the token is still valid are outside this
+contract.
+
+## Discover promoted candidate count — SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001
+
+Contract [discover-promoted-count-function.json](discover-promoted-count-function.json), producer
+`scripts/verify-discover-promoted-count.py`. The page size ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| at-most-half-a-page | c >= 0 and 2 c <= max(0, s) |
+| half-rounded-down | s >= 0 implies 2 c <= s < 2 c + 2 |
+
+Witnesses: page of twenty; page of seven; page of one; negative page size. Controls:
+rounded up; negative size kept; a third. The page size limits and which candidates
+are promoted are outside this contract.
+
+## Discover affinity statement gate — SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001
+
+Contract [discover-affinity-gate-function.json](discover-affinity-gate-function.json), producer
+`scripts/verify-discover-affinity-gate.py`. Both flags take both truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| gate-and-installation | runs iff gateOn and installed |
+| gate-off-never-runs | not gateOn implies not runs |
+
+Witnesses: gate on and installed; not installed; gate off. Controls: gate ignored;
+installation ignored; either is enough. How the gate and the installation are
+detected, and the opt-out of the actor are outside this contract.
+
+## Discover interaction evidence units — SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001
+
+Contract [discover-evidence-units-function.json](discover-evidence-units-function.json), producer
+`scripts/verify-discover-evidence-units.py`. The cap and the reply weight are read from their own definitions. The counts range
+over every signed 64-bit value with wrapping arithmetic; the claims about the sum
+assume counts between minus and plus one thousand million.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| cap-and-weight | interactionCap = 20 and replyWeight = 2 |
+| capped-weighted-sum | units = min(20, max(0, x) + 2 max(0, y)) |
+| unit-bounds | 0 <= units <= 20 |
+
+Witnesses: capped; reply counts twice; negative counts ignored; huge reply count
+wraps. Controls: uncapped; replies unweighted; negative reactions subtract; cap of
+thirty. How reactions and replies are counted, the window and how units order
+candidates are outside this contract.
+
+## Negotiation next round actor — MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001
+
+Contract [negotiation-next-actor-function.json](negotiation-next-actor-function.json), producer
+`scripts/verify-negotiation-next-actor.py`. The actor ranges over the two constructors of NegotiationActor, read from the
+source; the function is applied twice for the round-trip claim.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| other-participant | next(a) /= a |
+| turn-returns-after-two-rounds | next(next(a)) = a |
+
+Witnesses: author follows applicant; applicant follows author. Controls: applicant
+moves twice; author moves twice. The validity of a whole chain of rounds and who a
+session stands for are outside this contract.
+
+## Classified states that close offers — MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001
+
+Contract [classified-closes-offers-function.json](classified-closes-offers-function.json), producer
+`scripts/verify-classified-closes-offers.py`. The status ranges over the nine constructors of ClassifiedStatus, read from the
+source with the written-out list of closing states.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| closing-states | closes(s) iff s in {filled, expired, withdrawn, moderated, rejected} |
+| open-states-keep-offers | s in {draft, pending moderation, published, paused} implies not closes(s) |
+| every-state-decided | every status is in one of the two groups |
+
+Witnesses: filled closes; paused keeps; published keeps. Controls: pausing closes;
+expired keeps; tenth state. The reason recorded on a closed offer and the statements
+that close the offers are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -473,7 +805,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the fifty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 97 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -498,7 +830,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the twenty-two requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 40 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

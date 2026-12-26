@@ -221,8 +221,15 @@ def builtins():
         if value.inferred or not (value.kind in ('Int', 'Int64', 'Integer') or value.kind.startswith('data ')):
             raise Unsupported('Just of a value without a declared number or constructor type')
         return Value((z3.BoolVal(True), value.term), optional(value.kind))
+
+    def parity(wanted):
+        def apply(value):
+            if value.kind not in ('Int', 'Int64', 'Integer') or value.inferred:
+                raise Unsupported('even or odd of a value without a declared number type')
+            return Value(value.term % 2 == wanted, 'Bool')
+        return Function(1, apply)
     return {'max': extreme(True), 'min': extreme(False), 'toInteger': Function(1, to_integer),
-            'not': Function(1, boolean_not),
+            'not': Function(1, boolean_not), 'even': parity(0), 'odd': parity(1),
             'Just': Function(1, just), 'Nothing': Value(None, 'Nothing'), 'otherwise': Value(z3.BoolVal(True), 'Bool'),
             'True': Value(z3.BoolVal(True), 'Bool'), 'False': Value(z3.BoolVal(False), 'Bool'),
             '__numeric__': numeric}

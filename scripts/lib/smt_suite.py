@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-COMMON = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
+COMMON = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/lib/function_contract.py', 'scripts/test-function-suites.py',
           'formal/system/function-contracts.md', 'formal/system/requirements-verification.txt',
           'formal/system/requirements.json')
 
@@ -40,7 +40,8 @@ def run(out, contract_path, script_path, logic, problems, root=ROOT):
             'files': before, 'digest': sha(json.dumps(before, sort_keys=True).encode())}
         for p, value in contract['reviewedSources'].items():
             if before[p] != value:
-                raise ValueError('Unreviewed source snapshot: ' + p)
+                raise ValueError('Unreviewed source snapshot: ' + p + ' (after reviewing the change, '
+                                 'scripts/repin-function-contracts.py updates the pins that still pass)')
         import z3
         if z3.get_version_string() != '4.13.3':
             raise ValueError('Expected z3-solver 4.13.3.0')
