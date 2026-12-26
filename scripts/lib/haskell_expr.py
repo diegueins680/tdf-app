@@ -464,8 +464,10 @@ def function(source, name, arguments, environment, kind, domain):
     for patterns, body in clauses(source, name):
         condition, bindings = match(patterns, arguments, environment)
         scope = {**environment, **bindings}
-        for guard, result in ([('otherwise', body[2:])] if body.startswith('= ') else guards(body)):
-            accepted, value = lower(guard, scope), lower(result, scope)
+        # An unguarded clause is unconditional: `otherwise` is not looked up, a pattern may bind that name.
+        for guard, result in ([(None, body[2:])] if body.startswith('= ') else guards(body)):
+            accepted = Value(z3.BoolVal(True), 'Bool') if guard is None else lower(guard, scope)
+            value = lower(result, scope)
             if accepted.kind != 'Bool':
                 raise Unsupported('Non-Boolean guard in ' + name)
             if value.kind == 'literal' and kind in ('Int', 'Int64', 'Integer'):

@@ -318,6 +318,16 @@ class ExpressionTests(unittest.TestCase):
         with self.assertRaises(hs.Unsupported):
             hs.function(source.replace(last, 'pick Auto _ fallback = fallback\npick On Nothing fallback = fallback\n'),
                         'pick', arguments, modes, 'Int64', z3.BoolVal(True))
+        # A pattern variable may be called otherwise. An unguarded clause stays unconditional; a guard
+        # reads the variable, as Haskell does, so the clauses no longer cover every case.
+        shadowed = 'same :: Bool -> Bool\nsame otherwise = False\nsame _ = True\n'
+        truth = z3.Bool('truth')
+        value = hs.function(shadowed, 'same', [hs.Value(truth, 'Bool')], {}, 'Bool', z3.BoolVal(True))
+        for given in (True, False):
+            self.assertTrue(z3.is_false(z3.simplify(z3.substitute(value.term, (truth, z3.BoolVal(given))))))
+        with self.assertRaises(hs.Unsupported):
+            hs.function('same :: Bool -> Bool\nsame otherwise\n  | otherwise = False\n', 'same',
+                        [hs.Value(truth, 'Bool')], {}, 'Bool', z3.BoolVal(True))
         for name, changed in {
             'constructor with a field': source.replace('Off | On', 'Off Int | On'),
             'record': source.replace('data Mode = Off | On | Auto', 'data Mode = Mode { on :: Bool }'),
