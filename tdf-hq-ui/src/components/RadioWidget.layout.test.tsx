@@ -19,13 +19,15 @@ const authorize = jest.fn(async (id: string) => ({ url: 'https://cdn.test/' + id
 jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic, getPublic } }));
 jest.unstable_mockModule('../player/assetAccess', () => ({ authorizePlayerAsset: authorize }));
 const clearPresence = jest.fn(async () => undefined);
+const radioFacets = jest.fn(async (): Promise<Record<string, { id: string; count: number }[]>> => ({}));
+const listItems = jest.fn(async (_catalog: string): Promise<{ items: unknown[]; total: number }> => ({ items: [], total: 0 }));
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { search, clearPresence, listAutoStopOptions: jest.fn(async () => []) } }));
 jest.unstable_mockModule('../api/taxonomy', () => ({
-  Taxonomy: { filterOptions: jest.fn(async () => ({ countries: [], regions: [], cities: [], genres: [] })), radioFacets: jest.fn(async () => ({})) },
+  Taxonomy: { filterOptions: jest.fn(async () => ({ countries: [], regions: [], cities: [], genres: [] })), radioFacets },
   appendTaxonomyParams: (params: URLSearchParams) => params,
 }));
 jest.unstable_mockModule('../api/fans', () => ({ Fans: { getProfile: jest.fn(async () => ({})) } }));
-jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: { listItems: jest.fn(async () => ({ items: [], total: 0 })) } }));
+jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: { listItems } }));
 jest.unstable_mockModule('../services/tidalAgent', () => ({ generateTidalCode: jest.fn() }));
 const { Slider } = await import('@mui/material');
 jest.unstable_mockModule('@mui/material/Slider', () => ({ default: Slider }));
@@ -342,5 +344,54 @@ it('cannot start a late catalog grant after a different media source takes over'
     listPublic.mockResolvedValue([]);
     play.mockRestore();
     await unmount();
+  }
+});
+
+// A chip is a shortcut to stations: one that no listed station carries leads
+// to an empty catalog, whatever the country and genre catalogs contain.
+it('offers quick chips only for countries and genres that listed stations carry', async () => {
+  const [AF, EC, US, ROCK, JAZZ] = [1, 2, 3, 4, 5].map((n) => `aaaaaaaa-0000-4000-8000-00000000000${n}`) as [string, string, string, string, string];
+  const item = (id: string, name: string, sortOrder: number) => ({ id, name, sortOrder, active: true, workflowState: 'published' });
+  listItems.mockImplementation(async (catalog) => {
+    const items = catalog === 'countries'
+      ? [item(AF, 'Afganistán', 1), item(EC, 'Ecuador', 2), item(US, 'Estados Unidos', 3)]
+      : [item(ROCK, 'Rock', 1), item(JAZZ, 'Jazz', 2)];
+    return { items, total: items.length };
+  });
+  // The facets also count a station in the United States that the list withholds.
+  const counted = (...ids: string[]) => ids.map((id) => ({ id, count: 1 }));
+  radioFacets.mockResolvedValue({ countries: counted(US, EC), genres: counted(JAZZ) });
+  search.mockResolvedValue([{
+    rsId: 1, rsName: 'Radio Quito', rsStreamUrl: 'https://radio.test/quito', rsActive: true,
+    rsCountryId: EC, rsCountry: 'Ecuador', rsGenreId: JAZZ, rsGenre: 'Jazz',
+  } as RadioStreamDTO]);
+  setViewportWidth(1280);
+  const { container, unmount } = await renderWidget();
+  const chip = (label: string) => [...container.querySelectorAll<HTMLElement>('.MuiChip-root[aria-pressed]')]
+    .find((node) => node.textContent === label);
+  try {
+    await act(async () => {
+      fireEvent.click(container.querySelector('[aria-label="Expandir radio"]')!);
+    });
+    await waitFor(() => expect(chip('Ecuador')).toBeDefined());
+    expect(chip('Jazz')).toBeDefined();
+    expect(chip('Afganistán')).toBeUndefined();
+    expect(chip('Estados Unidos')).toBeUndefined();
+    expect(chip('Rock')).toBeUndefined();
+
+    await act(async () => {
+      fireEvent.click(chip('Ecuador')!);
+    });
+    await waitFor(() => expect(search).toHaveBeenCalledWith(expect.objectContaining({ countryIds: [EC] })));
+    expect(chip('Ecuador')!.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      fireEvent.click(chip('Ecuador')!);
+    });
+    expect(chip('Ecuador')!.getAttribute('aria-pressed')).toBe('false');
+  } finally {
+    await unmount();
+    search.mockResolvedValue([]);
+    radioFacets.mockResolvedValue({});
+    listItems.mockResolvedValue({ items: [], total: 0 });
   }
 });

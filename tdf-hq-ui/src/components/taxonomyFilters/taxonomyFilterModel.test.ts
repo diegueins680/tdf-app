@@ -14,7 +14,9 @@ import {
   taxonomyChips,
   taxonomyName,
   taxonomySelectionsEqual,
+  taxonomySuggestions,
   toggleTaxonomyValue,
+  withGenreAncestors,
   writeTaxonomySelectionToUrl,
 } from './taxonomyFilterModel';
 
@@ -114,6 +116,29 @@ describe('TAX-FILTER-001 taxonomy filter model', () => {
   it('lists countries with matching items first', () => {
     const lists = locationOptions(options, emptyTaxonomySelection(), 'es', { countries: [{ id: CO, count: 2 }] });
     expect(lists.countries.map((country) => [country.label, country.count])).toEqual([['Colombia', 2], ['Ecuador', 0]]);
+  });
+
+  it('suggests only values with items to show, most items first, and keeps a selected value', () => {
+    const items = [{ id: EC, label: 'Ecuador' }, { id: CO, label: 'Colombia' }, { id: ROCK, label: 'Rock' }];
+    const facets = [{ id: EC, count: 1 }, { id: CO, count: 4 }, { id: ROCK, count: 0 }];
+    expect(taxonomySuggestions(items, facets, [])).toEqual([
+      { id: CO, label: 'Colombia', selected: false },
+      { id: EC, label: 'Ecuador', selected: false },
+    ]);
+    // Counted by the facets but carried by no listed item: not offered.
+    expect(taxonomySuggestions(items, facets, [], new Set([EC])).map((item) => item.id)).toEqual([EC]);
+    // A selected value stays, so the chip can switch it off again.
+    expect(taxonomySuggestions(items, facets, [ROCK], new Set([EC]))).toEqual([
+      { id: EC, label: 'Ecuador', selected: false },
+      { id: ROCK, label: 'Rock', selected: true },
+    ]);
+    expect(taxonomySuggestions(items, undefined, [])).toEqual([]);
+    expect(taxonomySuggestions(items, facets, [], null, 1).map((item) => item.id)).toEqual([CO]);
+  });
+
+  it('adds the ancestors of the genres that items carry', () => {
+    expect([...withGenreAncestors(options.genres, [CUMBIA])].sort()).toEqual([CUMBIA, LATIN].sort());
+    expect([...withGenreAncestors(options.genres, [ROCK, 'unknown'])].sort()).toEqual([ROCK, 'unknown'].sort());
   });
 
   it('labels chips in dimension order and keeps unknown ids removable', () => {

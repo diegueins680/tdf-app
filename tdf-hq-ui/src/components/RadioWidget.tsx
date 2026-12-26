@@ -44,7 +44,7 @@ import { Taxonomy } from '../api/taxonomy';
 import { useTranslation } from 'react-i18next';
 import { useProfileCityDefault } from './taxonomyFilters/useProfileCityDefault';
 import TaxonomyFilterBar from './taxonomyFilters/TaxonomyFilterBar';
-import { isTaxonomySelectionEmpty, toggleTaxonomyValue } from './taxonomyFilters/taxonomyFilterModel';
+import { isTaxonomySelectionEmpty, taxonomySuggestions, toggleTaxonomyValue, withGenreAncestors } from './taxonomyFilters/taxonomyFilterModel';
 import { useSurfaceTaxonomyFilters, useTaxonomyFilterOptions } from './taxonomyFilters/useTaxonomyFilters';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StarIcon from '@mui/icons-material/Star';
@@ -781,6 +781,28 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     () => new Map(genreOptions.map((genre) => [genre.id, genre.name])),
     [genreOptions],
   );
+  // Quick chips offer only countries and genres that a station in the list
+  // carries, so a chip never leads to an empty catalog.
+  const { suggestedCountries, suggestedGenres } = useMemo(() => {
+    const countryIds = new Set<string>();
+    const genreIds = new Set<string>();
+    for (const stream of fullCatalog.data ?? []) {
+      const key = stream.rsStreamUrl?.toLowerCase();
+      if (!key || stream.rsActive === false) continue;
+      if ((!showHidden && hiddenSet.has(key)) || (showFavoritesOnly && !favoriteSet.has(key))) continue;
+      if (stream.rsCountryId) countryIds.add(stream.rsCountryId);
+      if (stream.rsGenreId) genreIds.add(stream.rsGenreId);
+    }
+    const label = (item: CatalogItem) => ({ id: item.id, label: item.name });
+    return {
+      suggestedCountries: taxonomySuggestions(
+        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds, countryIds),
+      suggestedGenres: taxonomySuggestions(
+        genreOptions.map(label), radioFacets.data?.genres, taxonomySelection.genreIds,
+        withGenreAncestors(taxonomyOptions.data?.genres ?? [], genreIds)),
+    };
+  }, [countryOptions, genreOptions, fullCatalog.data, radioFacets.data, taxonomyOptions.data?.genres,
+    taxonomySelection.countryIds, taxonomySelection.genreIds, showHidden, hiddenSet, showFavoritesOnly, favoriteSet]);
   const stationPrompts = promptState[activeStation.id] ?? activeStation.prompts;
   useEffect(() => {
     setEditName(activeStation.name);
@@ -3039,36 +3061,40 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                         </Stack>
                       </CardContent>
                     </Card>
-                    {(countryOptions.length > 0 || genreOptions.length > 0) && (
+                    {(suggestedCountries.length > 0 || suggestedGenres.length > 0) && (
                       <Stack spacing={0.5}>
                         <Typography variant="caption" color="text.secondary">
                           Sugerencias rápidas:
                         </Typography>
-                        {countryOptions.length > 0 && (
+                        {suggestedCountries.length > 0 && (
                           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
                             <Typography variant="caption" color="text.secondary">
                               País:
                             </Typography>
-                            {countryOptions.slice(0, 16).map((country) => (
+                            {suggestedCountries.map((country) => (
                               <Chip
                                 key={`country-${country.id}`}
                                 size="small"
-                                label={country.name}
+                                label={country.label}
+                                color={country.selected ? 'primary' : 'default'}
+                                aria-pressed={country.selected}
                                 onClick={() => taxonomyFilters.setSelection(toggleTaxonomyValue(taxonomySelection, 'countryIds', country.id))}
                               />
                             ))}
                           </Stack>
                         )}
-                        {genreOptions.length > 0 && (
+                        {suggestedGenres.length > 0 && (
                           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
                             <Typography variant="caption" color="text.secondary">
                               Género:
                             </Typography>
-                            {genreOptions.slice(0, 16).map((genre) => (
+                            {suggestedGenres.map((genre) => (
                               <Chip
                                 key={`genre-${genre.id}`}
                                 size="small"
-                                label={genre.name}
+                                label={genre.label}
+                                color={genre.selected ? 'primary' : 'default'}
+                                aria-pressed={genre.selected}
                                 onClick={() => taxonomyFilters.setSelection(toggleTaxonomyValue(taxonomySelection, 'genreIds', genre.id))}
                               />
                             ))}

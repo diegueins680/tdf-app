@@ -222,6 +222,50 @@ export const locationOptions = (
   return { countries, regions, cities };
 };
 
+export interface TaxonomySuggestion {
+  id: string;
+  label: string;
+  selected: boolean;
+}
+
+/** The given genres plus every ancestor: an item tagged with a subgenre also answers a filter on its parent. */
+export const withGenreAncestors = (genres: readonly TaxonomyGenreOption[], ids: Iterable<string>): Set<string> => {
+  const parents = new Map(asArray(genres).map((genre) => [genre.id, genre.parentId ?? null]));
+  const result = new Set<string>();
+  for (const id of ids) {
+    let current: string | null = id;
+    while (current && !result.has(current)) {
+      result.add(current);
+      current = parents.get(current) ?? null;
+    }
+  }
+  return result;
+};
+
+/**
+ * Shortcut chips for one dimension. A value is offered only when choosing it
+ * leaves something to show: the surface's facets count items for it and, when
+ * `carriedIds` is given, a listed item carries it (facets may count items the
+ * list withholds). Values with the most items come first; a selected value
+ * stays so it can be switched off.
+ */
+export const taxonomySuggestions = (
+  items: readonly { id: string; label: string }[],
+  facetCounts: TaxonomyFacets['genres'] | null | undefined,
+  selectedIds: readonly string[],
+  carriedIds?: ReadonlySet<string> | null,
+  limit = 16,
+): TaxonomySuggestion[] => {
+  const counts = new Map(asArray(facetCounts).map((facet) => [facet.id, facet.count]));
+  const selected = new Set(selectedIds);
+  return items
+    .map((item, index) => ({ item, index, count: counts.get(item.id) ?? 0 }))
+    .filter(({ item, count }) => selected.has(item.id) || (count > 0 && (!carriedIds || carriedIds.has(item.id))))
+    .sort((a, b) => b.count - a.count || a.index - b.index)
+    .slice(0, limit)
+    .map(({ item }) => ({ id: item.id, label: item.label, selected: selected.has(item.id) }));
+};
+
 export interface TaxonomyChip {
   dimension: TaxonomyDimension;
   id: string;
