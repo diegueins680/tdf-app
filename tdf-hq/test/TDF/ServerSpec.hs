@@ -4,7 +4,8 @@
 module TDF.ServerSpec (spec) where
 
 import qualified TDF.CoursePhone as CoursePhone
-import Control.Monad (forM_)
+import Control.Concurrent (threadDelay)
+import Control.Monad (forM_, forever)
 import Control.Exception (bracket, toException, try)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Logger (runNoLoggingT)
@@ -12,19 +13,23 @@ import Control.Monad.Trans.Reader (ask, runReaderT)
 import Data.Aeson (eitherDecode, object, (.=))
 import qualified Data.Aeson as A
 import qualified Data.ByteString as BS
+import qualified Data.ByteString.Builder as Builder
 import qualified Data.ByteString.Lazy as BL
 import qualified Data.ByteString.Lazy.Char8 as BL8
 import Data.Int (Int64)
 import qualified Test.QuickCheck as QC
 import Data.Pool (destroyAllResources)
 import qualified Network.HTTP.Client as NotificationHTTP
-import Network.HTTP.Types.Status (statusCode)
+import Network.HTTP.Types.Status (status200, statusCode)
+import qualified Network.Wai as Wai
 import Network.Wai.Handler.Warp (testWithApplication)
+import System.Timeout (timeout)
 import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Map.Strict as Map
+import qualified Data.UUID as UUID
 import qualified Data.Set as Set
 import Data.Time (diffDays, fromGregorian)
 import Data.Time.Clock (UTCTime (..), addUTCTime, getCurrentTime, secondsToDiffTime)
@@ -10391,12 +10396,55 @@ spec = describe "TDF.Server helpers" $ do
             forM_ [[], [Manager], [StudioManager], [Webmaster], [Admin, Engineer], [Customer]] $ \roles ->
                 either errHTTPCode (const 0) (validateSeedOperator (mkUser roles)) `shouldBe` 403
 
-    describe "radio fetch request hardening" $
+    describe "radio fetch request hardening" $ do
         it "follows no redirect and keeps no cookie" $ do
             request <- NotificationHTTP.parseRequest "https://stream.example.org/live"
             let hardened = Radio.hardenRadioFetchRequest request
             NotificationHTTP.redirectCount hardened `shouldBe` 0
             isNothing (NotificationHTTP.cookieJar hardened) `shouldBe` True
+        it "reads the ICY name and genre of a stream that never ends without reading its body" $ do
+            let icyHeaders = ("icy-name", "Radio Quito") : ("icy-genre", "Jazz") : mempty
+                endlessStream _ respond = respond $ Wai.responseStream status200 icyHeaders $ \write flush ->
+                    forever (write (Builder.byteString (BS.replicate 4096 0)) >> flush >> threadDelay 20000)
+            testWithApplication (pure endlessStream) $ \port -> do
+                manager <- NotificationHTTP.newManager NotificationHTTP.defaultManagerSettings
+                outcome <- timeout 20000000 $ Radio.fetchRadioStreamMetadata manager
+                    (T.pack ("http://127.0.0.1:" <> show port <> "/live"))
+                outcome `shouldBe` Just (Right (Radio.StreamMetadata (Just "Radio Quito") (Just "Jazz")))
+        it "reports a stream without ICY fields, or one that cannot be reached, as a failure" $ do
+            let plain _ respond = respond (Wai.responseLBS status200 mempty "not a stream")
+            manager <- NotificationHTTP.newManager NotificationHTTP.defaultManagerSettings
+            testWithApplication (pure plain) $ \port -> do
+                outcome <- Radio.fetchRadioStreamMetadata manager
+                    (T.pack ("http://127.0.0.1:" <> show port <> "/live"))
+                outcome `shouldBe` Left "no metadata"
+            unreachable <- Radio.fetchRadioStreamMetadata manager "http://127.0.0.1:1/live"
+            unreachable `shouldBe` Left "radio_fetch_failed"
+        it "refreshes the least recently checked streams first so repeated requests cover the catalog" $ do
+            let checkedAt = posixSecondsToUTCTime
+                stream name genreId lastChecked = M.RadioStream
+                    { M.radioStreamStreamUrl = "https://stream.example.org/live"
+                    , M.radioStreamName = name
+                    , M.radioStreamCountry = Nothing
+                    , M.radioStreamCountryId = Nothing
+                    , M.radioStreamGenre = Nothing
+                    , M.radioStreamGenreId = genreId
+                    , M.radioStreamIsActive = True
+                    , M.radioStreamLastCheckedAt = lastChecked
+                    , M.radioStreamCreatedAt = checkedAt 0
+                    , M.radioStreamUpdatedAt = checkedAt 0
+                    }
+                entity key = Entity (toSqlKey key)
+                recent = entity 1 (stream Nothing Nothing (Just (checkedAt 300)))
+                never = entity 2 (stream Nothing Nothing Nothing)
+                older = entity 3 (stream (Just "Radio Quito") Nothing (Just (checkedAt 100)))
+                complete = entity 4 (stream (Just "Radio Jazz") (Just UUID.nil) (Just (checkedAt 50)))
+                rows = recent : never : older : complete : mempty
+                keys = map (fromSqlKey . entityKey)
+            keys (Radio.radioMetadataRefreshCandidates False 10 rows) `shouldBe` keys (never : complete : older : recent : mempty)
+            keys (Radio.radioMetadataRefreshCandidates True 10 rows) `shouldBe` keys (never : older : recent : mempty)
+            keys (Radio.radioMetadataRefreshCandidates True 2 rows) `shouldBe` keys (never : older : mempty)
+            Radio.radioMetadataRefreshBudgetSeconds < 60 `shouldBe` True
 
     describe "auth throttle policy" $ do
         let at seconds = posixSecondsToUTCTime seconds
