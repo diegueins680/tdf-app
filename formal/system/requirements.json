@@ -41213,6 +41213,2247 @@
         ],
         "parent": "MKT-MERCH-REFUND-EXEC-001"
       }
+    },
+    {
+      "id": "ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001",
+      "title": "Google identity token segment characters function",
+      "statement": "validGoogleIdTokenSegmentChar holds exactly for the characters of a Google identity token segment: A to Z, a to z, 0 to 9 and the characters - _. Every other character, including every character outside ASCII, is refused.",
+      "domain": "ID",
+      "actors": [
+        "Caller of the named function; see ID-SESSION-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAuth.validGoogleIdTokenSegmentChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-SESSION-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-SESSION-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; ID-SESSION-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-google-token-segment-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: validGoogleIdTokenSegmentChar(c) iff c is one of A to Z, a to z, 0 to 9 and the characters - _",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAuth.validGoogleIdTokenSegmentChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001:character-set",
+          "ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "ID-SESSION-001"
+      }
+    },
+    {
+      "id": "AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "Sign-in email local part characters function",
+      "statement": "isValidAuthEmailLocalChar holds exactly for the characters of the local part of a sign-in email address: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAuth.isValidAuthEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidAuthEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAuth.isValidAuthEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "Sign-in email domain label characters function",
+      "statement": "isValidAuthDomainChar holds exactly for the characters of a domain label of a sign-in email address: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAuth.isValidAuthDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidAuthDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAuth.isValidAuthDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001",
+      "title": "Tournament ASCII digit function",
+      "statement": "isAsciiDigit holds exactly for the ASCII digits: 0 to 9. Every other character, including every character outside ASCII, is refused.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TOURNAMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Events.TournamentBracket.isAsciiDigit; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TOURNAMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TOURNAMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TOURNAMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Events/TournamentBracket.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-tournament-digit-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isAsciiDigit(c) iff c is one of 0 to 9",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Events.TournamentBracket.isAsciiDigit; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001:character-set",
+          "EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "EVT-TOURNAMENT-001"
+      }
+    },
+    {
+      "id": "CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "Contract recipient email local part characters function",
+      "statement": "isValidContractEmailLocalChar holds exactly for the characters of the local part of a contract recipient email address: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "LEGAL",
+      "actors": [
+        "Caller of the named function; see CONTRACT-SEND-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Contracts.Server.isValidContractEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; CONTRACT-SEND-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to CONTRACT-SEND-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; CONTRACT-SEND-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Contracts/Server.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-contract-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidContractEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Contracts.Server.isValidContractEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "CONTRACT-SEND-001"
+      }
+    },
+    {
+      "id": "CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "Contract recipient email domain label characters function",
+      "statement": "isValidContractEmailDomainChar holds exactly for the characters of a domain label of a contract recipient email address: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "LEGAL",
+      "actors": [
+        "Caller of the named function; see CONTRACT-SEND-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Contracts.Server.isValidContractEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; CONTRACT-SEND-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to CONTRACT-SEND-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; CONTRACT-SEND-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Contracts/Server.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-contract-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidContractEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Contracts.Server.isValidContractEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "CONTRACT-SEND-001"
+      }
+    },
+    {
+      "id": "MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001",
+      "title": "Release identifier alphanumeric characters function",
+      "statement": "isAsciiAlphaNum holds exactly for the ASCII letters and digits used in release identifiers: a to z, A to Z and 0 to 9. Every other character, including every character outside ASCII, is refused.",
+      "domain": "MEDIA",
+      "actors": [
+        "Caller of the named function; see MEDIA-MUSIC-RELEASE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.MusicRelease.ContentValidation.isAsciiAlphaNum; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MEDIA-MUSIC-RELEASE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MEDIA-MUSIC-RELEASE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MEDIA-MUSIC-RELEASE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/ContentValidation.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-release-alphanumeric-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isAsciiAlphaNum(c) iff c is one of a to z, A to Z and 0 to 9",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.MusicRelease.ContentValidation.isAsciiAlphaNum; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001:character-set",
+          "MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "MEDIA-MUSIC-RELEASE-001"
+      }
+    },
+    {
+      "id": "ART-PROFILE-SLUG-CHAR-FUNCTION-001",
+      "title": "Artist profile slug characters function",
+      "statement": "isArtistProfileSlugAtom holds exactly for the characters of an artist profile slug segment: a to z and 0 to 9. Every other character, including every character outside ASCII, is refused.",
+      "domain": "ART",
+      "actors": [
+        "Caller of the named function; see ART-SELF-SERVICE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Profiles.Artist.isArtistProfileSlugAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ART-SELF-SERVICE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ART-SELF-SERVICE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; ART-SELF-SERVICE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Profiles/Artist.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-artist-slug-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isArtistProfileSlugAtom(c) iff c is one of a to z and 0 to 9",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Profiles.Artist.isArtistProfileSlugAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ART-PROFILE-SLUG-CHAR-FUNCTION-001:character-set",
+          "ART-PROFILE-SLUG-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "ART-SELF-SERVICE-001"
+      }
+    },
+    {
+      "id": "ACADEMY-SLUG-CHAR-FUNCTION-001",
+      "title": "Academy slug characters function",
+      "statement": "isAcademySlugAtom holds exactly for the characters of an academy slug segment: a to z and 0 to 9. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-PUBLIC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Routes.Academy.isAcademySlugAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-PUBLIC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-PUBLIC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-PUBLIC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Routes/Academy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-academy-slug-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isAcademySlugAtom(c) iff c is one of a to z and 0 to 9",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Routes.Academy.isAcademySlugAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ACADEMY-SLUG-CHAR-FUNCTION-001:character-set",
+          "ACADEMY-SLUG-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-PUBLIC-001"
+      }
+    },
+    {
+      "id": "ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "Academy email local part characters function",
+      "statement": "isValidAcademyEmailLocalChar holds exactly for the characters of the local part of an academy email address: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-PUBLIC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Routes.Academy.isValidAcademyEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-PUBLIC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-PUBLIC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-PUBLIC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Routes/Academy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-academy-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidAcademyEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Routes.Academy.isValidAcademyEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-PUBLIC-001"
+      }
+    },
+    {
+      "id": "ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "Academy email domain label characters function",
+      "statement": "isValidAcademyEmailDomainChar holds exactly for the characters of a domain label of an academy email address: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-PUBLIC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Routes.Academy.isValidAcademyEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-PUBLIC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-PUBLIC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-PUBLIC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Routes/Academy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-academy-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidAcademyEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Routes.Academy.isValidAcademyEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-PUBLIC-001"
+      }
+    },
+    {
+      "id": "SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001",
+      "title": "Social sync label characters function",
+      "statement": "isSocialSyncLabelChar holds exactly for the characters of a social sync label: 0 to 9, a to z, A to Z and the characters - _. Every other character, including every character outside ASCII, is refused.",
+      "domain": "SOCIAL",
+      "actors": [
+        "Caller of the named function; see SOCIAL-STAFF-TOOLS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Server.SocialSync.isSocialSyncLabelChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SOCIAL-STAFF-TOOLS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SOCIAL-STAFF-TOOLS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SOCIAL-STAFF-TOOLS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/SocialSync.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-social-sync-label-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isSocialSyncLabelChar(c) iff c is one of 0 to 9, a to z, A to Z and the characters - _",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Server.SocialSync.isSocialSyncLabelChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001:character-set",
+          "SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "SOCIAL-STAFF-TOOLS-001"
+      }
+    },
+    {
+      "id": "FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001",
+      "title": "Attachment content type parameter key characters function",
+      "statement": "isContentTypeParameterKeyChar holds exactly for the characters of a content type parameter key: a to z, 0 to 9 and the characters - *. Every other character, including every character outside ASCII, is refused.",
+      "domain": "FEEDBACK",
+      "actors": [
+        "Caller of the named function; see FEEDBACK-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerFeedback.isContentTypeParameterKeyChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; FEEDBACK-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to FEEDBACK-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; FEEDBACK-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerFeedback.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-feedback-content-type-key-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isContentTypeParameterKeyChar(c) iff c is one of a to z, 0 to 9 and the characters - *",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerFeedback.isContentTypeParameterKeyChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001:character-set",
+          "FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "FEEDBACK-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001",
+      "title": "Attachment name path separators function",
+      "statement": "isPathSeparator holds exactly for the two path separators that an attachment file name may not contain: / to / and the character backslash. Every other character, including every character outside ASCII, is refused.",
+      "domain": "FEEDBACK",
+      "actors": [
+        "Caller of the named function; see FEEDBACK-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerFeedback.isPathSeparator; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; FEEDBACK-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to FEEDBACK-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; FEEDBACK-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerFeedback.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-feedback-path-separator-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isPathSeparator(c) iff c is one of / to / and the character backslash",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerFeedback.isPathSeparator; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001:character-set",
+          "FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "FEEDBACK-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "Feedback email local part characters function",
+      "statement": "isValidFeedbackEmailLocalChar holds exactly for the characters of the local part of a feedback contact email address: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "FEEDBACK",
+      "actors": [
+        "Caller of the named function; see FEEDBACK-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerFeedback.isValidFeedbackEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; FEEDBACK-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to FEEDBACK-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; FEEDBACK-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerFeedback.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-feedback-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidFeedbackEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerFeedback.isValidFeedbackEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "FEEDBACK-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "Feedback email domain label characters function",
+      "statement": "isValidDomainChar holds exactly for the characters of a domain label of a feedback contact email address: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "FEEDBACK",
+      "actors": [
+        "Caller of the named function; see FEEDBACK-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerFeedback.isValidDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; FEEDBACK-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to FEEDBACK-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; FEEDBACK-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerFeedback.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-feedback-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerFeedback.isValidDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "FEEDBACK-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001",
+      "title": "Facebook Graph identifier characters function",
+      "statement": "isFacebookGraphIdChar holds exactly for the characters of a Facebook Graph identifier: a to z, A to Z, 0 to 9 and the characters - _. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-SOCIAL-OAUTH-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerInstagramOAuth.isFacebookGraphIdChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-SOCIAL-OAUTH-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-SOCIAL-OAUTH-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-SOCIAL-OAUTH-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerInstagramOAuth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-facebook-graph-id-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isFacebookGraphIdChar(c) iff c is one of a to z, A to Z, 0 to 9 and the characters - _",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerInstagramOAuth.isFacebookGraphIdChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001:character-set",
+          "AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-SOCIAL-OAUTH-001"
+      }
+    },
+    {
+      "id": "AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001",
+      "title": "Instagram username letters and digits function",
+      "statement": "isInstagramUsernameAtom holds exactly for the letters and digits of an Instagram username: a to z and 0 to 9. Every other character, including every character outside ASCII, is refused.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-SOCIAL-OAUTH-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerInstagramOAuth.isInstagramUsernameAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-SOCIAL-OAUTH-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-SOCIAL-OAUTH-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-SOCIAL-OAUTH-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerInstagramOAuth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-instagram-username-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isInstagramUsernameAtom(c) iff c is one of a to z and 0 to 9",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerInstagramOAuth.isInstagramUsernameAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001:character-set",
+          "AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "AUTH-SOCIAL-OAUTH-001"
+      }
+    },
+    {
+      "id": "PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "Proposal email local part characters function",
+      "statement": "isValidProposalEmailLocalChar holds exactly for the characters of the local part of a proposal contact email address: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "PROPOSAL",
+      "actors": [
+        "Caller of the named function; see PROPOSAL-AUTHORING-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerProposals.isValidProposalEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PROPOSAL-AUTHORING-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PROPOSAL-AUTHORING-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PROPOSAL-AUTHORING-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerProposals.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-proposal-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidProposalEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerProposals.isValidProposalEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "PROPOSAL-AUTHORING-001"
+      }
+    },
+    {
+      "id": "PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "Proposal email domain label characters function",
+      "statement": "isValidProposalDomainChar holds exactly for the characters of a domain label of a proposal contact email address: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "PROPOSAL",
+      "actors": [
+        "Caller of the named function; see PROPOSAL-AUTHORING-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerProposals.isValidProposalDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PROPOSAL-AUTHORING-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PROPOSAL-AUTHORING-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PROPOSAL-AUTHORING-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerProposals.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-proposal-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidProposalDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerProposals.isValidProposalDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "PROPOSAL-AUTHORING-001"
+      }
+    },
+    {
+      "id": "SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "School intake email local part characters function",
+      "statement": "isValidEmailLocalChar holds exactly for the characters of the local part of a school intake email address: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "SCHOOL",
+      "actors": [
+        "Caller of the named function; see SCHOOL-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Trials.Server.isValidEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SCHOOL-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SCHOOL-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SCHOOL-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Trials/Server.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-school-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Trials.Server.isValidEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "SCHOOL-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "School intake email domain label characters function",
+      "statement": "isValidEmailDomainChar holds exactly for the characters of a domain label of a school intake email address: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "SCHOOL",
+      "actors": [
+        "Caller of the named function; see SCHOOL-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Trials.Server.isValidEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SCHOOL-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SCHOOL-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SCHOOL-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Trials/Server.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-school-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Trials.Server.isValidEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "SCHOOL-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001",
+      "title": "Inventory upload name path separators function",
+      "statement": "isPathSeparator holds exactly for the two path separators that an inventory upload name may not contain: / to / and the character backslash. Every other character, including every character outside ASCII, is refused.",
+      "domain": "INV",
+      "actors": [
+        "Caller of the named function; see INV-ASSET-ADMIN-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.API.Inventory.isPathSeparator; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; INV-ASSET-ADMIN-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to INV-ASSET-ADMIN-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; INV-ASSET-ADMIN-001",
+      "implementation": [
+        "tdf-hq/src/TDF/API/Inventory.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-inventory-path-separator-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isPathSeparator(c) iff c is one of / to / and the character backslash",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.API.Inventory.isPathSeparator; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001:character-set",
+          "INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "INV-ASSET-ADMIN-001"
+      }
+    },
+    {
+      "id": "INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001",
+      "title": "Inventory upload name URL delimiters function",
+      "statement": "isUrlDelimiterUploadNameChar holds exactly for the three URL delimiters that an inventory upload name may not contain: ? to ? and the characters # %. Every other character, including every character outside ASCII, is refused.",
+      "domain": "INV",
+      "actors": [
+        "Caller of the named function; see INV-ASSET-ADMIN-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.API.Inventory.isUrlDelimiterUploadNameChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; INV-ASSET-ADMIN-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to INV-ASSET-ADMIN-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; INV-ASSET-ADMIN-001",
+      "implementation": [
+        "tdf-hq/src/TDF/API/Inventory.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-inventory-url-delimiter-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isUrlDelimiterUploadNameChar(c) iff c is one of ? to ? and the characters # %",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.API.Inventory.isUrlDelimiterUploadNameChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001:character-set",
+          "INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "INV-ASSET-ADMIN-001"
+      }
+    },
+    {
+      "id": "INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001",
+      "title": "Inventory upload base name letters and digits function",
+      "statement": "isUploadBaseNameAtom holds exactly for the letters and digits that make an inventory upload base name non-empty: A to Z, a to z and 0 to 9. Every other character, including every character outside ASCII, is refused.",
+      "domain": "INV",
+      "actors": [
+        "Caller of the named function; see INV-ASSET-ADMIN-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.API.Inventory.isUploadBaseNameAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; INV-ASSET-ADMIN-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to INV-ASSET-ADMIN-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; INV-ASSET-ADMIN-001",
+      "implementation": [
+        "tdf-hq/src/TDF/API/Inventory.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-inventory-base-name-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isUploadBaseNameAtom(c) iff c is one of A to Z, a to z and 0 to 9",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.API.Inventory.isUploadBaseNameAtom; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001:character-set",
+          "INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "INV-ASSET-ADMIN-001"
+      }
+    },
+    {
+      "id": "ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "title": "Administrator-entered email local part characters function",
+      "statement": "isValidAdminEmailLocalChar holds exactly for the characters of the local part of an email address an administrator enters: a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "ID",
+      "actors": [
+        "Caller of the named function; see ID-ADMIN-USER-CREATE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAdmin.isValidAdminEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-ADMIN-USER-CREATE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-ADMIN-USER-CREATE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; ID-ADMIN-USER-CREATE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAdmin.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-admin-email-local-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidAdminEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAdmin.isValidAdminEmailLocalChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001:character-set",
+          "ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "ID-ADMIN-USER-CREATE-001"
+      }
+    },
+    {
+      "id": "ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001",
+      "title": "Administrator-entered email domain label characters function",
+      "statement": "isValidAdminEmailDomainChar holds exactly for the characters of a domain label of an email address an administrator enters: a to z, 0 to 9 and the character -. Every other character, including every character outside ASCII, is refused.",
+      "domain": "ID",
+      "actors": [
+        "Caller of the named function; see ID-ADMIN-USER-CREATE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAdmin.isValidAdminEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A character outside the listed set accepted",
+        "A listed character refused",
+        "A character outside ASCII accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-ADMIN-USER-CREATE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-ADMIN-USER-CREATE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; ID-ADMIN-USER-CREATE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAdmin.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-admin-email-domain-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; the length and structure of the whole value belong to its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isValidAdminEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character -",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAdmin.isValidAdminEmailDomainChar; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not part of this contract",
+        "obligations": [
+          "ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001:character-set",
+          "ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001:ascii-only"
+        ],
+        "parent": "ID-ADMIN-USER-CREATE-001"
+      }
+    },
+    {
+      "id": "ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001",
+      "title": "Academy non-visible character function",
+      "statement": "isNonVisibleAscii holds exactly for the characters that are not visible ASCII: the space, every control character below it, the delete character and every character outside ASCII. The 94 visible ASCII characters, from the exclamation mark to the tilde, pass.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-PUBLIC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Character, any Unicode code point"
+      ],
+      "state": {
+        "boundary": "TDF.Routes.Academy.isNonVisibleAscii; which fields the callers check with it and what they do with a flagged character are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A space, a control character or a character outside ASCII treated as visible",
+        "A visible ASCII character flagged"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-PUBLIC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-PUBLIC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-PUBLIC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Routes/Academy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-academy-non-visible-char.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function judges one character; which fields must be visible ASCII belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every character c: isNonVisibleAscii(c) iff c is below code point 33 or above code point 126",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Routes.Academy.isNonVisibleAscii; which fields the callers check with it and what they do with a flagged character are not part of this contract",
+        "obligations": [
+          "ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001:outside-visible-ascii",
+          "ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001:visible-ascii-passes"
+        ],
+        "parent": "AUTH-PUBLIC-001"
+      }
+    },
+    {
+      "id": "AUTH-THROTTLE-LIMIT-FUNCTION-001",
+      "title": "Sign-in throttle limit function",
+      "statement": "authThrottleLimit gives the number of attempts counted in one window: 10 failed logins, 5 sign-ups and 5 password reset requests. Every limit is at least 1.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Throttle scope (login failure, sign-up or password reset)"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.Throttle.authThrottleLimit; what counts as an attempt, the keys the attempts are counted under and the window are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A limit of zero or less",
+        "A limit other than the listed one"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth/Throttle.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-throttle-limit.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "What is counted as one attempt and for which address or account belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "authThrottleLimit(login failure) = 10; authThrottleLimit(sign-up) = 5; authThrottleLimit(password reset) = 5; every limit >= 1",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.Throttle.authThrottleLimit; what counts as an attempt, the keys the attempts are counted under and the window are not part of this contract",
+        "obligations": [
+          "AUTH-THROTTLE-LIMIT-FUNCTION-001:listed-limits",
+          "AUTH-THROTTLE-LIMIT-FUNCTION-001:limits-positive"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "AUTH-THROTTLE-WINDOW-FUNCTION-001",
+      "title": "Sign-in throttle window function",
+      "statement": "authThrottleWindowSeconds gives the length of the counting window: 900 seconds for failed logins and 3600 seconds for sign-ups and for password reset requests. Every window is between a quarter of an hour and one hour.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Throttle scope (login failure, sign-up or password reset)"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.Throttle.authThrottleWindowSeconds; the alignment of a window to the clock and the retry time reported to the client are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A window shorter than 900 seconds",
+        "A window longer than 3600 seconds",
+        "A window other than the listed one"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth/Throttle.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-throttle-window.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "How a window is aligned to the clock belongs to authThrottleWindowStart, outside this contract."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "window(login failure) = 900; window(sign-up) = 3600; window(password reset) = 3600; 900 <= window(s) <= 3600",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.Throttle.authThrottleWindowSeconds; the alignment of a window to the clock and the retry time reported to the client are not part of this contract",
+        "obligations": [
+          "AUTH-THROTTLE-WINDOW-FUNCTION-001:listed-windows",
+          "AUTH-THROTTLE-WINDOW-FUNCTION-001:window-bounds"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001",
+      "title": "Sign-in throttle lock-out function",
+      "statement": "authThrottleLockedOut holds exactly when the attempts already recorded in the window have reached the limit of the scope: 10 failed logins, 5 sign-ups or 5 password reset requests. With fewer recorded attempts nobody is locked out.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Throttle scope (login failure, sign-up or password reset)",
+        "Attempts recorded in the window, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.Throttle.authThrottleLockedOut, TDF.Auth.Throttle.authThrottleLimit; when the count is read and what the client is told are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A lock-out below the limit",
+        "No lock-out at the limit"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth/Throttle.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-throttle-locked-out.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The count is taken before the present attempt; the callers decide when to read it."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every scope s and count n: lockedOut(s, n) iff n >= limit(s), with limit 10 for failed logins and 5 otherwise; n <= 4 implies not lockedOut",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.Throttle.authThrottleLockedOut, TDF.Auth.Throttle.authThrottleLimit; when the count is read and what the client is told are not part of this contract",
+        "obligations": [
+          "AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001:locked-at-the-limit",
+          "AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001:not-locked-below-five"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001",
+      "title": "Sign-in throttle over-limit function",
+      "statement": "authThrottleOverLimit holds exactly when the attempts consumed in the window, the present one included, exceed the limit of the scope: more than 10 failed logins, more than 5 sign-ups or more than 5 password reset requests. An attempt that exactly reaches the limit is still served.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Throttle scope (login failure, sign-up or password reset)",
+        "Attempts consumed in the window, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.Throttle.authThrottleOverLimit, TDF.Auth.Throttle.authThrottleLimit; when an attempt is consumed and what the client is told are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "An attempt within the limit refused",
+        "An attempt beyond the limit served"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth/Throttle.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-throttle-over-limit.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The count includes the present attempt; the callers decide when to consume it."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every scope s and count n: overLimit(s, n) iff n > limit(s), with limit 10 for failed logins and 5 otherwise; n <= 5 implies not overLimit",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.Throttle.authThrottleOverLimit, TDF.Auth.Throttle.authThrottleLimit; when an attempt is consumed and what the client is told are not part of this contract",
+        "obligations": [
+          "AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001:over-beyond-the-limit",
+          "AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001:limit-itself-served"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001",
+      "title": "Login counter limit function",
+      "statement": "loginCounterLimit gives the failed logins tolerated by each counter in one window: 10 for one identifier from one address, 50 for one address and 100 for one identifier. A wider counter never has a lower limit than a narrower one.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Login counter (identifier at address, address or identifier)"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.Throttle.loginCounterLimit; how the address and the identifier of a request are derived and which counters a request touches are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A limit other than the listed one",
+        "A wider counter with a lower limit"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth/Throttle.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-login-counter-limit.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "How an address and an identifier are derived from a request belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "limit(identifier at address) = 10; limit(address) = 50; limit(identifier) = 100; the limits do not decrease in declaration order",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.Throttle.loginCounterLimit; how the address and the identifier of a request are derived and which counters a request touches are not part of this contract",
+        "obligations": [
+          "AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001:listed-limits",
+          "AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001:wider-counter-not-lower"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
     }
   ]
 }

@@ -494,7 +494,7 @@ class AssuranceTests(unittest.TestCase):
     def test_function_contracts_are_proven_only_from_their_complete_obligation_set(self):
         result = report.build_report(self.requirements, self.provenance, True, 'passed', **self.full_receipts())
         self.assertEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 68)
+        self.assertEqual(result['metrics']['requirements']['PROVEN'], 101)
         by_id = {o['id']: o for o in result['obligations']}
         for requirement, identities in report.FUNCTION_CONTRACTS.items():
             row = next(r for r in result['requirements'] if r['requirementId'] == requirement)
@@ -514,7 +514,7 @@ class AssuranceTests(unittest.TestCase):
         receipts['recovery']['obligations'][-1]['status'] = 'UNPROVEN'
         result = report.build_report(self.requirements, self.provenance, True, 'partial', **receipts)
         self.assertNotIn('ID-RECOVERY-WINDOW-ARITHMETIC-001', self.proven(result))
-        self.assertEqual(len(self.proven(result)), 67)
+        self.assertEqual(len(self.proven(result)), 100)
         # A producer that did not pass replay proves nothing, whatever it labels.
         receipts = self.full_receipts()
         receipts['authorization']['replayPassed'] = False

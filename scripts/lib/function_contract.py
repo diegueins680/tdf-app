@@ -24,7 +24,8 @@ RESERVED = ('max', 'min', 'not', 'otherwise', 'toInteger', 'fromInteger', 'even'
 def check_context(text, source):
     """Refuse a module whose own declarations could change what the read expressions mean."""
     for pragma in re.findall(r'\{-#\s*(?:LANGUAGE|OPTIONS_GHC|OPTIONS)\b([^#]*)#-\}', source):
-        if re.search(r'\b(NoImplicitPrelude|RebindableSyntax|CPP|OverloadedLists|Strict)\b|-X|-cpp|-F', pragma):
+        if re.search(r'\b(NoImplicitPrelude|RebindableSyntax|CPP|OverloadedLists|Strict|QuasiQuotes|TemplateHaskell)\b'
+                     r'|-X|-cpp|-F', pragma):
             raise hs.Unsupported('Module replaces the Prelude or changes the meaning of expressions')
     for name in RESERVED:
         if re.search(r'(?m)^' + re.escape(name) + r"\b(?!')", text):
@@ -38,19 +39,49 @@ def check_context(text, source):
         raise hs.Unsupported('Module uses the C preprocessor')
 
 
+def character_imports(text):
+    """(whole, names): whether Data.Char is imported whole, and the names its import lists give."""
+    whole, names = False, set()
+    for found in re.finditer(r'(?m)^import +Data\.Char\b', text):
+        rest = text[found.end():]
+        following = rest.lstrip()
+        if following.startswith('('):
+            depth = 0
+            for index, character in enumerate(following):
+                depth += (character == '(') - (character == ')')
+                if depth == 0:
+                    break
+            else:
+                raise hs.Unsupported('Unclosed import list of Data.Char')
+            inner = following[1:index]
+            while re.search(r'\([^()]*\)', inner):
+                inner = re.sub(r'\([^()]*\)', '', inner)
+            names |= {name.strip() for name in inner.split(',')}
+        elif re.match(r'[ \t]*(\n(?=\S)|\n*\Z)', rest) or re.match(r'[ \t]*\n\n', rest):
+            whole = True
+        # an import that hides names or renames the module gives nothing here
+    return whole, names
+
+
 class Module:
     def __init__(self, source):
         self.source = source
         self.text = hs.strip_comments(source)
         check_context(self.text, source)
         self.names, self.constraints, self.types = {}, [], {}
+        # The character tests the translator knows are available only as Data.Char's, imported by
+        # name or with the whole module, and not when the module defines the name itself.
+        whole, listed = character_imports(self.text)
+        for name, test in hs.characters().items():
+            if (whole or name in listed) and not re.search(r'(?m)^' + name + r"\b(?!')", self.text):
+                self.names[name] = test
 
     def kind(self, written):
         """Translator kind of a written type; a data type is read from its declaration."""
         written = written.strip()
         if written.startswith('(') and written.endswith(')'):
             written = written[1:-1].strip()
-        if written in NUMBERS or written == 'Bool':
+        if written in NUMBERS or written in ('Bool', 'Char'):
             return written
         if written == 'Text':
             # Equality of string literals is read as equality of their characters.
@@ -110,6 +141,8 @@ class Module:
     def _range(self, term, kind):
         if kind in hs.FIXED:
             self.constraints += [term >= LOW, term <= HIGH]
+        elif kind == 'Char':
+            self.constraints += [term >= 0, term <= 0x10FFFF]
         elif kind.startswith('data '):
             self.constraints += [term >= 0, term < len(self.types[kind[len('data '):]])]
 

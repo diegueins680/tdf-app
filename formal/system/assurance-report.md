@@ -80,7 +80,7 @@ initially UNPROVEN. The register's existing PARTIAL/PASS/test labels cannot disc
 either. The only exception is a registered
 [function contract](function-contracts.md): a requirement that is exactly the
 contract of one pure function, discharged by its complete set of source-derived
-obligations on the same run. 68 exist; their parent requirements stay UNPROVEN. All `critical: true` requirements are conservatively prioritized P0; other
+obligations on the same run. 101 exist; their parent requirements stay UNPROVEN. All `critical: true` requirements are conservatively prioritized P0; other
 registered requirements are P1. Fine-grained risk scoring and exhaustive derivation
 of each transition's initialization, preservation, termination and liveness
 obligations remain UNPROVEN work. Ambiguities remain visible from the authority
@@ -132,7 +132,7 @@ serialized formula, using the same solver; it is not independent solver validati
 No new axioms or admitted theorems are introduced.
 
 The separate [CPC certificate runner](proof-certificates.md) adds CVC5 cross-checks
-of all 628 inputs and independent Ethos checks of sixteen formula obligations
+of all 857 inputs and independent Ethos checks of sixteen formula obligations
 (fourteen distinct inputs). Its receipt links certificate obligations to the
 source-derived report. Complete requirements and refinement remain UNPROVEN;
 this report's release decision is unchanged.
@@ -188,7 +188,7 @@ probes validate assumptions and remain test evidence, never universal proofs.
 ## Receipt admission and replay
 
 [Receipt admission](receipt-admission.md) specifies the consumer boundary for all
-628 SMT inputs. Authorization and recovery require independent consumer expectation
+857 SMT inputs. Authorization and recovery require independent consumer expectation
 inventories, source/manifest correspondence, fresh solver replay, complete witnesses
 and controls, and successful producer execution before PROVEN labels are admitted.
 Supporting lemmas are downgraded with failed suites. Arithmetic REFUTED labels also

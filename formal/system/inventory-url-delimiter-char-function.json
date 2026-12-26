@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/API/Inventory.hs": "293489c811afa0aa163628c6108f5d3a505dfc30c0f479c675cc6992ae976816"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001",
+      "category": "source-derived-inventoryurldelimiterchar-SMT",
+      "implementation": "TDF.API.Inventory.isUrlDelimiterUploadNameChar",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The character ranges over every code point from 0 to 1114111; characters are compared by code point, and the tests of Data.Char the body uses are read as their fixed ranges.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not covered.",
+      "id": "character-set",
+      "claim": "isUrlDelimiterUploadNameChar holds exactly for ? to ? and the characters # %."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001",
+      "category": "source-derived-inventoryurldelimiterchar-SMT",
+      "implementation": "TDF.API.Inventory.isUrlDelimiterUploadNameChar",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The character ranges over every code point from 0 to 1114111; characters are compared by code point, and the tests of Data.Char the body uses are read as their fixed ranges.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not covered.",
+      "id": "ascii-only",
+      "claim": "No character outside ASCII is accepted."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/API/Inventory.hs",
+      "reviewedAgainst": "3e6e6fda6",
+      "currentSha256": "293489c811afa0aa163628c6108f5d3a505dfc30c0f479c675cc6992ae976816",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

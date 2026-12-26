@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 68 requirements below are different in kind. Each
+no proof covers that much. The 101 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -82,6 +82,39 @@ completely, for every input in the declared domain.
 | PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.safeToFallback` | `safe-outcomes`, `possible-charge-never-retried` | MKT-AGREEMENT-PAYMENT-001 |
 | MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001 | `TDF.MusicRelease.Loudness.stepMeasurement` | `measurement-steps`, `superseded-is-final`, `result-recorded-once` | MEDIA-MUSIC-LOUDNESS-001 |
 | MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.advanceExecution` | `execution-steps`, `succeeded-is-final`, `success-needs-verification`, `never-back-to-executing` | MKT-MERCH-REFUND-EXEC-001 |
+| ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001 | `TDF.ServerAuth.validGoogleIdTokenSegmentChar` | `character-set`, `ascii-only` | ID-SESSION-001 |
+| AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerAuth.isValidAuthEmailLocalChar` | `character-set`, `ascii-only` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerAuth.isValidAuthDomainChar` | `character-set`, `ascii-only` | AUTH-CREDENTIAL-INTAKE-001 |
+| EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001 | `TDF.Events.TournamentBracket.isAsciiDigit` | `character-set`, `ascii-only` | EVT-TOURNAMENT-001 |
+| CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailLocalChar` | `character-set`, `ascii-only` | CONTRACT-SEND-001 |
+| CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailDomainChar` | `character-set`, `ascii-only` | CONTRACT-SEND-001 |
+| MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001 | `TDF.MusicRelease.ContentValidation.isAsciiAlphaNum` | `character-set`, `ascii-only` | MEDIA-MUSIC-RELEASE-001 |
+| ART-PROFILE-SLUG-CHAR-FUNCTION-001 | `TDF.Profiles.Artist.isArtistProfileSlugAtom` | `character-set`, `ascii-only` | ART-SELF-SERVICE-001 |
+| ACADEMY-SLUG-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isAcademySlugAtom` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isValidAcademyEmailLocalChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isValidAcademyEmailDomainChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001 | `TDF.Server.SocialSync.isSocialSyncLabelChar` | `character-set`, `ascii-only` | SOCIAL-STAFF-TOOLS-001 |
+| FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isContentTypeParameterKeyChar` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isPathSeparator` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isValidFeedbackEmailLocalChar` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isValidDomainChar` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isFacebookGraphIdChar` | `character-set`, `ascii-only` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isInstagramUsernameAtom` | `character-set`, `ascii-only` | AUTH-SOCIAL-OAUTH-001 |
+| PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerProposals.isValidProposalEmailLocalChar` | `character-set`, `ascii-only` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerProposals.isValidProposalDomainChar` | `character-set`, `ascii-only` | PROPOSAL-AUTHORING-001 |
+| SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.Trials.Server.isValidEmailLocalChar` | `character-set`, `ascii-only` | SCHOOL-PUBLIC-INTAKE-001 |
+| SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.Trials.Server.isValidEmailDomainChar` | `character-set`, `ascii-only` | SCHOOL-PUBLIC-INTAKE-001 |
+| INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001 | `TDF.API.Inventory.isPathSeparator` | `character-set`, `ascii-only` | INV-ASSET-ADMIN-001 |
+| INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001 | `TDF.API.Inventory.isUrlDelimiterUploadNameChar` | `character-set`, `ascii-only` | INV-ASSET-ADMIN-001 |
+| INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001 | `TDF.API.Inventory.isUploadBaseNameAtom` | `character-set`, `ascii-only` | INV-ASSET-ADMIN-001 |
+| ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isValidAdminEmailLocalChar` | `character-set`, `ascii-only` | ID-ADMIN-USER-CREATE-001 |
+| ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isValidAdminEmailDomainChar` | `character-set`, `ascii-only` | ID-ADMIN-USER-CREATE-001 |
+| ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isNonVisibleAscii` | `outside-visible-ascii`, `visible-ascii-passes` | AUTH-PUBLIC-001 |
+| AUTH-THROTTLE-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleLimit` | `listed-limits`, `limits-positive` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-THROTTLE-WINDOW-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleWindowSeconds` | `listed-windows`, `window-bounds` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleLockedOut`, `TDF.Auth.Throttle.authThrottleLimit` | `locked-at-the-limit`, `not-locked-below-five` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleOverLimit`, `TDF.Auth.Throttle.authThrottleLimit` | `over-beyond-the-limit`, `limit-itself-served` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.loginCounterLimit` | `listed-limits`, `wider-counter-not-lower` | AUTH-CREDENTIAL-INTAKE-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -146,18 +179,33 @@ A suite that supplies `fromInteger` chooses its result type; that choice is only
 assumption, so the result is refused wherever no operand of a declared type or the
 function's signature confirms it (under `toInteger`, or in a comparison of two such
 results), because the compiler would default it to `Integer` there and not wrap.
-Guards must end in one `otherwise`; a second clause, a block
-comment, an unknown name or any other construct stops the suite. The record and
+Guards must end in one `otherwise`; a second clause, an unknown name or any other
+construct stops the suite. Comments are removed first by a small lexer that follows
+the language's rules: line comments (a run of dashes followed by a symbol character
+is an operator, not a comment), nested block comments, and string and character
+literals, inside which a comment marker is text. The record and
 constructor declarations are matched whole, so an added field or constructor also
 stops it.
 
 Three kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
 matching only. A data type whose constructors take no fields is read from its
 declaration, which must derive `Eq`; a value of it is the position of its
-constructor. A text is a string: a literal without escapes, or an input of type
+constructor. A text is a string: a literal whose only escapes are `\\`, `\"`, `\'`,
+`\n`, `\r` and `\t`, or an input of type
 `Text` when the module imports the strict `Data.Text` type and enables string
 literals for it. A `Maybe` of a number, a text or such a constructor is a presence
 flag with a payload, built by `Just` and `Nothing`; a function may return one.
+
+A character is its code point, from 0 to 1114111. Character literals (plain, the
+escapes above, and `\xNN`) are compared with `==`, `/=`, `<`, `<=`, `>` and `>=`,
+and `elem` and `notElem` accept a written-out list of characters or a string literal
+annotated `:: String`. `isDigit`, `isAsciiLower`, `isAsciiUpper`, `isAscii` and
+`isControl` are read as their fixed code-point ranges, and only when the module
+imports the name from `Data.Char` (in an import list, or by importing the whole
+module unqualified) and does not define it itself. Tests that depend on the Unicode
+tables (`isSpace`, `isAlpha`, `isAlphaNum`, `generalCategory` and the rest) are not
+read. Arithmetic on characters and comparison of a character with a number are
+refused.
 
 A function written as several clauses is read with `function`: each pattern is
 `_`, a variable, a constructor, `True`, `False`, a string literal, `Nothing` or
@@ -202,7 +250,7 @@ place of a person reading the file: the module must not redefine a name the
 translator gives a fixed meaning (`max`, `min`, `not`, `otherwise`, `even`, `elem`
 and the like), define an operator or a fixity, import the Prelude explicitly, use
 the C preprocessor, or enable `NoImplicitPrelude`, `RebindableSyntax`,
-`OverloadedLists` or `Strict`. A data type is read only when its own declaration
+`OverloadedLists`, `Strict`, `QuasiQuotes` or `TemplateHaskell`. A data type is read only when its own declaration
 derives `Eq`, so the equality of its constructors is the built-in one: a hand-written
 instance anywhere would then be a duplicate that does not compile. For the same reason a
 type whose constructors are members of a `Data.Set` must derive `Ord` in its declaration:
@@ -1343,6 +1391,555 @@ unknown. Controls: unlisted steps restart; named refund counts as success; succe
 verified again. The provider transport, the permit that starts an execution and the
 balances a refund holds are outside this contract.
 
+## Google identity token segment characters — ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001
+
+Contract [google-token-segment-char-function.json](google-token-segment-char-function.json), producer
+`scripts/verify-google-token-segment-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | validGoogleIdTokenSegmentChar(c) iff c is one of A to Z, a to z, 0 to 9 and the characters - _ |
+| ascii-only | c beyond code point 127 implies not validGoogleIdTokenSegmentChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Sign-in email local part characters — AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [auth-email-local-char-function.json](auth-email-local-char-function.json), producer
+`scripts/verify-auth-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAuthEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidAuthEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Sign-in email domain label characters — AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [auth-email-domain-char-function.json](auth-email-domain-char-function.json), producer
+`scripts/verify-auth-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAuthDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidAuthDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Tournament ASCII digit — EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001
+
+Contract [tournament-digit-char-function.json](tournament-digit-char-function.json), producer
+`scripts/verify-tournament-digit-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Contract recipient email local part characters — CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [contract-email-local-char-function.json](contract-email-local-char-function.json), producer
+`scripts/verify-contract-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidContractEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidContractEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Contract recipient email domain label characters — CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [contract-email-domain-char-function.json](contract-email-domain-char-function.json), producer
+`scripts/verify-contract-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidContractEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidContractEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Release identifier alphanumeric characters — MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001
+
+Contract [release-alphanumeric-char-function.json](release-alphanumeric-char-function.json), producer
+`scripts/verify-release-alphanumeric-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiAlphaNum(c) iff c is one of a to z, A to Z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiAlphaNum(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Artist profile slug characters — ART-PROFILE-SLUG-CHAR-FUNCTION-001
+
+Contract [artist-slug-char-function.json](artist-slug-char-function.json), producer
+`scripts/verify-artist-slug-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isArtistProfileSlugAtom(c) iff c is one of a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isArtistProfileSlugAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy slug characters — ACADEMY-SLUG-CHAR-FUNCTION-001
+
+Contract [academy-slug-char-function.json](academy-slug-char-function.json), producer
+`scripts/verify-academy-slug-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAcademySlugAtom(c) iff c is one of a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAcademySlugAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy email local part characters — ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [academy-email-local-char-function.json](academy-email-local-char-function.json), producer
+`scripts/verify-academy-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAcademyEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidAcademyEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy email domain label characters — ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [academy-email-domain-char-function.json](academy-email-domain-char-function.json), producer
+`scripts/verify-academy-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAcademyEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidAcademyEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Social sync label characters — SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001
+
+Contract [social-sync-label-char-function.json](social-sync-label-char-function.json), producer
+`scripts/verify-social-sync-label-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isSocialSyncLabelChar(c) iff c is one of 0 to 9, a to z, A to Z and the characters - _ |
+| ascii-only | c beyond code point 127 implies not isSocialSyncLabelChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Attachment content type parameter key characters — FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001
+
+Contract [feedback-content-type-key-char-function.json](feedback-content-type-key-char-function.json), producer
+`scripts/verify-feedback-content-type-key-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isContentTypeParameterKeyChar(c) iff c is one of a to z, 0 to 9 and the characters - * |
+| ascii-only | c beyond code point 127 implies not isContentTypeParameterKeyChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Attachment name path separators — FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001
+
+Contract [feedback-path-separator-char-function.json](feedback-path-separator-char-function.json), producer
+`scripts/verify-feedback-path-separator-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPathSeparator(c) iff c is one of / to / and the character backslash |
+| ascii-only | c beyond code point 127 implies not isPathSeparator(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Feedback email local part characters — FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [feedback-email-local-char-function.json](feedback-email-local-char-function.json), producer
+`scripts/verify-feedback-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidFeedbackEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidFeedbackEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Feedback email domain label characters — FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [feedback-email-domain-char-function.json](feedback-email-domain-char-function.json), producer
+`scripts/verify-feedback-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Facebook Graph identifier characters — AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001
+
+Contract [facebook-graph-id-char-function.json](facebook-graph-id-char-function.json), producer
+`scripts/verify-facebook-graph-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isFacebookGraphIdChar(c) iff c is one of a to z, A to Z, 0 to 9 and the characters - _ |
+| ascii-only | c beyond code point 127 implies not isFacebookGraphIdChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Instagram username letters and digits — AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001
+
+Contract [instagram-username-char-function.json](instagram-username-char-function.json), producer
+`scripts/verify-instagram-username-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isInstagramUsernameAtom(c) iff c is one of a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isInstagramUsernameAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Proposal email local part characters — PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [proposal-email-local-char-function.json](proposal-email-local-char-function.json), producer
+`scripts/verify-proposal-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidProposalEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidProposalEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Proposal email domain label characters — PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [proposal-email-domain-char-function.json](proposal-email-domain-char-function.json), producer
+`scripts/verify-proposal-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidProposalDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidProposalDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## School intake email local part characters — SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [school-email-local-char-function.json](school-email-local-char-function.json), producer
+`scripts/verify-school-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## School intake email domain label characters — SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [school-email-domain-char-function.json](school-email-domain-char-function.json), producer
+`scripts/verify-school-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Inventory upload name path separators — INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001
+
+Contract [inventory-path-separator-char-function.json](inventory-path-separator-char-function.json), producer
+`scripts/verify-inventory-path-separator-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPathSeparator(c) iff c is one of / to / and the character backslash |
+| ascii-only | c beyond code point 127 implies not isPathSeparator(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Inventory upload name URL delimiters — INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001
+
+Contract [inventory-url-delimiter-char-function.json](inventory-url-delimiter-char-function.json), producer
+`scripts/verify-inventory-url-delimiter-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUrlDelimiterUploadNameChar(c) iff c is one of ? to ? and the characters # % |
+| ascii-only | c beyond code point 127 implies not isUrlDelimiterUploadNameChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Inventory upload base name letters and digits — INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001
+
+Contract [inventory-base-name-char-function.json](inventory-base-name-char-function.json), producer
+`scripts/verify-inventory-base-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUploadBaseNameAtom(c) iff c is one of A to Z, a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isUploadBaseNameAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Administrator-entered email local part characters — ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [admin-email-local-char-function.json](admin-email-local-char-function.json), producer
+`scripts/verify-admin-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAdminEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidAdminEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Administrator-entered email domain label characters — ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [admin-email-domain-char-function.json](admin-email-domain-char-function.json), producer
+`scripts/verify-admin-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAdminEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidAdminEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy non-visible characters — ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001
+
+Contract [academy-non-visible-char-function.json](academy-non-visible-char-function.json), producer
+`scripts/verify-academy-non-visible-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outside-visible-ascii | flagged(c) iff c <= 32 or c >= 127 |
+| visible-ascii-passes | 33 <= c <= 126 implies not flagged(c) |
+
+Witnesses: space flagged; delete flagged; accented letter flagged; tilde passes.
+Controls: space passes; tilde flagged. Which fields the callers check with it and
+what they do with a flagged character are outside this contract.
+
+## Sign-in throttle limits — AUTH-THROTTLE-LIMIT-FUNCTION-001
+
+Contract [throttle-limit-function.json](throttle-limit-function.json), producer
+`scripts/verify-throttle-limit.py`. The scope ranges over the three constructors of AuthThrottleScope, read from the
+source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-limits | limit(login failure) = 10, limit(sign-up) = 5, limit(password reset) = 5 |
+| limits-positive | limit(s) >= 1 |
+
+Witnesses: ten failed logins; five sign ups. Controls: hundred failed logins; no
+sign ups. What counts as an attempt, the keys the attempts are counted under and the
+window are outside this contract.
+
+## Sign-in throttle windows — AUTH-THROTTLE-WINDOW-FUNCTION-001
+
+Contract [throttle-window-function.json](throttle-window-function.json), producer
+`scripts/verify-throttle-window.py`. The scope ranges over the three constructors of AuthThrottleScope, read from the
+source; the products are computed in Integer.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-windows | window(login failure) = 900, window(sign-up) = 3600, window(password reset) = 3600 |
+| window-bounds | 900 <= window(s) <= 3600 |
+
+Witnesses: quarter hour for logins; hour for resets. Controls: minute and a half for
+logins; half hour for sign ups. The alignment of a window to the clock and the retry
+time reported to the client are outside this contract.
+
+## Sign-in throttle lock-out — AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001
+
+Contract [throttle-locked-out-function.json](throttle-locked-out-function.json), producer
+`scripts/verify-throttle-locked-out.py`. The scope ranges over the three constructors of AuthThrottleScope and the count over
+every signed 64-bit value; authThrottleLimit is read from its own definition.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| locked-at-the-limit | lockedOut(s, n) iff n >= limit(s) |
+| not-locked-below-five | n <= 4 implies not lockedOut(s, n) |
+
+Witnesses: tenth failed login locks; ninth failed login does not; fifth sign up
+locks. Controls: one attempt more; three sign ups. When the count is read and what
+the client is told are outside this contract.
+
+## Sign-in throttle over the limit — AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001
+
+Contract [throttle-over-limit-function.json](throttle-over-limit-function.json), producer
+`scripts/verify-throttle-over-limit.py`. The scope ranges over the three constructors of AuthThrottleScope and the count over
+every signed 64-bit value; authThrottleLimit is read from its own definition.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| over-beyond-the-limit | overLimit(s, n) iff n > limit(s) |
+| limit-itself-served | n <= 5 implies not overLimit(s, n) |
+
+Witnesses: sixth sign up refused; fifth sign up served; tenth failed login served.
+Controls: limit itself refused; twenty failed logins. When an attempt is consumed
+and what the client is told are outside this contract.
+
+## Login counter limits — AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001
+
+Contract [login-counter-limit-function.json](login-counter-limit-function.json), producer
+`scripts/verify-login-counter-limit.py`. The counter ranges over the three constructors of LoginCounter, read from the source
+and compared in declaration order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-limits | limit(identifier at address) = 10, limit(address) = 50, limit(identifier) = 100 |
+| wider-counter-not-lower | a declared before b implies limit(a) <= limit(b) |
+
+Witnesses: ten for identifier at address; hundred for identifier. Controls: address
+below pair; thousand for identifier. How the address and the identifier of a request
+are derived and which counters a request touches are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -1366,7 +1963,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 168 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 234 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -1391,7 +1988,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 68 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 101 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
