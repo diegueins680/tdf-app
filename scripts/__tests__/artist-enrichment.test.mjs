@@ -30,6 +30,8 @@ import {
   reportableLinkUrl,
   RetriableExternalProviderError,
   retryAfterDelayMs,
+  spotifyTokenNeedsRenewal,
+  spotifyTokenSource,
   retryDelayMs,
   retryFetch,
   RetryFetchExhaustedError,
@@ -680,4 +682,26 @@ test('an explicit image for the artist skips automatic internal media reuse', ()
   assert.equal(explicitImageRequested(profile, { imageSourceUrl: null, artistId: 7 }), false);
   assert.equal(explicitImageRequested(profile, { imageSourceUrl: 'https://example.test/a.jpg', artistId: 8 }), false);
   assert.equal(explicitImageRequested(profile, {}), false);
+});
+
+test('the Spotify token is requested again before it expires during a long run', async () => {
+  assert.equal(spotifyTokenNeedsRenewal(10_000_000, 10_000_000 - 120_001), false);
+  assert.equal(spotifyTokenNeedsRenewal(10_000_000, 10_000_000 - 120_000), true);
+  assert.equal(spotifyTokenNeedsRenewal(undefined, 0), true);
+
+  let nowMs = 0;
+  let requests = 0;
+  const token = spotifyTokenSource({
+    now: () => nowMs,
+    request: async () => { requests += 1; return { token: `token-${requests}`, expiresInSeconds: 3600 }; },
+  });
+  assert.deepEqual(await Promise.all([token(), token()]), ['token-1', 'token-1']);
+  nowMs = 3_479_000;
+  assert.equal(await token(), 'token-1');
+  nowMs = 3_480_000;
+  assert.equal(await token(), 'token-2');
+  assert.equal(requests, 2);
+
+  const absent = spotifyTokenSource({ request: async () => null });
+  assert.equal(await absent(), null);
 });
