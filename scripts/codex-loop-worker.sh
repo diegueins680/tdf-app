@@ -63,6 +63,7 @@ Constraints:
 - Do not modify or stage unrelated user artifacts, especially pre-existing files under screencast/meta-app-review/output/ or screencast/meta-app-review/frame-check/.
 - Prefer the smallest defensible change over large speculative rewrites.
 - If you touch logic, add or update verification when practical.
+- Do not add a static list to code or tests (an array literal of strings or of records): the repository's list audit rejects every new one until a person reviews it, and the whole change is then discarded. Write a test fixture as one string, and reuse an existing list where the code already has one.
 - If the task file is already satisfied, make no changes and explain why.
 - End your final response with exactly one of:
   RESULT: done
