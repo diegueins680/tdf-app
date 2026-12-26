@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Fans/ArtistSimilarity.hs": "45afa0833f03e525d7297346695ca7f22ad51ff81695a5e0ae9a52723c04027a"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001",
+      "category": "source-derived-similarityplaypoints-SMT",
+      "implementation": "TDF.Fans.ArtistSimilarity.playPoints",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The number of plays ranges over every signed 64-bit value; the four guards are read in order.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which plays are eligible, the window and how the points enter the similarity weight are not covered.",
+      "id": "points-table",
+      "claim": "playPoints follows the four bands of the table."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001",
+      "category": "source-derived-similarityplaypoints-SMT",
+      "implementation": "TDF.Fans.ArtistSimilarity.playPoints",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The number of plays ranges over every signed 64-bit value; the four guards are read in order.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which plays are eligible, the window and how the points enter the similarity weight are not covered.",
+      "id": "saturates-at-three",
+      "claim": "playPoints is never negative and never above 3."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001",
+      "category": "source-derived-similarityplaypoints-SMT",
+      "implementation": "TDF.Fans.ArtistSimilarity.playPoints",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The number of plays ranges over every signed 64-bit value; the four guards are read in order.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which plays are eligible, the window and how the points enter the similarity weight are not covered.",
+      "id": "never-fewer-for-more",
+      "claim": "More plays never give fewer points."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Fans/ArtistSimilarity.hs",
+      "reviewedAgainst": "2ba102a14",
+      "currentSha256": "45afa0833f03e525d7297346695ca7f22ad51ff81695a5e0ae9a52723c04027a",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

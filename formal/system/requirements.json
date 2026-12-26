@@ -133,6 +133,8 @@
       "contract": "formal/system/alloy-negative-controls.md",
       "implementation": [
         "scripts/lib/haskell_expr.py",
+        "scripts/lib/function_contract.py",
+        "scripts/repin-function-contracts.py",
         "scripts/lib/smt_suite.py",
         "scripts/lib/verification-evidence.mjs",
         "scripts/verify-system-evidence.mjs",
@@ -38062,6 +38064,1240 @@
           "MKT-NEGOTIATION-TURN-FUNCTION-001:one-side-at-a-time",
           "MKT-NEGOTIATION-TURN-FUNCTION-001:last-mover-waits",
           "MKT-NEGOTIATION-TURN-FUNCTION-001:closed-offers-refuse"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "PAY-COURSE-BASIS-POINTS-FUNCTION-001",
+      "title": "Basis-point rounding function of course checkout",
+      "statement": "roundBasisPoints in TDF.Commerce.CourseCheckout returns amount times basisPoints divided by 10000, rounded to the nearest unit with halves rounded up: the whole amount at 10000 basis points, nothing at zero, and for a non-negative amount and a rate from 0 to 10000 a value between 0 and the amount.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-COURSE-PRICE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Amount in minor units, any integer",
+        "Rate in basis points, any signed 64-bit number"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CourseCheckout.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Truncation instead of rounding",
+        "Halves rounded down",
+        "A result above the amount for a rate up to 10000"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-COURSE-PRICE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-COURSE-PRICE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-COURSE-PRICE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CourseCheckout.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-course-basis-points.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function accepts negative amounts and rates outside 0 to 10000; whether callers pass them belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every integer a and signed 64-bit b with r = roundBasisPoints(a, b): 10000 r <= a b + 5000 < 10000 r + 10000; b = 10000 implies r = a; b = 0 implies r = 0; 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CourseCheckout.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "obligations": [
+          "PAY-COURSE-BASIS-POINTS-FUNCTION-001:rounding",
+          "PAY-COURSE-BASIS-POINTS-FUNCTION-001:whole-and-nothing",
+          "PAY-COURSE-BASIS-POINTS-FUNCTION-001:bounds"
+        ],
+        "parent": "PAY-COURSE-PRICE-001"
+      }
+    },
+    {
+      "id": "PAY-DOMO-BASIS-POINTS-FUNCTION-001",
+      "title": "Basis-point rounding function of Domo quotes",
+      "statement": "roundBasisPoints in TDF.Commerce.DomoQuotes returns amount times basisPoints divided by 10000, rounded to the nearest unit with halves rounded up: the whole amount at 10000 basis points, nothing at zero, and for a non-negative amount and a rate from 0 to 10000 a value between 0 and the amount.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-DOMO-QUOTE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Amount in minor units, any integer",
+        "Rate in basis points, any signed 64-bit number"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DomoQuotes.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Truncation instead of rounding",
+        "Halves rounded down",
+        "A result above the amount for a rate up to 10000"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-DOMO-QUOTE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-DOMO-QUOTE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-DOMO-QUOTE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DomoQuotes.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-domo-basis-points.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function accepts negative amounts and rates outside 0 to 10000; whether callers pass them belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every integer a and signed 64-bit b with r = roundBasisPoints(a, b): 10000 r <= a b + 5000 < 10000 r + 10000; b = 10000 implies r = a; b = 0 implies r = 0; 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DomoQuotes.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "obligations": [
+          "PAY-DOMO-BASIS-POINTS-FUNCTION-001:rounding",
+          "PAY-DOMO-BASIS-POINTS-FUNCTION-001:whole-and-nothing",
+          "PAY-DOMO-BASIS-POINTS-FUNCTION-001:bounds"
+        ],
+        "parent": "PAY-DOMO-QUOTE-001"
+      }
+    },
+    {
+      "id": "EVT-TICKET-BASIS-POINTS-FUNCTION-001",
+      "title": "Basis-point rounding function of event tickets",
+      "statement": "roundBasisPoints in TDF.Commerce.EventTickets returns amount times basisPoints divided by 10000, rounded to the nearest unit with halves rounded up: the whole amount at 10000 basis points, nothing at zero, and for a non-negative amount and a rate from 0 to 10000 a value between 0 and the amount.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TICKET-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Amount in minor units, any integer",
+        "Rate in basis points, any signed 64-bit number"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.EventTickets.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Truncation instead of rounding",
+        "Halves rounded down",
+        "A result above the amount for a rate up to 10000"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TICKET-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TICKET-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TICKET-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/EventTickets.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-ticket-basis-points.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function accepts negative amounts and rates outside 0 to 10000; whether callers pass them belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every integer a and signed 64-bit b with r = roundBasisPoints(a, b): 10000 r <= a b + 5000 < 10000 r + 10000; b = 10000 implies r = a; b = 0 implies r = 0; 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.EventTickets.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "obligations": [
+          "EVT-TICKET-BASIS-POINTS-FUNCTION-001:rounding",
+          "EVT-TICKET-BASIS-POINTS-FUNCTION-001:whole-and-nothing",
+          "EVT-TICKET-BASIS-POINTS-FUNCTION-001:bounds"
+        ],
+        "parent": "EVT-TICKET-001"
+      }
+    },
+    {
+      "id": "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001",
+      "title": "Basis-point rounding function of service bookings",
+      "statement": "roundBasisPoints in TDF.Commerce.ServiceBookings returns amount times basisPoints divided by 10000, rounded to the nearest unit with halves rounded up: the whole amount at 10000 basis points, nothing at zero, and for a non-negative amount and a rate from 0 to 10000 a value between 0 and the amount.",
+      "domain": "BOOK",
+      "actors": [
+        "Caller of the named function; see BOOK-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Amount in minor units, any integer",
+        "Rate in basis points, any signed 64-bit number"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ServiceBookings.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Truncation instead of rounding",
+        "Halves rounded down",
+        "A result above the amount for a rate up to 10000"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; BOOK-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to BOOK-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; BOOK-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ServiceBookings.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-service-basis-points.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function accepts negative amounts and rates outside 0 to 10000; whether callers pass them belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every integer a and signed 64-bit b with r = roundBasisPoints(a, b): 10000 r <= a b + 5000 < 10000 r + 10000; b = 10000 implies r = a; b = 0 implies r = 0; 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ServiceBookings.roundBasisPoints; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not part of this contract",
+        "obligations": [
+          "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001:rounding",
+          "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001:whole-and-nothing",
+          "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001:bounds"
+        ],
+        "parent": "BOOK-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "MKT-MERCH-SETTLEMENT-NET-FUNCTION-001",
+      "title": "Store settlement order net function",
+      "statement": "settlementOrderNet returns what the seller is owed for one order, less what was refunded to the buyer, plus the commission given back on that refund, computed exactly; it is negative exactly when the refund exceeds the other two together.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-FEE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Seller net in minor units, signed 64-bit",
+        "Refunded amount in minor units, signed 64-bit",
+        "Commission adjustment in minor units, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MerchProcessorFee.settlementOrderNet; how the three amounts are read from the settlement rows and what a negative line does to a settlement are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result that wraps at 64 bits",
+        "A refund added instead of subtracted",
+        "A dropped commission adjustment"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-FEE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-FEE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-FEE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-merch-settlement-net.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function does not require its inputs to be non-negative; the settlement rows own that."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all signed 64-bit s, f, a: net = s - f + a as an exact integer; net < 0 iff s + a < f",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MerchProcessorFee.settlementOrderNet; how the three amounts are read from the settlement rows and what a negative line does to a settlement are not part of this contract",
+        "obligations": [
+          "MKT-MERCH-SETTLEMENT-NET-FUNCTION-001:net-exact",
+          "MKT-MERCH-SETTLEMENT-NET-FUNCTION-001:net-sign"
+        ],
+        "parent": "MKT-MERCH-FEE-001"
+      }
+    },
+    {
+      "id": "EVT-OPERATIONS-SAFE-ID-FUNCTION-001",
+      "title": "Event operations safe identifier function",
+      "statement": "isSafePositiveInteger holds exactly for the numbers from 1 to 9007199254740991 (2^53 - 1), the positive integers a JSON client can carry without loss.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-OPERATIONS-COMMANDS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Identifier, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.EventOperations.Types.isSafePositiveInteger; the handlers that call the function and whether an identifier in range exists are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or a negative identifier",
+        "An identifier of 2^53 or more"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-OPERATIONS-COMMANDS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-OPERATIONS-COMMANDS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-OPERATIONS-COMMANDS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/EventOperations/Types.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-operations-safe-id.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function checks the range only; whether the identifier names an existing row belongs to the handlers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every signed 64-bit v: isSafePositiveInteger(v) iff 1 <= v <= 2^53 - 1",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.EventOperations.Types.isSafePositiveInteger; the handlers that call the function and whether an identifier in range exists are not part of this contract",
+        "obligations": [
+          "EVT-OPERATIONS-SAFE-ID-FUNCTION-001:safe-range"
+        ],
+        "parent": "EVT-OPERATIONS-COMMANDS-001"
+      }
+    },
+    {
+      "id": "EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001",
+      "title": "Tournament third-place match function",
+      "statement": "thirdPlaceEffective holds exactly when a third-place match was requested and the draw has at least four pairs, the fewest that produce two semi-final losers.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TOURNAMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Whether a third-place match was requested",
+        "Number of pairs in the draw, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Events.TournamentBracket.thirdPlaceEffective; the draw size limits and how the bracket places the match are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A third-place match in a draw of fewer than four pairs",
+        "A third-place match nobody requested"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TOURNAMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TOURNAMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TOURNAMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Events/TournamentBracket.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-tournament-third-place.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function does not bound the number of pairs from above; the draw limits own that."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For both values of requested and every signed 64-bit pairs: effective iff requested and pairs >= 4",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Events.TournamentBracket.thirdPlaceEffective; the draw size limits and how the bracket places the match are not part of this contract",
+        "obligations": [
+          "EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001:requested-with-four-pairs",
+          "EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001:never-below-four-pairs"
+        ],
+        "parent": "EVT-TOURNAMENT-001"
+      }
+    },
+    {
+      "id": "EVT-TOURNAMENT-SIDE-FUNCTION-001",
+      "title": "Tournament bracket side function",
+      "statement": "sideFor places even positions on side A and odd positions on side B, so two consecutive positions are always on opposite sides.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TOURNAMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Position in the round, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Events.TournamentBracket.sideFor; how positions are assigned to matches and pairs are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Two consecutive positions on the same side",
+        "An even position on side B"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TOURNAMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TOURNAMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TOURNAMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Events/TournamentBracket.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-tournament-side.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Negative positions are accepted and follow the same parity rule; the bracket never produces them."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every signed 64-bit p: sideFor(p) = A iff p is even; for p below the largest value, sideFor(p) /= sideFor(p + 1)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Events.TournamentBracket.sideFor; how positions are assigned to matches and pairs are not part of this contract",
+        "obligations": [
+          "EVT-TOURNAMENT-SIDE-FUNCTION-001:even-on-side-a",
+          "EVT-TOURNAMENT-SIDE-FUNCTION-001:only-two-sides",
+          "EVT-TOURNAMENT-SIDE-FUNCTION-001:neighbours-on-opposite-sides"
+        ],
+        "parent": "EVT-TOURNAMENT-001"
+      }
+    },
+    {
+      "id": "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001",
+      "title": "Artist similarity play points function",
+      "statement": "playPoints gives 3 points for ten or more eligible plays, 2 for three to nine, 1 for one or two and 0 otherwise, so repeated plays saturate at 3 and more plays never give fewer points.",
+      "domain": "COMMUNITY",
+      "actors": [
+        "Caller of the named function; see COMMUNITY-ARTIST-SIMILARITY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Number of eligible plays in the window, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Fans.ArtistSimilarity.playPoints; which plays are eligible, the window and how the points enter the similarity weight are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "More than 3 points for plays",
+        "Points for no play",
+        "Fewer points for more plays"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; COMMUNITY-ARTIST-SIMILARITY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to COMMUNITY-ARTIST-SIMILARITY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; COMMUNITY-ARTIST-SIMILARITY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Fans/ArtistSimilarity.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-similarity-play-points.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "A negative count is treated as no play; the play counts are never negative."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every signed 64-bit n: points = 3 if n >= 10, 2 if 3 <= n <= 9, 1 if 1 <= n <= 2, 0 otherwise; n <= k implies points(n) <= points(k)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Fans.ArtistSimilarity.playPoints; which plays are eligible, the window and how the points enter the similarity weight are not part of this contract",
+        "obligations": [
+          "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001:points-table",
+          "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001:saturates-at-three",
+          "COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001:never-fewer-for-more"
+        ],
+        "parent": "COMMUNITY-ARTIST-SIMILARITY-001"
+      }
+    },
+    {
+      "id": "EVT-INVOICE-PROVINCE-FUNCTION-001",
+      "title": "Buyer identification province code function",
+      "statement": "provinceValid holds exactly for the province codes 1 to 24 and for code 30, the one used for identifications issued abroad.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TICKET-INVOICE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Province code, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Invoice.BuyerIdentity.provinceValid; how the code is taken from an identification number and the check digit are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Province code 0",
+        "Province codes 25 to 29",
+        "Province codes above 30"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TICKET-INVOICE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TICKET-INVOICE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TICKET-INVOICE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Invoice/BuyerIdentity.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-invoice-province.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The set of codes is the one the source states; whether the tax authority adds a code is outside the function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every signed 64-bit p: provinceValid(p) iff 1 <= p <= 24 or p = 30",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Invoice.BuyerIdentity.provinceValid; how the code is taken from an identification number and the check digit are not part of this contract",
+        "obligations": [
+          "EVT-INVOICE-PROVINCE-FUNCTION-001:province-codes",
+          "EVT-INVOICE-PROVINCE-FUNCTION-001:gap-refused"
+        ],
+        "parent": "EVT-TICKET-INVOICE-001"
+      }
+    },
+    {
+      "id": "REP-CONFIDENCE-FUNCTION-001",
+      "title": "Reputation confidence band function",
+      "statement": "confidenceFor maps a number of ratings to a confidence band: forming below 3, low from 3 to 7, moderate from 8 to 24 and high from 25, so more ratings never lower the band.",
+      "domain": "REP",
+      "actors": [
+        "Caller of the named function; see REP-SELF-SERVICE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Number of ratings, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Reputation.confidenceFor; which ratings count and how the band is shown are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A higher band for fewer ratings",
+        "A band other than the four declared"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; REP-SELF-SERVICE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to REP-SELF-SERVICE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; REP-SELF-SERVICE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Reputation.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-reputation-confidence.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "A negative count is treated as forming; counts are never negative."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every signed 64-bit n: band = Forming if n <= 2, Low if 3 <= n <= 7, Moderate if 8 <= n <= 24, High otherwise; n <= k implies band(n) <= band(k) in declaration order",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Reputation.confidenceFor; which ratings count and how the band is shown are not part of this contract",
+        "obligations": [
+          "REP-CONFIDENCE-FUNCTION-001:confidence-bands",
+          "REP-CONFIDENCE-FUNCTION-001:never-lower-for-more"
+        ],
+        "parent": "REP-SELF-SERVICE-001"
+      }
+    },
+    {
+      "id": "PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001",
+      "title": "PayPhone Button confirmation readiness function",
+      "statement": "payPhoneButtonConfirmationReady holds exactly when all four parts of the confirmation path are available: the query worker, permission to query the account, notification intake and the key intake stores its events with.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-PAYPHONE-CARD-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Whether the query worker is available",
+        "Whether querying the account is permitted",
+        "Whether notification intake is available",
+        "Whether the intake key is available"
+      ],
+      "state": {
+        "boundary": "TDF.Server.PaymentAvailability.payPhoneButtonConfirmationReady; how each flag is determined and what the checkout does with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Readiness with any of the four parts missing"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-PAYPHONE-CARD-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-PAYPHONE-CARD-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-PAYPHONE-CARD-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/PaymentAvailability.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-payphone-confirmation-ready.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function combines four flags; how each flag is determined belongs to the availability checks."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all truth values of the four flags: ready iff all four hold",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Server.PaymentAvailability.payPhoneButtonConfirmationReady; how each flag is determined and what the checkout does with the result are not part of this contract",
+        "obligations": [
+          "PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001:all-four-parts",
+          "PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001:any-missing-part-blocks"
+        ],
+        "parent": "PAY-PAYPHONE-CARD-001"
+      }
+    },
+    {
+      "id": "AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001",
+      "title": "Social account delivery eligibility function",
+      "statement": "deliveryEligible holds exactly when a stored social account is designated by an administrator, connected and holding a token; only then may it be used as a platform delivery or backfill channel.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-SOCIAL-OAUTH-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Whether an administrator designated the account",
+        "Whether the account is connected",
+        "Whether the account holds a token"
+      ],
+      "state": {
+        "boundary": "TDF.Social.AccountOwnership.deliveryEligible; how the flags are read from the stored account and whether the token is still valid are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Delivery through an account that is not designated",
+        "Delivery through a disconnected account",
+        "Delivery through an account without a token"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-SOCIAL-OAUTH-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-SOCIAL-OAUTH-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-SOCIAL-OAUTH-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Social/AccountOwnership.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-social-delivery-eligible.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function combines three flags; how each is read from the stored account belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For all truth values of the three flags: eligible iff designated and connected and hasToken",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Social.AccountOwnership.deliveryEligible; how the flags are read from the stored account and whether the token is still valid are not part of this contract",
+        "obligations": [
+          "AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001:all-three-conditions",
+          "AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001:undesignated-never-delivers"
+        ],
+        "parent": "AUTH-SOCIAL-OAUTH-001"
+      }
+    },
+    {
+      "id": "SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001",
+      "title": "Discover promoted candidate count function",
+      "statement": "promotedCount returns half the page size rounded down, and zero for a page size of zero or below, so affinity never places more than half a page first.",
+      "domain": "SOCIAL",
+      "actors": [
+        "Caller of the named function; see SOCIAL-DISCOVER-AFFINITY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Page size, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Social.DiscoverAffinity.promotedCount; the page size limits and which candidates are promoted are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "More promoted candidates than half the page",
+        "A negative count"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SOCIAL-DISCOVER-AFFINITY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SOCIAL-DISCOVER-AFFINITY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SOCIAL-DISCOVER-AFFINITY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Social/DiscoverAffinity.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-discover-promoted-count.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function does not bound the page size from above; the request limits own that."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every signed 64-bit s with c = promotedCount(s): c >= 0 and 2 c <= max(0, s); s >= 0 implies 2 c <= s < 2 c + 2",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Social.DiscoverAffinity.promotedCount; the page size limits and which candidates are promoted are not part of this contract",
+        "obligations": [
+          "SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001:at-most-half-a-page",
+          "SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001:half-rounded-down"
+        ],
+        "parent": "SOCIAL-DISCOVER-AFFINITY-001"
+      }
+    },
+    {
+      "id": "SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001",
+      "title": "Discover affinity statement gate function",
+      "statement": "runsAffinityStatement holds exactly when the affinity gate is on and the database function is installed; with either missing a request runs the plain form.",
+      "domain": "SOCIAL",
+      "actors": [
+        "Caller of the named function; see SOCIAL-DISCOVER-AFFINITY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Whether the affinity gate is on",
+        "Whether the database function is installed"
+      ],
+      "state": {
+        "boundary": "TDF.Social.DiscoverAffinity.runsAffinityStatement; how the gate and the installation are detected, and the opt-out of the actor are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "The affinity form with the gate off",
+        "The affinity form without the installed function"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SOCIAL-DISCOVER-AFFINITY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SOCIAL-DISCOVER-AFFINITY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SOCIAL-DISCOVER-AFFINITY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Social/DiscoverAffinity.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-discover-affinity-gate.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The opt-out of the actor is honoured inside the database function, not here."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For both values of each flag: runs iff gateOn and installed",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Social.DiscoverAffinity.runsAffinityStatement; how the gate and the installation are detected, and the opt-out of the actor are not part of this contract",
+        "obligations": [
+          "SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001:gate-and-installation",
+          "SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001:gate-off-never-runs"
+        ],
+        "parent": "SOCIAL-DISCOVER-AFFINITY-001"
+      }
+    },
+    {
+      "id": "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001",
+      "title": "Discover interaction evidence units function",
+      "statement": "evidenceUnits counts each reaction once and each reply twice, ignores negative counts and caps the total at 20, so the result is always between 0 and 20 for counts up to one thousand million.",
+      "domain": "SOCIAL",
+      "actors": [
+        "Caller of the named function; see SOCIAL-DISCOVER-AFFINITY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Number of reactions, signed 64-bit",
+        "Number of replies, signed 64-bit"
+      ],
+      "state": {
+        "boundary": "TDF.Social.DiscoverAffinity.evidenceUnits, TDF.Social.DiscoverAffinity.interactionCap, TDF.Social.DiscoverAffinity.replyWeight; how reactions and replies are counted, the window and how units order candidates are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "More than 20 units",
+        "A negative number of units",
+        "A reply weighted differently from 2"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SOCIAL-DISCOVER-AFFINITY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SOCIAL-DISCOVER-AFFINITY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SOCIAL-DISCOVER-AFFINITY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Social/DiscoverAffinity.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-discover-evidence-units.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Counts above one thousand million are outside the stated domain; near the largest 64-bit value the weighted sum wraps."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "interactionCap = 20 and replyWeight = 2; for reactions x and replies y between -10^9 and 10^9: units = min(20, max(0, x) + 2 max(0, y)) and 0 <= units <= 20",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Social.DiscoverAffinity.evidenceUnits, TDF.Social.DiscoverAffinity.interactionCap, TDF.Social.DiscoverAffinity.replyWeight; how reactions and replies are counted, the window and how units order candidates are not part of this contract",
+        "obligations": [
+          "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001:cap-and-weight",
+          "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001:capped-weighted-sum",
+          "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001:unit-bounds"
+        ],
+        "parent": "SOCIAL-DISCOVER-AFFINITY-001"
+      }
+    },
+    {
+      "id": "MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001",
+      "title": "Negotiation next round actor function",
+      "statement": "nextRoundActor names the participant expected to produce the next round: always the other one, so counter-offers alternate strictly and two rounds return the turn to the same participant.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Negotiation actor who produced the last round (applicant or author)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.nextRoundActor; the validity of a whole chain of rounds and who a session stands for are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "The same participant producing two consecutive rounds"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-negotiation-next-actor.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function knows two actors only; an administrator never produces a round."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For both actors a: nextRoundActor(a) /= a and nextRoundActor(nextRoundActor(a)) = a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.nextRoundActor; the validity of a whole chain of rounds and who a session stands for are not part of this contract",
+        "obligations": [
+          "MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001:other-participant",
+          "MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001:turn-returns-after-two-rounds"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001",
+      "title": "Classified states that close offers function",
+      "statement": "classifiedClosesOffers holds exactly for the filled, expired, withdrawn, moderated and rejected states of a classified; a draft, a classified pending moderation, a published one and a paused one keep their open offers.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Classified status (one of its nine states)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.classifiedClosesOffers; the reason recorded on a closed offer and the statements that close the offers are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Open offers closed by pausing a classified",
+        "Open offers kept on a filled, expired, withdrawn, moderated or rejected classified"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-classified-closes-offers.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Which reason a closed offer receives belongs to closureRejectionReason, outside this contract."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every classified status s: closes(s) iff s in {filled, expired, withdrawn, moderated, rejected}",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.classifiedClosesOffers; the reason recorded on a closed offer and the statements that close the offers are not part of this contract",
+        "obligations": [
+          "MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001:closing-states",
+          "MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001:open-states-keep-offers",
+          "MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001:every-state-decided"
         ],
         "parent": "MKT-DEMAND-OFFER-001"
       }

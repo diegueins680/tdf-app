@@ -5,6 +5,7 @@ from itertools import islice
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -27,6 +28,7 @@ suite = overlap.smt_suite
 deposit = load('deposit', 'scripts/verify-deposit-policy.py')
 cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
 hs = deposit.hs
+fc = load('fc', 'scripts/lib/function_contract.py')
 cart = load('cart', 'scripts/verify-cart-amount.py')
 lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 tip = load('tip', 'scripts/verify-artist-tip-fee.py')
@@ -353,9 +355,227 @@ class ExpressionTests(unittest.TestCase):
             'second declaration': source + 'data Mode = Off\n',
             'repeated constructor': source.replace('Off | On | Auto', 'Off | On | Off'),
             'missing': source.replace('data Mode', 'data Other'),
+            'hand-written equality': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'instance Eq Mode where\n  _ == _ = True\n',
+            'no deriving clause': source.replace('  deriving (Eq, Show)\n', ''),
+            'equality derived elsewhere': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'deriving instance Eq Mode\n',
+            'deriving strategy': source.replace('deriving (Eq, Show)', 'deriving stock (Eq, Show)'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 hs.constructors(changed, 'Mode')
+
+
+class FunctionContractLibraryTests(unittest.TestCase):
+    SOURCE = ('module Sample where\n\nimport Data.Int (Int64)\n\n'
+              'data Level = Bronze | Silver | Gold\n  deriving (Eq, Show)\n\n'
+              'threshold :: Int64\nthreshold = 100\n\n'
+              'bonus :: Int64 -> Int64\nbonus points\n  | even points = 2\n  | otherwise = 1\n\n'
+              'levelFor :: Maybe Int64 -> Bool -> Level\n'
+              'levelFor Nothing _ = Bronze\n'
+              'levelFor (Just points) member\n'
+              '  | member && points + bonus points >= threshold = Gold\n'
+              '  | points >= 10 = Silver\n'
+              '  | otherwise = Bronze\n')
+
+    def level(self, source, has_points, points, member):
+        import z3
+        module = fc.Module(source)
+        module.use('threshold', 'bonus')
+        earned, is_member = module.variable('points', 'Maybe Int64'), module.variable('member', 'Bool')
+        value = module.call('levelFor', earned, is_member)
+        self.assertEqual(value.kind, 'data Level')
+        given = [(earned.term[0], z3.BoolVal(has_points)), (earned.term[1], z3.IntVal(points)),
+                 (is_member.term, z3.BoolVal(member))]
+        result = z3.simplify(z3.substitute(value.term, *given)).as_long()
+        return next(name for name in ('Bronze', 'Silver', 'Gold') if module.constructor(name).as_long() == result)
+
+    def test_module_reads_signatures_constants_and_other_definitions(self):
+        for arguments, expected in (((False, 500, True), 'Bronze'), ((True, 98, True), 'Gold'),
+                                    ((True, 97, True), 'Silver'), ((True, 98, False), 'Silver'),
+                                    ((True, 9, True), 'Bronze'), ((True, 99, True), 'Gold')):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.level(self.SOURCE, *arguments), expected)
+        module = fc.Module(self.SOURCE)
+        self.assertEqual(module.signature('levelFor'), (['Maybe Int64', 'Bool'], 'data Level'))
+        self.assertEqual(module.signature('threshold'), ([], 'Int64'))
+        points = module.variable('points', 'Int64')
+        import z3
+        solver = z3.Solver()
+        solver.add(module.domain(), z3.Or(points.term > 2**63 - 1, points.term < -2**63))
+        self.assertEqual(solver.check(), z3.unsat)
+        with self.assertRaises(hs.Unsupported):
+            module.call('bonus', module.variable('wide', 'Integer'))
+        with self.assertRaises(hs.Unsupported):
+            module.call('bonus', points, points)
+        with self.assertRaises(hs.Unsupported):
+            module.call('levelFor', module.variable('other', 'Maybe Int64'), points)
+        with self.assertRaises(hs.Unsupported):
+            module.constructor('Platinum')
+        for written in ('Text', '[Int]', 'Maybe Bool', 'Maybe (Maybe Int)', 'Level -> Level', 'a', '(Int, Int)'):
+            with self.subTest(type=written), self.assertRaises(hs.Unsupported):
+                module.kind(written)
+        for name, changed in {
+            'constrained signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus :: Integral a => a -> a'),
+            'two-line signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64 -> Int64'),
+            'missing signature': self.SOURCE.replace('bonus :: Int64 -> Int64\n', ''),
+            'undefined name in a body': self.SOURCE.replace('bonus points >= threshold', 'bonus points >= ceiling'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.level(changed, True, 98, True)
+
+    def test_module_context_is_refused_when_it_could_change_meanings(self):
+        for name, changed in {
+            'redefined max': self.SOURCE + '\nmax :: Int64 -> Int64 -> Int64\nmax a _ = a\n',
+            'redefined even': self.SOURCE + '\neven :: Int64 -> Bool\neven _ = True\n',
+            'redefined otherwise': self.SOURCE + '\notherwise :: Bool\notherwise = False\n',
+            'operator definition': self.SOURCE + '\n(>=) :: Int64 -> Int64 -> Bool\n(>=) _ _ = True\n',
+            'infix operator definition': self.SOURCE + '\na >= b = True\n',
+            'fixity declaration': self.SOURCE + '\ninfixl 6 `plus`\n',
+            'hidden Prelude': self.SOURCE.replace('import Data.Int (Int64)', 'import Prelude hiding (max)\nimport Data.Int (Int64)'),
+            'no implicit Prelude': '{-# LANGUAGE NoImplicitPrelude #-}\n' + self.SOURCE,
+            'rebindable syntax': '{-# LANGUAGE OverloadedStrings, RebindableSyntax #-}\n' + self.SOURCE,
+            'strict extension': '{-# LANGUAGE Strict #-}\n' + self.SOURCE,
+            'compiler option': '{-# OPTIONS_GHC -XCPP #-}\n' + self.SOURCE,
+            'preprocessor line': self.SOURCE.replace('threshold = 100', '#define LIMIT 100\nthreshold = 100'),
+            'block comment': self.SOURCE + '\n{- hidden -}\n',
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                fc.Module(changed)
+        # Names that only start like a reserved one, strict containers and ordinary pragmas are fine.
+        fc.Module('{-# LANGUAGE OverloadedStrings #-}\n' + self.SOURCE.replace(
+            'import Data.Int (Int64)', 'import Data.Int (Int64)\nimport qualified Data.Map.Strict as Map')
+            + "\nmaxLevel :: Level\nmaxLevel = Gold\n\nmax' :: Int64\nmax' = 1\n")
+
+    def test_problem_generator_requires_each_mutation_to_apply_once(self):
+        import z3
+
+        def build(module):
+            points = module.variable('points', 'Int64')
+            extra = module.call('bonus', points).term
+            return {'bonus-range': z3.Not(z3.And(extra >= 1, extra <= 2))}, {'odd-points': z3.And(points.term == 3, extra == 1)}
+        good = fc.problems(build, [('bonus-of-three', '  | even points = 2', '  | even points = 3', 'bonus-range')])
+        rows = list(good(self.SOURCE))
+        self.assertEqual([(name, expected) for name, _, expected in rows],
+                         [('bonus-range', 'unsat'), ('witness-odd-points', 'sat'), ('control-bonus-of-three', 'sat')])
+        for name, formula, expected in rows:
+            solver = z3.Solver()
+            solver.add(formula)
+            self.assertEqual(str(solver.check()), expected, name)
+        for mutation in (('absent', '  | even points = 5', '  | even points = 3', 'bonus-range'),
+                         ('unchanged', '  | even points = 2', '  | even points = 2', 'bonus-range'),
+                         ('ambiguous', 'points', 'score', 'bonus-range')):
+            with self.subTest(mutation=mutation[0]), self.assertRaises(ValueError):
+                list(fc.problems(build, [mutation])(self.SOURCE))
+
+    def test_repin_tool_reports_no_stale_pin(self):
+        result = subprocess.run([sys.executable, str(ROOT/'scripts/repin-function-contracts.py'), '--check'],
+                                capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, 'all function contract pins are current'))
+
+
+# Extra source mutations and refused shapes for the suites built on scripts/lib/function_contract.py:
+# suite name -> ({label: (old, new, refuted claim)}, {label: (old, new)}).
+GENERIC_CASES = {
+    'coursebasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'domobasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'ticketbasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'servicebasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'merchsettlementnet': (
+        {'adjustment subtracted': ('  toInteger sellerNet - toInteger refunded + toInteger adjusted',
+                                   '  toInteger sellerNet - toInteger refunded - toInteger adjusted',
+                                   'net-sign')},
+        {'Int64 result': ('settlementOrderNet :: Int64 -> Int64 -> Int64 -> Integer\n', 'settlementOrderNet :: Int64 -> Int64 -> Int64 -> Int64\n'),
+         'fromIntegral': ('  toInteger sellerNet - toInteger refunded + toInteger adjusted', '  fromIntegral sellerNet - toInteger refunded + toInteger adjusted')}),
+    'opssafeid': (
+        {'negative accepted': ('isSafePositiveInteger value = value > 0 && value <= 9007199254740991',
+                               'isSafePositiveInteger value = value /= 0 && value <= 9007199254740991',
+                               'safe-range')},
+        {'Integer identifier': ('isSafePositiveInteger :: Int64 -> Bool\n', 'isSafePositiveInteger :: Integer -> Bool\n'),
+         'named limit': ('isSafePositiveInteger value = value > 0 && value <= 9007199254740991', 'isSafePositiveInteger value = value > 0 && value <= maxSafeInteger')}),
+    'tournamentthirdplace': (
+        {'request alone is enough': ('thirdPlaceEffective requested pairs = requested && pairs >= 4',
+                                     'thirdPlaceEffective requested pairs = requested || pairs >= 4',
+                                     'never-below-four-pairs')},
+        {'Integer pairs': ('thirdPlaceEffective :: Bool -> Int -> Bool\n', 'thirdPlaceEffective :: Bool -> Integer -> Bool\n'),
+         'helper': ('thirdPlaceEffective requested pairs = requested && pairs >= 4', 'thirdPlaceEffective requested pairs = requested && enoughPairs pairs')}),
+    'tournamentside': (
+        {'everyone on b': ('sideFor position = if even position then SideA else SideB',
+                           'sideFor position = if even position then SideB else SideB',
+                           'neighbours-on-opposite-sides')},
+        {'mod': ('sideFor position = if even position then SideA else SideB', 'sideFor position = if position `mod` 2 == 0 then SideA else SideB'),
+         'unknown side': ('sideFor position = if even position then SideA else SideB', 'sideFor position = if even position then SideA else SideC')}),
+    'similarityplaypoints': (
+        {'ten plays give two': ('  | plays >= 10 = 3', '  | plays >= 10 = 2', 'points-table')},
+        {'helper band': ('  | plays >= 10 = 3', '  | heavyListener plays = 3'), 'no otherwise': ('  | plays >= 1 = 1\n  | otherwise = 0', '  | plays >= 1 = 1')}),
+    'invoiceprovince': (
+        {'thirty-one accepted': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                                 'provinceValid province = (province >= 1 && province <= 24) || province == 31',
+                                 'province-codes')},
+        {'helper': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                    'provinceValid province = inRange (1, 24) province || province == 30'),
+         'range list': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                        'provinceValid province = province `elem` [1 .. 24] || province == 30')}),
+    'reputationconfidence': (
+        {'moderate up to twenty-five': ('  | n < 25 = Moderate', '  | n < 26 = Moderate', 'confidence-bands')},
+        {'no otherwise': ('  | otherwise = High', '  | n >= 25 = High'), 'unknown band': ('  | otherwise = High', '  | otherwise = Certain')}),
+    'payphoneconfirmationready': (
+        {'permission optional': ('  queryWorker && queryPermitted && notificationIntake && inboxKey',
+                                 '  queryWorker && notificationIntake && inboxKey',
+                                 'all-four-parts')},
+        {'and of a list': ('  queryWorker && queryPermitted && notificationIntake && inboxKey', '  and [queryWorker, queryPermitted, notificationIntake, inboxKey]'),
+         'three flags': ('payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool -> Bool\n',
+                         'payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool\n')}),
+    'socialdeliveryeligible': (
+        {'designation or connection': ('deliveryEligible designated connected hasToken = designated && connected && hasToken',
+                                       'deliveryEligible designated connected hasToken = (designated || connected) && hasToken',
+                                       'undesignated-never-delivers')},
+        {'and of a list': ('deliveryEligible designated connected hasToken = designated && connected && hasToken',
+                           'deliveryEligible designated connected hasToken = and [designated, connected, hasToken]'),
+         'two flags': ('deliveryEligible :: Bool -> Bool -> Bool -> Bool\n', 'deliveryEligible :: Bool -> Bool -> Bool\n')}),
+    'discoverpromotedcount': (
+        {'whole page': ('promotedCount pageSize = max 0 pageSize `div` 2', 'promotedCount pageSize = max 0 pageSize `div` 1', 'at-most-half-a-page')},
+        {'Integer size': ('promotedCount :: Int -> Int\n', 'promotedCount :: Integer -> Integer\n'),
+         'quot': ('promotedCount pageSize = max 0 pageSize `div` 2', 'promotedCount pageSize = max 0 pageSize `quot` 2')}),
+    'discoveraffinitygate': (
+        {'gate inverted': ('runsAffinityStatement gateOn installed = gateOn && installed',
+                           'runsAffinityStatement gateOn installed = not gateOn && installed',
+                           'gate-and-installation')},
+        {'and of a list': ('runsAffinityStatement gateOn installed = gateOn && installed', 'runsAffinityStatement gateOn installed = and [gateOn, installed]'),
+         'one flag': ('runsAffinityStatement :: Bool -> Bool -> Bool\n', 'runsAffinityStatement :: Bool -> Bool\n')}),
+    'discoverevidenceunits': (
+        {'replies weigh three': ('replyWeight = 2', 'replyWeight = 3', 'capped-weighted-sum')},
+        {'computed cap': ('interactionCap = 20', 'interactionCap = length weights'),
+         'sum of a list': ('  min interactionCap (max 0 reactions + replyWeight * max 0 replies)',
+                           '  min interactionCap (sum [max 0 reactions, replyWeight * max 0 replies])')}),
+    'negotiationnextactor': (
+        {'author keeps the turn': ('nextRoundActor ActorAuthor = ActorApplicant', 'nextRoundActor ActorAuthor = ActorAuthor', 'other-participant')},
+        {'missing clause': ('nextRoundActor ActorAuthor = ActorApplicant\n', ''),
+         'unknown actor': ('nextRoundActor ActorAuthor = ActorApplicant', 'nextRoundActor ActorAuthor = ActorAdmin')}),
+    'classifiedclosesoffers': (
+        {'drafts close': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]',
+                          '  status `elem` [Draft, Filled, Expired, Withdrawn, Moderated, Rejected]',
+                          'open-states-keep-offers')},
+        {'named list': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `elem` closingStates'),
+         'notElem': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `notElem` [Draft, PendingModeration, Published, Paused]')}),
+    # GENERIC-CASE-ROWS
+}
 
 
 class MoneyFunctionTests(unittest.TestCase):
@@ -587,6 +807,13 @@ class MoneyFunctionTests(unittest.TestCase):
             'three arguments': ('counterAllowedFor status ActorApplicant = status', 'counterAllowedFor status ActorApplicant _ = status'),
         })
 
+    def test_function_contract_suites(self):
+        self.assertEqual(set(GENERIC_CASES), set(report.GENERIC_FUNCTION_SUITES))
+        for name, (mutations, shapes) in GENERIC_CASES.items():
+            with self.subTest(suite=name):
+                stem = report.GENERIC_FUNCTION_SUITES[name][1]
+                self.check(load(name, 'scripts/verify-' + stem + '.py'), name, mutations, shapes)
+
     def test_offer_amount(self):
         fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
         priced = 'offerAmountAcceptable _ _ (Just offered) = offered >= 0'
@@ -673,7 +900,8 @@ class ProducerTests(unittest.TestCase):
                                   ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001'),
                                   ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001'),
                                   ('agreementcompletion', 'MKT-AGREEMENT-COMPLETION-FUNCTION-001'),
-                                  ('negotiationturn', 'MKT-NEGOTIATION-TURN-FUNCTION-001')):
+                                  ('negotiationturn', 'MKT-NEGOTIATION-TURN-FUNCTION-001'),
+                                  *((name, row[0]) for name, row in report.GENERIC_FUNCTION_SUITES.items())):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

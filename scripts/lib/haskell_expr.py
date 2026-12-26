@@ -221,8 +221,15 @@ def builtins():
         if value.inferred or not (value.kind in ('Int', 'Int64', 'Integer') or value.kind.startswith('data ')):
             raise Unsupported('Just of a value without a declared number or constructor type')
         return Value((z3.BoolVal(True), value.term), optional(value.kind))
+
+    def parity(wanted):
+        def apply(value):
+            if value.kind not in ('Int', 'Int64', 'Integer') or value.inferred:
+                raise Unsupported('even or odd of a value without a declared number type')
+            return Value(value.term % 2 == wanted, 'Bool')
+        return Function(1, apply)
     return {'max': extreme(True), 'min': extreme(False), 'toInteger': Function(1, to_integer),
-            'not': Function(1, boolean_not),
+            'not': Function(1, boolean_not), 'even': parity(0), 'odd': parity(1),
             'Just': Function(1, just), 'Nothing': Value(None, 'Nothing'), 'otherwise': Value(z3.BoolVal(True), 'Bool'),
             'True': Value(z3.BoolVal(True), 'Bool'), 'False': Value(z3.BoolVal(False), 'Bool'),
             '__numeric__': numeric}
@@ -373,15 +380,19 @@ def guards(body):
 
 
 def constructors(source, name):
-    """Constructor names of `data name = A | B | ...`, none of which takes a field."""
+    """Constructor names of `data name = A | B | ... deriving (Eq, ...)`, none of which takes a field."""
     text = strip_comments(source)
     found = re.findall(r'(?m)^(?:data|newtype|type) ' + re.escape(name) + r'\b([^\n]*(?:\n[ \t]+[^\n]*)*)', text)
     if len(found) != 1:
         raise Unsupported('Expected one declaration of ' + name)
-    match = re.fullmatch(r"= ([A-Z][A-Za-z0-9_']*(?: \| [A-Z][A-Za-z0-9_']*)*)(?: deriving \([A-Za-z, ]*\))?",
+    match = re.fullmatch(r"= ([A-Z][A-Za-z0-9_']*(?: \| [A-Z][A-Za-z0-9_']*)*) deriving \(([A-Za-z, ]*)\)",
                          ' '.join(found[0].split()))
     if not match or not re.search(r'(?m)^data ' + re.escape(name) + r'\b', text):
-        raise Unsupported('Expected constructors without fields in ' + name)
+        raise Unsupported('Expected constructors without fields and a deriving clause in ' + name)
+    # Equality of constructors is read as identity. Deriving Eq in the declaration guarantees it:
+    # a hand-written instance anywhere else would then be a duplicate that does not compile.
+    if 'Eq' not in [derived.strip() for derived in match.group(2).split(',')]:
+        raise Unsupported('Expected ' + name + ' to derive Eq in its declaration')
     names = match.group(1).split(' | ')
     if len(set(names)) != len(names):
         raise Unsupported('Repeated constructor in ' + name)

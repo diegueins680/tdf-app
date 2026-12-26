@@ -43,7 +43,7 @@ NEGOTIATION_ROUNDS_CLAIMS = ('round-limit', 'counter-rounds', 'acceptance-fits')
 OFFER_AMOUNT_CLAIMS = ('fixed-exact', 'negotiable-non-negative', 'accepted-amount-bounds')
 AGREEMENT_COMPLETION_CLAIMS = ('completion-waits-for-balance', 'completion-completes-otherwise', 'cancel-rule')
 NEGOTIATION_TURN_CLAIMS = ('accept-turn', 'counter-turn', 'one-side-at-a-time', 'last-mover-waits', 'closed-offers-refuse')
-SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
+SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/lib/function_contract.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
 # pure function or guard expression, with the complete set of source-derived
@@ -328,6 +328,95 @@ SUITES = {
         },
     },
 }
+# Function contracts whose producer is built on scripts/lib/function_contract.py. One row per
+# requirement: suite name -> (requirement, file name stem, claims, witnesses, controls). The stem
+# names formal/system/<stem>-function.json and scripts/verify-<stem>.py.
+GENERIC_FUNCTION_SUITES = {
+    'coursebasispoints': ('PAY-COURSE-BASIS-POINTS-FUNCTION-001', 'course-basis-points',
+        ('rounding', 'whole-and-nothing', 'bounds'),
+        ('half-rounds-up', 'below-half-rounds-down', 'fifteen-percent', 'negative-half-rounds-up'),
+        ('truncates', 'rounds-up', 'per-mille', 'above-the-amount')),
+    'domobasispoints': ('PAY-DOMO-BASIS-POINTS-FUNCTION-001', 'domo-basis-points',
+        ('rounding', 'whole-and-nothing', 'bounds'),
+        ('half-rounds-up', 'below-half-rounds-down', 'fifteen-percent', 'negative-half-rounds-up'),
+        ('truncates', 'rounds-up', 'per-mille', 'above-the-amount')),
+    'ticketbasispoints': ('EVT-TICKET-BASIS-POINTS-FUNCTION-001', 'ticket-basis-points',
+        ('rounding', 'whole-and-nothing', 'bounds'),
+        ('half-rounds-up', 'below-half-rounds-down', 'fifteen-percent', 'negative-half-rounds-up'),
+        ('truncates', 'rounds-up', 'per-mille', 'above-the-amount')),
+    'servicebasispoints': ('BOOK-SERVICE-BASIS-POINTS-FUNCTION-001', 'service-basis-points',
+        ('rounding', 'whole-and-nothing', 'bounds'),
+        ('half-rounds-up', 'below-half-rounds-down', 'fifteen-percent', 'negative-half-rounds-up'),
+        ('truncates', 'rounds-up', 'per-mille', 'above-the-amount')),
+    'merchsettlementnet': ('MKT-MERCH-SETTLEMENT-NET-FUNCTION-001', 'merch-settlement-net',
+        ('net-exact', 'net-sign'),
+        ('refund-beyond-the-net', 'no-refund', 'beyond-64-bits'),
+        ('refund-added', 'adjustment-dropped', 'computed-in-64-bits')),
+    'opssafeid': ('EVT-OPERATIONS-SAFE-ID-FUNCTION-001', 'operations-safe-id',
+        ('safe-range',),
+        ('largest-safe', 'first-unsafe', 'zero-refused'),
+        ('zero-accepted', 'two-to-the-53-accepted', 'no-upper-limit')),
+    'tournamentthirdplace': ('EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001', 'tournament-third-place',
+        ('requested-with-four-pairs', 'never-below-four-pairs'),
+        ('four-pairs-requested', 'three-pairs-requested', 'not-requested'),
+        ('three-pairs-enough', 'request-ignored', 'five-pairs-needed')),
+    'tournamentside': ('EVT-TOURNAMENT-SIDE-FUNCTION-001', 'tournament-side',
+        ('even-on-side-a', 'only-two-sides', 'neighbours-on-opposite-sides'),
+        ('position-zero-on-a', 'position-one-on-b', 'negative-odd-on-b'),
+        ('sides-swapped', 'everyone-on-a', 'odd-on-a')),
+    'similarityplaypoints': ('COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001', 'similarity-play-points',
+        ('points-table', 'saturates-at-three', 'never-fewer-for-more'),
+        ('ten-plays', 'three-plays', 'one-play', 'no-play'),
+        ('four-points', 'two-plays-count-as-three', 'bands-out-of-order')),
+    'invoiceprovince': ('EVT-INVOICE-PROVINCE-FUNCTION-001', 'invoice-province',
+        ('province-codes', 'gap-refused'),
+        ('first-province', 'last-province', 'issued-abroad', 'zero-refused'),
+        ('twenty-five-accepted', 'abroad-refused', 'zero-accepted')),
+    'reputationconfidence': ('REP-CONFIDENCE-FUNCTION-001', 'reputation-confidence',
+        ('confidence-bands', 'never-lower-for-more'),
+        ('two-ratings-forming', 'three-ratings-low', 'eight-ratings-moderate', 'twenty-five-ratings-high'),
+        ('low-from-two', 'high-from-twenty', 'bands-out-of-order')),
+    'payphoneconfirmationready': ('PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001', 'payphone-confirmation-ready',
+        ('all-four-parts', 'any-missing-part-blocks'),
+        ('everything-available', 'worker-missing', 'key-missing'),
+        ('worker-not-needed', 'key-not-needed', 'either-intake-part')),
+    'socialdeliveryeligible': ('AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001', 'social-delivery-eligible',
+        ('all-three-conditions', 'undesignated-never-delivers'),
+        ('designated-connected-with-token', 'disconnected', 'no-token'),
+        ('designation-not-needed', 'token-not-needed', 'connected-or-token')),
+    'discoverpromotedcount': ('SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001', 'discover-promoted-count',
+        ('at-most-half-a-page', 'half-rounded-down'),
+        ('page-of-twenty', 'page-of-seven', 'page-of-one', 'negative-page-size'),
+        ('rounded-up', 'negative-size-kept', 'a-third')),
+    'discoveraffinitygate': ('SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001', 'discover-affinity-gate',
+        ('gate-and-installation', 'gate-off-never-runs'),
+        ('gate-on-and-installed', 'not-installed', 'gate-off'),
+        ('gate-ignored', 'installation-ignored', 'either-is-enough')),
+    'discoverevidenceunits': ('SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001', 'discover-evidence-units',
+        ('cap-and-weight', 'capped-weighted-sum', 'unit-bounds'),
+        ('capped', 'reply-counts-twice', 'negative-counts-ignored', 'huge-reply-count-wraps'),
+        ('uncapped', 'replies-unweighted', 'negative-reactions-subtract', 'cap-of-thirty')),
+    'negotiationnextactor': ('MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001', 'negotiation-next-actor',
+        ('other-participant', 'turn-returns-after-two-rounds'),
+        ('author-follows-applicant', 'applicant-follows-author'),
+        ('applicant-moves-twice', 'author-moves-twice')),
+    'classifiedclosesoffers': ('MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001', 'classified-closes-offers',
+        ('closing-states', 'open-states-keep-offers', 'every-state-decided'),
+        ('filled-closes', 'paused-keeps', 'published-keeps'),
+        ('pausing-closes', 'expired-keeps', 'tenth-state')),
+    # GENERIC-SUITE-ROWS
+}
+for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():
+    if _name in SUITES or _requirement in FUNCTION_CONTRACTS:
+        raise ValueError('Function suite registered twice: ' + _name)
+    FUNCTION_CONTRACTS[_requirement] = tuple(_requirement + ':' + _claim for _claim in _claims)
+    SUITES[_name] = {
+        'contract': 'formal/system/' + _stem + '-function.json', 'script': 'scripts/verify-' + _stem + '.py',
+        'paths': SUITE_PATHS, 'claims': _claims, 'lemmas': (),
+        'expectations': {**{_claim: 'unsat' for _claim in _claims},
+                         **{'witness-' + _witness: 'sat' for _witness in _witnesses},
+                         **{'control-' + _control: 'sat' for _control in _controls}},
+    }
 
 
 def sha(data):
@@ -457,7 +546,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts, the classified slot accounting, the negotiation counter-offer rounds, the offer amount admission, the agreement completion and cancellation rules and the negotiation turn rules can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund, the cart subtotal, payment authorization and void, the artist tip platform fee and the marketplace agreement processing fee, payment split, commission due and frozen amounts, the classified slot accounting, the negotiation counter-offer rounds, the offer amount admission, the agreement completion and cancellation rules, the negotiation turn rules and the other function contracts in the inventory of this runner, listed in formal/system/function-contracts.md, can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
