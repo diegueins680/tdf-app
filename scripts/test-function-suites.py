@@ -36,6 +36,7 @@ agreement_commission = load('agreement_commission', 'scripts/verify-agreement-co
 agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.py')
 classified_slots = load('classified_slots', 'scripts/verify-classified-slots.py')
 negotiation_rounds = load('negotiation_rounds', 'scripts/verify-negotiation-rounds.py')
+offer_amount = load('offer_amount', 'scripts/verify-offer-amount.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -244,6 +245,90 @@ class ExpressionTests(unittest.TestCase):
         with self.assertRaises(hs.Unsupported):
             hs.strip_comments('x = "a" -- b')
 
+    def test_constructors_maybe_values_and_clauses(self):
+        import z3
+        source = ('data Mode = Off | On | Auto\n  deriving (Eq, Show)\n\n'
+                  'pick :: Mode -> Maybe Int64 -> Int64 -> Int64\n'
+                  'pick Off _ fallback = fallback\n'
+                  'pick On (Just wanted) _\n  | wanted > 0 = wanted\n  | otherwise = 0\n'
+                  'pick _ chosen fallback = if chosen == Nothing then fallback else fallback + 1\n')
+        self.assertEqual(hs.constructors(source, 'Mode'), ['Off', 'On', 'Auto'])
+        modes = hs.enumeration('Mode', ['Off', 'On', 'Auto'])
+        mode, present, wanted, fallback = z3.Int('mode'), z3.Bool('present'), z3.Int('wanted'), z3.Int('fallback')
+        flag = z3.Bool('flag')
+        domain = z3.And(mode >= 0, mode < 3)
+        arguments = [hs.Value(mode, hs.data('Mode')), hs.Value((present, wanted), hs.optional('Int64')),
+                     hs.Value(fallback, 'Int64')]
+
+        def pick(*values):
+            value = hs.function(source, 'pick', arguments, modes, 'Int64', domain)
+            self.assertEqual((value.kind, value.inferred), ('Int64', False))
+            given = [(mode, z3.IntVal(values[0])), (present, z3.BoolVal(values[1])),
+                     (wanted, z3.IntVal(values[2])), (fallback, z3.IntVal(values[3]))]
+            return z3.simplify(z3.substitute(value.term, *given)).as_long()
+        # The first matching clause decides, guards included; a later clause sees what the earlier ones left.
+        for values, expected in (((0, True, 5, 9), 9), ((1, True, 5, 9), 5), ((1, True, -5, 9), 0),
+                                 ((1, False, 5, 9), 9), ((2, False, 5, 9), 9), ((2, True, 5, 9), 10),
+                                 ((2, True, 5, 2**63 - 1), -2**63)):
+            with self.subTest(values=values):
+                self.assertEqual(pick(*values), expected)
+        names = {**modes, 'mode': arguments[0], 'chosen': arguments[1],
+                 'other': hs.Value((present, fallback), hs.optional('Int64')),
+                 'fallback': arguments[2], 'flag': hs.Value(flag, 'Bool')}
+        for text, values, expected in (
+                ('mode == On', {mode: 1}, True), ('mode /= On', {mode: 1}, False),
+                ('chosen == Nothing', {present: False}, True), ('Nothing /= chosen', {present: False}, False),
+                ('chosen == Just fallback', {present: True, wanted: 3, fallback: 3}, True),
+                ('chosen == Just fallback', {present: False, wanted: 3, fallback: 3}, False),
+                ('chosen == other', {present: False, wanted: 3, fallback: 4}, True),
+                ('chosen == other', {present: True, wanted: 3, fallback: 4}, False),
+                ('(if flag then On else Auto) == Auto', {flag: False}, True)):
+            with self.subTest(expression=text, values=str(values)):
+                value = hs.lower(text, names)
+                given = [(name, z3.BoolVal(v) if isinstance(v, bool) else z3.IntVal(v)) for name, v in values.items()]
+                self.assertEqual((z3.is_true(z3.simplify(z3.substitute(value.term, *given))), value.kind),
+                                 (expected, 'Bool'))
+        for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
+                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else other',
+                     'mode == flag', 'chosen == On', 'Just (fromInteger 1) == chosen', 'chosen && flag', 'Just'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, {**names, 'fromInteger': hs.from_integer('Int64')})
+        last = 'pick _ chosen fallback = if chosen == Nothing then fallback else fallback + 1\n'
+        for name, changed in {
+            'uncovered case': source.replace(last, 'pick Auto chosen fallback = fallback\n'),
+            'guards without otherwise': source.replace('  | otherwise = 0\n', ''),
+            'clause after another definition': source.replace(last, 'other :: Int\nother = 1\n' + last),
+            'two signatures': source + 'pick :: Mode -> Maybe Int64 -> Int64 -> Int64\n',
+            'missing pattern': source.replace('pick Off _ fallback', 'pick Off fallback'),
+            'unknown constructor': source.replace('pick Off _', 'pick Idle _'),
+            'literal pattern': source.replace('pick On (Just wanted) _', 'pick On (Just 0) _'),
+            'nested pattern': source.replace('(Just wanted)', '(Just (wanted))'),
+            'constructor against a number': source.replace('pick Off _ fallback', 'pick Off _ On'),
+            'Maybe pattern against a constructor': source.replace('pick Off _', 'pick Nothing _'),
+            'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
+            'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
+            'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
+            'where block': source.replace(last, last + '  where\n    spare = 1\n'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.assertNotEqual(changed, source)
+                hs.function(changed, 'pick', arguments, modes, 'Int64', domain)
+        # Without the constructor range the wildcard clause still covers everything; without it nothing does.
+        self.assertEqual(hs.function(source, 'pick', arguments, modes, 'Int64', z3.BoolVal(True)).kind, 'Int64')
+        with self.assertRaises(hs.Unsupported):
+            hs.function(source.replace(last, 'pick Auto _ fallback = fallback\npick On Nothing fallback = fallback\n'),
+                        'pick', arguments, modes, 'Int64', z3.BoolVal(True))
+        for name, changed in {
+            'constructor with a field': source.replace('Off | On', 'Off Int | On'),
+            'record': source.replace('data Mode = Off | On | Auto', 'data Mode = Mode { on :: Bool }'),
+            'newtype': source.replace('data Mode = Off | On | Auto', 'newtype Mode = Off'),
+            'second declaration': source + 'data Mode = Off\n',
+            'repeated constructor': source.replace('Off | On | Auto', 'Off | On | Off'),
+            'missing': source.replace('data Mode', 'data Other'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                hs.constructors(changed, 'Mode')
+
 
 class MoneyFunctionTests(unittest.TestCase):
     def check(self, module, name, mutations, shapes):
@@ -431,6 +516,26 @@ class MoneyFunctionTests(unittest.TestCase):
             'unknown name': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 && nextRound < roundLimit'),
         })
 
+    def test_offer_amount(self):
+        fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
+        priced = 'offerAmountAcceptable _ _ (Just offered) = offered >= 0'
+        self.check(offer_amount, 'offeramount', {
+            'fixed admits a missing amount': (fixed, 'offerAmountAcceptable PriceFixed reference offered = offered == Nothing || offered == reference', 'fixed-exact'),
+            'fixed admits any other amount': (fixed, 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered /= reference', 'fixed-exact'),
+            'open treated as fixed': ('offerAmountAcceptable PriceFixed reference offered', 'offerAmountAcceptable PriceOpen reference offered', 'negotiable-non-negative'),
+            'negotiable at the reference refused': (priced, 'offerAmountAcceptable _ reference (Just offered) = offered >= 0 && Just offered /= reference', 'negotiable-non-negative'),
+            'any amount admitted': (priced, 'offerAmountAcceptable _ _ (Just offered) = True', 'accepted-amount-bounds'),
+        }, {
+            'fourth price mode': ('data PriceMode = PriceOpen | PriceSuggested | PriceFixed', 'data PriceMode = PriceOpen | PriceSuggested | PriceFixed | PriceAuction'),
+            'modes in another order': ('data PriceMode = PriceOpen | PriceSuggested | PriceFixed', 'data PriceMode = PriceFixed | PriceOpen | PriceSuggested'),
+            'missing clause': ('offerAmountAcceptable _ _ Nothing = True\n', ''),
+            'Int amounts': ('offerAmountAcceptable :: PriceMode -> Maybe Int64 -> Maybe Int64 -> Bool\n', 'offerAmountAcceptable :: PriceMode -> Maybe Int -> Maybe Int -> Bool\n'),
+            'helper function': (priced, 'offerAmountAcceptable _ _ (Just offered) = nonNegative offered'),
+            'fromMaybe': (fixed, 'offerAmountAcceptable PriceFixed reference offered = fromMaybe 0 offered == fromMaybe 1 reference'),
+            'amount result': ('offerAmountAcceptable _ _ Nothing = True', 'offerAmountAcceptable _ _ Nothing = 0'),
+            'case expression': (priced, 'offerAmountAcceptable _ _ (Just offered) = case offered of\n  0 -> True\n  _ -> offered > 0'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -494,7 +599,8 @@ class ProducerTests(unittest.TestCase):
                                   ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001'),
                                   ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001'),
                                   ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001'),
-                                  ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001')):
+                                  ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001'),
+                                  ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})
