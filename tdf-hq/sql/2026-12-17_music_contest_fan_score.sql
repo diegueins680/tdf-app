@@ -67,8 +67,11 @@ LANGUAGE sql STABLE AS $$
       (SELECT count(DISTINCT target)::int FROM reacts r WHERE r.entry=p.entry AND r.fan=p.fan) AS reacted,
       (SELECT count(DISTINCT target)::int FROM comments c WHERE c.entry=p.entry AND c.fan=p.fan) AS commented
     FROM people p JOIN f ON f.entry=p.entry
-    -- Only verified people outside the band, not excluded by review.
-    WHERE p.fan<>f.artist AND NOT (p.fan=ANY(f.members)) AND fan_identity_has_google(p.fan)
+    -- Only people outside the band, not excluded by review, with both proofs before the close:
+    -- a Google sign-in linked later, like a phone verified later, adds nothing.
+    WHERE p.fan<>f.artist AND NOT (p.fan=ANY(f.members))
+      AND EXISTS(SELECT 1 FROM auth_provider_identity i JOIN user_credential c ON c.id=i.credential_id
+        WHERE c.party_id=p.fan AND c.active AND i.issuer='https://accounts.google.com' AND i.created_at<f.closes_at)
       AND EXISTS(SELECT 1 FROM fan_verified_phone v WHERE v.party=p.fan AND v.verified_at<f.closes_at)
       AND NOT EXISTS(SELECT 1 FROM music_contest_exclusion x WHERE x.entry=p.entry AND x.fan=p.fan))
   SELECT entry,fan,member,reacted,commented,

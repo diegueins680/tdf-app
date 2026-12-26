@@ -17,7 +17,8 @@ CREATE TABLE event_ticket_checkout_runtime(order_id bigint PRIMARY KEY,event_id 
 CREATE TABLE fan_follow(artist_party_id bigint,fan_party_id bigint,created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(artist_party_id,fan_party_id));
 CREATE TABLE user_credential(id bigint PRIMARY KEY, party_id bigint, active boolean);
-CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint, PRIMARY KEY(issuer,subject));
+CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint,
+ created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(issuer,subject));
 CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text,
  reply_status text NOT NULL DEFAULT 'pending');
 CREATE TABLE fan_club(id bigserial PRIMARY KEY, artist_party_id bigint UNIQUE);
@@ -63,10 +64,10 @@ CREATE FUNCTION post(artist_id bigint, author bigint DEFAULT NULL) RETURNS uuid 
   INSERT INTO fan_club(artist_party_id) VALUES(artist_id) ON CONFLICT(artist_party_id) DO NOTHING;
   WITH p AS (INSERT INTO fan_club_post(club_id,fan_party_id) SELECT id,coalesce(author,artist_id) FROM fan_club WHERE artist_party_id=artist_id RETURNING id)
   INSERT INTO interaction_target(entity_kind,entity_key) SELECT 'club_post',id::text FROM p RETURNING id $$;
--- A verified person: Google login plus a bound phone, verified a day ago.
+-- A verified person: Google login linked a year ago plus a bound phone, verified a day ago.
 CREATE FUNCTION person(n bigint) RETURNS void LANGUAGE sql AS $$
   INSERT INTO user_credential VALUES(n,n,true);
-  INSERT INTO auth_provider_identity VALUES('https://accounts.google.com','g'||n,n);
+  INSERT INTO auth_provider_identity VALUES('https://accounts.google.com','g'||n,n,now()-interval '1 year');
   INSERT INTO whats_app_message(external_id,sender_id,text,direction) VALUES('m'||n,'59399'||lpad(n::text,7,'0'),'x','incoming');
   INSERT INTO fan_verified_phone SELECT n,encode(digest('p'||n,'sha256'),'hex'),id,now()-interval '1 day' FROM whats_app_message WHERE external_id='m'||n $$;
 
@@ -196,6 +197,12 @@ INSERT INTO fan_follow(artist_party_id,fan_party_id,created_at) VALUES
   (1,10,now()-interval '60 hours'),(2,11,now()-interval '60 hours'),(2,12,now()-interval '60 hours'),
   (3,13,now()-interval '60 hours'),(1,52,now()-interval '60 hours');
 SELECT ensure(NOT EXISTS(SELECT 1 FROM music_contest_open_support('batalla-de-bandas-2027') WHERE fan=52),'jurors add no fan support');
+-- A Google sign-in linked after the close adds nothing (rehearsed, then undone).
+SAVEPOINT late_google;
+UPDATE auth_provider_identity SET created_at=(SELECT closes_at FROM music_contest WHERE slug='batalla-de-bandas-2027') WHERE credential_id=10;
+SELECT ensure(NOT EXISTS(SELECT 1 FROM music_contest_open_support('batalla-de-bandas-2027') WHERE fan=10),'Google linked at or after the close does not count');
+ROLLBACK TO SAVEPOINT late_google;
+SELECT ensure(EXISTS(SELECT 1 FROM music_contest_open_support('batalla-de-bandas-2027') WHERE fan=10),'Google linked before the close counts');
 
 -- Marks: jurors only, whole numbers 0-100, abstention with a reason, never on one's own band.
 SELECT refuses_as(20,false,'jury-mark',jsonb_build_object('entry',entry_of(1),'score',80),'Solo el jurado');

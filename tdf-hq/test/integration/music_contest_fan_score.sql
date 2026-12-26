@@ -17,7 +17,8 @@ CREATE TABLE event_ticket_checkout_runtime(order_id bigint PRIMARY KEY,event_id 
 CREATE TABLE fan_follow(artist_party_id bigint,fan_party_id bigint,created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(artist_party_id,fan_party_id));
 CREATE TABLE user_credential(id bigint PRIMARY KEY, party_id bigint, active boolean);
-CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint, PRIMARY KEY(issuer,subject));
+CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint,
+ created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(issuer,subject));
 CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text,
  reply_status text NOT NULL DEFAULT 'pending');
 CREATE TABLE fan_club(id bigserial PRIMARY KEY, artist_party_id bigint UNIQUE);
@@ -62,10 +63,10 @@ CREATE FUNCTION post(artist_id bigint, author bigint DEFAULT NULL) RETURNS uuid 
   INSERT INTO fan_club(artist_party_id) VALUES(artist_id) ON CONFLICT(artist_party_id) DO NOTHING;
   WITH p AS (INSERT INTO fan_club_post(club_id,fan_party_id) SELECT id,coalesce(author,artist_id) FROM fan_club WHERE artist_party_id=artist_id RETURNING id)
   INSERT INTO interaction_target(entity_kind,entity_key) SELECT 'club_post',id::text FROM p RETURNING id $$;
--- A verified person: Google login plus a bound phone, verified a day ago.
+-- A verified person: Google login linked a year ago plus a bound phone, verified a day ago.
 CREATE FUNCTION person(n bigint) RETURNS void LANGUAGE sql AS $$
   INSERT INTO user_credential VALUES(n,n,true);
-  INSERT INTO auth_provider_identity VALUES('https://accounts.google.com','g'||n,n);
+  INSERT INTO auth_provider_identity VALUES('https://accounts.google.com','g'||n,n,now()-interval '1 year');
   INSERT INTO whats_app_message(external_id,sender_id,text,direction) VALUES('m'||n,'59399'||lpad(n::text,7,'0'),'x','incoming');
   INSERT INTO fan_verified_phone SELECT n,encode(digest('p'||n,'sha256'),'hex'),id,now()-interval '1 day' FROM whats_app_message WHERE external_id='m'||n $$;
 
@@ -164,6 +165,11 @@ SELECT ensure(pts(1,16)=0,'new activity after close counts nothing');
 SELECT person(40); INSERT INTO fan_follow(artist_party_id,fan_party_id,created_at) VALUES(2,40,now()-interval '3 days');
 UPDATE fan_verified_phone SET verified_at=now() WHERE party=40;
 SELECT ensure(pts(2,40)=0,'verifying after the close is too late');
+-- A phone proven in time with a Google sign-in linked only after the close counts nothing either.
+SELECT person(41); INSERT INTO fan_follow(artist_party_id,fan_party_id,created_at) VALUES(2,41,now()-interval '3 days');
+SELECT ensure(pts(2,41)=5,'both proofs before the close count');
+UPDATE auth_provider_identity SET created_at=now() WHERE credential_id=41;
+SELECT ensure(pts(2,41)=0,'linking Google after the close is too late');
 UPDATE interaction_comment SET state='removed' WHERE author_id=10 AND target_id IN (SELECT target FROM posts WHERE artist=1 AND g<=2);
 SELECT ensure(pts(1,10)=14,'moderation after the close still removes a comment');
 -- Deleting a comment that moderation had hidden never brings it back.

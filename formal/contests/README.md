@@ -92,7 +92,7 @@ Requirement `EVENT-FAN-SCORE-001`. The fan part of the result (70 %) of a free o
 
 ## Rules
 
-Per person and finalist, counting only people with a Google sign-in and a phone verified before the close:
+Per person and finalist, counting only people whose Google sign-in was linked and whose phone was verified before the close:
 
 | Support | Points | Limit |
 |---|---|---|
@@ -113,7 +113,7 @@ Scores are computed from current rows, so changes after the close must not move 
 - Removing a reaction after the close: a trigger on `interaction_reaction` keeps it in `music_contest_open_kept_reaction`.
 - Deleting a comment after the close while it is visible: a trigger on `interaction_comment` lists it in `music_contest_open_kept_comment`, and it still counts. A comment hidden or removed by moderation never counts, and deleting a hidden comment does not bring it back.
 - Kept reactions and comments count only while their post still counts, like live ones.
-- Following, reacting, commenting or verifying after the close adds nothing.
+- Following, reacting, commenting, verifying a phone or linking a Google sign-in after the close adds nothing.
 
 Exclusions and moderation are the only intended changes after the close.
 
