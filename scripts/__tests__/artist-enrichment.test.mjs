@@ -695,7 +695,11 @@ test('the Spotify token is requested again before it expires during a long run',
     now: () => nowMs,
     request: async () => { requests += 1; return { token: `token-${requests}`, expiresInSeconds: 3600 }; },
   });
-  assert.deepEqual(await Promise.all([token(), token()]), ['token-1', 'token-1']);
+  const first = token();
+  const concurrent = token();
+  assert.equal(await first, 'token-1');
+  assert.equal(await concurrent, 'token-1');
+  assert.equal(requests, 1);
   nowMs = 3_479_000;
   assert.equal(await token(), 'token-1');
   nowMs = 3_480_000;
