@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "7e88dc4c73c37d0aa919",
+  "reviewed": true,
+  "justification": "Preserve the 311 reviewed migrations of protected main 2d738617b in order and every applied SQL byte, ending with 2026-12-05_artist_profile_photo; append after them 2026-12-24_merch_processor_fee_and_refund_execution (MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001), unchanged from the SQL at 77a54d2867666a6d6ab506a4306cc5ec9da7562b (first introduced at 46e44c8e9ab4872681214bb5c6e8badf383d0f04 and extended before any release). It adds merch_order.processor_fee_status, the append-only merch_order_processor_fee ledger with its admission, apply and immutability triggers, the settlement guard that refuses an order whose processor cost is unknown, and the merch_refund_execution and merch_refund_manual_evidence tables with their guards; it replaces merch_protect_order_snapshots so an order's processor cost changes only through that ledger. It also adds a trigger on merch_order that carries a change of an order's refunded or returned-commission amount into the settlement that contains it while that settlement is unpaid, recalculating its totals and putting it on hold, a guard on merch_settlement that refuses approval or payment while a refund of one of its orders is open or its lines differ from its orders, and a one-time recalculation of unpaid settlements that already differ; a paid settlement is never rewritten. It depends only on migrations already in the manifest (merch storefronts, unified checkout core and refund runtime, merch order payments and bank transfer), does not touch the artist profile photo table, and redefines no view. It also adds a trigger that copies a checkout's refunded amount to its store order on every change, and repairs orders whose amount already differs (a second partial refund did not update it); no other applied row is rewritten beyond the new column's default. Protected main appended the artist profile photos while the branch was open, so the ordered 312-entry manifest keeps main's 311 entries unchanged and places this migration after them; the review the branch recorded before that, over main's earlier 310 entries, is kept as concurrent review history.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "merch-refunds-and-fees-20261224",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 312
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:28c5a1f4fce1401c7f6143e5368be3cb74eba2a68c977551dcfe3424d5e460b5"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:e5a8a0afd8e706cfc55b66ffd4e320a7b7f72dc76c2c9cd28dd92be46e5d0e1e"
+    }
+  ]
+}

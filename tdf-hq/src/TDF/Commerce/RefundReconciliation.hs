@@ -169,7 +169,7 @@ loadTarget ref = do
         \ JOIN commerce_payment_attempt attempt ON attempt.id=binding.payment_attempt_id\
         \ JOIN commerce_checkout_session checkout ON checkout.id=attempt.checkout_id\
         \ WHERE checkout.id=?::uuid AND attempt.id=?::uuid\
-        \ AND checkout.domain_type IN ('mixing_mastering','event_ticket_order','domo_event_quote') AND attempt.status='succeeded'\
+        \ AND checkout.domain_type IN ('mixing_mastering','event_ticket_order','domo_event_quote','merch_order') AND attempt.status='succeeded'\
         \ AND binding.resource_type='capture' AND binding.provider='paypal'\
         \ AND binding.provider=attempt.provider AND binding.environment=attempt.environment\
         \ AND binding.merchant_account_ref=attempt.merchant_account_ref\
@@ -255,6 +255,15 @@ completeDomainRefund verified = do
     [Single "event_ticket_order"] -> Right <$> TicketRefund.completeTicketRefund verified
     [Single "mixing_mastering"] -> Refund.recordVerifiedRefund verified
     [Single "domo_event_quote"] -> Refund.recordVerifiedRefund verified
+    -- A store order's refund must be bound to its staff-reviewed case.
+    [Single "merch_order"] -> do
+      bound <- rawSql
+        "SELECT TRUE FROM merch_refund_case bound JOIN merch_order placed ON placed.id=bound.order_id\
+        \ JOIN commerce_refund refund ON refund.id=bound.refund_id AND refund.checkout_id=placed.checkout_id\
+        \ WHERE bound.refund_id=?::uuid"
+        [PersistText (Refund.refundReferenceId (Refund.vrRefund verified))] :: SqlPersistT IO [Single Bool]
+      if bound == [Single True] then Refund.recordVerifiedRefund verified
+        else pure (Left "Store refund is not bound to its support case")
     _ -> pure (Left "Unsupported refund domain")
 
 audit :: Refund.RefundRecord -> Int64 -> Text -> Text -> SqlPersistT IO ()

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-agreementamounts-SMT",
+      "implementation": "TDF.Directory.Policy.agreementAmounts",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three rejecting guards, the two local bindings and the returned triple are read from the pinned source and lowered by the restricted expression translator; the products are computed in unbounded Integer and narrowed to Int64 as written",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target",
+        "Standard Prelude semantics for toInteger, fromInteger, +, -, * and div",
+        "Both rates and the amount range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not covered.",
+      "id": "amounts-admission",
+      "claim": "The function returns Nothing exactly when the amount is not positive or either rate is outside 0 to 10000 basis points."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-agreementamounts-SMT",
+      "implementation": "TDF.Directory.Policy.agreementAmounts",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three rejecting guards, the two local bindings and the returned triple are read from the pinned source and lowered by the restricted expression translator; the products are computed in unbounded Integer and narrowed to Int64 as written",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target",
+        "Standard Prelude semantics for toInteger, fromInteger, +, -, * and div",
+        "Both rates and the amount range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not covered.",
+      "id": "amounts-commission",
+      "claim": "For accepted inputs the commission is the commission rate applied to the amount, rounded down to a whole minor unit."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-agreementamounts-SMT",
+      "implementation": "TDF.Directory.Policy.agreementAmounts",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three rejecting guards, the two local bindings and the returned triple are read from the pinned source and lowered by the restricted expression translator; the products are computed in unbounded Integer and narrowed to Int64 as written",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target",
+        "Standard Prelude semantics for toInteger, fromInteger, +, -, * and div",
+        "Both rates and the amount range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not covered.",
+      "id": "amounts-deposit",
+      "claim": "For accepted inputs the deposit is the deposit rate applied to the amount, rounded to the nearest minor unit with a half going up."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-agreementamounts-SMT",
+      "implementation": "TDF.Directory.Policy.agreementAmounts",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three rejecting guards, the two local bindings and the returned triple are read from the pinned source and lowered by the restricted expression translator; the products are computed in unbounded Integer and narrowed to Int64 as written",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target",
+        "Standard Prelude semantics for toInteger, fromInteger, +, -, * and div",
+        "Both rates and the amount range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not covered.",
+      "id": "amounts-bounds",
+      "claim": "For accepted inputs the commission and the deposit are between zero and the amount, the balance is not negative, and the deposit and the balance add up to the amount."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "dedd5862c",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "The module defines no operator and shadows no Prelude name; it imports Int64 from Data.Int and hides nothing. agreementAmounts has one clause; its signature fixes all three parts of the returned triple, and so both local bindings, to Int64.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definition before the pin is updated."
+    }
+  ]
+}

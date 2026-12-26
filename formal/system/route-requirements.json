@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 607,
-    "named": 518,
+    "total": 612,
+    "named": 523,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 607
+    "covered": 612
   },
   "routes": [
     {
@@ -2420,7 +2420,16 @@
       "path": "/merch/admin/orders/{orderId}/bank-transfer/review",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-FEE-001",
         "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/processor-fee",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-FEE-001"
       ]
     },
     {
@@ -2441,6 +2450,38 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/execute",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/manual-evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/provider-reference",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/reconcile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
       "method": "PATCH",
       "path": "/merch/admin/refunds/{refundId}/status",
       "basis": "named",
@@ -2453,6 +2494,7 @@
       "path": "/merch/admin/settlements",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-FEE-001",
         "PAY-MERCH-SETTLEMENT-001"
       ]
     },
@@ -2592,6 +2634,7 @@
       "path": "/merch/orders/{orderId}/paypal/capture",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-FEE-001",
         "MKT-MERCH-PAYPAL-001"
       ]
     },

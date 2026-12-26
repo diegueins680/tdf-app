@@ -693,6 +693,15 @@ jobs:
           createdb -h postgres -U postgres tdf_merch_payments_test
           bash scripts/test-merch-order-payments.sh
 
+      - name: Verify store order processor costs and refund execution
+        env:
+          PGPASSWORD: postgres
+          TDF_MERCH_REFUNDS_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_merch_refunds_test
+          TDF_MERCH_REFUNDS_SERVER_BIN: ${{ env.BACKEND_BINARY_OUT }}
+        run: |
+          createdb -h postgres -U postgres tdf_merch_refunds_test
+          bash scripts/test-merch-refunds-and-fees.sh
+
       - name: Verify canonical provider retry concurrency and compatibility
         env:
           PGPASSWORD: postgres

@@ -21,8 +21,16 @@ class Unsupported(ValueError):
 
 
 class Value:
-    def __init__(self, term, kind):
-        self.term, self.kind = term, kind
+    """A lowered term and its type. `inferred` marks a fixed-width type that the caller
+    chose for a fromInteger result and that nothing in the expression has confirmed yet."""
+    def __init__(self, term, kind, inferred=False):
+        self.term, self.kind, self.inferred = term, kind, inferred
+
+
+def unconfirmed(*values):
+    """True when no operand has a declared type: GHC would then default to Integer."""
+    typed = [value for value in values if value.kind != 'literal']
+    return bool(typed) and all(value.inferred for value in typed)
 
 
 class Function:
@@ -168,12 +176,14 @@ def builtins():
         def apply(left, right):
             kind = numeric(left, right)
             choose = left.term >= right.term if larger else left.term <= right.term
-            return Value(z3.If(choose, left.term, right.term), kind)
+            return Value(z3.If(choose, left.term, right.term), kind, unconfirmed(left, right))
         return Function(2, apply)
 
     def to_integer(value):
         if value.kind not in FIXED:
             raise Unsupported('toInteger of a non-fixed-width value')
+        if value.inferred:
+            raise Unsupported('toInteger of a fromInteger result whose type nothing fixes')
         return Value(value.term, 'Integer')
 
     def boolean_not(value):
@@ -187,11 +197,18 @@ def builtins():
 
 
 def from_integer(kind):
-    """fromInteger at an explicit fixed-width result type chosen by the caller."""
+    """fromInteger at a fixed-width result type chosen by the caller.
+
+    The type is only assumed, so the result is marked inferred. The mark is dropped
+    when the value meets an operand of a declared type; an inferred value that
+    reaches toInteger or a comparison with nothing else to fix its type is refused,
+    because GHC would default it to Integer and not wrap. A caller that lowers a
+    whole result must check its kind against the function's signature.
+    """
     def apply(value):
         if value.kind not in ('Integer', 'literal') or kind not in FIXED:
             raise Unsupported('fromInteger of a non-Integer value')
-        return Value(wrap(value.term), kind)
+        return Value(wrap(value.term), kind, True)
     return Function(1, apply)
 
 
@@ -226,7 +243,8 @@ def lower(text, environment):
                 raise Unsupported('Non-Boolean condition')
             if accepted.kind == rejected.kind == 'Bool':
                 return Value(z3.If(condition.term, accepted.term, rejected.term), 'Bool')
-            return Value(z3.If(condition.term, accepted.term, rejected.term), numeric(accepted, rejected))
+            return Value(z3.If(condition.term, accepted.term, rejected.term), numeric(accepted, rejected),
+                         unconfirmed(accepted, rejected))
         operator, left, right = node[1], visit(node[2]), visit(node[3])
         if operator in ('&&', '||'):
             if left.kind != 'Bool' or right.kind != 'Bool':
@@ -234,6 +252,8 @@ def lower(text, environment):
             return Value((z3.And if operator == '&&' else z3.Or)(left.term, right.term), 'Bool')
         kind = numeric(left, right)
         if operator in ('<', '<=', '>', '>=', '==', '/='):
+            if unconfirmed(left, right):
+                raise Unsupported('Comparison of fromInteger results whose type nothing fixes')
             compare = {'<': lambda a, b: a < b, '<=': lambda a, b: a <= b, '>': lambda a, b: a > b,
                        '>=': lambda a, b: a >= b, '==': lambda a, b: a == b, '/=': lambda a, b: a != b}[operator]
             return Value(compare(left.term, right.term), 'Bool')
@@ -241,9 +261,9 @@ def lower(text, environment):
             if node[3][0] != 'int' or node[3][1] <= 0:
                 raise Unsupported('div is accepted only with a positive literal divisor')
             # Floor for a positive divisor, as Haskell's div; the quotient cannot leave the 64-bit range.
-            return Value(left.term / right.term, kind)
+            return Value(left.term / right.term, kind, unconfirmed(left, right))
         result = {'+': left.term + right.term, '-': left.term - right.term, '*': left.term * right.term}[operator]
-        return Value(wrap(result) if kind in FIXED else result, kind)
+        return Value(wrap(result) if kind in FIXED else result, kind, unconfirmed(left, right))
 
     return visit(parse(text))
 
