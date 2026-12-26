@@ -156,7 +156,9 @@ place of a person reading the file: the module must not redefine a name the
 translator gives a fixed meaning (`max`, `min`, `not`, `otherwise`, `even`, `elem`
 and the like), define an operator or a fixity, import the Prelude explicitly, use
 the C preprocessor, or enable `NoImplicitPrelude`, `RebindableSyntax`,
-`OverloadedLists` or `Strict`. The project's cabal file sets no default extension;
+`OverloadedLists` or `Strict`. A data type is read only when its own declaration
+derives `Eq`, so the equality of its constructors is the built-in one: a hand-written
+instance anywhere would then be a duplicate that does not compile. The project's cabal file sets no default extension;
 that file is not read by the check.
 
 Every suite pins its whole source file by hash, so any edit to a pinned file,

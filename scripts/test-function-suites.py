@@ -355,6 +355,12 @@ class ExpressionTests(unittest.TestCase):
             'second declaration': source + 'data Mode = Off\n',
             'repeated constructor': source.replace('Off | On | Auto', 'Off | On | Off'),
             'missing': source.replace('data Mode', 'data Other'),
+            'hand-written equality': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'instance Eq Mode where\n  _ == _ = True\n',
+            'no deriving clause': source.replace('  deriving (Eq, Show)\n', ''),
+            'equality derived elsewhere': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'deriving instance Eq Mode\n',
+            'deriving strategy': source.replace('deriving (Eq, Show)', 'deriving stock (Eq, Show)'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 hs.constructors(changed, 'Mode')
