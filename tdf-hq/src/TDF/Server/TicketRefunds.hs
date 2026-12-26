@@ -5,7 +5,9 @@
 module TDF.Server.TicketRefunds
   ( approvePaypalTicketRefund, approvePaypalTicketRefundWithManager
   , approveTicketRefund, approvePayPhoneTicketReverseWithManager
+  , approvePlaceToPayTicketReverseWithManager
   , payPhoneTicketRefundsEnabled, payPhoneTicketReverseEnabled
+  , placeToPayTicketRefundsEnabled, placeToPayTicketReverseEnabled
   , listTicketRefundQueue, refundEntityToDTO ) where
 
 import Control.Exception (IOException, try)
@@ -13,6 +15,7 @@ import Control.Monad (unless, void, when)
 import Control.Monad.Except (catchError)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ReaderT, ask, runReaderT)
+import qualified Data.ByteString.Lazy as BL
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time (UTCTime, getCurrentTime)
@@ -51,9 +54,10 @@ approveTicketRefund user eventKey requestKey = do
   provider <- transaction $ do
     ref <- Ticket.loadTicketRefundReference requestKey >>= maybe (fail "Canonical refund missing") pure
     R.rrProvider <$> (R.loadRefund ref >>= maybe (fail "Canonical refund missing") pure)
-  if provider == "payphone"
-    then approvePayPhoneTicketReverseWithManager Http.sharedProviderManager user eventKey requestKey
-    else approvePaypalTicketRefund user eventKey requestKey
+  case provider of
+    "payphone" -> approvePayPhoneTicketReverseWithManager Http.sharedProviderManager user eventKey requestKey
+    "placetopay" -> approvePlaceToPayTicketReverseWithManager Http.sharedProviderManager user eventKey requestKey
+    _ -> approvePaypalTicketRefund user eventKey requestKey
 
 -- | PayPhone ticket refunds join the canonical request/approval flow only
 -- when this is exactly "true". Approval then records a reversal PayPhone
@@ -66,23 +70,75 @@ payPhoneTicketRefundsEnabled = (== Just "true") <$> lookupEnv "COMMERCE_PAYPHONE
 payPhoneTicketReverseEnabled :: IO Bool
 payPhoneTicketReverseEnabled = (== Just "true") <$> lookupEnv "COMMERCE_PAYPHONE_TICKET_REVERSE_ENABLED"
 
--- | Approval of a whole-order PayPhone ticket refund. The requester and the
--- approver are two different authenticated parties, as for every refund.
--- 1. An authenticated status lookup by merchant reference
---    (GET /api/Sale/client/{clientTransactionId}, https://docs.payphone.app/api-sale)
---    comes first. If PayPhone reports the charge reversed, the approval
---    records it and no reverse request is sent.
--- 2. If the charge is still approved and TDF reversal is enabled, a committed
---    processing refund fences one same-day POST /api/Reverse/Client
---    (https://docs.payphone.app/reversar-pago). A true answer completes the
---    refund; any other answer leaves it processing with its tickets reserved.
---    Approving again re-reads PayPhone and never sends a second reverse.
+-- | The same two switches for Placetopay: the first lets a Placetopay ticket
+-- order join the canonical request/approval flow and records a reversal that
+-- Placetopay already reports (made in its console); the second also lets TDF
+-- send the reverse itself.
+placeToPayTicketRefundsEnabled :: IO Bool
+placeToPayTicketRefundsEnabled = (== Just "true") <$> lookupEnv "COMMERCE_PLACETOPAY_TICKET_REFUNDS_ENABLED"
+
+placeToPayTicketReverseEnabled :: IO Bool
+placeToPayTicketReverseEnabled = (== Just "true") <$> lookupEnv "COMMERCE_PLACETOPAY_TICKET_REVERSE_ENABLED"
+
+-- | What differs between the providers that reverse a whole ticket charge.
+data ReverseProvider = ReverseProvider
+  { rpProvider :: C.PaymentProvider
+  , rpLabel :: BL.ByteString
+    -- ^ Provider name as shown in operator-facing errors.
+  , rpResourceType :: Text
+    -- ^ The binding that identifies the original charge.
+  , rpRefundsEnabled :: IO Bool
+  , rpReverseEnabled :: IO Bool
+  , rpReverseLocator :: Adapter.PaymentLocator -> Adapter.AdapterResult -> Adapter.PaymentLocator
+    -- ^ The locator a reverse is sent for, given the stored one and the
+    -- verified status answer.
+  }
+
+payPhoneReverse :: ReverseProvider
+payPhoneReverse = ReverseProvider
+  { rpProvider = C.ProviderPayPhone, rpLabel = "PayPhone", rpResourceType = "sale"
+  , rpRefundsEnabled = payPhoneTicketRefundsEnabled, rpReverseEnabled = payPhoneTicketReverseEnabled
+  , rpReverseLocator = const
+  }
+
+-- Placetopay reverses a transaction by its internal reference, which only the
+-- verified session answer names; the stored binding is the session.
+placeToPayReverse :: ReverseProvider
+placeToPayReverse = ReverseProvider
+  { rpProvider = C.ProviderPlaceToPay, rpLabel = "Placetopay", rpResourceType = "session"
+  , rpRefundsEnabled = placeToPayTicketRefundsEnabled, rpReverseEnabled = placeToPayTicketReverseEnabled
+  , rpReverseLocator = \locator result ->
+      locator { Adapter.plExternalId = Adapter.adapterResultExternalId result }
+  }
+
 approvePayPhoneTicketReverseWithManager :: Manager -> AuthedUser -> M.SocialEventId
   -> M.TicketRefundRequestId -> AppM (Entity M.TicketRefundRequest)
-approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
+approvePayPhoneTicketReverseWithManager = approveTicketReverseWithManager payPhoneReverse
+
+approvePlaceToPayTicketReverseWithManager :: Manager -> AuthedUser -> M.SocialEventId
+  -> M.TicketRefundRequestId -> AppM (Entity M.TicketRefundRequest)
+approvePlaceToPayTicketReverseWithManager = approveTicketReverseWithManager placeToPayReverse
+
+-- | Approval of a whole-order ticket refund that the provider executes as a
+-- reversal of the charge. The requester and the approver are two different
+-- authenticated parties, as for every refund.
+-- 1. An authenticated status lookup of the original charge comes first
+--    (PayPhone: GET /api/Sale/client/{clientTransactionId},
+--    https://docs.payphone.app/api-sale; Placetopay: the session query). If
+--    the provider reports the charge reversed, the approval records it and no
+--    reverse request is sent.
+-- 2. If the charge is still approved and TDF reversal is enabled, a committed
+--    processing refund fences one reverse request (PayPhone: same-day POST
+--    /api/Reverse/Client, https://docs.payphone.app/reversar-pago; Placetopay:
+--    POST /api/reverse). A confirming answer completes the refund; any other
+--    answer leaves it processing with its tickets reserved. Approving again
+--    re-reads the provider and never sends a second reverse.
+approveTicketReverseWithManager :: ReverseProvider -> Manager -> AuthedUser -> M.SocialEventId
+  -> M.TicketRefundRequestId -> AppM (Entity M.TicketRefundRequest)
+approveTicketReverseWithManager reverse' manager user eventKey requestKey = do
   now <- liftIO getCurrentTime
-  enabled <- liftIO payPhoneTicketRefundsEnabled
-  unless enabled $ throwError err503 { errBody="PayPhone refunds are unavailable" }
+  enabled <- liftIO (rpRefundsEnabled reverse')
+  unless enabled $ throwError err503 { errBody=label <> " refunds are unavailable" }
   (orderKey, ref, existing, sale) <- transaction $ do
     request <- get requestKey >>= maybe (fail "Refund not found") pure
     let orderKey = M.ticketRefundRequestOrderId request
@@ -90,16 +146,16 @@ approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
       authorize event order
       ref <- Ticket.loadTicketRefundReference requestKey >>= maybe (fail "Canonical refund missing") pure
       record <- R.loadRefund ref >>= maybe (fail "Canonical refund missing") pure
-      unless (R.rrProvider record == "payphone") $ fail "Refund is not a PayPhone charge"
+      unless (R.rrProvider record == providerText) $ fail "Refund is not a charge of this provider"
       unless (R.rrStatus record == "succeeded" || R.rrRequestedBy record /= actorId) $
         fail "Refund approval requires a different authenticated party"
-      sale <- loadPayPhoneSale record
+      sale <- loadProviderSale providerText (rpResourceType reverse') record
       pure (orderKey,ref,record,sale)
   if R.rrStatus existing == "succeeded" then reload else do
     configured <- liftIO loadConfiguredCheckoutEnvironment
     environment <- either (const (throwError unavailable)) pure configured
     unless (C.checkoutEnvironmentText environment == R.rrEnvironment existing) $ throwError unavailable
-    runtime <- liftIO (loadRuntimeProviderAdapter environment C.ProviderPayPhone)
+    runtime <- liftIO (loadRuntimeProviderAdapter environment provider)
     adapter <- either (const (throwError unavailable)) (pure . rpaAdapter) runtime
     let (resource, reference, paidAt) = sale
         locator = Adapter.PaymentLocator
@@ -111,11 +167,11 @@ approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
           }
         reversal at = Ticket.TicketReversal
           { Ticket.trCheckout = R.rrCheckout existing, Ticket.trAttempt = R.rrPaymentAttempt existing
-          , Ticket.trProvider = C.ProviderPayPhone, Ticket.trEnvironment = environment
+          , Ticket.trProvider = provider, Ticket.trEnvironment = environment
           , Ticket.trMerchantRef = R.rrMerchantRef existing, Ticket.trProviderResource = resource
           , Ticket.trMerchantReference = reference, Ticket.trAmountMinor = R.rrAmountMinor existing
           , Ticket.trCurrency = R.rrCurrency existing
-          , Ticket.trCorrelationId = "payphone-ticket-refund:" <> R.refundReferenceId ref
+          , Ticket.trCorrelationId = providerText <> "-ticket-refund:" <> R.refundReferenceId ref
           , Ticket.trOccurredAt = at
           }
         -- Approve (two parties, committed fence) and apply the verified
@@ -128,8 +184,8 @@ approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
     nonce <- liftIO (getEntropy 32)
     lookupQuery <- either (const (throwError unavailable)) pure
       (Adapter.adapterBuildSettledStatusQuery adapter (Adapter.AdapterContext now nonce) locator)
-    granted <- transaction (Execution.reserveProviderQueryBudget C.ProviderPayPhone environment)
-    unless granted $ throwError err429 { errBody="PayPhone status query limit reached; retry shortly" }
+    granted <- transaction (Execution.reserveProviderQueryBudget provider environment)
+    unless granted $ throwError err429 { errBody=label <> " status query limit reached; retry shortly" }
     lookedUp <- liftIO (Http.executeAdapterRequest manager (Adapter.statusRequest lookupQuery))
     checkedAt <- liftIO getCurrentTime
     let settled = either (const Nothing) (either (const Nothing) Just . Adapter.parseStatusResponse lookupQuery) lookedUp
@@ -141,41 +197,45 @@ approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
         (_, outcome) <- approveAndRecord checkedAt
         settle outcome
       Just result | exact result && Adapter.adapterResultState result == Adapter.AdapterSucceeded -> do
-        reverseEnabled <- liftIO payPhoneTicketReverseEnabled
+        reverseEnabled <- liftIO (rpReverseEnabled reverse')
         unless reverseEnabled $
-          throwError err409 { errBody="PayPhone still reports this charge as paid; TDF reversal is disabled" }
-        -- PayPhone reverses only the whole charge and only on its own day.
-        request <- either (const (throwError err409 { errBody="PayPhone can no longer reverse this charge" })) pure
+          throwError err409 { errBody=label <> " still reports this charge as paid; TDF reversal is disabled" }
+        -- The provider reverses only the whole charge (PayPhone only on its own day).
+        let reverseLocator = rpReverseLocator reverse' locator result
+        request <- either (const (throwError err409 { errBody=label <> " can no longer reverse this charge" })) pure
           (Adapter.adapterBuildSameDayReverse adapter (Adapter.AdapterContext now nonce)
-            (Adapter.PaymentMutation locator (R.rrAmountMinor existing) paidAt))
+            (Adapter.PaymentMutation reverseLocator (R.rrAmountMinor existing) paidAt))
         (record, shouldIssue) <- transaction $ Ticket.withOrder orderKey $ \event order _ -> do
           authorize event order
-          providerOn <- C.providerEnabledForEnvironment environment C.ProviderPayPhone
-          account <- Execution.loadReadyMerchantAccount environment C.ProviderPayPhone
+          providerOn <- C.providerEnabledForEnvironment environment provider
+          account <- Execution.loadReadyMerchantAccount environment provider
           unless (providerOn && account == Right (R.rrMerchantRef existing)) $
-            fail "PayPhone account is unavailable"
+            fail "Provider account is unavailable"
           approveAsActor now
         unless (R.rrStatus record == "processing") $ throwError unavailable
         when shouldIssue $ do
           response <- liftIO (Http.executeAdapterRequest manager request)
           completedAt <- liftIO getCurrentTime
           let confirmed = case response of
-                Right value -> case Adapter.adapterParseResponse adapter Adapter.AdapterSameDayReverse locator value of
+                Right value -> case Adapter.adapterParseResponse adapter Adapter.AdapterSameDayReverse reverseLocator value of
                   Right result' -> Adapter.adapterResultState result' == Adapter.AdapterReversed
                   Left _ -> False
                 Left _ -> False
           if not confirmed then do
             -- Not proof that nothing happened: the refund stays processing and
-            -- its tickets reserved until PayPhone's status shows the outcome.
-            transaction (R.recordRefundFailure ref "payphone_reverse_unverified" completedAt)
+            -- its tickets reserved until the provider's status shows the outcome.
+            transaction (R.recordRefundFailure ref (providerText <> "_reverse_unverified") completedAt)
             throwError err502 { errBody="Reversal outcome requires reconciliation; tickets remain reserved" }
           else transaction (Ticket.recordTicketReversal (reversal completedAt)) >>= settle
-      _ -> throwError err503 { errBody="PayPhone did not confirm this charge's status; nothing changed" }
+      _ -> throwError err503 { errBody=label <> " did not confirm this charge's status; nothing changed" }
     reload
   where
+    provider = rpProvider reverse'
+    providerText = C.paymentProviderText provider
+    label = rpLabel reverse'
     actorId = fromSqlKey (auPartyId user)
     actor = T.pack (show actorId)
-    unavailable = err503 { errBody="PayPhone refund configuration is unavailable" }
+    unavailable = err503 { errBody=label <> " refund configuration is unavailable" }
     reload = transaction $ getEntity requestKey >>= maybe (fail "Refund missing") pure
     authorize event order =
       unless (M.eventTicketOrderEventId order == eventKey &&
@@ -193,29 +253,30 @@ approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
       Ticket.ReversalRecorded _ -> pure ()
       Ticket.ReversalAlreadyRecorded -> pure ()
       Ticket.ReversalNeedsReview _ ->
-        throwError err409 { errBody="PayPhone reversed the charge; the order needs operator review" }
+        throwError err409 { errBody=label <> " reversed the charge; the order needs operator review" }
 
--- The original sale binding: provider resource, merchant reference and the
--- verified payment time that PayPhone's same-day rule is measured from.
-loadPayPhoneSale :: R.RefundRecord -> SqlPersistT IO (Text, Text, UTCTime)
-loadPayPhoneSale record = do
+-- The original charge binding: provider resource, merchant reference and the
+-- verified payment time that a same-day rule is measured from.
+loadProviderSale :: Text -> Text -> R.RefundRecord -> SqlPersistT IO (Text, Text, UTCTime)
+loadProviderSale providerText resourceType record = do
   rows <- rawSql
     "SELECT binding.provider_resource_id,binding.merchant_reference,checkout.paid_at\
     \ FROM commerce_provider_binding binding\
     \ JOIN commerce_payment_attempt attempt ON attempt.id=binding.payment_attempt_id\
     \ JOIN commerce_checkout_session checkout ON checkout.id=attempt.checkout_id\
     \ WHERE checkout.id=?::uuid AND attempt.id=?::uuid AND checkout.domain_type='event_ticket_order'\
-    \ AND attempt.status='succeeded' AND binding.resource_type='sale' AND binding.provider='payphone'\
+    \ AND attempt.status='succeeded' AND binding.resource_type=? AND binding.provider=?\
     \ AND binding.provider=attempt.provider AND binding.environment=attempt.environment\
     \ AND binding.merchant_account_ref=attempt.merchant_account_ref AND checkout.paid_at IS NOT NULL\
     \ AND binding.amount_minor=attempt.amount_minor AND checkout.total_minor=attempt.amount_minor\
     \ AND binding.currency=attempt.currency AND checkout.currency=attempt.currency\
     \ AND attempt.environment=? AND attempt.merchant_account_ref=? AND attempt.currency=?"
     [PersistText (C.checkoutReferenceId (R.rrCheckout record)),PersistText (C.paymentAttemptReferenceId (R.rrPaymentAttempt record)),
+     PersistText resourceType,PersistText providerText,
      PersistText (R.rrEnvironment record),PersistText (R.rrMerchantRef record),PersistText (R.rrCurrency record)]
   case rows of
     [(Single resource,Single reference,Single (Just paidAt))] -> pure (resource,reference,paidAt)
-    _ -> fail "Reversal requires one exact original PayPhone sale"
+    _ -> fail "Reversal requires one exact original provider charge"
 
 approvePaypalTicketRefund :: AuthedUser -> M.SocialEventId -> M.TicketRefundRequestId
   -> AppM (Entity M.TicketRefundRequest)

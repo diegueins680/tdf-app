@@ -271,6 +271,31 @@ A replay finds the same evidence ID, `payphone-reversal-<reference>`, and
 changes nothing. Audit event types are `provider_reversal_check`,
 `provider_reversal_recorded` and `provider_reversal_review`.
 
+### Placetopay ticket reversal
+
+A Placetopay ticket order uses the same two-party refund flow, behind its own
+switches. Both are off unless set to exactly `true`.
+
+- **Recording a reversal** (`COMMERCE_PLACETOPAY_TICKET_REFUNDS_ENABLED=true`).
+  The buyer or organizer requests a refund of the whole order. A different
+  organizer or strict admin approves it. Approval first reads the stored
+  session (`POST /api/session/{requestId}`). If its one approved transaction
+  has `refunded: true` (for example after a reversal in the Placetopay
+  console), the approval records it and sends no reverse request.
+- **TDF-initiated reverse** (`COMMERCE_PLACETOPAY_TICKET_REVERSE_ENABLED=true`
+  as well). If the transaction is still unreversed, approval commits a
+  `processing` refund first. It then sends one `POST /api/reverse` with the
+  transaction's `internalReference`. An `APPROVED` answer completes the refund.
+  Any other answer leaves the refund `processing` and its tickets reserved.
+  Approving again reads the session again and sends no second reverse request.
+
+Only the whole order can be reversed. There is no reversal worker for
+Placetopay: a reversal made in the console is recorded when a refund request
+is approved. The reverse answer and the `refunded` flag were implemented from
+Placetopay's redirection client and documentation and have not yet been
+observed against the test environment; confirm both there before enabling
+either switch in production.
+
 ## 7. Dispute and chargeback
 
 1. Ingest or manually register the provider dispute ID, kind, amount, currency, reason and due date.
