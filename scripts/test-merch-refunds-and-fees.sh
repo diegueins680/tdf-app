@@ -399,9 +399,17 @@ whole_refund_id="$(request_refund "${whole_order}" merch-refunds-request-0011 nu
 expect "the whole order is refunded outside TDF" "$(approve "${second}" "${whole_refund_id}")/$(receipt "${second}" "${whole_refund_id}" merch-refunds-receipt-0013 DATAFAST-REVERSO-0004 | code)/$(order_money "${whole_order}")" "200/200/3000/refunded/completed/ready/250"
 expect "an order with its refund case still open does not wait for a settlement" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)" "undefined"
 expect "staff close the refund case" "$(status -H "${admin}" -X PATCH "${api}/merch/admin/issues/$(query "SELECT id FROM merch_order_issue WHERE order_id='${whole_order}';")" -d '{"status":"resolved","publicResponse":"Reembolso completado y registrado.","internalNotes":null}')" "200"
-expect "a fully refunded order that nets to nothing does not wait for a settlement" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)" "undefined"
+# Its cost is not recorded yet, so it nets to nothing for now. It stays in the
+# staff queue, the only place where the cost can be recorded, and is refused
+# by a settlement like any order with an unknown cost.
+expect "a fully refunded order with an unknown cost waits in the queue for its cost" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)/$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" processorFeeStatus)/$(answer -H "${admin}" -X POST "${api}/merch/admin/settlements" -d "$(settlement_body "${whole_order}")" | code)" "refunded/unknown/409"
 expect "its processor cost can still be recorded" "$(record_fee "${admin}" "${whole_order}" '{"amountMinor":110,"evidenceReference":"STATEMENT-2027-01-B"}' | code)/$(fee_state "${whole_order}")" "200/staff_recorded/110/2640/1"
 expect "the fully refunded order waits for a settlement with its cost" "$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" paymentStatus)/$(json -H "${admin}" "${eligible}" | pick id "${whole_order}" processorFeeMinor)" "refunded/110"
+# A fully refunded order whose recorded cost is zero owes nothing and leaves the queue.
+even_order="$(card_paid_order d5 0005)"
+even_refund_id="$(request_refund "${even_order}" merch-refunds-request-0012 null | body | field id)"
+expect "another order is refunded in full and its case closed" "$(approve "${second}" "${even_refund_id}")/$(receipt "${second}" "${even_refund_id}" merch-refunds-receipt-0014 DATAFAST-REVERSO-0005 | code)/$(status -H "${admin}" -X PATCH "${api}/merch/admin/issues/$(query "SELECT id FROM merch_order_issue WHERE order_id='${even_order}';")" -d '{"status":"resolved","publicResponse":"Reembolso completado y registrado.","internalNotes":null}')" "200/200/200"
+expect "with a recorded cost of zero it nets to nothing and leaves the queue" "$(json -H "${admin}" "${eligible}" | pick id "${even_order}" processorFeeStatus)/$(record_fee "${admin}" "${even_order}" '{"amountMinor":0,"evidenceReference":"STATEMENT-2027-01-D"}' | code)/$(json -H "${admin}" "${eligible}" | pick id "${even_order}" processorFeeStatus)" "unknown/200/undefined"
 plain_order="$(card_paid_order d4 0004)"
 record_fee "${admin}" "${plain_order}" '{"amountMinor":110,"evidenceReference":"STATEMENT-2027-01-C"}' >/dev/null
 netted="$(answer -H "${admin}" -X POST "${api}/merch/admin/settlements" -d "{\"storeId\":\"${store_id}\",\"periodStart\":\"2026-01-01\",\"periodEnd\":\"2099-01-01\",\"orderIds\":[\"${whole_order}\",\"${plain_order}\"],\"reviewNotes\":\"Synthetic preparation; no funds move.\"}")"

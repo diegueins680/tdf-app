@@ -84,7 +84,9 @@ Faltaban dos piezas para poder encender el cobro de pedidos de tienda:
     bloqueo de fila que el comprobante de pago.
 14. **Pedido reembolsado por completo.** Si todavía deja un saldo (el costo
     del procesador que nadie devolvió), sigue siendo elegible para una
-    liquidación y su costo se puede anotar. Así la siguiente liquidación lo
+    liquidación y su costo se puede anotar. Mientras su costo sea desconocido
+    permanece en la cola del personal, que es donde se anota; con un costo
+    anotado de cero ya no debe nada y sale de la cola. Así la siguiente liquidación lo
     descuenta, igual que ya ocurría con un reembolso parcial. Solo aplica a
     pedidos entregados o devueltos, como el resto de la elegibilidad.
 15. **Sin flags nuevos.** PayPal exige `merch.refunds`,

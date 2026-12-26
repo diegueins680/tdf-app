@@ -343,7 +343,8 @@ executed): the API names the order, and the database refuses it too.
 
 **A fully refunded order.** The buyer got everything back and TDF returned
 its commission, but the processor's cost was not returned. Such an order,
-delivered or returned, stays eligible for a settlement while it nets to
+delivered or returned, stays in the settlement queue while its cost is not
+recorded (the queue is where staff record it) and while it nets to
 something, and its cost can still be recorded, so the seller's next
 settlement carries it (for example −110 next to an order worth 2640 gives
 2530). An order fully refunded before it was delivered does not enter a
