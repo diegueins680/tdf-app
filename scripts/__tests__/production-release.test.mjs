@@ -441,6 +441,20 @@ test('partial canonical security cannot claim readiness without a coherent mappe
   );
 });
 
+test('catalog slug alias revalidation only updates aliases with invalid targets', () => {
+  const migration = readFileSync(
+    new URL('../../tdf-hq/sql/2026-09-07_catalog_slug_alias_integrity_revalidation.sql', import.meta.url),
+    'utf8',
+  );
+  const runtime = readFileSync(
+    new URL('../../tdf-hq/src/TDF/Catalog/Integrity.hs', import.meta.url),
+    'utf8',
+  );
+  const scopedUpdate = /UPDATE catalog_slug_alias alias\s+SET entity_id\s*=\s*alias\.entity_id\s+WHERE NOT\s*\(/i;
+  assert.match(migration, scopedUpdate);
+  assert.match(runtime, scopedUpdate);
+});
+
 test('catalog locale resume migration only relaxes copied preference evidence columns', () => {
   const sql = readFileSync(
     new URL('../../tdf-hq/sql/2026-08-16_catalog_locale_preference_resume.sql', import.meta.url),
