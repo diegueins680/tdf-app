@@ -37918,6 +37918,153 @@
         ],
         "parent": "MKT-DEMAND-OFFER-001"
       }
+    },
+    {
+      "id": "MKT-AGREEMENT-COMPLETION-FUNCTION-001",
+      "title": "Agreement completion target and participant cancellation functions",
+      "statement": "agreementCompletionTarget sends a confirmed delivery to the balance-due state exactly when the agreement is settled on the platform and a positive balance is owed, and to the completed state otherwise; agreementParticipantCancelAllowed lets a participant cancel directly exactly when the agreement is not settled on the platform or its deposit has not been paid.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Whether the agreement is settled on the platform",
+        "Signed 64-bit balance still owed, in minor units",
+        "Whether the deposit has been paid"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementCompletionTarget, agreementParticipantCancelAllowed and the AgreementStatus constructors; who may request the transition, how the flags and the balance are read from stored rows and the transition relation are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Completion while a balance is owed on the platform",
+        "Waiting for a balance on an agreement settled off the platform",
+        "Waiting for a balance of zero",
+        "Participant cancellation after a deposit was paid on the platform"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-completion.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "A negative balance is treated as nothing owed; whether a stored balance can be negative belongs to the payment records."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "For both flag values and every signed 64-bit balance b: settled and b >= 1 imply target = balance_due; otherwise target = completed; cancelAllowed iff not settled or not depositPaid",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementCompletionTarget, agreementParticipantCancelAllowed and the AgreementStatus constructors; who may request the transition, how the flags and the balance are read from stored rows and the transition relation are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-COMPLETION-FUNCTION-001:completion-waits-for-balance",
+          "MKT-AGREEMENT-COMPLETION-FUNCTION-001:completion-completes-otherwise",
+          "MKT-AGREEMENT-COMPLETION-FUNCTION-001:cancel-rule"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-NEGOTIATION-TURN-FUNCTION-001",
+      "title": "Negotiation turn functions",
+      "statement": "counterAllowedFor and acceptAllowedFor hold exactly for the classified author while the offerer made the last move (submitted, viewed, shortlisted or countered by the applicant) and for the offerer after a counter-offer by the author; so the two participants never hold the turn together, whoever made the last move may neither accept nor counter, and a closed offer admits neither.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Application status (one of its eleven states)",
+        "Negotiation actor (applicant or author)"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor and the ApplicationStatus and NegotiationActor constructors; which participant a session stands for, the stored status, the round limit, fixed prices and the transition relation are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Acceptance by the participant who made the last move",
+        "Counter-offer by the participant who made the last move",
+        "Acceptance or counter-offer by both participants in one state",
+        "Acceptance or counter-offer on a closed offer"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-negotiation-turn.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The functions decide from the status alone; that the status reflects the last recorded round belongs to the caller."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "For every status s and actor a: accept(s,a) iff counter(s,a) iff (a = author and s in {submitted, viewed, shortlisted, countered_by_applicant}) or (a = applicant and s = countered_by_author)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.counterAllowedFor, acceptAllowedFor and the ApplicationStatus and NegotiationActor constructors; which participant a session stands for, the stored status, the round limit, fixed prices and the transition relation are not part of this contract",
+        "obligations": [
+          "MKT-NEGOTIATION-TURN-FUNCTION-001:accept-turn",
+          "MKT-NEGOTIATION-TURN-FUNCTION-001:counter-turn",
+          "MKT-NEGOTIATION-TURN-FUNCTION-001:one-side-at-a-time",
+          "MKT-NEGOTIATION-TURN-FUNCTION-001:last-mover-waits",
+          "MKT-NEGOTIATION-TURN-FUNCTION-001:closed-offers-refuse"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
     }
   ]
 }
