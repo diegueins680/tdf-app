@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The fourteen requirements below are different in kind. Each
+no proof covers that much. The twenty requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -28,6 +28,12 @@ completely, for every input in the declared domain.
 | PAY-AUTHORIZATION-VOID-FUNCTION-001 | guards of `TDF.Commerce.StateMachine.transitionPayment`; `authorize`, `voidAuthorization` | `lifecycle-validation`, `authorize-contract`, `void-admission`, `void-release` | SYS-MONEY-001 |
 | PAY-TIP-PLATFORM-FEE-FUNCTION-001 | `TDF.Commerce.ArtistTip.artistTipPlatformFeeBps`, `artistTipPlatformFeeCents` | `fee-exact`, `fee-bounds` | PAY-TIP-001 |
 | MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001 | `TDF.Directory.Policy.agreementProcessingFee` | `fee-admission`, `fee-exact`, `fee-bounds` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001 | `TDF.Directory.Policy.agreementPaymentSplit` | `split-admission`, `split-parts`, `split-provider-bears-fee`, `split-platform-bears-fee` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001 | `TDF.Directory.Policy.agreementCommissionDue` | `due-on-deposit`, `due-on-balance`, `due-bounds`, `due-total` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-AGREEMENT-AMOUNTS-FUNCTION-001 | `TDF.Directory.Policy.agreementAmounts` | `amounts-admission`, `amounts-commission`, `amounts-deposit`, `amounts-bounds` | MKT-AGREEMENT-001 |
+| MKT-CLASSIFIED-SLOTS-FUNCTION-001 | `TDF.Directory.Policy.slotsAfterAccept`, `slotsAfterRelease` | `accept-admission`, `accept-consumes-one`, `release-returns-one`, `accept-then-release` | MKT-DEMAND-OFFER-001 |
+| MKT-NEGOTIATION-ROUNDS-FUNCTION-001 | `TDF.Directory.Policy.maxNegotiationRounds`, `counterRoundAllowed` | `round-limit`, `counter-rounds`, `acceptance-fits` | MKT-DEMAND-OFFER-001 |
+| MKT-OFFER-AMOUNT-FUNCTION-001 | `TDF.Directory.Policy.offerAmountAcceptable` | `fixed-exact`, `negotiable-non-negative`, `accepted-amount-bounds` | MKT-DEMAND-OFFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -87,12 +93,29 @@ literals, names, `+ - *`, `div` by a positive literal, comparisons,
 and functions the suite supplies.
 Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
 `Integer` is exact, and operands of different types are refused, as the compiler
-would refuse them. Guards must end in one `otherwise`; a second clause, a block
+would refuse them. A number literal beside a fixed-width operand must fit in 64 bits.
+A suite that supplies `fromInteger` chooses its result type; that choice is only an
+assumption, so the result is refused wherever no operand of a declared type or the
+function's signature confirms it (under `toInteger`, or in a comparison of two such
+results), because the compiler would default it to `Integer` there and not wrap.
+Guards must end in one `otherwise`; a second clause, a block
 comment, an unknown name or any other construct stops the suite. The record and
 constructor declarations are matched whole, so an added field or constructor also
-stops it. `scripts/test-function-suites.py` checks the translator on concrete values
-(wrap at both ends, rounding, precedence, bounds) and on thirty-five refused
-expressions.
+stops it.
+
+Two kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
+matching only. A data type whose constructors take no fields is read from its
+declaration; a value of it is the position of its constructor. A `Maybe` of a number
+or of such a constructor is a presence flag with a payload, built by `Just` and
+`Nothing`. A function written as several clauses is read with `function`: each
+pattern is `_`, a variable, a constructor, `Nothing` or `(Just variable)`, the first
+clause that matches decides, as in Haskell, and the clauses with their guards must
+cover every case of the declared domain, which the solver checks before anything is
+claimed. A literal pattern, a nested pattern, a `where` block, a `Maybe` result, an
+ordering comparison of such values or a clause placed after another definition is
+refused. Text, lists and records with fields are still outside the translator.
+`scripts/test-function-suites.py` checks the translator on concrete values
+(wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
 
 ## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001
@@ -230,6 +253,153 @@ admitted, rounding down, the fixed part dropped, the cap removed. The contract d
 not cover the split of the charge, the commission, the stored fee rule or what the
 processor really charges.
 
+## Marketplace agreement payment split — MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001
+
+Contract [agreement-payment-split-function.json](agreement-payment-split-function.json),
+producer `scripts/verify-agreement-payment-split.py`. The rejecting guard, the three
+local bindings, both payer alternatives and the three record fields are read from the
+source; the producer also checks that the payer type has exactly two constructors and
+the split record exactly three `Int64` fields. The fee, the commission due and the
+amount range over every signed 64-bit value, with wrapping arithmetic.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| split-admission | result is Nothing iff not (amount > 0 and fee >= 0 and commission >= 0) |
+| split-parts | accepted inputs: platform, processing, provider >= 0; platform + processing + provider = amount; processing = min(amount, fee); platform <= commission |
+| split-provider-bears-fee | provider bears the fee: provider = max(0, amount - min(amount, fee) - commission) |
+| split-platform-bears-fee | platform bears the fee: provider = max(0, amount - max(commission, min(amount, fee))) |
+
+The last two state what the provider receives, not how the source computes the
+platform part. Witnesses: three positive parts, a provider that pays the fee, a
+platform that absorbs it, a fee above the commission, a fee that takes the whole
+charge, and the largest inputs. Controls: a zero amount admitted, a negative
+commission admitted, the fee not capped, the commission not capped, the provider
+paid before the commission, the platform keeping its full commission while bearing
+the fee, and the provider spared the fee it bears.
+
+The function splits the fee and commission it is given. Whether those are right for
+the charge is decided by `agreementProcessingFee`, `agreementCommissionDue` and the
+callers, and the stored split and the payout are outside the contract.
+
+## Marketplace agreement commission due — MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001
+
+Contract [agreement-commission-due-function.json](agreement-commission-due-function.json),
+producer `scripts/verify-agreement-commission-due.py`. Both alternatives of the payment
+kind are read from the source, and the producer checks that the kind has exactly two
+constructors. The deposit and the amount collected range over every signed 64-bit
+value; the frozen commission is assumed not negative.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| due-on-deposit | due(deposit) = min(commission, max(0, deposit)) |
+| due-on-balance | due(balance) = commission - min(commission, max(0, collected)) |
+| due-bounds | 0 <= due <= commission on both charges |
+| due-total | due(deposit) + due(balance with collected = due(deposit)) = commission |
+
+A retained witness shows why the commission must not be negative: below zero the
+balance subtraction wraps and a positive amount comes out. `agreementAmounts` never
+freezes a negative commission. The other witnesses: a deposit that covers the
+commission, one that does not, a shortfall carried to the balance, nothing left for
+the balance, and the largest inputs. Controls: the deposit due not capped, a negative
+deposit due, a balance due that ignores what was collected, a negative collected amount
+raising the due, a balance due below zero, and a balance that assumes the nominal
+deposit.
+
+The total is proved for a deposit charge that collects exactly its due. When the
+processor fee ate into it, the caller passes the smaller amount and the balance due
+grows by the difference; whether the caller passes the right amount is outside the
+contract.
+
+## Marketplace agreement frozen amounts — MKT-AGREEMENT-AMOUNTS-FUNCTION-001
+
+Contract [agreement-amounts-function.json](agreement-amounts-function.json), producer
+`scripts/verify-agreement-amounts.py`. The three rejecting guards, the two local
+bindings and the returned triple are read from the source. Both rates and the amount
+range over every signed 64-bit value; the products are computed in unbounded
+`Integer`, as written, so the contract needs no upper limit on the amount.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| amounts-admission | result is Nothing iff not (amount > 0 and both rates in 0..10000) |
+| amounts-commission | accepted inputs: 10000 * commission <= amount * commission rate < 10000 * (commission + 1) |
+| amounts-deposit | accepted inputs: 10000 * deposit - 5000 <= amount * deposit rate < 10000 * deposit + 5000 |
+| amounts-bounds | accepted inputs: 0 <= commission <= amount; 0 <= deposit <= amount; balance >= 0; deposit + balance = amount |
+
+Both roundings are stated as inequalities on the exact product, not as the source's
+divisions. Witnesses: a commission rounded down, a deposit rounded up, one rounded
+down, an exact half going up, an agreement with no deposit, and the largest inputs.
+Controls: a zero amount admitted, a commission rate of 10001 admitted, a negative
+deposit rate admitted, the commission rounded up, the deposit rounded down, and the
+whole amount as balance. The contract
+does not say which rates an agreement uses, and the stored row is outside it.
+
+## Classified slot accounting — MKT-CLASSIFIED-SLOTS-FUNCTION-001
+
+Contract [classified-slots-function.json](classified-slots-function.json), producer
+`scripts/verify-classified-slots.py`. Both definitions are read from the source. The
+remaining count given to `slotsAfterAccept` ranges over every signed 64-bit value.
+The release claims assume what a classified can hold: a total of 1 to 100 slots and a
+remaining count from 0 to the total.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accept-admission | accept is Nothing iff remaining < 1 |
+| accept-consumes-one | otherwise accept + 1 = remaining and accept >= 0 |
+| release-returns-one | held counts: release = remaining + 1 if remaining < total, else total; 0 <= release <= total |
+| accept-then-release | held counts with remaining >= 1: release(total, accept(remaining)) = remaining |
+
+A retained witness shows the limit of the release claims: at the largest `Int` the
+increment wraps and the result is negative. The other witnesses: the last slot
+accepted, no slot left, a release below the total and one capped at it. Controls:
+acceptance with no slot, acceptance that consumes nothing or two, a release that is
+not capped, one that returns nothing, and one that refills every slot. The contract
+does not cover which offers may be accepted or withdrawn, the stored columns or
+their locking.
+
+## Negotiation counter-offer rounds — MKT-NEGOTIATION-ROUNDS-FUNCTION-001
+
+Contract [negotiation-rounds-function.json](negotiation-rounds-function.json), producer
+`scripts/verify-negotiation-rounds.py`. The round limit constant and the predicate are
+both read from the source; the round number ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| round-limit | maxNegotiationRounds = 10 |
+| counter-rounds | counterRoundAllowed(n) iff 2 <= n <= 9 |
+| acceptance-fits | counterRoundAllowed(n) implies n + 1 <= 10 |
+
+This is the smallest contract here: it fixes the limit of ten rounds and that the
+first round (the initial proposal) and the last (kept for the acceptance) never
+hold a counter-offer. Witnesses: the first and last counter rounds, and the refused
+initial and final rounds. Controls: a limit of eleven, a counter in the final round,
+a counter as the first round, and no upper limit. The validity of a whole chain
+(`negotiationRoundsValid`), who moves next and the stored rounds are outside it.
+
+## Offer amount admission — MKT-OFFER-AMOUNT-FUNCTION-001
+
+Contract [offer-amount-function.json](offer-amount-function.json), producer
+`scripts/verify-offer-amount.py`. This is the first contract read through clause
+matching: the three clauses of `offerAmountAcceptable` and the constructors of
+`PriceMode` come from the source. The price mode ranges over its three constructors;
+the reference and the offered amount are each absent or any signed 64-bit number.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fixed-exact | mode = fixed implies: accepted iff reference present, offer present and offered = reference |
+| negotiable-non-negative | mode /= fixed implies: accepted iff offer absent or offered >= 0 |
+| accepted-amount-bounds | reference absent or >= 0, accepted and offer present imply offered >= 0 |
+
+Witnesses: a fixed price accepting its exact amount and refusing another, a fixed
+price without a reference refusing, a negotiable price accepting an amount below
+the reference and an offer without an amount. One more witness marks the boundary of
+the contract: with a fixed price and a negative reference the function accepts the
+same negative offer, so the third claim needs its assumption about the reference.
+The source does not rule a negative reference out by itself; the classified write
+path and the `classified` constraints own that. Controls: a fixed price that needs
+no reference, one that takes any amount, the suggested mode treated as fixed, zero
+refused, an amount required, and a negative amount admitted. The currency comparison
+made beside the call is outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -253,7 +423,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the twenty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the forty-six obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -278,7 +448,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the fourteen requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the twenty requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

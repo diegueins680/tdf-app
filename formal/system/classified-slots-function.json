@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-CLASSIFIED-SLOTS-FUNCTION-001",
+      "category": "source-derived-classifiedslots-SMT",
+      "implementation": "TDF.Directory.Policy.slotsAfterAccept, slotsAfterRelease",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guard and the accepted branch of slotsAfterAccept and the body of slotsAfterRelease are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the round-trip claim lowers slotsAfterRelease a second time with the result of slotsAfterAccept as the remaining count",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target",
+        "Standard Prelude semantics for min, + and -",
+        "For slotsAfterAccept the remaining count ranges over the whole signed 64-bit domain",
+        "For slotsAfterRelease the total is between 1 and 100 and the remaining count between 0 and the total, the counts MKT-DEMAND-OFFER-001 lets a classified hold",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not covered.",
+      "id": "accept-admission",
+      "claim": "slotsAfterAccept returns Nothing exactly when no slot remains."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-CLASSIFIED-SLOTS-FUNCTION-001",
+      "category": "source-derived-classifiedslots-SMT",
+      "implementation": "TDF.Directory.Policy.slotsAfterAccept, slotsAfterRelease",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guard and the accepted branch of slotsAfterAccept and the body of slotsAfterRelease are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the round-trip claim lowers slotsAfterRelease a second time with the result of slotsAfterAccept as the remaining count",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target",
+        "Standard Prelude semantics for min, + and -",
+        "For slotsAfterAccept the remaining count ranges over the whole signed 64-bit domain",
+        "For slotsAfterRelease the total is between 1 and 100 and the remaining count between 0 and the total, the counts MKT-DEMAND-OFFER-001 lets a classified hold",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not covered.",
+      "id": "accept-consumes-one",
+      "claim": "When a slot remains, slotsAfterAccept returns one slot fewer, and never a negative count."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-CLASSIFIED-SLOTS-FUNCTION-001",
+      "category": "source-derived-classifiedslots-SMT",
+      "implementation": "TDF.Directory.Policy.slotsAfterAccept, slotsAfterRelease",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guard and the accepted branch of slotsAfterAccept and the body of slotsAfterRelease are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the round-trip claim lowers slotsAfterRelease a second time with the result of slotsAfterAccept as the remaining count",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target",
+        "Standard Prelude semantics for min, + and -",
+        "For slotsAfterAccept the remaining count ranges over the whole signed 64-bit domain",
+        "For slotsAfterRelease the total is between 1 and 100 and the remaining count between 0 and the total, the counts MKT-DEMAND-OFFER-001 lets a classified hold",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not covered.",
+      "id": "release-returns-one",
+      "claim": "For a classified with 1 to 100 slots and a remaining count from 0 to the total, slotsAfterRelease returns one slot more while below the total and the total otherwise, and stays between 0 and the total."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-CLASSIFIED-SLOTS-FUNCTION-001",
+      "category": "source-derived-classifiedslots-SMT",
+      "implementation": "TDF.Directory.Policy.slotsAfterAccept, slotsAfterRelease",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guard and the accepted branch of slotsAfterAccept and the body of slotsAfterRelease are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the round-trip claim lowers slotsAfterRelease a second time with the result of slotsAfterAccept as the remaining count",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target",
+        "Standard Prelude semantics for min, + and -",
+        "For slotsAfterAccept the remaining count ranges over the whole signed 64-bit domain",
+        "For slotsAfterRelease the total is between 1 and 100 and the remaining count between 0 and the total, the counts MKT-DEMAND-OFFER-001 lets a classified hold",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not covered.",
+      "id": "accept-then-release",
+      "claim": "For the same counts with at least one slot remaining, accepting and then releasing returns the remaining count it started from."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "dedd5862c",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "The module defines no operator and shadows no Prelude name; it imports Int64 from Data.Int and hides nothing. slotsAfterAccept and slotsAfterRelease each have one clause; their callers are the offer acceptance and withdrawal handlers.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definition before the pin is updated."
+    }
+  ]
+}

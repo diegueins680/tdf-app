@@ -31,6 +31,12 @@ cart = load('cart', 'scripts/verify-cart-amount.py')
 lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 tip = load('tip', 'scripts/verify-artist-tip-fee.py')
 agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
+agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-split.py')
+agreement_commission = load('agreement_commission', 'scripts/verify-agreement-commission-due.py')
+agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.py')
+classified_slots = load('classified_slots', 'scripts/verify-classified-slots.py')
+negotiation_rounds = load('negotiation_rounds', 'scripts/verify-negotiation-rounds.py')
+offer_amount = load('offer_amount', 'scripts/verify-offer-amount.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -197,6 +203,30 @@ class ExpressionTests(unittest.TestCase):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
 
+    def test_fromInteger_results_need_a_declared_type_nearby(self):
+        import z3
+        names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
+                 'flag': hs.Value(z3.Bool('flag'), 'Bool'), 'fromInteger': hs.from_integer('Int64')}
+        # GHC defaults these conversions to Integer, so nothing wraps; the translator refuses them.
+        for text in ('toInteger (fromInteger (9223372036854775807 + 1))', 'toInteger (fromInteger b)',
+                     'toInteger (fromInteger b + 1)', 'toInteger (max 0 (fromInteger b))',
+                     'toInteger (if flag then fromInteger b else 0)', 'toInteger (fromInteger b `div` 2)',
+                     'fromInteger b < 0', 'fromInteger b == fromInteger (b + 1)',
+                     'if toInteger (fromInteger (9223372036854775807 + 1)) < 0 then a else 0'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+        # An operand of a declared type fixes the conversion, and the mark is gone afterwards.
+        for text, kind in (('fromInteger b < a', 'Bool'), ('toInteger (a + fromInteger b)', 'Integer'),
+                           ('toInteger (max a (fromInteger b))', 'Integer'),
+                           ('toInteger (if flag then fromInteger b else a)', 'Integer')):
+            with self.subTest(expression=text):
+                value = hs.lower(text, names)
+                self.assertEqual((value.kind, value.inferred), (kind, False))
+        # A whole result stays marked; the producer compares its kind with the signature.
+        self.assertTrue(hs.lower('fromInteger (b + 1)', names).inferred)
+        self.assertEqual(self.evaluate('toInteger (a + fromInteger b)', {'a': 'Int64', 'b': 'Integer'},
+                                       {'a': 2**63 - 1, 'b': 1}), (-2**63, 'Integer'))
+
     def test_definition_and_guard_readers_fail_closed(self):
         source = 'f :: Int -> Int\nf x\n  | x > 0 = 1\n  | otherwise = 0\n\ng :: Int\ng = 2\n'
         self.assertEqual(hs.guards(hs.definition(source, 'f', ['x'])), [('x > 0', '1'), ('otherwise', '0')])
@@ -214,6 +244,100 @@ class ExpressionTests(unittest.TestCase):
         self.assertEqual(hs.strip_comments('{-# LANGUAGE OverloadedStrings #-}\nx = 1 -- note\n'), 'x = 1')
         with self.assertRaises(hs.Unsupported):
             hs.strip_comments('x = "a" -- b')
+
+    def test_constructors_maybe_values_and_clauses(self):
+        import z3
+        source = ('data Mode = Off | On | Auto\n  deriving (Eq, Show)\n\n'
+                  'pick :: Mode -> Maybe Int64 -> Int64 -> Int64\n'
+                  'pick Off _ fallback = fallback\n'
+                  'pick On (Just wanted) _\n  | wanted > 0 = wanted\n  | otherwise = 0\n'
+                  'pick _ chosen fallback = if chosen == Nothing then fallback else fallback + 1\n')
+        self.assertEqual(hs.constructors(source, 'Mode'), ['Off', 'On', 'Auto'])
+        modes = hs.enumeration('Mode', ['Off', 'On', 'Auto'])
+        mode, present, wanted, fallback = z3.Int('mode'), z3.Bool('present'), z3.Int('wanted'), z3.Int('fallback')
+        flag = z3.Bool('flag')
+        domain = z3.And(mode >= 0, mode < 3)
+        arguments = [hs.Value(mode, hs.data('Mode')), hs.Value((present, wanted), hs.optional('Int64')),
+                     hs.Value(fallback, 'Int64')]
+
+        def pick(*values):
+            value = hs.function(source, 'pick', arguments, modes, 'Int64', domain)
+            self.assertEqual((value.kind, value.inferred), ('Int64', False))
+            given = [(mode, z3.IntVal(values[0])), (present, z3.BoolVal(values[1])),
+                     (wanted, z3.IntVal(values[2])), (fallback, z3.IntVal(values[3]))]
+            return z3.simplify(z3.substitute(value.term, *given)).as_long()
+        # The first matching clause decides, guards included; a later clause sees what the earlier ones left.
+        for values, expected in (((0, True, 5, 9), 9), ((1, True, 5, 9), 5), ((1, True, -5, 9), 0),
+                                 ((1, False, 5, 9), 9), ((2, False, 5, 9), 9), ((2, True, 5, 9), 10),
+                                 ((2, True, 5, 2**63 - 1), -2**63)):
+            with self.subTest(values=values):
+                self.assertEqual(pick(*values), expected)
+        names = {**modes, 'mode': arguments[0], 'chosen': arguments[1],
+                 'other': hs.Value((present, fallback), hs.optional('Int64')),
+                 'fallback': arguments[2], 'flag': hs.Value(flag, 'Bool')}
+        for text, values, expected in (
+                ('mode == On', {mode: 1}, True), ('mode /= On', {mode: 1}, False),
+                ('chosen == Nothing', {present: False}, True), ('Nothing /= chosen', {present: False}, False),
+                ('chosen == Just fallback', {present: True, wanted: 3, fallback: 3}, True),
+                ('chosen == Just fallback', {present: False, wanted: 3, fallback: 3}, False),
+                ('chosen == other', {present: False, wanted: 3, fallback: 4}, True),
+                ('chosen == other', {present: True, wanted: 3, fallback: 4}, False),
+                ('(if flag then On else Auto) == Auto', {flag: False}, True)):
+            with self.subTest(expression=text, values=str(values)):
+                value = hs.lower(text, names)
+                given = [(name, z3.BoolVal(v) if isinstance(v, bool) else z3.IntVal(v)) for name, v in values.items()]
+                self.assertEqual((z3.is_true(z3.simplify(z3.substitute(value.term, *given))), value.kind),
+                                 (expected, 'Bool'))
+        for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
+                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else other',
+                     'mode == flag', 'chosen == On', 'Just (fromInteger 1) == chosen', 'chosen && flag', 'Just'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, {**names, 'fromInteger': hs.from_integer('Int64')})
+        last = 'pick _ chosen fallback = if chosen == Nothing then fallback else fallback + 1\n'
+        for name, changed in {
+            'uncovered case': source.replace(last, 'pick Auto chosen fallback = fallback\n'),
+            'guards without otherwise': source.replace('  | otherwise = 0\n', ''),
+            'clause after another definition': source.replace(last, 'other :: Int\nother = 1\n' + last),
+            'two signatures': source + 'pick :: Mode -> Maybe Int64 -> Int64 -> Int64\n',
+            'missing pattern': source.replace('pick Off _ fallback', 'pick Off fallback'),
+            'unknown constructor': source.replace('pick Off _', 'pick Idle _'),
+            'literal pattern': source.replace('pick On (Just wanted) _', 'pick On (Just 0) _'),
+            'nested pattern': source.replace('(Just wanted)', '(Just (wanted))'),
+            'constructor against a number': source.replace('pick Off _ fallback', 'pick Off _ On'),
+            'Maybe pattern against a constructor': source.replace('pick Off _', 'pick Nothing _'),
+            'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
+            'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
+            'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
+            'where block': source.replace(last, last + '  where\n    spare = 1\n'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.assertNotEqual(changed, source)
+                hs.function(changed, 'pick', arguments, modes, 'Int64', domain)
+        # Without the constructor range the wildcard clause still covers everything; without it nothing does.
+        self.assertEqual(hs.function(source, 'pick', arguments, modes, 'Int64', z3.BoolVal(True)).kind, 'Int64')
+        with self.assertRaises(hs.Unsupported):
+            hs.function(source.replace(last, 'pick Auto _ fallback = fallback\npick On Nothing fallback = fallback\n'),
+                        'pick', arguments, modes, 'Int64', z3.BoolVal(True))
+        # A pattern variable may be called otherwise. An unguarded clause stays unconditional; a guard
+        # reads the variable, as Haskell does, so the clauses no longer cover every case.
+        shadowed = 'same :: Bool -> Bool\nsame otherwise = False\nsame _ = True\n'
+        truth = z3.Bool('truth')
+        value = hs.function(shadowed, 'same', [hs.Value(truth, 'Bool')], {}, 'Bool', z3.BoolVal(True))
+        for given in (True, False):
+            self.assertTrue(z3.is_false(z3.simplify(z3.substitute(value.term, (truth, z3.BoolVal(given))))))
+        with self.assertRaises(hs.Unsupported):
+            hs.function('same :: Bool -> Bool\nsame otherwise\n  | otherwise = False\n', 'same',
+                        [hs.Value(truth, 'Bool')], {}, 'Bool', z3.BoolVal(True))
+        for name, changed in {
+            'constructor with a field': source.replace('Off | On', 'Off Int | On'),
+            'record': source.replace('data Mode = Off | On | Auto', 'data Mode = Mode { on :: Bool }'),
+            'newtype': source.replace('data Mode = Off | On | Auto', 'newtype Mode = Off'),
+            'second declaration': source + 'data Mode = Off\n',
+            'repeated constructor': source.replace('Off | On | Auto', 'Off | On | Off'),
+            'missing': source.replace('data Mode', 'data Other'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                hs.constructors(changed, 'Mode')
 
 
 class MoneyFunctionTests(unittest.TestCase):
@@ -327,6 +451,101 @@ class MoneyFunctionTests(unittest.TestCase):
             'second clause': ('agreementProcessingFee feeBps feeFixed amount\n', 'agreementProcessingFee 0 0 _ = Just 0\nagreementProcessingFee feeBps feeFixed amount\n'),
         })
 
+    def test_agreement_payment_split(self):
+        self.check(agreement_split, 'agreementsplit', {
+            'negative fee admitted': ('|| processingFee < 0 || commissionDue < 0 = Nothing', '|| commissionDue < 0 = Nothing', 'split-admission'),
+            'platform part taken before the fee': ('afterProcessing = amount - processing\n', 'afterProcessing = amount\n', 'split-parts'),
+            'fee charged twice to the provider': ('splitProviderAmountMinor = afterProcessing - platform', 'splitProviderAmountMinor = afterProcessing - platform - processing', 'split-parts'),
+            'payers swapped': ('FeePaidByProvider -> min commissionDue afterProcessing\n            FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing',
+                               'FeePaidByProvider -> min (max 0 (commissionDue - processing)) afterProcessing\n            FeePaidByPlatform -> min commissionDue afterProcessing', 'split-provider-bears-fee'),
+            'platform loses the whole commission': ('min (max 0 (commissionDue - processing)) afterProcessing', 'min 0 afterProcessing', 'split-platform-bears-fee'),
+        }, {
+            'third payer': ('data ProcessingFeePayer = FeePaidByProvider | FeePaidByPlatform\n', 'data ProcessingFeePayer = FeePaidByProvider | FeePaidByPlatform | FeeShared\n'),
+            'fourth field': ('  , splitProviderAmountMinor :: Int64\n', '  , splitProviderAmountMinor :: Int64\n  , splitReserveMinor :: Int64\n'),
+            'alternatives in another order': ('FeePaidByProvider -> min commissionDue afterProcessing\n            FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing',
+                                              'FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing\n            FeePaidByProvider -> min commissionDue afterProcessing'),
+            'fourth binding': ('          afterProcessing = amount - processing\n', '          afterProcessing = amount - processing\n          reserve = 0\n'),
+            'field from an unknown name': ('{ splitPlatformFeeMinor = platform', '{ splitPlatformFeeMinor = reserve'),
+            'fee returned for a rejected input': ('|| commissionDue < 0 = Nothing', '|| commissionDue < 0 = Just (AgreementPaymentSplit 0 0 0)'),
+        })
+
+    def test_agreement_commission_due(self):
+        self.check(agreement_commission, 'agreementcommission', {
+            'deposit due is the whole deposit': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 deposit', 'due-on-deposit'),
+            'balance due is the whole commission less one': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (commission - 1)', 'due-on-balance'),
+            'balance due may exceed the commission': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (commission + commission - max 0 collected)', 'due-bounds'),
+            'balance collects the commission again': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (min commission (commission - max 0 collected + 1))', 'due-total'),
+        }, {
+            'third kind': ('data AgreementPaymentKind = AgreementDeposit | AgreementBalance\n', 'data AgreementPaymentKind = AgreementDeposit | AgreementBalance | AgreementTopUp\n'),
+            'alternatives in another order': ('  AgreementDeposit -> max 0 (min commission deposit)\n  AgreementBalance -> max 0 (commission - max 0 collected)',
+                                              '  AgreementBalance -> max 0 (commission - max 0 collected)\n  AgreementDeposit -> max 0 (min commission deposit)'),
+            'wildcard alternative': ('  AgreementBalance -> max 0 (commission - max 0 collected)', '  _ -> max 0 (commission - max 0 collected)'),
+            'Int commission': ('agreementCommissionDue :: AgreementPaymentKind -> Int64 -> Int64 -> Int64 -> Int64\n', 'agreementCommissionDue :: AgreementPaymentKind -> Int -> Int64 -> Int64 -> Int64\n'),
+            'unknown name': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 (min commission nominalDeposit)'),
+        })
+
+    def test_agreement_amounts(self):
+        self.check(agreement_amounts, 'agreementamounts', {
+            'deposit rate above whole admitted': ('| depositBps < 0 || depositBps > 10000 = Nothing', '| depositBps < 0 = Nothing', 'amounts-admission'),
+            'commission rounded half up': ('(toInteger amount * toInteger commissionBps) `div` 10000', '(toInteger amount * toInteger commissionBps + 5000) `div` 10000', 'amounts-commission'),
+            'deposit rounded up': ('(toInteger amount * toInteger depositBps + 5000) `div` 10000', '(toInteger amount * toInteger depositBps + 9999) `div` 10000', 'amounts-deposit'),
+            'deposit from the commission rate': ('(toInteger amount * toInteger depositBps + 5000) `div` 10000', '(toInteger amount * toInteger commissionBps + 5000) `div` 10000', 'amounts-deposit'),
+            'balance one short': ('in Just (commission, deposit, amount - deposit)', 'in Just (commission, deposit, amount - deposit - 1)', 'amounts-bounds'),
+        }, {
+            'amounts returned for a rejected input': ('  | amount <= 0 = Nothing\n  | commissionBps < 0', '  | amount <= 0 = Just (0, 0, 0)\n  | commissionBps < 0'),
+            'fourth part': ('in Just (commission, deposit, amount - deposit)', 'in Just (commission, deposit, amount - deposit, 0)'),
+            'third binding': ('          deposit = fromInteger', '          reserve = 0\n          deposit = fromInteger'),
+            'product in Int64': ('fromInteger ((toInteger amount * toInteger commissionBps) `div` 10000)', '(amount * commissionBps) `div` 10000'),
+            'quot': ('toInteger commissionBps) `div` 10000', 'toInteger commissionBps) `quot` 10000'),
+            'Integer result': ('agreementAmounts :: Int -> Int -> Int64 -> Maybe (Int64, Int64, Int64)\n', 'agreementAmounts :: Int -> Int -> Int64 -> Maybe (Integer, Int64, Int64)\n'),
+        })
+
+    def test_classified_slots(self):
+        self.check(classified_slots, 'classifiedslots', {
+            'last slot refused': ('  | remaining <= 0 = Nothing', '  | remaining <= 1 = Nothing', 'accept-admission'),
+            'accept adds a slot': ('  | otherwise = Just (remaining - 1)', '  | otherwise = Just (remaining + 1)', 'accept-consumes-one'),
+            'release returns two': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining = min total (remaining + 2)', 'release-returns-one'),
+            'release resets to total': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining = min total (total + 1)', 'accept-then-release'),
+        }, {
+            'count returned when no slot remains': ('  | remaining <= 0 = Nothing', '  | remaining <= 0 = Just 0'),
+            'third guard': ('  | otherwise = Just (remaining - 1)', '  | remaining == 1 = Just 0\n  | otherwise = Just (remaining - 1)'),
+            'accepted branch without Just': ('  | otherwise = Just (remaining - 1)', '  | otherwise = pure (remaining - 1)'),
+            'guarded release': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining\n  | remaining >= total = total\n  | otherwise = remaining + 1'),
+            'Int64 counts': ('slotsAfterRelease :: Int -> Int -> Int\n', 'slotsAfterRelease :: Int64 -> Int64 -> Int64\n'),
+        })
+
+    def test_negotiation_rounds(self):
+        self.check(negotiation_rounds, 'negotiationrounds', {
+            'nine rounds': ('maxNegotiationRounds = 10\n', 'maxNegotiationRounds = 9\n', 'round-limit'),
+            'counters start at round three': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 3 && nextRound < maxNegotiationRounds', 'counter-rounds'),
+            'either bound is enough': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 || nextRound < maxNegotiationRounds', 'acceptance-fits'),
+        }, {
+            'computed limit': ('maxNegotiationRounds = 10\n', 'maxNegotiationRounds = defaultRounds\n'),
+            'guarded predicate': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds', 'counterRoundAllowed nextRound\n  | nextRound < 2 = False\n  | otherwise = nextRound < maxNegotiationRounds'),
+            'Integer round': ('counterRoundAllowed :: Int -> Bool\n', 'counterRoundAllowed :: Integer -> Bool\n'),
+            'unknown name': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 && nextRound < roundLimit'),
+        })
+
+    def test_offer_amount(self):
+        fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
+        priced = 'offerAmountAcceptable _ _ (Just offered) = offered >= 0'
+        self.check(offer_amount, 'offeramount', {
+            'fixed admits a missing amount': (fixed, 'offerAmountAcceptable PriceFixed reference offered = offered == Nothing || offered == reference', 'fixed-exact'),
+            'fixed admits any other amount': (fixed, 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered /= reference', 'fixed-exact'),
+            'open treated as fixed': ('offerAmountAcceptable PriceFixed reference offered', 'offerAmountAcceptable PriceOpen reference offered', 'negotiable-non-negative'),
+            'negotiable at the reference refused': (priced, 'offerAmountAcceptable _ reference (Just offered) = offered >= 0 && Just offered /= reference', 'negotiable-non-negative'),
+            'any amount admitted': (priced, 'offerAmountAcceptable _ _ (Just offered) = True', 'accepted-amount-bounds'),
+        }, {
+            'fourth price mode': ('data PriceMode = PriceOpen | PriceSuggested | PriceFixed', 'data PriceMode = PriceOpen | PriceSuggested | PriceFixed | PriceAuction'),
+            'modes in another order': ('data PriceMode = PriceOpen | PriceSuggested | PriceFixed', 'data PriceMode = PriceFixed | PriceOpen | PriceSuggested'),
+            'missing clause': ('offerAmountAcceptable _ _ Nothing = True\n', ''),
+            'Int amounts': ('offerAmountAcceptable :: PriceMode -> Maybe Int64 -> Maybe Int64 -> Bool\n', 'offerAmountAcceptable :: PriceMode -> Maybe Int -> Maybe Int -> Bool\n'),
+            'helper function': (priced, 'offerAmountAcceptable _ _ (Just offered) = nonNegative offered'),
+            'fromMaybe': (fixed, 'offerAmountAcceptable PriceFixed reference offered = fromMaybe 0 offered == fromMaybe 1 reference'),
+            'amount result': ('offerAmountAcceptable _ _ Nothing = True', 'offerAmountAcceptable _ _ Nothing = 0'),
+            'case expression': (priced, 'offerAmountAcceptable _ _ (Just offered) = case offered of\n  0 -> True\n  _ -> offered > 0'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -385,7 +604,13 @@ class ProducerTests(unittest.TestCase):
                                   ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
                                   ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
                                   ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
-                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001')):
+                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001'),
+                                  ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001'),
+                                  ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001'),
+                                  ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001'),
+                                  ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001'),
+                                  ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001'),
+                                  ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

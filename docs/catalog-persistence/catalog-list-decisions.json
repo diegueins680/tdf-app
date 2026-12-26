@@ -33985,21 +33985,26 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "733951e1053ad8a551c2",
+      "id": "7e88dc4c73c37d0aa919",
       "reviewed": true,
-      "justification": "Preserve the 310 reviewed migrations of protected main 120db1e7c20c985e005ad48ca735a7715438b597 in order, ending with 2026-12-22_event_incentive_vouchers and 2026-12-23_merch_order_bank_transfer, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "artist-profile-photo-20261205",
+      "justification": "Preserve the 311 reviewed migrations of protected main 2d738617b in order and every applied SQL byte, ending with 2026-12-05_artist_profile_photo; append after them 2026-12-24_merch_processor_fee_and_refund_execution (MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001), unchanged from the SQL at 77a54d2867666a6d6ab506a4306cc5ec9da7562b (first introduced at 46e44c8e9ab4872681214bb5c6e8badf383d0f04 and extended before any release). It adds merch_order.processor_fee_status, the append-only merch_order_processor_fee ledger with its admission, apply and immutability triggers, the settlement guard that refuses an order whose processor cost is unknown, and the merch_refund_execution and merch_refund_manual_evidence tables with their guards; it replaces merch_protect_order_snapshots so an order's processor cost changes only through that ledger. It also adds a trigger on merch_order that carries a change of an order's refunded or returned-commission amount into the settlement that contains it while that settlement is unpaid, recalculating its totals and putting it on hold, a guard on merch_settlement that refuses approval or payment while a refund of one of its orders is open or its lines differ from its orders, and a one-time recalculation of unpaid settlements that already differ; a paid settlement is never rewritten. It depends only on migrations already in the manifest (merch storefronts, unified checkout core and refund runtime, merch order payments and bank transfer), does not touch the artist profile photo table, and redefines no view. It also adds a trigger that copies a checkout's refunded amount to its store order on every change, and repairs orders whose amount already differs (a second partial refund did not update it); no other applied row is rewritten beyond the new column's default. Protected main appended the artist profile photos while the branch was open, so the ordered 312-entry manifest keeps main's 311 entries unchanged and places this migration after them; the review the branch recorded before that, over main's earlier 310 entries, is kept as concurrent review history.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 311
+        "valueCount": 312
       },
       "previousDecision": {
-        "$historyRef": "sha256:61f98c617b3bb22bbfae9178efa8f96a691b07eb91677c0cfbff41bc885784a1"
-      }
+        "$historyRef": "sha256:28c5a1f4fce1401c7f6143e5368be3cb74eba2a68c977551dcfe3424d5e460b5"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:e5a8a0afd8e706cfc55b66ffd4e320a7b7f72dc76c2c9cd28dd92be46e5d0e1e"
+        }
+      ]
     },
     {
       "id": "fc6953697a05de8adfef",
@@ -35011,6 +35016,177 @@
         "kind": "switch-cases",
         "name": "status",
         "valueCount": 5
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "f4a7cb31cc5ed12a9d10",
+      "risk": "A wrong label would misstate where an order's processor cost came from; it changes no stored value.",
+      "justification": "Individually reviewed pair of Spanish and English labels for one processor cost state in the staff form (MKT-MERCH-FEE-001). It is interface copy bound in the same module to the state it describes; the states come from the merch_order.processor_fee_status constraint, which is the authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchProcessorFeeForm.tsx",
+        "line": 10,
+        "kind": "array",
+        "name": "provider_reported",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "890a002d55527d281de5",
+      "risk": "A step without its rule would offer staff an action the backend refuses, or hide the one that is due; it never moves money.",
+      "justification": "Individually reviewed closed set of the next step the staff console offers for a refund (MKT-MERCH-REFUND-EXEC-001): send, read back, record the provider reference, record a receipt, done or none. Each case is computed in the same module from the flags the backend returns and is bound to its control and copy; it is interface structure, never stored or sent.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchRefundExecution.tsx",
+        "line": 7,
+        "kind": "literal-union",
+        "name": "RefundNextStep",
+        "valueCount": 6
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "38bfbeadd27883c7ad57",
+      "risk": "A state missing from the contract would be rejected by generated clients; one the constraint does not accept is never returned.",
+      "justification": "Individually reviewed contract enum of the four sources of an order's processor cost (MKT-MERCH-FEE-001): unknown, provider_reported, staff_recorded, no_fee. It mirrors the merch_order.processor_fee_status constraint, which is the authority. Each state is bound to code: who may write it, whether staff may correct it and whether the order may enter a settlement; adding one is a schema and code change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 14144,
+        "kind": "openapi-enum",
+        "name": "MerchProcessorFeeStatus",
+        "valueCount": 4
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "f580ab6802c8fed05060",
+      "risk": "A state without its rules would let an order be settled with a cost nobody recorded, or block every settlement.",
+      "justification": "Individually reviewed constraint on merch_order.processor_fee_status (MKT-MERCH-FEE-001): the four sources of an order's processor cost. It is the authority the contract enum and the clients mirror. Each state is bound to the ledger admission trigger, the snapshot guard and the settlement guard in the same migration; adding one is a schema and code change.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 31,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "07141ca343a8bdac342b",
+      "risk": "Dropping a state from this rule would let an order carry an amount for a cost that nobody recorded.",
+      "justification": "Individually reviewed constraint subset on merch_order (MKT-MERCH-FEE-001): the two processor cost states that must carry a zero amount, unknown and no_fee. It is a fixed invariant over the closed state set of the same migration, not a list of business options.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 34,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "9de5ea2ac836bc11a688",
+      "risk": "A source without its admission rule could overwrite a provider-reported cost or be written by the wrong actor.",
+      "justification": "Individually reviewed constraint on merch_order_processor_fee.source (MKT-MERCH-FEE-001): the three ways a cost is recorded in the append-only ledger. It is the closed state set of the order minus unknown, which is the absence of a record. Each source is bound to the admission trigger that decides precedence and who may write it.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 53,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "dcae9ddd3feced2a6f39",
+      "risk": "A rail without an executor would leave approved refunds that nothing can complete; a wrong rail would send a refund to a provider that did not take the payment.",
+      "justification": "Individually reviewed constraint on merch_refund_execution.rail (MKT-MERCH-REFUND-EXEC-001): paypal, executed at the provider, or manual, completed with the receipt of a refund made outside TDF. Each rail is bound to an executor in code and to the admission trigger that matches it with the refund's provider; adding one means adding an adapter, not data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 200,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "4b4ef4bced9f0ab1ab4a",
+      "risk": "A state without its transition rule could let a refund be sent twice or be completed without the provider's record.",
+      "justification": "Individually reviewed closed state machine of a refund execution (MKT-MERCH-REFUND-EXEC-001): executing, awaiting_readback, outcome_unknown, succeeded. The guard trigger in the same migration allows only forward transitions and the pure decision functions in TDF.Commerce.MerchRefundExecution mirror them; adding a state is a schema and code change.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 202,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "f34f14c2f414e43a33d1",
+      "risk": "A rail the database constraint does not accept cannot be stored; a provider mapped to the wrong rail would be refunded by the wrong path.",
+      "justification": "Individually reviewed Haskell sum type of the two refund rails (MKT-MERCH-REFUND-EXEC-001). It mirrors the merch_refund_execution.rail constraint and is total over providers through refundRailForProvider: PayPal has an executor, every other payment method is completed by hand. Exhaustive pattern matches make an added rail a compile error until it is handled.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs",
+        "line": 35,
+        "kind": "haskell-sum-type",
+        "name": "RefundRail",
+        "valueCount": 2
       }
     }
   ],

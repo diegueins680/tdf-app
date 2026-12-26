@@ -11013,12 +11013,92 @@ paths:
       tags: [Artist merch administration]
       operationId: reviewAdminMerchRefund
       summary: Independently approve or cancel a merch refund request
-      description: Approval requires a different authenticated administrator from the requester. Approved means operationally authorized only; provider execution remains disabled until a merch adapter is verified in sandbox.
+      description: Approval requires a different authenticated administrator from the requester. Approving moves no money; an approved refund is then executed (PayPal) or completed with the receipt of a refund made outside TDF (every other payment method).
       parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefundReviewRequest' } } } }
       responses:
         '200': { description: Updated canonical refund without provider execution, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
         '409': { description: Invalid transition, self-approval, or concurrent change }
+  /merch/admin/refunds/{refundId}/execute:
+    post:
+      tags: [Artist merch administration]
+      operationId: executeAdminMerchRefund
+      summary: Execute an approved refund of a PayPal payment
+      description: Sends the refund to PayPal once, then reads PayPal's own record of it back; the refund is complete only when that record matches. The caller must not be the refund's requester and a different person must have approved it. Repeating the call never sends a second refund. If PayPal's answer is lost the refund stays reserved with executionState outcome_unknown and a reconciliation case is opened. Payments made by other methods are refunded outside TDF and completed with manual-evidence.
+      parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: 'The refund after the attempt: succeeded, or still processing with its execution state', content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'Not approved by a different person, requested by the caller, not a PayPal payment, or no single capture to refund' }
+        '502': { description: PayPal did not answer. If the refund had been sent it stays reserved under reconciliation }
+        '503': { description: Merch refunds are feature-gated or PayPal refunds are not switched on and verified }
+  /merch/admin/refunds/{refundId}/reconcile:
+    post:
+      tags: [Artist merch administration]
+      operationId: reconcileAdminMerchRefund
+      summary: Read PayPal's record of a refund it already named
+      description: Never sends a refund. Completes the refund only when PayPal's record matches the refund, capture, merchant account, amount and currency and is completed.
+      parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The refund after reading PayPal's record, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'PayPal did not confirm the refund, or the refund names no PayPal refund yet' }
+        '429': { description: Refund query limit reached }
+        '503': { description: Merch refunds are feature-gated }
+  /merch/admin/refunds/{refundId}/provider-reference:
+    post:
+      tags: [Artist merch administration]
+      operationId: recordAdminMerchRefundProviderReference
+      summary: Attach the PayPal refund ID found in PayPal's panel to a refund whose outcome is unknown
+      description: The ID is a candidate, not proof; the refund is complete only after reconcile reads a matching record. An ID already recorded is never replaced.
+      parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefundProviderReferenceRequest' } } } }
+      responses:
+        '200': { description: The refund now names its PayPal refund and awaits readback, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '400': { description: The ID is not a PayPal refund ID }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'The refund is not waiting for a reference, already names one, or the caller requested it' }
+        '503': { description: Merch refunds are feature-gated }
+  /merch/admin/refunds/{refundId}/manual-evidence:
+    post:
+      tags: [Artist merch administration]
+      operationId: recordAdminMerchRefundManualEvidence
+      summary: Record the receipt of a refund made outside TDF
+      description: For payments this system cannot refund at the provider (bank transfer, Datafast and other card methods). Decodes and re-encodes a JPEG/PNG receipt into private storage, records immutable evidence and completes the approved refund in one transaction. It never moves money. The caller must not be the refund's requester and a different person must have approved it.
+      parameters:
+        - { name: refundId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MerchRefundManualEvidenceRequest'
+      responses:
+        '200': { description: Refund completed from private immutable evidence; no money was moved, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '400': { description: 'Invalid timestamp, reference, image type, image bytes, dimensions, or idempotency key' }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'Not approved by a different person, requested by the caller, a PayPal payment, reference already used, or idempotency conflict' }
+        '503': { description: Merch refunds are feature-gated or private evidence storage is not configured }
+  /merch/admin/orders/{orderId}/processor-fee:
+    post:
+      tags: [Artist merch administration]
+      operationId: recordAdminMerchOrderProcessorFee
+      summary: Record what the payment processor charged for a paid store order
+      description: For payment methods that do not report their cost (Datafast and other card methods), read by staff from the provider's statement. An order whose cost is unknown cannot enter a settlement. A cost the payment method reported itself is not edited here, and nothing changes once the order is in a settlement.
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProcessorFeeRequest' } } } }
+      responses:
+        '200': { description: The order's processor cost and what the seller is owed, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrderProcessorFee' } } } }
+        '400': { description: Invalid amount, evidence reference or note }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Store order not found }
+        '409': { description: 'The order is not paid, its cost was reported by the payment method, it is already in a settlement, or the cost exceeds what the seller is owed' }
   /merch/admin/disputes:
     get:
       tags: [Artist merch administration]
@@ -13993,7 +14073,8 @@ components:
             reviewNotes: { type: string, nullable: true, description: The reason given when the transfer was refused. }
         taxMinor: { type: integer, format: int64 }
         shippingMinor: { type: integer, format: int64 }
-        processorFeeMinor: { type: integer, format: int64 }
+        processorFeeMinor: { type: integer, format: int64, description: 'What the payment processor charged. Sellers see it only with the finance permission, and only once it is known.' }
+        processorFeeStatus: { $ref: '#/components/schemas/MerchProcessorFeeStatus' }
         tdfCommissionMinor: { type: integer, format: int64 }
         sellerNetMinor: { type: integer, format: int64 }
         totalMinor: { type: integer, format: int64 }
@@ -14133,7 +14214,7 @@ components:
     MerchRefund:
       type: object
       additionalProperties: false
-      required: [id, orderId, orderNumber, storeId, storeName, issueId, status, amountMinor, currency, reasonCode, provider, requestedBy, requestedByName, createdAt, settlementStatus, executionAvailable, executionMessage]
+      required: [id, orderId, orderNumber, storeId, storeName, issueId, status, amountMinor, currency, reasonCode, provider, requestedBy, requestedByName, createdAt, settlementStatus, commissionReversedMinor, rail, executionAvailable, readbackAvailable, providerReferenceNeeded, receiptRequired]
       properties:
         id: { type: string, format: uuid }
         orderId: { type: string, format: uuid }
@@ -14147,7 +14228,7 @@ components:
         reasonCode: { type: string }
         requestNote: { type: string, nullable: true }
         provider: { type: string, enum: [datafast, paypal, stripe, bank_transfer, cash, pos] }
-        providerRefundId: { type: string, nullable: true, description: Present only after verified provider evidence is recorded through a future gated adapter. }
+        providerRefundId: { type: string, nullable: true, description: 'The refund as the provider names it, or the external reference of the receipt of a refund made outside TDF.' }
         requestedBy: { type: integer, format: int64 }
         requestedByName: { type: string }
         approvedBy: { type: integer, format: int64, nullable: true }
@@ -14155,8 +14236,68 @@ components:
         createdAt: { type: string, format: date-time }
         completedAt: { type: string, format: date-time, nullable: true }
         settlementStatus: { type: string }
-        executionAvailable: { type: boolean, enum: [false] }
-        executionMessage: { type: string }
+        commissionReversedMinor: { type: integer, format: int64, description: 'Commission TDF has given back on this order because of completed refunds, all refunds of the order together.' }
+        rail: { type: string, enum: [paypal, manual], description: 'paypal: executed and verified at PayPal. manual: refunded outside TDF and completed with a receipt.' }
+        executionState: { type: string, nullable: true, enum: [executing, awaiting_readback, outcome_unknown, succeeded, null], description: 'Absent until someone starts executing. executing with no further change means the server stopped before recording an answer. outcome_unknown: nobody knows whether the provider received the request.' }
+        executionAvailable: { type: boolean, description: The refund is approved and can be sent to PayPal now. }
+        readbackAvailable: { type: boolean, description: PayPal named a refund and its record can be read back with reconcile. }
+        providerReferenceNeeded: { type: boolean, description: The refund was sent to PayPal with no usable answer. Find it in PayPal and record its refund ID. Nothing is sent again. }
+        receiptRequired: { type: boolean, description: The refund is made outside TDF and waits for its receipt. }
+        failureCode: { type: string, nullable: true, description: 'Why an execution is under reconciliation. The amount stays reserved.' }
+        providerStatus: { type: string, nullable: true }
+        providerFeeRefundedMinor: { type: integer, format: int64, nullable: true, description: 'The part of its own fee the provider reported giving back with this refund. Absent when it did not say; never assumed.' }
+        manualEvidence:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [externalReference, refundedAt, checksumSha256, byteSize, submittedBy, submittedByName]
+          properties:
+            externalReference: { type: string }
+            refundedAt: { type: string, format: date-time }
+            checksumSha256: { type: string }
+            byteSize: { type: integer, format: int64 }
+            submittedBy: { type: integer, format: int64 }
+            submittedByName: { type: string }
+            notes: { type: string, nullable: true }
+    MerchRefundProviderReferenceRequest:
+      type: object
+      additionalProperties: false
+      required: [providerRefundId]
+      properties:
+        providerRefundId: { type: string, minLength: 1, maxLength: 256, pattern: '^[A-Za-z0-9._-]+$' }
+    MerchRefundManualEvidenceRequest:
+      type: object
+      additionalProperties: false
+      required: [file, refundedAt, externalReference]
+      properties:
+        file: { type: string, format: binary, description: 'JPEG or PNG receipt, at most 10 MB and 40 megapixels. It is re-encoded as a private JPEG.' }
+        refundedAt: { type: string, format: date-time, description: When the refund was made according to the receipt. }
+        externalReference: { type: string, minLength: 3, maxLength: 160, pattern: '^[A-Za-z0-9._-]+$', description: 'Non-secret bank or provider reference of the refund. Used once.' }
+        notes: { type: string, minLength: 3, maxLength: 2000, nullable: true }
+    MerchProcessorFeeStatus:
+      type: string
+      enum: [unknown, provider_reported, staff_recorded, no_fee]
+      description: 'Where an order''s processor cost comes from. unknown: nothing recorded yet; the order cannot enter a settlement. no_fee: the payment method has no processor (bank transfer).'
+    MerchProcessorFeeRequest:
+      type: object
+      additionalProperties: false
+      required: [amountMinor, evidenceReference]
+      properties:
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        evidenceReference: { type: string, minLength: 3, maxLength: 160, description: 'Where the cost was read: the statement or batch reference.' }
+        note: { type: string, minLength: 1, maxLength: 2000, nullable: true }
+    MerchOrderProcessorFee:
+      type: object
+      additionalProperties: false
+      required: [orderId, orderNumber, currency, processorFeeMinor, processorFeeStatus, sellerNetMinor, settlementStatus]
+      properties:
+        orderId: { type: string, format: uuid }
+        orderNumber: { type: string }
+        currency: { type: string, enum: [USD] }
+        processorFeeMinor: { type: integer, format: int64 }
+        processorFeeStatus: { $ref: '#/components/schemas/MerchProcessorFeeStatus' }
+        sellerNetMinor: { type: integer, format: int64 }
+        settlementStatus: { type: string }
     MerchDispute:
       type: object
       additionalProperties: false
@@ -14220,8 +14361,9 @@ components:
     MerchSettlementEligibleOrder:
       type: object
       additionalProperties: false
-      required: [id, orderNumber, currency, productSubtotalMinor, discountMinor, taxMinor, shippingMinor, processorFeeMinor, tdfCommissionMinor, sellerNetMinor, refundsMinor, adjustmentsMinor, paymentStatus, fulfillmentStatus, settlementStatus, createdAt]
+      required: [id, orderNumber, currency, productSubtotalMinor, discountMinor, taxMinor, shippingMinor, processorFeeMinor, processorFeeStatus, tdfCommissionMinor, sellerNetMinor, refundsMinor, adjustmentsMinor, paymentStatus, fulfillmentStatus, settlementStatus, createdAt]
       properties:
+        processorFeeStatus: { $ref: '#/components/schemas/MerchProcessorFeeStatus' }
         id: { type: string, format: uuid }
         orderNumber: { type: string }
         currency: { type: string, enum: [USD] }

@@ -36796,6 +36796,250 @@
       ]
     },
     {
+      "domain": "MKT",
+      "authority": "User instruction of 2026-12-24 to build the two pieces missing before store-order checkout can be turned on (the processor's fee per order and the execution of approved refunds); ADR 0141.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [
+        "formal/payments/merch_money_arithmetic.py"
+      ],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally against synthetic data and canned PayPal answers; not deployed, every merch flag remains off in production, and the field PayPal reports its fee in was not confirmed against its sandbox."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-24; the artist-merch-runtime hspec scenario with canned PayPal bytes; local Jest execution.",
+      "id": "MKT-MERCH-FEE-001",
+      "title": "Every paid store order says where its processor cost came from, and an unknown cost blocks its settlement",
+      "statement": "A paid store order carries the cost its payment processor charged and the source of that number: reported by the processor, recorded by staff from the processor's statement, none (a bank transfer), or unknown. The PayPal capture records the fee PayPal reports for it; the confirmation of a bank transfer records that there is none; every other payment method leaves the order unknown until a strict administrator records the cost with the reference of the statement it was read from. Each record is appended to a ledger and the order repeats the newest one. The seller's net is the order total minus TDF's commission minus that cost. An order whose cost is unknown cannot enter a settlement. A delivered or returned order that was refunded in full stays in the staff settlement queue while its cost is unknown, where the cost is recorded, and stays eligible for a settlement while it still nets to something, so the processor cost nobody returned is deducted in the seller's next settlement.",
+      "property": "processor_fee_status is unknown, provider_reported, staff_recorded or no_fee, and unknown and no_fee imply a zero amount; no rate is ever applied: a capture answer without a fee, or with a fee in another currency, leaves the order unknown; the order's cost and status change only to what the newest ledger row says; a ledger row is never updated or deleted; a cost is recorded only for a paid order (also after it was refunded, in part or in full), in the order's currency, and never above total minus commission; a provider-reported or no-fee cost is never replaced by a staff record; a cost never changes once its order is in a settlement; a settlement never contains an order whose cost is unknown, through the API or directly in the database; seller_net_minor = total_minor - tdf_commission_minor - processor_fee_minor after every record; the cost and the net are returned to a store member only with the finance permission.",
+      "actors": [
+        "Strict administrator",
+        "Store member with the finance permission",
+        "PayPal capture answer",
+        "Bank transfer reviewer"
+      ],
+      "preconditions": [
+        "A paid store order",
+        "For a staff record: strict administrator access and the order not yet in a settlement"
+      ],
+      "inputs": [
+        "POST /merch/admin/orders/{orderId}/processor-fee {amountMinor, evidenceReference, note}",
+        "POST /merch/orders/{orderId}/paypal/capture (the fee in PayPal's answer)",
+        "POST /merch/admin/orders/{orderId}/bank-transfer/review (approval)",
+        "GET /merch/admin/stores/{storeId}/settlement-orders (processorFeeStatus)",
+        "POST /merch/admin/settlements",
+        "GET /merch/seller/stores/{storeId}/orders (processorFeeMinor, processorFeeStatus)"
+      ],
+      "state": {
+        "processorFeeStatus": [
+          "unknown",
+          "provider_reported",
+          "staff_recorded",
+          "no_fee"
+        ]
+      },
+      "allowedTransitions": [
+        "unknown -> provider_reported (the processor reports the fee of the capture)",
+        "unknown -> no_fee (a bank transfer is confirmed)",
+        "unknown -> staff_recorded (a strict administrator records the cost with its evidence reference)",
+        "staff_recorded -> staff_recorded (correction, before the order enters a settlement)"
+      ],
+      "forbiddenTransitions": [
+        "any state -> unknown",
+        "staff_recorded -> provider_reported or no_fee (a later provider record is ignored once a cost is known)",
+        "provider_reported or no_fee -> staff_recorded",
+        "any change of the cost after the order entered a settlement",
+        "a change of the order's cost without a ledger row",
+        "a settlement that includes an order whose cost is unknown",
+        "a cost above what the seller is owed for the order"
+      ],
+      "effects": [
+        "merch_order_processor_fee (append-only ledger row)",
+        "merch_order processor_fee_minor, processor_fee_status and seller_net_minor",
+        "merch_audit_event (order.processor_fee_recorded) for a staff record",
+        "merch_settlement processor_fees_minor and seller_net_minor when the order is settled"
+      ],
+      "authorization": "Recording a cost needs strict administrator access. The seller's order list returns the cost and the net only to a member whose current membership has the finance permission. Provider and bank transfer records are written by the payment journeys themselves, never by a caller's input.",
+      "privacy": "The ledger holds amounts, a statement reference and an optional note; no buyer data. The evidence reference and the note are visible to strict administrators only.",
+      "concurrency": "The admission trigger locks the order row, so concurrent records are serialised and each sees the newest state, including whether the order already entered a settlement. The settlement guard reads the order's cost status inside the transaction that links the order to the settlement.",
+      "idempotency": "Recording the same cost from the same source again adds no ledger row. A provider record for an order that already has one, or a weaker source over a stronger one, is ignored.",
+      "failure": "400 for a negative amount or a missing evidence reference; 403 without strict administrator access; 404 for an unknown order; 409 when the order is not paid, its cost came from its payment method, it is already in a settlement, the cost exceeds the seller's net, or a settlement is prepared with an order whose cost is unknown (the refusal names the orders).",
+      "recovery": "A wrong staff record is corrected with a new record before the order is settled; afterwards it is corrected with a settlement adjustment. If PayPal's answer could not be recorded, the order stays unknown and staff record the cost by hand.",
+      "observability": "merch_order_processor_fee (who recorded what, and what it replaced), merch_audit_event, the processor cost state on the staff settlement queue and on the seller's order list.",
+      "ambiguity": [
+        "PayPal's fee is read from seller_receivable_breakdown.paypal_fee of the capture, following PayPal's published format; this was not confirmed against its sandbox.",
+        "Orders paid before this change start as unknown; nothing backfills them.",
+        "A staff record is made by one strict administrator; the second person is the one who approves the settlement.",
+        "Whether the part of a fee a processor returns with a refund should change the seller's net is not decided; today it is recorded and changes nothing.",
+        "An order refunded in full before delivery never enters a settlement, so its processor cost stays with TDF; who should bear it is not decided."
+      ],
+      "confidence": "Verified through the built API on the production-shaped schema and through the handlers with canned PayPal answers; no provider was contacted and the journey has not been run in a deployed environment.",
+      "verification": "scripts/test-merch-refunds-and-fees.sh (the migration applied twice; a confirmed bank transfer recorded as no_fee; a card order unknown; the settlement refused by the API, naming the order, and by the database; direct changes of the cost refused; validation and authorization of a staff record; the net after a record; idempotent repeat; correction with its history; the ledger immutable; the seller's view; the settlement net of commission and cost; the cost frozen once settled; a fully refunded order kept in the settlement queue while its cost is unknown and refused by a settlement, its cost recorded afterwards and the next settlement carrying it as a negative line, and one with a recorded cost of zero leaving the queue); scripts/test-artist-merch-runtime.sh (the fee PayPal reports on capture recorded once with its capture; an order captured without a reported fee left unknown; no provider contact on a repeated capture; the collaborator without finance receives no cost fields; the settlement refused until the cost is recorded); tdf-hq/test/TDF/Commerce/MerchRefundExecutionSpec.hs (provider amounts parsed exactly; a fee absent, malformed, in another currency or above the payment never recorded); Jest for the staff form and the seller's line; formal/payments/merch_money_arithmetic.py for the unchanged net formula.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs",
+        "tdf-hq/src/TDF/Server/MerchRefundExecution.hs",
+        "tdf-hq/src/TDF/Server/MerchProviderPayments.hs",
+        "tdf-hq/src/TDF/Server/MerchBankTransfer.hs",
+        "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/merch/MerchProcessorFeeForm.tsx",
+        "tdf-hq-ui/src/pages/MerchAdminPage.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq-ui/src/utils/merch.ts",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/artist-merch/OPERATIONS.md",
+        "docs/adr/0141-merch-processor-cost-and-refund-execution.md"
+      ],
+      "tests": [
+        "scripts/test-merch-refunds-and-fees.sh",
+        "scripts/test-artist-merch-runtime.sh",
+        "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
+        "tdf-hq/test/TDF/Server/MerchRefundRuntimeChecks.hs",
+        "tdf-hq/test/TDF/Commerce/MerchRefundExecutionSpec.hs",
+        "tdf-hq-ui/src/utils/merch.test.ts",
+        "tdf-hq-ui/src/pages/MerchAdminPage.test.tsx"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User instruction of 2026-12-24 to build the two pieces missing before store-order checkout can be turned on (the processor's fee per order and the execution of approved refunds); ADR 0141.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally against synthetic data and canned PayPal answers; merch.refunds is off in every environment, nothing is deployed, PayPal's refund and readback answers were not exercised against its sandbox, and the release of a refund PayPal never received is not decided."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-24; the artist-merch-runtime hspec scenario with canned PayPal bytes; hspec unit checks of the decision functions; local Jest execution.",
+      "id": "MKT-MERCH-REFUND-EXEC-001",
+      "title": "An approved store-order refund is executed once, by someone other than its requester, and counts only on verified evidence",
+      "statement": "A refund of a store order that a second strict administrator approved is executed by a strict administrator who did not request it. For a PayPal payment one transaction takes the refund's permit and records the execution, one refund request is sent for the payment's capture with the refund's identifier as its idempotency key, and the refund completes only when PayPal's own record of it is read back and matches. If PayPal does not answer, or answers something that does not match, the refund stays reserved as an unknown outcome with a reconciliation case, and is never sent again; staff may attach the PayPal refund identifier they find in PayPal's panel and read it back. For every other payment method the refund is made outside TDF and completed with its receipt: an image, the date and an external reference used once. Completion posts the refund, updates the order and, when the seller was already paid, marks the order adjusted and returns the commission of the refunded goods. When the order is in a settlement that is not yet paid, completion updates the settlement's copy of the order and its totals in the same transaction and puts the settlement on hold until someone other than its preparer approves the new total; a settlement is neither approved nor paid while a refund of one of its orders is open.",
+      "property": "Every execution route answers 503 while merch.refunds is off; a PayPal refund request is sent at most once per refund, whatever is retried and wherever the server stops; nothing is sent for a refund that is not approved by a person other than its requester, by its requester, while checkout.paypal.refunds or checkout.paypal.refund_reconciliation is off, or for a payment method other than PayPal; a refund becomes succeeded only through PayPal's matching record or a manual receipt, never from the answer to the request; a refund in processing is never cancelled and keeps its amount reserved; the sum of succeeded and reserved refunds never exceeds the paid amount; a manual receipt is recorded by someone other than the requester, after an independent approval, with an external reference no other refund used; the same idempotency key with the same receipt changes nothing and with a different receipt is refused; an execution only moves forward and a completed one never changes; the fee a provider reports returning is stored as reported and is null when it reports none; the order's refunded amount equals its checkout's after every refund; a succeeded refund of an order in a paid settlement sets settlement_status to adjusted and adds the commission of the refunded goods to adjusted_minor without rewriting the settlement; while a settlement is draft, under review, approved or held, each of its lines carries its order's refunded_minor and adjusted_minor and its totals are their sums; a change of those amounts sets an under-review or approved settlement to held; a settlement does not become approved or paid, through the API or directly in the database, while any refund of one of its orders is requested, approved or processing, or while a line differs from its order; the staff message for a PayPal refund with no recorded provider identifier never tells anyone to make another refund.",
+      "actors": [
+        "Strict administrator who requests",
+        "Strict administrator who approves",
+        "Strict administrator who executes or records the receipt",
+        "PayPal"
+      ],
+      "preconditions": [
+        "merch.refunds enabled for the environment",
+        "A refund requested from a financial case in staff review and approved by a different strict administrator",
+        "For PayPal: checkout.paypal.refunds and checkout.paypal.refund_reconciliation enabled, a ready PayPal account with verified server verification, full refund and partial refund capabilities, and the server's PayPal credentials",
+        "For a receipt: private evidence storage configured"
+      ],
+      "inputs": [
+        "POST /merch/admin/refunds/{refundId}/execute",
+        "POST /merch/admin/refunds/{refundId}/reconcile",
+        "POST /merch/admin/refunds/{refundId}/provider-reference {providerRefundId}",
+        "POST /merch/admin/refunds/{refundId}/manual-evidence (multipart: file, refundedAt, externalReference, notes; Idempotency-Key)",
+        "GET /merch/admin/refunds (rail, executionState, executionAvailable, readbackAvailable, providerReferenceNeeded, receiptRequired)"
+      ],
+      "state": {
+        "refund": [
+          "requested",
+          "approved",
+          "processing",
+          "succeeded",
+          "cancelled"
+        ],
+        "execution": [
+          "executing",
+          "awaiting_readback",
+          "outcome_unknown",
+          "succeeded"
+        ],
+        "rail": [
+          "paypal",
+          "manual"
+        ]
+      },
+      "allowedTransitions": [
+        "approved -> processing + executing (the permit is taken, by someone other than the requester)",
+        "executing -> awaiting_readback (PayPal named the refund in a matching answer)",
+        "executing -> outcome_unknown (no answer, or an answer that does not match)",
+        "executing or outcome_unknown -> awaiting_readback (staff attach the PayPal refund identifier)",
+        "awaiting_readback or outcome_unknown -> succeeded (PayPal's record matches)",
+        "approved or executing (manual rail) -> succeeded (a receipt is recorded)"
+      ],
+      "forbiddenTransitions": [
+        "a second refund request for the same refund",
+        "execution or a receipt by the refund's requester",
+        "execution before an independent approval",
+        "succeeded without PayPal's matching record or a receipt",
+        "cancelling a refund in processing",
+        "replacing a provider refund identifier already recorded",
+        "moving an execution backwards or changing a completed one",
+        "a PayPal request for a payment made with another method",
+        "a receipt for a PayPal refund"
+      ],
+      "effects": [
+        "commerce_refund status, provider refund identifier and failure code",
+        "merch_refund_execution (rail, state, capture, provider status, fee the provider reported returning)",
+        "merch_refund_manual_evidence and a private re-encoded JPEG",
+        "the shared ledger refund posting against revenue.merch_order, the credit note and the checkout's refunded amount",
+        "merch_order refunded_minor, refund_status, payment_status, settlement_status and adjusted_minor through the existing triggers",
+        "merch_settlement_order refund_minor and adjustment_minor, merch_settlement refunds_minor, adjustments_minor, seller_net_minor, status and review_notes, and merch_audit_event (settlement.held_for_refund) for a settlement not yet paid",
+        "commerce_reconciliation_exception for an unknown outcome",
+        "merch_audit_event (refund.execution_started, refund.provider_answered, refund.outcome_unknown, refund.provider_reference_recorded, refund.succeeded, refund.manual_receipt_recorded) and commerce_checkout_audit_event for each readback"
+      ],
+      "authorization": "Every route needs strict administrator access, checked again inside the transaction that completes a refund. The requester of a refund cannot approve it, execute it, attach its provider reference or record its receipt; the database refuses the same. The person who approved may execute.",
+      "privacy": "Receipts are stored outside the public assets directory and are never served over HTTP. Audit events carry identifiers, amounts and provider references, not buyer data. Server logs of a refused write carry the database's rule text.",
+      "concurrency": "The permit is a single conditional update of the refund row inside its own committed transaction; concurrent executions see it taken and send nothing. Readback locks the refund and re-checks authority, flags and capabilities in the transaction that completes it, under a shared provider query budget. A receipt takes the permit, stores its evidence and completes the refund in one transaction. The update of an unpaid settlement takes the settlement's row lock, the same one its payment receipt takes; a refund is open in a committed state before it completes, so a payment that found no open refund cannot overlap a completion it did not see.",
+      "idempotency": "The refund's own identifier is the provider idempotency key and the permit is used once. Executing a completed refund returns it unchanged. A receipt is replayed by its Idempotency-Key and request fingerprint. The provider refund identifier and the external reference of a receipt are unique.",
+      "failure": "400 for a malformed provider reference, receipt, date or idempotency key; 403 without strict administrator access; 404 for an unknown refund; 409 when the refund is not independently approved, the caller requested it, its payment method is refunded outside TDF, it awaits a provider reference, PayPal's record does not confirm it, or the receipt conflicts; 429 when the provider query budget is spent; 502 when PayPal does not answer the refund request (the refund is then under reconciliation); 503 while merch.refunds or the PayPal refund switches, capabilities or credentials are off.",
+      "recovery": "A refund under an unknown outcome is resolved from PayPal's panel: if the refund exists, staff attach its identifier and read it back. If it does not exist, nobody makes another refund (the first request may still be on its way) and the refund stays reserved until the product owner decides between sending it again with the same request identifier and a release under a two-person rule. A receipt that failed to store can be sent again with the same key.",
+      "observability": "The staff refund list shows the rail, the execution state and what is expected next; merch_audit_event and commerce_checkout_audit_event record each step; commerce_reconciliation_exception lists unknown outcomes; the server log names the cause of a refused write.",
+      "ambiguity": [
+        "PayPal's refund answer, its readback record and the fee it reports returning (seller_payable_breakdown.paypal_fee) follow PayPal's published format and were not exercised against its sandbox.",
+        "A definite refusal by PayPal is treated like an unknown outcome: the refund stays reserved under reconciliation.",
+        "Nothing in the system releases or re-sends a refund PayPal never received.",
+        "Datafast, PayPhone and Placetopay refunds are made in the provider's own panel and recorded with a receipt; no refund call for them exists for store orders.",
+        "Recovering the money of an adjusted order from its seller is done by hand."
+      ],
+      "confidence": "Verified through the handlers on PostgreSQL with canned PayPal bytes and through the built API on the production-shaped schema with synthetic data; no provider was contacted and the journey has not been run in a deployed environment.",
+      "verification": "scripts/test-artist-merch-runtime.sh (nothing sent before an independent approval, by the requester or while PayPal refunds are off; one request with the refund's identifier, read back once, completed and posted against store order revenue; repeated executions sending nothing; the fee PayPal reports returning stored as reported and not assumed when absent; a stop after the permit followed by retries that contact nobody; the provider reference refused from the requester, when malformed, when already used and when one is recorded; PayPal's record for another amount or still pending completing nothing; a lost answer and a mismatched answer leaving the refund reserved with one reconciliation case and one request; a processing refund not cancellable; the reserved amount not refundable again; a Datafast refund never sent to a provider; the database refusing an execution without the permit and changes to a completed one); scripts/test-merch-refunds-and-fees.sh (the routes at 503 while merch.refunds is off and 403 for a seller; the receipt refused before approval, from the requester, when invalid, dated before the request or in the future; completion by a second person; replay by key; a second receipt refused; the evidence stored privately as a re-encoded JPEG; partial refunds within the balance; an interrupted refund completed once; the whole balance refunded; a refund after the seller was paid marking the order adjusted with its commission reversal; approval and payment of a settlement refused by the API, naming the order, and by the database while a refund of one of its orders is open; the unpaid settlement recalculated and put on hold when the refund completes, with its note and audit event; a new approval by someone other than the preparer; a line that differs from its order never approved); tdf-hq/test/TDF/Commerce/MerchRefundExecutionSpec.hs for the decision functions; Jest for the staff controls.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs",
+        "tdf-hq/src/TDF/Server/MerchRefundExecution.hs",
+        "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs",
+        "tdf-hq/src/TDF/Commerce/RefundStore.hs",
+        "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/merch/MerchRefundExecution.tsx",
+        "tdf-hq-ui/src/pages/MerchAdminPage.tsx",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/artist-merch/OPERATIONS.md",
+        "docs/adr/0141-merch-processor-cost-and-refund-execution.md"
+      ],
+      "tests": [
+        "scripts/test-artist-merch-runtime.sh",
+        "scripts/test-merch-refunds-and-fees.sh",
+        "tdf-hq/test/TDF/Server/MerchRefundRuntimeChecks.hs",
+        "tdf-hq/test/TDF/Commerce/MerchRefundExecutionSpec.hs",
+        "tdf-hq-ui/src/components/merch/MerchRefundExecution.test.tsx",
+        "tdf-hq-ui/src/api/merch.test.ts",
+        "tdf-hq-ui/src/pages/MerchAdminPage.test.tsx"
+      ]
+    },
+    {
       "id": "SCHOOL-SLOT-OVERLAP-PREDICATE-001",
       "title": "Lesson interval overlap predicate",
       "statement": "overlaps holds for two lesson intervals, each with its start before its end, exactly when some instant lies in both half-open intervals; it gives the same answer in either argument order.",
@@ -37364,6 +37608,454 @@
           "MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001:fee-bounds"
         ],
         "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001",
+      "title": "Marketplace agreement payment split function",
+      "statement": "agreementPaymentSplit returns no split when the amount is not positive, the processor fee is negative or the commission due is negative; otherwise it returns three non-negative parts that add up to the amount, where the processing part is the fee capped at the amount, the platform part never exceeds the commission due, and the provider receives the amount less the fee and the commission when the provider bears the fee, or the amount less the larger of the two when the platform bears it.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Who bears the processor fee: the provider or the platform",
+        "Signed 64-bit processor fee in minor units",
+        "Signed 64-bit commission due in minor units",
+        "Signed 64-bit charge amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementPaymentSplit with the ProcessingFeePayer and AgreementPaymentSplit types; the processor fee estimate, the commission due, the stored split, the payment rows and the provider payout are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Split for a non-positive amount, a negative processor fee or a negative commission due",
+        "Negative part",
+        "Parts that do not add up to the amount",
+        "Processing part above the amount",
+        "Platform part above the commission due",
+        "Provider part reduced by the fee when the platform bears it and the commission covers it"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-payment-split.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function splits whatever fee and commission it is given; whether those are the right fee and commission for the charge belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit fee, commission, amount and both payers: result = Nothing iff not (amount > 0 and fee >= 0 and commission >= 0); otherwise platform, processing, provider >= 0; platform + processing + provider = amount; processing = min(amount, fee); platform <= commission; provider = max(0, amount - processing - commission) when the provider bears the fee and max(0, amount - max(commission, processing)) when the platform bears it",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementPaymentSplit with the ProcessingFeePayer and AgreementPaymentSplit types; the processor fee estimate, the commission due, the stored split, the payment rows and the provider payout are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-admission",
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-parts",
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-provider-bears-fee",
+          "MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001:split-platform-bears-fee"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001",
+      "title": "Marketplace agreement commission due function",
+      "statement": "For a frozen commission that is not negative, agreementCommissionDue returns, on the deposit charge, the commission capped at the deposit and, on the balance charge, the commission less what was already collected for the platform; neither is negative or above the commission, and when the deposit charge collects exactly its due the two add up to the commission.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Which charge: the deposit or the balance",
+        "Signed 64-bit frozen commission in minor units, not negative",
+        "Signed 64-bit deposit in minor units",
+        "Signed 64-bit amount already collected for the platform, in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementCommissionDue with the AgreementPaymentKind type; how the commission and the deposit are frozen, what a paid deposit really collected, the split of a charge and the stored payment rows are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Commission due above the frozen commission",
+        "Negative commission due",
+        "Deposit due above the deposit",
+        "Balance due that ignores what was already collected",
+        "Dues over both charges above the frozen commission"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-commission-due.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "A negative frozen commission makes the balance subtraction wrap for a large collected amount. agreementAmounts never freezes a negative commission, so the contract assumes it is not negative.",
+        "The total holds when the deposit charge collects exactly its due. When the processor fee ate into that, the caller passes the smaller amount really collected and the balance due grows by the difference; that case is covered by the balance claim, not by the total."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for commission >= 0 and all signed 64-bit deposit, collected: due(deposit) = min(commission, max(0, deposit)); due(balance) = commission - min(commission, max(0, collected)); 0 <= due <= commission; due(deposit) + due(balance with collected = due(deposit)) = commission",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementCommissionDue with the AgreementPaymentKind type; how the commission and the deposit are frozen, what a paid deposit really collected, the split of a charge and the stored payment rows are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-on-deposit",
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-on-balance",
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-bounds",
+          "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001:due-total"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-AGREEMENT-AMOUNTS-FUNCTION-001",
+      "title": "Marketplace agreement frozen amounts function",
+      "statement": "agreementAmounts returns no amounts when the agreed amount is not positive or either rate is outside 0 to 10000 basis points; otherwise it returns the commission rounded down, the deposit rounded to the nearest minor unit with a half going up, and the balance, where the commission and the deposit are between zero and the amount and the deposit and the balance add up to the amount.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit commission rate in basis points",
+        "Signed 64-bit deposit rate in basis points",
+        "Signed 64-bit agreed amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.agreementAmounts; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not part of this contract",
+        "stateless": "Pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Amounts for a non-positive agreed amount or a rate outside 0 to 10000 basis points",
+        "Commission above the rate",
+        "Deposit rounded other than to the nearest minor unit, a half going up",
+        "Commission or deposit above the agreed amount",
+        "Deposit and balance that do not add up to the agreed amount",
+        "Negative balance"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-agreement-amounts.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function applies the rates it is given; which rates an agreement uses is decided by its callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit commission rate, deposit rate, amount: result = Nothing iff not (amount > 0 and 0 <= commission rate <= 10000 and 0 <= deposit rate <= 10000); otherwise commission = floor(amount * commission rate / 10000); deposit = floor((amount * deposit rate + 5000) / 10000); 0 <= commission <= amount; 0 <= deposit <= amount; balance >= 0; deposit + balance = amount",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.agreementAmounts; which rates apply to an agreement, the commission due on each charge, the split of a charge and the stored agreement row are not part of this contract",
+        "obligations": [
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-admission",
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-commission",
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-deposit",
+          "MKT-AGREEMENT-AMOUNTS-FUNCTION-001:amounts-bounds"
+        ],
+        "parent": "MKT-AGREEMENT-001"
+      }
+    },
+    {
+      "id": "MKT-CLASSIFIED-SLOTS-FUNCTION-001",
+      "title": "Classified slot accounting functions",
+      "statement": "slotsAfterAccept returns no count when no slot remains and otherwise one slot fewer, never below zero. For a classified with 1 to 100 slots and a remaining count from 0 to the total, slotsAfterRelease returns one slot more, capped at the total, and accepting then releasing returns the count it started from.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit remaining slot count",
+        "Signed 64-bit total slot count, for the release function"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.slotsAfterAccept and slotsAfterRelease; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Acceptance when no slot remains",
+        "Acceptance that consumes no slot or more than one",
+        "Negative remaining count",
+        "Release above the total",
+        "Release that returns no slot while below the total"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-classified-slots.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "At the largest Int the release increment wraps. A classified holds at most 100 slots, so the release claims assume a total of 1 to 100 and a remaining count from 0 to the total."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for all signed 64-bit remaining: accept = Nothing iff remaining < 1; otherwise accept = remaining - 1 >= 0. For 1 <= total <= 100 and 0 <= remaining <= total: release = remaining + 1 if remaining < total, else total; 0 <= release <= total; and release(total, accept(remaining)) = remaining when remaining >= 1",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.slotsAfterAccept and slotsAfterRelease; which offers may be accepted or withdrawn, the stored slot columns, their database constraints and their locking are not part of this contract",
+        "obligations": [
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:accept-admission",
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:accept-consumes-one",
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:release-returns-one",
+          "MKT-CLASSIFIED-SLOTS-FUNCTION-001:accept-then-release"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "MKT-NEGOTIATION-ROUNDS-FUNCTION-001",
+      "title": "Negotiation counter-offer round function",
+      "statement": "The negotiation round limit is ten, and counterRoundAllowed admits a counter-offer exactly in rounds 2 to 9, so after any admitted counter-offer one more round remains for the acceptance.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit number of the next round"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.maxNegotiationRounds and counterRoundAllowed; the validity of a whole chain of rounds, who may make the next move, fixed prices and the stored rounds are not part of this contract",
+        "stateless": "A constant and a pure function; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Counter-offer as round 1",
+        "Counter-offer in the final round",
+        "Counter-offer beyond the round limit",
+        "Round limit other than ten"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-negotiation-rounds.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function decides from the round number alone; whether that number is the real next round of the stored chain belongs to the caller."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "maxNegotiationRounds = 10; for all signed 64-bit n: counterRoundAllowed(n) iff 2 <= n <= 9; counterRoundAllowed(n) implies n + 1 <= 10",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.maxNegotiationRounds and counterRoundAllowed; the validity of a whole chain of rounds, who may make the next move, fixed prices and the stored rounds are not part of this contract",
+        "obligations": [
+          "MKT-NEGOTIATION-ROUNDS-FUNCTION-001:round-limit",
+          "MKT-NEGOTIATION-ROUNDS-FUNCTION-001:counter-rounds",
+          "MKT-NEGOTIATION-ROUNDS-FUNCTION-001:acceptance-fits"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
+      }
+    },
+    {
+      "id": "MKT-OFFER-AMOUNT-FUNCTION-001",
+      "title": "Offer amount admission function",
+      "statement": "offerAmountAcceptable admits an offer on a fixed-price classified exactly when a reference amount exists and the offer carries that same amount, and on an open or suggested classified exactly when the offer carries no amount or an amount that is not negative; with a reference that is absent or not negative, no accepted offer carries a negative amount.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-DEMAND-OFFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Price mode (open, suggested or fixed)",
+        "Optional signed 64-bit reference amount in minor units",
+        "Optional signed 64-bit offered amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Directory.Policy.offerAmountAcceptable and the PriceMode constructors; the currency comparison made beside the call, the stored reference price and its database constraints are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Fixed-price offer with another amount",
+        "Fixed-price offer without an amount",
+        "Fixed-price offer when the classified has no reference amount",
+        "Open or suggested offer with a negative amount"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-DEMAND-OFFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-DEMAND-OFFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-DEMAND-OFFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Directory/Policy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-offer-amount.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function does not reject a negative reference amount: a fixed price with a negative reference admits the same negative offer. Whether a stored reference can be negative belongs to the classified write path."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "For every price mode and every absent or signed 64-bit reference r and offer o: mode = fixed implies (accepted iff r present, o present and o = r); mode /= fixed implies (accepted iff o absent or o >= 0); r absent or r >= 0, accepted and o present imply o >= 0",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Directory.Policy.offerAmountAcceptable and the PriceMode constructors; the currency comparison made beside the call, the stored reference price and its database constraints are not part of this contract",
+        "obligations": [
+          "MKT-OFFER-AMOUNT-FUNCTION-001:fixed-exact",
+          "MKT-OFFER-AMOUNT-FUNCTION-001:negotiable-non-negative",
+          "MKT-OFFER-AMOUNT-FUNCTION-001:accepted-amount-bounds"
+        ],
+        "parent": "MKT-DEMAND-OFFER-001"
       }
     }
   ]

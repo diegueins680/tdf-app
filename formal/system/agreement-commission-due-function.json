@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001",
+      "category": "source-derived-agreementcommission-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCommissionDue",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Both alternatives of the payment kind are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the total claim lowers the balance alternative a second time with the deposit alternative as the amount collected",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does",
+        "Standard Prelude semantics for min, max and -",
+        "AgreementPaymentKind has exactly the two constructors AgreementDeposit and AgreementBalance, as the producer checks in the source",
+        "The frozen commission is not negative; the deposit and the amount collected range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how the commission and the deposit are frozen (agreementAmounts), what a paid deposit really collected for the platform, the split of a charge and the stored payment rows are not covered.",
+      "id": "due-on-deposit",
+      "claim": "On the deposit charge the commission due is the frozen commission, capped at the deposit and never below zero."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001",
+      "category": "source-derived-agreementcommission-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCommissionDue",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Both alternatives of the payment kind are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the total claim lowers the balance alternative a second time with the deposit alternative as the amount collected",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does",
+        "Standard Prelude semantics for min, max and -",
+        "AgreementPaymentKind has exactly the two constructors AgreementDeposit and AgreementBalance, as the producer checks in the source",
+        "The frozen commission is not negative; the deposit and the amount collected range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how the commission and the deposit are frozen (agreementAmounts), what a paid deposit really collected for the platform, the split of a charge and the stored payment rows are not covered.",
+      "id": "due-on-balance",
+      "claim": "On the balance charge the commission due is the frozen commission less what was already collected for the platform, where a negative collected amount counts as zero and the result is never below zero."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001",
+      "category": "source-derived-agreementcommission-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCommissionDue",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Both alternatives of the payment kind are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the total claim lowers the balance alternative a second time with the deposit alternative as the amount collected",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does",
+        "Standard Prelude semantics for min, max and -",
+        "AgreementPaymentKind has exactly the two constructors AgreementDeposit and AgreementBalance, as the producer checks in the source",
+        "The frozen commission is not negative; the deposit and the amount collected range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how the commission and the deposit are frozen (agreementAmounts), what a paid deposit really collected for the platform, the split of a charge and the stored payment rows are not covered.",
+      "id": "due-bounds",
+      "claim": "On either charge the commission due is not negative and does not exceed the frozen commission."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001",
+      "category": "source-derived-agreementcommission-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCommissionDue",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Both alternatives of the payment kind are read from the pinned source and lowered by the restricted expression translator over 64-bit integers; the total claim lowers the balance alternative a second time with the deposit alternative as the amount collected",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does",
+        "Standard Prelude semantics for min, max and -",
+        "AgreementPaymentKind has exactly the two constructors AgreementDeposit and AgreementBalance, as the producer checks in the source",
+        "The frozen commission is not negative; the deposit and the amount collected range over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how the commission and the deposit are frozen (agreementAmounts), what a paid deposit really collected for the platform, the split of a charge and the stored payment rows are not covered.",
+      "id": "due-total",
+      "claim": "When the deposit charge collects exactly its commission due, the deposit and balance dues add up to the frozen commission."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "dedd5862c",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "The module defines no operator and shadows no Prelude name; it imports Int64 from Data.Int and hides nothing. agreementCommissionDue has one clause and one caller, the agreement payment handler, which passes its result to agreementPaymentSplit.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definition before the pin is updated."
+    }
+  ]
+}
