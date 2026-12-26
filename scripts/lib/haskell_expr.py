@@ -17,9 +17,10 @@ import re
 BITS = 64
 KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
-TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|[A-Za-z_][A-Za-z0-9_']*)|(`div`|`elem`|`Set\.member`)"
-                   r'|"([^"\\\n]*)"|(::|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],]))')
-COMPARISONS = ('<', '<=', '>', '>=', '==', '/=', 'elem', 'Set.member')
+TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|[A-Za-z_][A-Za-z0-9_']*)|(`div`|`elem`|`notElem`|`Set\.member`)"
+                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],]))')
+COMPARISONS = ('<', '<=', '>', '>=', '==', '/=', 'elem', 'notElem', 'Set.member')
+ESCAPES = {'\\': 92, "'": 39, '"': 34, 'n': 10, 'r': 13, 't': 9, '0': 0}
 CASE = '__case__'  # stands for the case expression that ends a clause
 
 
@@ -62,10 +63,19 @@ def tokenize(text):
         match = TOKEN.match(text, position)
         if not match:
             raise Unsupported('Unsupported token at: ' + text[position:position + 20])
-        number, name, backtick, string, symbol = match.groups()
+        number, name, backtick, string, character, symbol = match.groups()
+        if character is not None:
+            inner = character[1:-1]
+            point = ord(inner) if len(inner) == 1 else int(inner[2:], 16) if inner[1] == 'x' else ESCAPES[inner[1]]
+            if point > 0x10FFFF:
+                raise Unsupported('Character literal outside the code point range')
+            tokens.append(('chr', point))
+            position = match.end()
+            continue
         tokens.append(('int', int(number)) if number is not None else ('name', name) if name
                       else ('op', backtick.strip('`')) if backtick
-                      else ('str', string) if string is not None else ('op', symbol))
+                      else ('str', re.sub(r'\\(.)', lambda escape: chr(ESCAPES[escape.group(1)]), string))
+                      if string is not None else ('op', symbol))
         position = match.end()
     return tokens
 
@@ -111,18 +121,23 @@ def parse(text):
 
     def comparison():
         left = additive()
-        if peek() == ('op', 'elem'):
-            # `elem` has the precedence of a comparison; only a written-out, non-empty list is accepted.
-            take()
-            take(('op', '['))
-            items = [expression()]
-            while peek() == ('op', ','):
+        if peek() in (('op', 'elem'), ('op', 'notElem')):
+            # `elem` has the precedence of a comparison; only a written-out, non-empty list
+            # or a string literal annotated as String is accepted.
+            negated = take()[1] == 'notElem'
+            if peek() == ('op', '['):
                 take()
-                items.append(expression())
-            take(('op', ']'))
+                items = [expression()]
+                while peek() == ('op', ','):
+                    take()
+                    items.append(expression())
+                take(('op', ']'))
+                node = ('elem', left, items)
+            else:
+                node = ('within', left, atom())
             if peek()[0] == 'op' and peek()[1] in COMPARISONS:
                 raise Unsupported('Chained comparison in: ' + text)
-            return ('elem', left, items)
+            return ('negated', node) if negated else node
         if peek() == ('op', 'Set.member'):
             take()
             right = additive()
@@ -151,7 +166,7 @@ def parse(text):
 
     def starts_atom():
         kind, value = peek()
-        return kind in ('int', 'str') or (kind == 'name' and value not in KEYWORDS) \
+        return kind in ('int', 'str', 'chr') or (kind == 'name' and value not in KEYWORDS) \
             or (kind, value) in (('op', '('), ('op', '['))
 
     def atom():
@@ -160,8 +175,8 @@ def parse(text):
             return ('int', value)
         if kind == 'name' and value not in KEYWORDS:
             return ('name', value)
-        if kind == 'str':
-            return ('str', value)
+        if kind in ('str', 'chr'):
+            return (kind, value)
         if (kind, value) == ('op', '['):
             items = []
             if peek() != ('op', ']'):
@@ -264,6 +279,23 @@ def builtins():
             '__numeric__': numeric}
 
 
+def characters():
+    """Tests of Data.Char whose definition is a fixed range of code points, not a Unicode table."""
+    import z3
+
+    def test(condition):
+        def apply(value):
+            if value.kind != 'Char':
+                raise Unsupported('Character test of a value that is not a character')
+            return Value(condition(value.term), 'Bool')
+        return Function(1, apply)
+    return {'isDigit': test(lambda c: z3.And(c >= 48, c <= 57)),
+            'isAsciiLower': test(lambda c: z3.And(c >= 97, c <= 122)),
+            'isAsciiUpper': test(lambda c: z3.And(c >= 65, c <= 90)),
+            'isAscii': test(lambda c: c < 128),
+            'isControl': test(lambda c: z3.Or(c <= 31, z3.And(c >= 127, c <= 159)))}
+
+
 def from_integer(kind):
     """fromInteger at a fixed-width result type chosen by the caller.
 
@@ -283,7 +315,7 @@ def from_integer(kind):
 def equality(left, right):
     """Equality of two constructors or two Maybe values as a term; None for other kinds."""
     import z3
-    if left.kind == right.kind and (left.kind.startswith('data ') or left.kind == 'Text'):
+    if left.kind == right.kind and (left.kind.startswith('data ') or left.kind in ('Text', 'Char')):
         return left.term == right.term
     if left.kind == 'Nothing' and right.kind.startswith('Maybe '):
         return z3.Not(right.term[0])
@@ -321,6 +353,8 @@ def lower(text, environment):
             if not isinstance(value, Value):
                 raise Unsupported('Unknown or unapplied name: ' + node[1])
             return value
+        if tag == 'bound' and node[1][0] == 'str' and node[2] == 'String':
+            return Value(node[1][1], 'String')
         if tag == 'bound':
             limits = {('name', 'maxBound'): 2**(BITS - 1) - 1, ('name', 'minBound'): -2**(BITS - 1)}
             if node[1] not in limits or node[2] not in FIXED:
@@ -328,6 +362,16 @@ def lower(text, environment):
             return Value(z3.IntVal(limits[node[1]]), node[2])
         if tag == 'str':
             return Value(z3.StringVal(node[1]), 'Text')
+        if tag == 'chr':
+            return Value(z3.IntVal(node[1]), 'Char')
+        if tag == 'within':
+            # Membership of a character in a string literal: one of its characters.
+            element, collection = visit(node[1]), visit(node[2])
+            if element.kind != 'Char' or collection.kind != 'String':
+                raise Unsupported('elem needs a written-out list, or a character and a String literal')
+            return Value(z3.Or(*[element.term == ord(character) for character in collection.term]), 'Bool')
+        if tag == 'negated':
+            return Value(z3.Not(visit(node[1]).term), 'Bool')
         if tag == 'tuple':
             parts = [visit(part) for part in node[1]]
             if any(part.kind in ('literal', 'Nothing') or part.inferred or part.kind.startswith('Set ') for part in parts):
@@ -378,6 +422,10 @@ def lower(text, environment):
             equal = equality(left, right)
             if equal is not None:
                 return Value(equal if operator == '==' else z3.Not(equal), 'Bool')
+        compare = {'<': lambda a, b: a < b, '<=': lambda a, b: a <= b, '>': lambda a, b: a > b,
+                   '>=': lambda a, b: a >= b}
+        if left.kind == right.kind == 'Char' and operator in compare:
+            return Value(compare[operator](left.term, right.term), 'Bool')  # characters are ordered by code point
         kind = numeric(left, right)
         if operator in ('<', '<=', '>', '>=', '==', '/='):
             if unconfirmed(left, right):
@@ -396,18 +444,71 @@ def lower(text, environment):
     return visit(parse(text))
 
 
+SYMBOLS = '!#$%&*+./<=>?@\\^|~:'
+CHARACTER = re.compile(r"'(?:\\.[^'\n]*|[^\\'\n])'")
+
+
 def strip_comments(text):
-    lines = []
-    for line in text.splitlines():
-        if re.fullmatch(r'\{-# [A-Za-z0-9_,=\- ]+ #-\}', line):
-            continue  # compiler pragma
-        if '{-' in line or '-}' in line:
-            raise Unsupported('Block comments are not supported')
-        code, marker, _ = line.partition('--')
-        if marker and '"' in code:
-            raise Unsupported('Comment marker after a string literal is not supported')
-        lines.append(code.rstrip())
-    return '\n'.join(lines)
+    """The source with its comments blanked, columns and lines kept.
+
+    Line comments, nested block comments and pragmas are removed; string and
+    character literals are copied, so a comment marker inside one is not a
+    comment. A run of dashes beside an operator character is an operator, as in
+    Haskell. A string that does not close on its line is refused.
+    """
+    out, index, depth = [], 0, 0
+    while index < len(text):
+        character = text[index]
+        if depth:
+            if text.startswith('{-', index):
+                depth, index = depth + 1, index + 2
+                out.append('  ')
+            elif text.startswith('-}', index):
+                depth, index = depth - 1, index + 2
+                out.append('  ')
+            else:
+                out.append('\n' if character == '\n' else ' ')
+                index += 1
+        elif text.startswith('{-', index):
+            depth, index = 1, index + 2
+            out.append('  ')
+        elif character == '"':
+            end = index + 1
+            while end < len(text) and text[end] != '"':
+                if text[end] == '\n':
+                    raise Unsupported('String literal that does not close on its line')
+                end += 2 if text[end] == '\\' else 1
+            if end >= len(text):
+                raise Unsupported('Unclosed string literal')
+            out.append(text[index:end + 1])
+            index = end + 1
+        elif character == "'":
+            before = text[index - 1] if index else ' '
+            literal = CHARACTER.match(text, index)
+            if literal and not (before.isalnum() or before in "_'"):
+                out.append(literal.group())
+                index = literal.end()
+            else:
+                out.append(character)
+                index += 1
+        elif text.startswith('--', index):
+            end = index
+            while end < len(text) and text[end] == '-':
+                end += 1
+            before = text[index - 1] if index else ' '
+            after = text[end] if end < len(text) else '\n'
+            if before in SYMBOLS or after in SYMBOLS:
+                out.append(text[index:end])
+                index = end
+            else:
+                while index < len(text) and text[index] != '\n':
+                    index += 1
+        else:
+            out.append(character)
+            index += 1
+    if depth:
+        raise Unsupported('Unclosed block comment')
+    return '\n'.join(line.rstrip() for line in ''.join(out).split('\n'))
 
 
 def definition(source, name, parameters):
