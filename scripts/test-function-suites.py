@@ -5,6 +5,7 @@ from itertools import islice
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -27,6 +28,7 @@ suite = overlap.smt_suite
 deposit = load('deposit', 'scripts/verify-deposit-policy.py')
 cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
 hs = deposit.hs
+fc = load('fc', 'scripts/lib/function_contract.py')
 cart = load('cart', 'scripts/verify-cart-amount.py')
 lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 tip = load('tip', 'scripts/verify-artist-tip-fee.py')
@@ -197,7 +199,7 @@ class ExpressionTests(unittest.TestCase):
         for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
                      'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
                      'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
-                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
+                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"te\\axt"', '"te\\x41xt"', '"text" + 1', "a + 'c'",
                      'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
                      '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
                      'max a 9223372036854775808', 'a + 9223372036854775808', 'a `div` 9223372036854775808',
@@ -236,16 +238,37 @@ class ExpressionTests(unittest.TestCase):
             'second clause': source + 'f 0 = 3\n',
             'no signature': source.replace('f :: Int -> Int\n', ''),
             'other parameter': source.replace('f x\n', 'f y\n'),
-            'block comment': source.replace('f x\n', 'f x {- hidden -}\n'),
+            'unclosed block comment': source.replace('f x\n', 'f x {- hidden\n'),
+            'commented-out signature': source.replace('f :: Int -> Int\n', '{- f :: Int -> Int -}\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 hs.definition(changed, 'f', ['x'])
         for body in ('| x > 0 = 1', '| otherwise = 0 | x > 0 = 1', '= 1', '| x > 0 = 1 | otherwise = 0 = 2'):
             with self.subTest(body=body), self.assertRaises(hs.Unsupported):
                 hs.guards(body)
-        self.assertEqual(hs.strip_comments('{-# LANGUAGE OverloadedStrings #-}\nx = 1 -- note\n'), 'x = 1')
-        with self.assertRaises(hs.Unsupported):
-            hs.strip_comments('x = "a" -- b')
+        self.assertEqual(hs.guards(hs.definition(source.replace('f x\n', 'f x {- hidden\n  | x > 5 = 9 -}\n'), 'f', ['x'])),
+                         [('x > 0', '1'), ('otherwise', '0')])
+        for written, expected in {
+            '{-# LANGUAGE OverloadedStrings #-}\nx = 1 -- note\n': '\nx = 1\n',
+            'x = "a" -- b': 'x = "a"',
+            'x = "a -- b" -- c': 'x = "a -- b"',
+            'x = "a {- b" {- c -} + 1': 'x = "a {- b"         + 1',
+            'x = "\\"" -- q': 'x = "\\""',
+            "x = '\"' -- q\ny = 1": "x = '\"'\ny = 1",
+            "x' = '-' -- q": "x' = '-'",
+            "x = '\\'' -- q": "x = '\\''",
+            'x = a --> b': 'x = a --> b',
+            'x = a |-- b': 'x = a |-- b',
+            'x = a --- b': 'x = a',
+            'x = {- a {- b -} c -} 1\ny = 2': 'x =                   1\ny = 2',
+            '{- a\nx = 1\n-}\ny = 2': '\n\n\ny = 2',
+            '{- a -} x = 1': '        x = 1',
+        }.items():
+            with self.subTest(written=written):
+                self.assertEqual(hs.strip_comments(written), expected)
+        for written in ('x = "a', 'x = "a\n  b"', 'x = {- a', 'x = {- a {- b -}', 'x = "a\\'):
+            with self.subTest(written=written), self.assertRaises(hs.Unsupported):
+                hs.strip_comments(written)
 
     def test_constructors_maybe_values_and_clauses(self):
         import z3
@@ -303,7 +326,7 @@ class ExpressionTests(unittest.TestCase):
                                  (expected, 'Bool'))
         for text in ('mode `elem` []', 'mode `elem` [Off,]', 'mode `elem` [Off', 'mode `elem` other', 'mode `elem` [1]',
                      'mode `elem` [Off] == flag', 'mode `elem` [Off] `elem` [flag]', 'fallback `elem` [1, flag]',
-                     '[Off]', 'mode `notElem` [Off]', 'elem mode [Off]', 'fallback `elem` [1 .. 3]'):
+                     '[Off]', 'mode `notElem` Off', 'elem mode [Off]', 'fallback `elem` [1 .. 3]'):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
         for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
@@ -326,7 +349,9 @@ class ExpressionTests(unittest.TestCase):
             'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
             'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
             'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
-            'where block': source.replace(last, last + '  where\n    spare = 1\n'),
+            'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
+            'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
+            'where binding with a parameter': source.replace(last, last + '  where\n    spare x = x\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.assertNotEqual(changed, source)
@@ -353,9 +378,843 @@ class ExpressionTests(unittest.TestCase):
             'second declaration': source + 'data Mode = Off\n',
             'repeated constructor': source.replace('Off | On | Auto', 'Off | On | Off'),
             'missing': source.replace('data Mode', 'data Other'),
+            'hand-written equality': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'instance Eq Mode where\n  _ == _ = True\n',
+            'no deriving clause': source.replace('  deriving (Eq, Show)\n', ''),
+            'equality derived elsewhere': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'deriving instance Eq Mode\n',
+            'deriving strategy': source.replace('deriving (Eq, Show)', 'deriving stock (Eq, Show)'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 hs.constructors(changed, 'Mode')
+
+
+class FunctionContractLibraryTests(unittest.TestCase):
+    SOURCE = ('module Sample where\n\nimport Data.Int (Int64)\n\n'
+              'data Level = Bronze | Silver | Gold\n  deriving (Eq, Show)\n\n'
+              'threshold :: Int64\nthreshold = 100\n\n'
+              'bonus :: Int64 -> Int64\nbonus points\n  | even points = 2\n  | otherwise = 1\n\n'
+              'levelFor :: Maybe Int64 -> Bool -> Level\n'
+              'levelFor Nothing _ = Bronze\n'
+              'levelFor (Just points) member\n'
+              '  | member && points + bonus points >= threshold = Gold\n'
+              '  | points >= 10 = Silver\n'
+              '  | otherwise = Bronze\n')
+
+    def level(self, source, has_points, points, member):
+        import z3
+        module = fc.Module(source)
+        module.use('threshold', 'bonus')
+        earned, is_member = module.variable('points', 'Maybe Int64'), module.variable('member', 'Bool')
+        value = module.call('levelFor', earned, is_member)
+        self.assertEqual(value.kind, 'data Level')
+        given = [(earned.term[0], z3.BoolVal(has_points)), (earned.term[1], z3.IntVal(points)),
+                 (is_member.term, z3.BoolVal(member))]
+        result = z3.simplify(z3.substitute(value.term, *given)).as_long()
+        return next(name for name in ('Bronze', 'Silver', 'Gold') if module.constructor(name).as_long() == result)
+
+    def test_module_reads_signatures_constants_and_other_definitions(self):
+        for arguments, expected in (((False, 500, True), 'Bronze'), ((True, 98, True), 'Gold'),
+                                    ((True, 97, True), 'Silver'), ((True, 98, False), 'Silver'),
+                                    ((True, 9, True), 'Bronze'), ((True, 99, True), 'Gold')):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.level(self.SOURCE, *arguments), expected)
+        module = fc.Module(self.SOURCE)
+        self.assertEqual(module.signature('levelFor'), (['Maybe Int64', 'Bool'], 'data Level'))
+        self.assertEqual(module.signature('threshold'), ([], 'Int64'))
+        points = module.variable('points', 'Int64')
+        import z3
+        solver = z3.Solver()
+        solver.add(module.domain(), z3.Or(points.term > 2**63 - 1, points.term < -2**63))
+        self.assertEqual(solver.check(), z3.unsat)
+        with self.assertRaises(hs.Unsupported):
+            module.call('bonus', module.variable('wide', 'Integer'))
+        with self.assertRaises(hs.Unsupported):
+            module.call('bonus', points, points)
+        with self.assertRaises(hs.Unsupported):
+            module.call('levelFor', module.variable('other', 'Maybe Int64'), points)
+        with self.assertRaises(hs.Unsupported):
+            module.constructor('Platinum')
+        for written in ('Text', '[Int]', 'Maybe Bool', 'Maybe (Maybe Int)', 'Level -> Level', 'a', '(Int, Int)'):
+            with self.subTest(type=written), self.assertRaises(hs.Unsupported):
+                module.kind(written)
+        for name, changed in {
+            'constrained signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus :: Integral a => a -> a'),
+            'two-line signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64 -> Int64'),
+            'missing signature': self.SOURCE.replace('bonus :: Int64 -> Int64\n', ''),
+            'undefined name in a body': self.SOURCE.replace('bonus points >= threshold', 'bonus points >= ceiling'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.level(changed, True, 98, True)
+
+    def test_module_context_is_refused_when_it_could_change_meanings(self):
+        for name, changed in {
+            'redefined max': self.SOURCE + '\nmax :: Int64 -> Int64 -> Int64\nmax a _ = a\n',
+            'redefined even': self.SOURCE + '\neven :: Int64 -> Bool\neven _ = True\n',
+            'redefined otherwise': self.SOURCE + '\notherwise :: Bool\notherwise = False\n',
+            'operator definition': self.SOURCE + '\n(>=) :: Int64 -> Int64 -> Bool\n(>=) _ _ = True\n',
+            'infix operator definition': self.SOURCE + '\na >= b = True\n',
+            'fixity declaration': self.SOURCE + '\ninfixl 6 `plus`\n',
+            'hidden Prelude': self.SOURCE.replace('import Data.Int (Int64)', 'import Prelude hiding (max)\nimport Data.Int (Int64)'),
+            'no implicit Prelude': '{-# LANGUAGE NoImplicitPrelude #-}\n' + self.SOURCE,
+            'rebindable syntax': '{-# LANGUAGE OverloadedStrings, RebindableSyntax #-}\n' + self.SOURCE,
+            'strict extension': '{-# LANGUAGE Strict #-}\n' + self.SOURCE,
+            'compiler option': '{-# OPTIONS_GHC -XCPP #-}\n' + self.SOURCE,
+            'preprocessor line': self.SOURCE.replace('threshold = 100', '#define LIMIT 100\nthreshold = 100'),
+            'quasi-quotes': '{-# LANGUAGE QuasiQuotes #-}\n' + self.SOURCE,
+            'template Haskell': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE,
+            'unclosed block comment': self.SOURCE + '\n{- hidden\n',
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                fc.Module(changed)
+        # Names that only start like a reserved one, strict containers, comments and ordinary pragmas are fine.
+        fc.Module(self.SOURCE + '\n{- max :: Int64\nmax = 1 -}\n-- (>=) a b = True\n')
+        fc.Module('{-# LANGUAGE OverloadedStrings #-}\n' + self.SOURCE.replace(
+            'import Data.Int (Int64)', 'import Data.Int (Int64)\nimport qualified Data.Map.Strict as Map')
+            + "\nmaxLevel :: Level\nmaxLevel = Gold\n\nmax' :: Int64\nmax' = 1\n")
+
+    def test_problem_generator_requires_each_mutation_to_apply_once(self):
+        import z3
+
+        def build(module):
+            points = module.variable('points', 'Int64')
+            extra = module.call('bonus', points).term
+            return {'bonus-range': z3.Not(z3.And(extra >= 1, extra <= 2))}, {'odd-points': z3.And(points.term == 3, extra == 1)}
+        good = fc.problems(build, [('bonus-of-three', '  | even points = 2', '  | even points = 3', 'bonus-range')])
+        rows = list(good(self.SOURCE))
+        self.assertEqual([(name, expected) for name, _, expected in rows],
+                         [('bonus-range', 'unsat'), ('witness-odd-points', 'sat'), ('control-bonus-of-three', 'sat')])
+        for name, formula, expected in rows:
+            solver = z3.Solver()
+            solver.add(formula)
+            self.assertEqual(str(solver.check()), expected, name)
+        for mutation in (('absent', '  | even points = 5', '  | even points = 3', 'bonus-range'),
+                         ('unchanged', '  | even points = 2', '  | even points = 2', 'bonus-range'),
+                         ('ambiguous', 'points', 'score', 'bonus-range')):
+            with self.subTest(mutation=mutation[0]), self.assertRaises(ValueError):
+                list(fc.problems(build, [mutation])(self.SOURCE))
+
+    def test_repin_tool_reports_no_stale_pin(self):
+        result = subprocess.run([sys.executable, str(ROOT/'scripts/repin-function-contracts.py'), '--check'],
+                                capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, 'all function contract pins are current'))
+
+
+class ExtendedShapeTests(unittest.TestCase):
+    """case expressions, tuples, written-out sets, where blocks, optional results and text literals."""
+    SOURCE = ('{-# LANGUAGE OverloadedStrings #-}\nmodule Sample where\n\n'
+              'import qualified Data.Set as Set\nimport Data.Set (Set)\nimport Data.Text (Text)\n\n'
+              'data State\n  = Draft\n  -- ^ not yet sent\n  | Open\n  | Closed\n  deriving (Eq, Ord, Show)\n\n'
+              'data Event = Send | Close | Reopen\n  deriving (Eq, Show)\n\n'
+              'step :: State -> Event -> Maybe State\n'
+              'step state event = case (state, event) of\n'
+              '  (Draft, Send) -> Just Open\n'
+              '  -- a closed item stays closed\n'
+              '  (Closed, _) -> Nothing\n'
+              '  (_, Close) -> Just Closed\n'
+              '  _ -> Nothing\n\n'
+              'allowed :: State -> State -> Bool\n'
+              'allowed from to =\n'
+              '  from == to || (from, to) `Set.member` moves\n'
+              '  where\n'
+              '    moves = Set.fromList\n'
+              '      [ (Draft, Open), (Open, Closed)\n'
+              '      , (Draft, Closed)\n'
+              '      ]\n\n'
+              'live :: Set State\nlive = Set.fromList [Draft, Open]\n\n'
+              'isLive :: State -> Bool\nisLive state = state `Set.member` live\n\n'
+              'mayMove :: Bool -> State -> State -> Bool\n'
+              'mayMove admin from to =\n'
+              '  from /= to && allowed from to && case (admin, to) of\n'
+              '    (True, _) -> True\n'
+              '    (_, Closed) -> False\n'
+              '    _ -> True\n\n'
+              'kept :: Maybe Int -> Maybe Int\n'
+              'kept budget =\n'
+              '  case budget of\n'
+              '    Just n | n >= 0 -> Just n\n'
+              '    _ -> Nothing\n\n'
+              'label :: State -> Text\n'
+              'label state = case state of\n'
+              '  Draft -> "draft"\n'
+              '  Open -> "open"\n'
+              '  Closed -> "closed"\n\n'
+              'named :: Text -> Maybe State\n'
+              'named "draft" = Just Draft\n'
+              'named raw\n'
+              '  | raw == "open" = Just Open\n'
+              '  | raw `elem` ["closed", "done"] = Just Closed\n'
+              '  | otherwise = Nothing\n')
+    STATES, EVENTS = ('Draft', 'Open', 'Closed'), ('Send', 'Close', 'Reopen')
+
+    def value(self, source, name, written, given, uses=()):
+        """Concrete result of `name` on the given inputs, as Python values."""
+        import z3
+        module = fc.Module(source)
+        variables = [module.variable('v' + str(index), kind) for index, kind in enumerate(written)]
+        module.use(*uses)
+        result = module.call(name, *variables)
+        pairs = []
+        for variable, kind, item in zip(variables, written, given):
+            if kind.startswith('Maybe '):
+                pairs += [(variable.term[0], z3.BoolVal(item is not None)), (variable.term[1], z3.IntVal(item or 0))]
+            elif kind == 'Bool':
+                pairs.append((variable.term, z3.BoolVal(item)))
+            elif kind == 'Text':
+                pairs.append((variable.term, z3.StringVal(item)))
+            elif kind == 'Int':
+                pairs.append((variable.term, z3.IntVal(item)))
+            else:
+                pairs.append((variable.term, module.constructor(item)))
+
+        def concrete(term, kind):
+            found = z3.simplify(z3.substitute(term, *pairs))
+            if kind == 'Bool':
+                return z3.is_true(found)
+            if kind == 'Text':
+                return found.as_string()
+            if kind == 'Int':
+                return found.as_long()
+            names = module.types[kind[len('data '):]]
+            return names[found.as_long()]
+        if result.kind.startswith('Maybe '):
+            return concrete(result.term[1], result.kind[len('Maybe '):]) if concrete(result.term[0], 'Bool') else None
+        return concrete(result.term, result.kind)
+
+    def test_case_tuples_sets_where_and_optional_results_follow_haskell(self):
+        steps = {('Draft', 'Send'): 'Open', ('Draft', 'Close'): 'Closed', ('Open', 'Close'): 'Closed'}
+        moves = {('Draft', 'Open'), ('Open', 'Closed'), ('Draft', 'Closed')}
+        for state in self.STATES:
+            self.assertEqual(self.value(self.SOURCE, 'isLive', ['State'], [state], uses=['live']), state != 'Closed')
+            self.assertEqual(self.value(self.SOURCE, 'label', ['State'], [state]), state.lower())
+            for event in self.EVENTS:
+                with self.subTest(state=state, event=event):
+                    self.assertEqual(self.value(self.SOURCE, 'step', ['State', 'Event'], [state, event]),
+                                     steps.get((state, event)))
+            for target in self.STATES:
+                expected = state == target or (state, target) in moves
+                with self.subTest(state=state, target=target):
+                    self.assertEqual(self.value(self.SOURCE, 'allowed', ['State', 'State'], [state, target]), expected)
+                    for admin in (False, True):
+                        self.assertEqual(
+                            self.value(self.SOURCE, 'mayMove', ['Bool', 'State', 'State'], [admin, state, target],
+                                       uses=['allowed']),
+                            state != target and expected and (admin or target != 'Closed'))
+        for budget, expected in ((None, None), (0, 0), (7, 7), (-1, None)):
+            self.assertEqual(self.value(self.SOURCE, 'kept', ['Maybe Int'], [budget]), expected)
+        for raw, expected in (('draft', 'Draft'), ('open', 'Open'), ('closed', 'Closed'), ('done', 'Closed'),
+                              ('Draft', None), ('', None), ('draft ', None)):
+            self.assertEqual(self.value(self.SOURCE, 'named', ['Text'], [raw]), expected)
+
+    def test_unreadable_shapes_are_refused(self):
+        cases = {
+            'case that misses a state': ('label', ['State'], [], ('  Closed -> "closed"\n', '')),
+            'case alternative of another type': ('label', ['State'], [], ('Open -> "open"', 'Open -> Open')),
+            'two case expressions': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                     ('    _ -> True\n', '    _ -> case to of\n      _ -> True\n')),
+            'case before the end of the clause': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                                  ('allowed from to && case (admin, to) of',
+                                                   'allowed from to && (case (admin, to) of')),
+            'case under a guard': ('kept', ['Maybe Int'], [], ('kept budget =\n  case budget of',
+                                                               'kept budget\n  | True = case budget of')),
+            'tuple pattern of the wrong size': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing',
+                                                                                 '(Closed, _, _) -> Nothing')),
+            'variable for a whole tuple': ('step', ['State', 'Event'], [], ('Just Closed\n  _ -> Nothing', 'Just Closed\n  other -> Nothing')),
+            'constructor of another type in a pattern': ('step', ['State', 'Event'], [],
+                                                         ('(Closed, _) -> Nothing', '(Send, _) -> Nothing')),
+            'set of a type with its own ordering': ('allowed', ['State', 'State'], [], (
+                '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\ninstance Ord State where\n  compare _ _ = EQ\n\n')),
+            'set of a type that derives no ordering': ('isLive', ['State'], ['live'], (
+                '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\n')),
+            'set of numbers': ('allowed', ['State', 'State'], [], ('(from, to) `Set.member` moves',
+                                                                   '(from, to) `Set.member` Set.fromList [1, 2]')),
+            'set of another type': ('isLive', ['State'], ['live'], ('live = Set.fromList [Draft, Open]',
+                                                                   'live = Set.fromList [Send]')),
+            'set of mixed types': ('allowed', ['State', 'State'], [], ('(Draft, Open), (Open, Closed)',
+                                                                       '(Draft, Open), (Open, Send)')),
+            'computed set': ('allowed', ['State', 'State'], [], ('moves = Set.fromList\n', 'moves = Set.union extra $ Set.fromList\n')),
+            'set under another name': ('allowed', ['State', 'State'], [],
+                                       ('import qualified Data.Set as Set', 'import qualified Data.IntSet as Set')),
+            'second module named Set': ('allowed', ['State', 'State'], [],
+                                        ('import Data.Set (Set)', 'import Data.Set (Set)\nimport qualified Data.HashSet as Set')),
+            'where binding that hides a parameter': ('allowed', ['State', 'State'], [],
+                                                     ('    moves = Set.fromList', '    to = Draft\n    moves = Set.fromList')),
+            'where binding used before it is defined': ('allowed', ['State', 'State'], [],
+                                                        ('    moves = Set.fromList', '    moves = later\n    later = Set.fromList')),
+            'text of another module': ('label', ['State'], [], ('import Data.Text (Text)', 'import Data.Text.Lazy (Text)')),
+            'text without string literals': ('label', ['State'], [], ('{-# LANGUAGE OverloadedStrings #-}\n', '')),
+            'local text type': ('label', ['State'], [], ('data Event', 'type Text = String\n\ndata Event')),
+            'optional result of another type': ('kept', ['Maybe Int'], [], ('Just n | n >= 0 -> Just n',
+                                                                          'Just n | n >= 0 -> n')),
+            'optional literal': ('kept', ['Maybe Int'], [], ('    _ -> Nothing', '    _ -> Just 0')),
+            'unmatched optional result': ('named', ['Text'], [], ('  | otherwise = Nothing\n', '')),
+            'string pattern against a state': ('label', ['State'], [], ('  Draft -> "draft"', '  "draft" -> "draft"')),
+            'boolean pattern against a state': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing', '(True, _) -> Nothing')),
+        }
+        for name, (function, written, uses, (old, new)) in cases.items():
+            self.assertEqual(self.SOURCE.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.value(self.SOURCE.replace(old, new), function, written,
+                           [None if kind.startswith('Maybe ') else True if kind == 'Bool' else 'x' if kind == 'Text'
+                            else 'Draft' for kind in written], uses=uses)
+        import z3
+        text = hs.Value(z3.String('t'), 'Text')
+        for expression in ('t < "a"', 't + "a"', '(t, t) == (t, t)', '[t]', 't `Set.member` [t]', 'Set.fromList []',
+                           'Set.fromList [t] == Set.fromList [t]', 't `Set.member` Set.fromList [(t, t)]',
+                           'Set.member t t', '(t, 1) `Set.member` Set.fromList [(t, 1)]', '"a\\&b" == t'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, {'t': text})
+        self.assertTrue(z3.is_true(z3.simplify(hs.lower('"a" `Set.member` Set.fromList ["b", "a"]', {}).term)))
+        self.assertTrue(z3.is_false(z3.simplify(hs.lower('"a" == "A"', {}).term)))
+        self.assertEqual(z3.simplify(hs.lower('"a\\"b\\\\c\\n"', {}).term).as_string(), 'a"b\\c\n')
+
+    def test_characters_are_code_points_with_fixed_range_tests(self):
+        import z3
+        source = ('module Sample where\n\nimport Data.Char (isAsciiLower, isControl,\n  isDigit)\n\n'
+                  'local :: Char -> Bool\n'
+                  'local c = isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)\n\n'
+                  'control :: Char -> Bool\n'
+                  'control ch = isControl ch && ch `notElem` ("\\n\\r\\t" :: String)\n\n'
+                  'separator :: Char -> Bool\n'
+                  "separator ch = ch == '/' || ch == '\\\\' || ch `elem` ['\\x3a', '\\'']\n\n"
+                  'visible :: Char -> Bool\n'
+                  "visible ch = ch >= '!' && ch <= '~' && ch /= '\"'\n")
+
+        def members(text, name):
+            module = fc.Module(text)
+            character = module.variable('character', 'Char')
+            holds = module.call(name, character).term
+            solver = z3.Solver()
+            solver.add(module.domain(), character.term > 0x10FFFF)
+            self.assertEqual(solver.check(), z3.unsat)
+            return {point for point in (*range(0, 700), 0x2028, 0x10FFFF)
+                    if z3.is_true(z3.simplify(z3.substitute(holds, (character.term, z3.IntVal(point)))))}
+        self.assertEqual(members(source, 'local'),
+                         {ord(c) for c in "abcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+/=?^_`{|}~.-"})
+        self.assertEqual(members(source, 'control'), (set(range(0, 32)) | set(range(127, 160))) - {9, 10, 13})
+        self.assertEqual(members(source, 'separator'), {ord('/'), ord('\\'), ord(':'), ord("'")})
+        self.assertEqual(members(source, 'visible'), set(range(33, 127)) - {ord('"')})
+        for name, (function, old, new) in {
+            'test from a Unicode table': ('local', 'isDigit c', 'isAlphaNum c'),
+            'test that is not imported': ('local', '  isDigit)', '  isOctDigit)'),
+            'test hidden from the import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
+                                            'import Data.Char hiding (isDigit)'),
+            'qualified import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
+                                 'import qualified Data.Char'),
+            'own definition of a test': ('local', 'local :: Char', 'isDigit :: Char -> Bool\nisDigit _ = True\n\nlocal :: Char'),
+            'string that is not annotated': ('control', '("\\n\\r\\t" :: String)', '"\\n\\r\\t"'),
+            'string of another type': ('control', '"\\n\\r\\t" :: String)', '"\\n\\r\\t" :: Text)'),
+            'character compared with a number': ('visible', "ch <= '~'", 'ch <= 126'),
+            'character arithmetic': ('visible', "ch <= '~'", "ch + 1 <= '~'"),
+            'unknown escape': ('visible', "'!'", "'\\a'"),
+            'escape beyond the code points': ('visible', "'!'", "'\\x110000'"),
+        }.items():
+            self.assertEqual(source.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                members(source.replace(old, new), function)
+        # A whole-module import brings the tests in; a number is not a character.
+        self.assertEqual(members(source.replace('import Data.Char (isAsciiLower, isControl,\n  isDigit)', 'import Data.Char'),
+                                 'control'), (set(range(0, 32)) | set(range(127, 160))) - {9, 10, 13})
+        with self.assertRaises(hs.Unsupported):
+            hs.characters()['isDigit'].apply(hs.Value(z3.Int('n'), 'Int'))
+
+
+# Extra source mutations and refused shapes for the suites built on scripts/lib/function_contract.py:
+# suite name -> ({label: (old, new, refuted claim)}, {label: (old, new)}).
+GENERIC_CASES = {
+    'coursebasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'domobasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'ticketbasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'servicebasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'merchsettlementnet': (
+        {'adjustment subtracted': ('  toInteger sellerNet - toInteger refunded + toInteger adjusted',
+                                   '  toInteger sellerNet - toInteger refunded - toInteger adjusted',
+                                   'net-sign')},
+        {'Int64 result': ('settlementOrderNet :: Int64 -> Int64 -> Int64 -> Integer\n', 'settlementOrderNet :: Int64 -> Int64 -> Int64 -> Int64\n'),
+         'fromIntegral': ('  toInteger sellerNet - toInteger refunded + toInteger adjusted', '  fromIntegral sellerNet - toInteger refunded + toInteger adjusted')}),
+    'opssafeid': (
+        {'negative accepted': ('isSafePositiveInteger value = value > 0 && value <= 9007199254740991',
+                               'isSafePositiveInteger value = value /= 0 && value <= 9007199254740991',
+                               'safe-range')},
+        {'Integer identifier': ('isSafePositiveInteger :: Int64 -> Bool\n', 'isSafePositiveInteger :: Integer -> Bool\n'),
+         'named limit': ('isSafePositiveInteger value = value > 0 && value <= 9007199254740991', 'isSafePositiveInteger value = value > 0 && value <= maxSafeInteger')}),
+    'tournamentthirdplace': (
+        {'request alone is enough': ('thirdPlaceEffective requested pairs = requested && pairs >= 4',
+                                     'thirdPlaceEffective requested pairs = requested || pairs >= 4',
+                                     'never-below-four-pairs')},
+        {'Integer pairs': ('thirdPlaceEffective :: Bool -> Int -> Bool\n', 'thirdPlaceEffective :: Bool -> Integer -> Bool\n'),
+         'helper': ('thirdPlaceEffective requested pairs = requested && pairs >= 4', 'thirdPlaceEffective requested pairs = requested && enoughPairs pairs')}),
+    'tournamentside': (
+        {'everyone on b': ('sideFor position = if even position then SideA else SideB',
+                           'sideFor position = if even position then SideB else SideB',
+                           'neighbours-on-opposite-sides')},
+        {'mod': ('sideFor position = if even position then SideA else SideB', 'sideFor position = if position `mod` 2 == 0 then SideA else SideB'),
+         'unknown side': ('sideFor position = if even position then SideA else SideB', 'sideFor position = if even position then SideA else SideC')}),
+    'similarityplaypoints': (
+        {'ten plays give two': ('  | plays >= 10 = 3', '  | plays >= 10 = 2', 'points-table')},
+        {'helper band': ('  | plays >= 10 = 3', '  | heavyListener plays = 3'), 'no otherwise': ('  | plays >= 1 = 1\n  | otherwise = 0', '  | plays >= 1 = 1')}),
+    'invoiceprovince': (
+        {'thirty-one accepted': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                                 'provinceValid province = (province >= 1 && province <= 24) || province == 31',
+                                 'province-codes')},
+        {'helper': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                    'provinceValid province = inRange (1, 24) province || province == 30'),
+         'range list': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                        'provinceValid province = province `elem` [1 .. 24] || province == 30')}),
+    'reputationconfidence': (
+        {'moderate up to twenty-five': ('  | n < 25 = Moderate', '  | n < 26 = Moderate', 'confidence-bands')},
+        {'no otherwise': ('  | otherwise = High', '  | n >= 25 = High'), 'unknown band': ('  | otherwise = High', '  | otherwise = Certain')}),
+    'payphoneconfirmationready': (
+        {'permission optional': ('  queryWorker && queryPermitted && notificationIntake && inboxKey',
+                                 '  queryWorker && notificationIntake && inboxKey',
+                                 'all-four-parts')},
+        {'and of a list': ('  queryWorker && queryPermitted && notificationIntake && inboxKey', '  and [queryWorker, queryPermitted, notificationIntake, inboxKey]'),
+         'three flags': ('payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool -> Bool\n',
+                         'payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool\n')}),
+    'socialdeliveryeligible': (
+        {'designation or connection': ('deliveryEligible designated connected hasToken = designated && connected && hasToken',
+                                       'deliveryEligible designated connected hasToken = (designated || connected) && hasToken',
+                                       'undesignated-never-delivers')},
+        {'and of a list': ('deliveryEligible designated connected hasToken = designated && connected && hasToken',
+                           'deliveryEligible designated connected hasToken = and [designated, connected, hasToken]'),
+         'two flags': ('deliveryEligible :: Bool -> Bool -> Bool -> Bool\n', 'deliveryEligible :: Bool -> Bool -> Bool\n')}),
+    'discoverpromotedcount': (
+        {'whole page': ('promotedCount pageSize = max 0 pageSize `div` 2', 'promotedCount pageSize = max 0 pageSize `div` 1', 'at-most-half-a-page')},
+        {'Integer size': ('promotedCount :: Int -> Int\n', 'promotedCount :: Integer -> Integer\n'),
+         'quot': ('promotedCount pageSize = max 0 pageSize `div` 2', 'promotedCount pageSize = max 0 pageSize `quot` 2')}),
+    'discoveraffinitygate': (
+        {'gate inverted': ('runsAffinityStatement gateOn installed = gateOn && installed',
+                           'runsAffinityStatement gateOn installed = not gateOn && installed',
+                           'gate-and-installation')},
+        {'and of a list': ('runsAffinityStatement gateOn installed = gateOn && installed', 'runsAffinityStatement gateOn installed = and [gateOn, installed]'),
+         'one flag': ('runsAffinityStatement :: Bool -> Bool -> Bool\n', 'runsAffinityStatement :: Bool -> Bool\n')}),
+    'discoverevidenceunits': (
+        {'replies weigh three': ('replyWeight = 2', 'replyWeight = 3', 'capped-weighted-sum')},
+        {'computed cap': ('interactionCap = 20', 'interactionCap = length weights'),
+         'sum of a list': ('  min interactionCap (max 0 reactions + replyWeight * max 0 replies)',
+                           '  min interactionCap (sum [max 0 reactions, replyWeight * max 0 replies])')}),
+    'negotiationnextactor': (
+        {'author keeps the turn': ('nextRoundActor ActorAuthor = ActorApplicant', 'nextRoundActor ActorAuthor = ActorAuthor', 'other-participant')},
+        {'missing clause': ('nextRoundActor ActorAuthor = ActorApplicant\n', ''),
+         'unknown actor': ('nextRoundActor ActorAuthor = ActorApplicant', 'nextRoundActor ActorAuthor = ActorAdmin')}),
+    'classifiedclosesoffers': (
+        {'drafts close': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]',
+                          '  status `elem` [Draft, Filled, Expired, Withdrawn, Moderated, Rejected]',
+                          'open-states-keep-offers')},
+        {'named list': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `elem` closingStates'),
+         'reversed list': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `elem` reverse [Filled, Expired, Withdrawn, Moderated, Rejected]')}),
+    'profiletransition': (
+        {'move removed': ('(ProfileDraft, ProfilePendingReview)', '(ProfileDraft, ProfilePublished)', 'listed-moves')},
+        {'computed move': ('(ProfileDraft, ProfilePublished)', 'pair ProfileDraft ProfilePublished'),
+         'state of another type': ('(ProfileDraft, ProfilePublished)', '(ProfileDraft, True)')}),
+    'classifiedtransition': (
+        {'move removed': ('(Draft, Withdrawn)', '(Draft, PendingModeration)', 'listed-moves')},
+        {'computed move': ('(Draft, PendingModeration)', 'pair Draft PendingModeration'), 'state of another type': ('(Draft, PendingModeration)', '(Draft, True)')}),
+    'agreementtransition': (
+        {'move removed': ('(AgreementPendingDeposit, AgreementExpired)', '(AgreementPendingDeposit, AgreementConfirmed)', 'listed-moves')},
+        {'computed move': ('(AgreementPendingDeposit, AgreementConfirmed)', 'pair AgreementPendingDeposit AgreementConfirmed'),
+         'state of another type': ('(AgreementPendingDeposit, AgreementConfirmed)', '(AgreementPendingDeposit, True)')}),
+    'agreementpaymenttransition': (
+        {'move removed': ('(AgreementPaymentPending, AgreementPaymentCancelled)', '(AgreementPaymentPending, AgreementPaymentPaid)', 'listed-moves')},
+        {'computed move': ('(AgreementPaymentPending, AgreementPaymentPaid)', 'pair AgreementPaymentPending AgreementPaymentPaid'),
+         'state of another type': ('(AgreementPaymentPending, AgreementPaymentPaid)', '(AgreementPaymentPending, True)')}),
+    'applicationtransition': (
+        {'move removed': ('(ApplicationSubmitted, ApplicationCounteredByAuthor)', '(ApplicationSubmitted, ApplicationViewed)', 'listed-moves')},
+        {'computed move': ('(ApplicationSubmitted, ApplicationViewed)', 'pair ApplicationSubmitted ApplicationViewed'),
+         'state of another type': ('(ApplicationSubmitted, ApplicationViewed)', '(ApplicationSubmitted, True)')}),
+    'invitationtransition': (
+        {'move removed': ('(InvitationPending, InvitationWithdrawn)', '(InvitationPending, InvitationAccepted)', 'listed-moves')},
+        {'computed move': ('(InvitationPending, InvitationAccepted)', 'pair InvitationPending InvitationAccepted'),
+         'state of another type': ('(InvitationPending, InvitationAccepted)', '(InvitationPending, True)')}),
+    'pricemodetext': (
+        {'second text changed': ('priceModeText PriceSuggested = "suggested"', 'priceModeText PriceSuggested = "suggested-"', 'wire-values')},
+        {'computed text': ('priceModeText PriceFixed = "fixed"', 'priceModeText PriceFixed = T.pack "fixed"'),
+         'missing value': ('\npriceModeText PriceSuggested = "suggested"\n', '\n')}),
+    'opslifecycletext': (
+        {'second text changed': ('  Planning -> "planning"', '  Planning -> "planning-"', 'wire-values')},
+        {'computed text': ('  Cancelled -> "cancelled"', '  Cancelled -> T.pack "cancelled"'), 'missing value': ('\n  Planning -> "planning"\n', '\n')}),
+    'opstaskstatustext': (
+        {'second text changed': ('  TaskConfirmed -> "confirmed"', '  TaskConfirmed -> "confirmed-"', 'wire-values')},
+        {'computed text': ('  TaskCancelled -> "cancelled"', '  TaskCancelled -> T.pack "cancelled"'), 'missing value': ('\n  TaskConfirmed -> "confirmed"\n', '\n')}),
+    'opsracitext': (
+        {'second text changed': ('  RaciAccountable -> "accountable"', '  RaciAccountable -> "accountable-"', 'wire-values')},
+        {'computed text': ('  RaciInformed -> "informed"', '  RaciInformed -> T.pack "informed"'), 'missing value': ('\n  RaciAccountable -> "accountable"\n', '\n')}),
+    'ernreleasekindtext': (
+        {'second text changed': ('releaseKindText ErnEP = "EP"', 'releaseKindText ErnEP = "EP-"', 'wire-values')},
+        {'computed text': ('releaseKindText ErnAlbum = "Album"', 'releaseKindText ErnAlbum = T.pack "Album"'),
+         'missing value': ('\nreleaseKindText ErnEP = "EP"\n', '\n')}),
+    'loudnessflagtext': (
+        {'second text changed': ('  TooQuiet -> "too_quiet"', '  TooQuiet -> "too_quiet-"', 'wire-values')},
+        {'computed text': ('  TruePeakOver -> "true_peak_over"', '  TruePeakOver -> T.pack "true_peak_over"'), 'missing value': ('\n  TooQuiet -> "too_quiet"\n', '\n')}),
+    'loudnessstatetext': (
+        {'second text changed': ('  Measured -> "measured"', '  Measured -> "measured-"', 'wire-values')},
+        {'computed text': ('  Superseded -> "superseded"', '  Superseded -> T.pack "superseded"'), 'missing value': ('\n  Measured -> "measured"\n', '\n')}),
+    'loudnesschecktext': (
+        {'second text changed': ('  CheckWarn -> "warn"', '  CheckWarn -> "warn-"', 'wire-values')},
+        {'computed text': ('  CheckNotMeasured -> "not_measured"', '  CheckNotMeasured -> T.pack "not_measured"'), 'missing value': ('\n  CheckWarn -> "warn"\n', '\n')}),
+    'workstatustext': (
+        {'second text changed': ('workStatusText WorkSeen = "seen"', 'workStatusText WorkSeen = "seen-"', 'wire-values')},
+        {'computed text': ('workStatusText WorkArchived = "archived"', 'workStatusText WorkArchived = T.pack "archived"'),
+         'missing value': ('\nworkStatusText WorkSeen = "seen"\n', '\n')}),
+    'workprioritytext': (
+        {'second text changed': ('workPriorityText High = "high"', 'workPriorityText High = "high-"', 'wire-values')},
+        {'computed text': ('workPriorityText Low = "low"', 'workPriorityText Low = T.pack "low"'), 'missing value': ('\nworkPriorityText High = "high"\n', '\n')}),
+    'incentiveactioncode': (
+        {'second text changed': ('actionCode FollowAction = "follow"', 'actionCode FollowAction = "follow-"', 'wire-values')},
+        {'computed text': ('actionCode MomentAction = "moment"', 'actionCode MomentAction = T.pack "moment"'),
+         'missing value': ('\nactionCode FollowAction = "follow"\n', '\n')}),
+    'ddexfamilytext': (
+        {'second text changed': ('familyToText FamilyRIN  = "RIN"', 'familyToText FamilyRIN  = "RIN-"', 'wire-values')},
+        {'computed text': ('familyToText FamilyMEAD = "MEAD"', 'familyToText FamilyMEAD = T.pack "MEAD"'),
+         'missing value': ('\nfamilyToText FamilyRIN  = "RIN"\n', '\n')}),
+    'ddexfamilyparse': (
+        {'MEAD not read': ('textToFamily "MEAD" = Just FamilyMEAD\n', '', 'round-trip')},
+        {'no refusal clause': ('textToFamily _      = Nothing\n', ''),
+         'normalizing guard': ('textToFamily "ERN"  = Just FamilyERN', 'textToFamily raw | T.toUpper raw == "ERN" = Just FamilyERN')}),
+    'ernexplicittext': (
+        {'lower case': ('explicitText True = "Explicit"', 'explicitText True = "explicit"', 'explicit-values')},
+        {'computed text': ('explicitText True = "Explicit"', 'explicitText True = T.pack "Explicit"'), 'missing value': ('explicitText False = "NotExplicit"\n', '')}),
+    'applicationopen': (
+        {'meaning inverted': ('applicationIsOpen status = status `Set.member` openApplicationStatuses',
+                              'applicationIsOpen status = not (status `Set.member` openApplicationStatuses)',
+                              'open-states')},
+        {'set built another way': ('openApplicationStatuses = Set.fromList', 'openApplicationStatuses = Set.fromDistinctAscList'),
+         'unknown set': ('applicationIsOpen status = status `Set.member` openApplicationStatuses',
+                         'applicationIsOpen status = status `Set.member` closedApplicationStatuses')}),
+    'agreementpartytransition': (
+        {'provider completes': ('(PartyBuyer, AgreementInProgress, AgreementCompleted) -> True',
+                                '(_, AgreementInProgress, AgreementCompleted) -> True',
+                                'provider-starts-buyer-completes')},
+        {'no final alternative': ('(_, AgreementBalanceDue, AgreementDisputed) -> True\n    _ -> False', '(_, AgreementBalanceDue, AgreementDisputed) -> True'),
+         'pattern of the wrong size': ('(PartyAdmin, _, _) -> False', '(PartyAdmin, _) -> False')}),
+    'claimtransition': (
+        {'draft approved directly': ('("draft", "submitted")', '("draft", "approved")', 'claim-moves')},
+        {'computed state': ('("draft", "submitted")', '(T.toLower "draft", "submitted")'),
+         'number among the states': ('"approved", "rejected", "withdrawn", "revoked"]', '"approved", "rejected", "withdrawn", 1]')}),
+    'publicsearcheligible': (
+        {'anything but private': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
+                                  '  lifecycle == "published" && visibility /= "private" && moderation == "allowed" && current',
+                                  'all-four-conditions')},
+        {'normalized comparison': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
+                                   '  T.toLower lifecycle == "published" && visibility == "public" && moderation == "allowed" && current'),
+         'three inputs': ('publicSearchEligible :: Text -> Text -> Text -> Bool -> Bool\n', 'publicSearchEligible :: Text -> Text -> Bool -> Bool\n')}),
+    'ageassurancegate': (
+        {'unverified adult': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                              'minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_unverified", "guardian_approved"]',
+                              'accepted-assurances')},
+        {'excluded values': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                             'minorMayPublishOrRespond assurance = assurance `elem` reverse ["adult_attested", "adult_verified", "guardian_approved"]'),
+         'normalized value': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                              'minorMayPublishOrRespond assurance = T.toLower assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]')}),
+    'providerfallbacksafe': (
+        {'success retried': ('  ProviderSucceeded -> False', '  ProviderSucceeded -> True', 'possible-charge-never-retried')},
+        {'computed answer': ('  ProviderAmbiguous -> False', '  ProviderAmbiguous -> retryAllowed'), 'missing outcome': ('  ProviderSucceeded -> False\n', '')}),
+    'loudnessstep': (
+        {'measured recorded as failed': ('  (Pending, RecordMeasured) -> Just Measured', '  (Pending, RecordMeasured) -> Just Failed', 'measurement-steps')},
+        {'no final alternative': ('  (_, Supersede) -> Just Superseded\n  _ -> Nothing', '  (_, Supersede) -> Just Superseded'),
+         'pattern of the wrong size': ('  (Superseded, _) -> Nothing', '  (Superseded, _, _) -> Nothing')}),
+    'refundexecutionstep': (
+        {'unanswered request refused': ('advanceExecution Executing NoUsableAnswer = Just OutcomeUnknown\n', '', 'execution-steps')},
+        {'clause with one pattern': ('advanceExecution _ _ = Nothing', 'advanceExecution _ = Nothing'), 'no refusal clause': ('advanceExecution _ _ = Nothing\n', '')}),
+    'googletokensegmentchar': (
+        {'space accepted': ('validGoogleIdTokenSegmentChar ch =\n'
+                            "  (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= 'a' && ch <= 'z')\n"
+                            '    || isDigit ch\n'
+                            "    || ch == '-'\n"
+                            "    || ch == '_'",
+                            'validGoogleIdTokenSegmentChar ch =\n'
+                            "  (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= 'a' && ch <= 'z')\n"
+                            '    || isDigit ch\n'
+                            "    || ch == '-'\n"
+                            "    || ch == '_' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('validGoogleIdTokenSegmentChar ch =\n'
+                                    "  (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= 'a' && ch <= 'z')\n"
+                                    '    || isDigit ch\n'
+                                    "    || ch == '-'\n"
+                                    "    || ch == '_'",
+                                    'validGoogleIdTokenSegmentChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ('validGoogleIdTokenSegmentChar ch =\n'
+                                       "  (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= 'a' && ch <= 'z')\n"
+                                       '    || isDigit ch\n'
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_'",
+                                       'validGoogleIdTokenSegmentChar ch =\n'
+                                       "  (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= 'a' && ch <= 'z')\n"
+                                       '    || isDigit ch\n'
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_' || isAlpha ch")}),
+    'authemaillocalchar': (
+        {'space accepted': ('isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidAuthEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'authemaildomainchar': (
+        {'space accepted': ("isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidAuthDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'tournamentdigitchar': (
+        {'space accepted': ("isAsciiDigit char = isDigit char && char <= '9'", "isAsciiDigit char = isDigit char && char <= '9' || char == ' '", 'character-set')},
+        {'search in a named list': ("isAsciiDigit char = isDigit char && char <= '9'", 'isAsciiDigit char = any (== char) allowed'),
+         'test from a Unicode table': ("isAsciiDigit char = isDigit char && char <= '9'", "isAsciiDigit char = isDigit char && char <= '9' || isAlpha char")}),
+    'contractemaillocalchar': (
+        {'space accepted': ('isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidContractEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'contractemaildomainchar': (
+        {'space accepted': ("isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                    'isValidContractEmailDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'releasealphanumericchar': (
+        {'space accepted': ("isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')",
+                            "isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')", 'isAsciiAlphaNum c = any (== c) allowed'),
+         'test from a Unicode table': ("isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')",
+                                       "isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || isAlpha c")}),
+    'artistslugchar': (
+        {'space accepted': ('isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch',
+                            "isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch', 'isArtistProfileSlugAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch',
+                                       'isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch || isAlpha ch')}),
+    'academyslugchar': (
+        {'space accepted': ('isAcademySlugAtom ch = isAsciiLower ch || isDigit ch',
+                            "isAcademySlugAtom ch = isAsciiLower ch || isDigit ch || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('isAcademySlugAtom ch = isAsciiLower ch || isDigit ch', 'isAcademySlugAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isAcademySlugAtom ch = isAsciiLower ch || isDigit ch', 'isAcademySlugAtom ch = isAsciiLower ch || isDigit ch || isAlpha ch')}),
+    'academyemaillocalchar': (
+        {'space accepted': ('isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || ch == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidAcademyEmailLocalChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidAcademyEmailLocalChar ch =\n'
+                                       '  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha ch')}),
+    'academyemaildomainchar': (
+        {'space accepted': ("isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-'",
+                            "isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-'",
+                                    'isValidAcademyEmailDomainChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-'",
+                                       "isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || isAlpha ch")}),
+    'socialsynclabelchar': (
+        {'space accepted': ("isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                            "isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                    'isSocialSyncLabelChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                       "isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_' || isAlpha c")}),
+    'feedbackcontenttypekeychar': (
+        {'space accepted': ("isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*'",
+                            "isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*'",
+                                    'isContentTypeParameterKeyChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*'",
+                                       "isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*' || isAlpha ch")}),
+    'feedbackpathseparatorchar': (
+        {'space accepted': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || ch == ' '", 'character-set')},
+        {'search in a named list': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", 'isPathSeparator ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || isAlpha ch")}),
+    'feedbackemaillocalchar': (
+        {'space accepted': ('isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidFeedbackEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'feedbackemaildomainchar': (
+        {'space accepted': ("isValidDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'facebookgraphidchar': (
+        {'space accepted': ('isFacebookGraphIdChar ch =\n'
+                            "  (ch >= 'a' && ch <= 'z')\n"
+                            "    || (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= '0' && ch <= '9')\n"
+                            "    || ch == '-'\n"
+                            "    || ch == '_'",
+                            'isFacebookGraphIdChar ch =\n'
+                            "  (ch >= 'a' && ch <= 'z')\n"
+                            "    || (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= '0' && ch <= '9')\n"
+                            "    || ch == '-'\n"
+                            "    || ch == '_' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('isFacebookGraphIdChar ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    "    || ch == '-'\n"
+                                    "    || ch == '_'",
+                                    'isFacebookGraphIdChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isFacebookGraphIdChar ch =\n'
+                                       "  (ch >= 'a' && ch <= 'z')\n"
+                                       "    || (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= '0' && ch <= '9')\n"
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_'",
+                                       'isFacebookGraphIdChar ch =\n'
+                                       "  (ch >= 'a' && ch <= 'z')\n"
+                                       "    || (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= '0' && ch <= '9')\n"
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_' || isAlpha ch")}),
+    'instagramusernamechar': (
+        {'space accepted': ("isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')",
+                            "isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')",
+                                    'isInstagramUsernameAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')",
+                                       "isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || isAlpha ch")}),
+    'proposalemaillocalchar': (
+        {'space accepted': ('isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidProposalEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'proposalemaildomainchar': (
+        {'space accepted': ("isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidProposalDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'schoolemaillocalchar': (
+        {'space accepted': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'schoolemaildomainchar': (
+        {'space accepted': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidEmailDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'inventorypathseparatorchar': (
+        {'space accepted': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || ch == ' '", 'character-set')},
+        {'search in a named list': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", 'isPathSeparator ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || isAlpha ch")}),
+    'inventoryurldelimiterchar': (
+        {'space accepted': ("isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%'",
+                            "isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%'",
+                                    'isUrlDelimiterUploadNameChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%'",
+                                       "isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%' || isAlpha ch")}),
+    'inventorybasenamechar': (
+        {'space accepted': ("isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9')",
+                            "isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9') || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isUploadBaseNameAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9')",
+                                       'isUploadBaseNameAtom ch =\n'
+                                       "  (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= 'a' && ch <= 'z')\n"
+                                       "    || (ch >= '0' && ch <= '9') || isAlpha ch")}),
+    'adminemaillocalchar': (
+        {'space accepted': ('isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidAdminEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'adminemaildomainchar': (
+        {'space accepted': ("isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidAdminEmailDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'academynonvisiblechar': (
+        {'delete passes': ("isNonVisibleAscii ch = ch < '!' || ch > '~'", "isNonVisibleAscii ch = ch < '!' || ch > '\\x7f'", 'outside-visible-ascii')},
+        {'compared as a number': ("isNonVisibleAscii ch = ch < '!' || ch > '~'", "isNonVisibleAscii ch = ord ch < 33 || ch > '~'"),
+         'test from a Unicode table': ("isNonVisibleAscii ch = ch < '!' || ch > '~'", "isNonVisibleAscii ch = ch < '!' || ch > '~' || isPunctuation ch")}),
+    'throttlelimit': (
+        {'six resets': ('authThrottleLimit ThrottlePasswordReset = 5', 'authThrottleLimit ThrottlePasswordReset = 6', 'listed-limits')},
+        {'configured limit': ('authThrottleLimit ThrottleSignup = 5', 'authThrottleLimit ThrottleSignup = signupLimit'),
+         'missing scope': ('authThrottleLimit ThrottlePasswordReset = 5\n', '')}),
+    'throttlewindow': (
+        {'a day for resets': ('authThrottleWindowSeconds ThrottlePasswordReset = 60 * 60',
+                              'authThrottleWindowSeconds ThrottlePasswordReset = 24 * 60 * 60',
+                              'window-bounds')},
+        {'configured window': ('authThrottleWindowSeconds ThrottleSignup = 60 * 60', 'authThrottleWindowSeconds ThrottleSignup = signupWindow'),
+         'missing scope': ('authThrottleWindowSeconds ThrottlePasswordReset = 60 * 60\n', '')}),
+    'throttlelockedout': (
+        {'never locked': ('authThrottleLockedOut scope recorded = recorded >= authThrottleLimit scope',
+                          'authThrottleLockedOut scope recorded = recorded >= authThrottleLimit scope && recorded < 0',
+                          'locked-at-the-limit')},
+        {'Integer count': ('authThrottleLockedOut :: AuthThrottleScope -> Int -> Bool\n', 'authThrottleLockedOut :: AuthThrottleScope -> Integer -> Bool\n'),
+         'unknown limit': ('authThrottleLockedOut scope recorded = recorded >= authThrottleLimit scope',
+                           'authThrottleLockedOut scope recorded = recorded >= configuredLimit scope')}),
+    'throttleoverlimit': (
+        {'never over': ('authThrottleOverLimit scope consumed = consumed > authThrottleLimit scope',
+                        'authThrottleOverLimit scope consumed = consumed > authThrottleLimit scope && consumed < 0',
+                        'over-beyond-the-limit')},
+        {'Integer count': ('authThrottleOverLimit :: AuthThrottleScope -> Int -> Bool\n', 'authThrottleOverLimit :: AuthThrottleScope -> Integer -> Bool\n'),
+         'unknown limit': ('authThrottleOverLimit scope consumed = consumed > authThrottleLimit scope',
+                           'authThrottleOverLimit scope consumed = consumed > configuredLimit scope')}),
+    'logincounterlimit': (
+        {'twenty for the pair': ('loginCounterLimit LoginIdentifierAtAddress = 10', 'loginCounterLimit LoginIdentifierAtAddress = 20', 'listed-limits')},
+        {'configured limit': ('loginCounterLimit LoginAddress = 50', 'loginCounterLimit LoginAddress = addressLimit'),
+         'missing counter': ('loginCounterLimit LoginIdentifier = 100\n', '')}),
+    # GENERIC-CASE-ROWS
+}
 
 
 class MoneyFunctionTests(unittest.TestCase):
@@ -587,6 +1446,13 @@ class MoneyFunctionTests(unittest.TestCase):
             'three arguments': ('counterAllowedFor status ActorApplicant = status', 'counterAllowedFor status ActorApplicant _ = status'),
         })
 
+    def test_function_contract_suites(self):
+        self.assertEqual(set(GENERIC_CASES), set(report.GENERIC_FUNCTION_SUITES))
+        for name, (mutations, shapes) in GENERIC_CASES.items():
+            with self.subTest(suite=name):
+                stem = report.GENERIC_FUNCTION_SUITES[name][1]
+                self.check(load(name, 'scripts/verify-' + stem + '.py'), name, mutations, shapes)
+
     def test_offer_amount(self):
         fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
         priced = 'offerAmountAcceptable _ _ (Just offered) = offered >= 0'
@@ -673,7 +1539,8 @@ class ProducerTests(unittest.TestCase):
                                   ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001'),
                                   ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001'),
                                   ('agreementcompletion', 'MKT-AGREEMENT-COMPLETION-FUNCTION-001'),
-                                  ('negotiationturn', 'MKT-NEGOTIATION-TURN-FUNCTION-001')):
+                                  ('negotiationturn', 'MKT-NEGOTIATION-TURN-FUNCTION-001'),
+                                  *((name, row[0]) for name, row in report.GENERIC_FUNCTION_SUITES.items())):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

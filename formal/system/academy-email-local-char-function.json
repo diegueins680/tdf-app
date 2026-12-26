@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Routes/Academy.hs": "d644f064a85ed0bd8a5c9ed7244873011ab78f9ec90f1c44fcb2087f9a97a2ea"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "category": "source-derived-academyemaillocalchar-SMT",
+      "implementation": "TDF.Routes.Academy.isValidAcademyEmailLocalChar",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The character ranges over every code point from 0 to 1114111; characters are compared by code point, and the tests of Data.Char the body uses are read as their fixed ranges.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not covered.",
+      "id": "character-set",
+      "claim": "isValidAcademyEmailLocalChar holds exactly for a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . -."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001",
+      "category": "source-derived-academyemaillocalchar-SMT",
+      "implementation": "TDF.Routes.Academy.isValidAcademyEmailLocalChar",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The character ranges over every code point from 0 to 1114111; characters are compared by code point, and the tests of Data.Char the body uses are read as their fixed ranges.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the rules on the whole value (length, first and last character, structure) and what callers do with a refusal are not covered.",
+      "id": "ascii-only",
+      "claim": "No character outside ASCII is accepted."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Routes/Academy.hs",
+      "reviewedAgainst": "e7e0fe066",
+      "currentSha256": "d644f064a85ed0bd8a5c9ed7244873011ab78f9ec90f1c44fcb2087f9a97a2ea",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

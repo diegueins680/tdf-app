@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs": "9eebabdef3053f75d34449c1af8a6f21da30621cf3a39cba4c40f7915ac5b679"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001",
+      "category": "source-derived-refundexecutionstep-SMT",
+      "implementation": "TDF.Commerce.MerchRefundExecution.advanceExecution",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the four constructors of ExecutionState and the event over the three of ExecutionEvent, read from the source; the clauses are read in order, the last one refusing everything else.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the provider transport, the permit that starts an execution and the balances a refund holds are not covered.",
+      "id": "execution-steps",
+      "claim": "advanceExecution makes exactly the six listed steps and refuses the other six."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001",
+      "category": "source-derived-refundexecutionstep-SMT",
+      "implementation": "TDF.Commerce.MerchRefundExecution.advanceExecution",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the four constructors of ExecutionState and the event over the three of ExecutionEvent, read from the source; the clauses are read in order, the last one refusing everything else.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the provider transport, the permit that starts an execution and the balances a refund holds are not covered.",
+      "id": "succeeded-is-final",
+      "claim": "A succeeded execution never changes."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001",
+      "category": "source-derived-refundexecutionstep-SMT",
+      "implementation": "TDF.Commerce.MerchRefundExecution.advanceExecution",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the four constructors of ExecutionState and the event over the three of ExecutionEvent, read from the source; the clauses are read in order, the last one refusing everything else.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the provider transport, the permit that starts an execution and the balances a refund holds are not covered.",
+      "id": "success-needs-verification",
+      "claim": "An execution succeeds only on verified completion."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001",
+      "category": "source-derived-refundexecutionstep-SMT",
+      "implementation": "TDF.Commerce.MerchRefundExecution.advanceExecution",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the four constructors of ExecutionState and the event over the three of ExecutionEvent, read from the source; the clauses are read in order, the last one refusing everything else.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the provider transport, the permit that starts an execution and the balances a refund holds are not covered.",
+      "id": "never-back-to-executing",
+      "claim": "No step returns to executing."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs",
+      "reviewedAgainst": "46e44c8e9",
+      "currentSha256": "9eebabdef3053f75d34449c1af8a6f21da30621cf3a39cba4c40f7915ac5b679",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
