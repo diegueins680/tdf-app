@@ -67,6 +67,7 @@ const DEFAULTS = {
   requireLinkedWorktree: true,
   stepTimeoutMinutes: 180,
   maxCiRepairAttempts: 3,
+  maxVerificationRepairAttempts: 1,
   maxConsecutiveFailures: 5,
   failureDelaySeconds: 300,
   shutdownSimulatorsBeforeImplementation: false,
@@ -220,6 +221,7 @@ function buildContext(repoRoot, contextDir, iteration) {
     ux_report_file: path.join(contextDir, 'ux-report.json'),
     ui_report_file: path.join(contextDir, 'ui-report.json'),
     ci_report_file: path.join(contextDir, 'ci-report.json'),
+    verification_report_file: path.join(contextDir, 'verification-report.md'),
     excluded_targets_file: path.join(contextDir, 'excluded-targets.json'),
   };
 }
@@ -246,6 +248,7 @@ function loopEnvironment(context, extraEnv = {}) {
     CONTINUOUS_LOOP_UX_REPORT_FILE: context.ux_report_file,
     CONTINUOUS_LOOP_UI_REPORT_FILE: context.ui_report_file,
     CONTINUOUS_LOOP_CI_REPORT_FILE: context.ci_report_file,
+    CONTINUOUS_LOOP_VERIFICATION_REPORT_FILE: context.verification_report_file,
     CONTINUOUS_LOOP_EXCLUDED_TARGETS_FILE: context.excluded_targets_file,
     ...extraEnv,
   };
@@ -1391,13 +1394,49 @@ async function publishInitialPullRequest(repoRoot, config, context, branch, sha)
   return pullRequest;
 }
 
-async function runVerification(repoRoot, config, context) {
-  const result = await runShellCommand(config.verifyCommand, repoRoot, context, {
-    stepName: 'Verification',
-    allowFailure: true,
-  });
-  if (result.code !== 0) {
-    throw new Error(`Verification failed with exit code ${result.code}; the iteration's changes were not committed.`);
+const VERIFICATION_REPORT_TAIL_CHARS = 24_000;
+
+function verificationFailure(code) {
+  return new Error(`Verification failed with exit code ${code}; the iteration's changes were not committed.`);
+}
+
+// What the worker reads to repair a failed verification: the end of the gate's output,
+// where every gate prints the reason it stopped.
+export function buildVerificationReport(result) {
+  const output = [result.stdout, result.stderr].filter(Boolean).join('\n');
+  const tail = output.length > VERIFICATION_REPORT_TAIL_CHARS
+    ? output.slice(output.length - VERIFICATION_REPORT_TAIL_CHARS)
+    : output;
+  return [
+    '# Local verification failed',
+    '',
+    `The verification command ended with exit code ${result.code}. Nothing is committed until it passes.`,
+    'The end of its output follows. Fix what it reports and keep the change otherwise as it is.',
+    '',
+    tail.trimEnd(),
+    '',
+  ].join('\n');
+}
+
+// A failed verification gives the worker a bounded number of chances to fix what the gate
+// reported; `beforeRetry` puts the repaired tree in the index before it is verified again.
+async function runVerification(repoRoot, config, context, beforeRetry = async () => {}) {
+  const repairLimit = config.verificationRepairCommand ? Number(config.maxVerificationRepairAttempts ?? 0) : 0;
+  for (let attempt = 0; ; attempt += 1) {
+    const result = await runShellCommand(config.verifyCommand, repoRoot, context, {
+      stepName: 'Verification',
+      allowFailure: true,
+    });
+    if (result.code === 0) return;
+    if (!(attempt < repairLimit) || !context.verification_report_file) throw verificationFailure(result.code);
+    await fs.writeFile(context.verification_report_file, buildVerificationReport(result));
+    logStep(`Verification repair ${attempt + 1} of ${repairLimit}`);
+    const repair = await runShellCommand(config.verificationRepairCommand, repoRoot, context, {
+      stepName: 'Verification repair',
+      allowFailure: true,
+    });
+    if (repair.code !== 0) throw verificationFailure(result.code);
+    await beforeRetry();
   }
 }
 
@@ -1406,8 +1445,12 @@ async function verifyCandidateTree(repoRoot, config, context, branch, parentSha)
   const writeTree = async () => (await execText('git', ['write-tree'], repoRoot)).stdout.trim();
   const stage = () => listStagedFiles(repoRoot, config.initialUntracked, config.initialTrackedPaths);
   await stage();
-  const proposedTree = await writeTree();
-  await runVerification(repoRoot, config, context);
+  let proposedTree = await writeTree();
+  await runVerification(repoRoot, config, context, async () => {
+    await assertIterationHead(repoRoot, branch, parentSha);
+    await stage();
+    proposedTree = await writeTree();
+  });
   await assertIterationHead(repoRoot, branch, parentSha);
   let stagedFiles = await stage();
   const tree = await writeTree();
@@ -2198,6 +2241,7 @@ Options:
 Placeholders available inside command hooks:
   {repo_root} {tool_root} {context_dir} {iteration}
   {idea_file} {logical_report_file} {formal_report_file} {ux_report_file} {ui_report_file} {ci_report_file}
+  {verification_report_file}
 
 Commit message templates can also use:
   {commit_message} {commit_type} {commit_summary}

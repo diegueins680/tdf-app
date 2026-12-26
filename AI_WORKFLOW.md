@@ -66,6 +66,7 @@ The loop proposes changes; it never lands them:
 - the UX audit asks for keyboard support only on the element that carries the click handler, and not when that element is a native control or a component that renders one
 - idea discovery never proposes a file in a record directory (`reports/`, `evidence/`, `archives/`, `artifacts/`, `review/`) or a minified file, and findings the audit can only guess from the text are warnings, not errors
 - idea discovery learns from outcomes (Thompson sampling over kinds of idea, `scripts/lib/discovery-learning.mjs`): a kind that keeps ending with no change, a failed gate or a closed pull request is proposed less often, a kind whose pull requests are merged more often, and every kind is still tried; a learned value never displaces a critical finding or leaves the best priority tier
+- a failed local verification gives the worker one repair (`verificationRepairCommand`, `maxVerificationRepairAttempts`): it reads the end of the gate output, fixes it, and the whole verification runs again; nothing is committed unless a verification passes
 - the default unattended config keeps `pollGitHub` off until auth is healthy and you explicitly opt in
 
 Setup:

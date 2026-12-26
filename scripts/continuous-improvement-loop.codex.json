@@ -6,6 +6,7 @@
   "uxFixCommand": "{tool_root}/scripts/codex-loop-worker.sh ux-fix {ux_report_file}",
   "uiFixCommand": "{tool_root}/scripts/codex-loop-worker.sh ui-fix {ui_report_file}",
   "ciRepairCommand": "{tool_root}/scripts/codex-loop-worker.sh ci-repair {ci_report_file}",
+  "verificationRepairCommand": "{tool_root}/scripts/codex-loop-worker.sh verification-repair {verification_report_file}",
   "verifyCommand": "node {tool_root}/scripts/continuous-improvement-loop-verify.mjs",
   "commitMessageTemplate": "{commit_message}",
   "pushRemote": "origin",

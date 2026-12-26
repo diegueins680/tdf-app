@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODE="${1:?usage: codex-loop-worker.sh <implement|logical-fix|formal-fix|ux-fix|ui-fix|ci-repair> <task-file>}"
-TASK_FILE="${2:?usage: codex-loop-worker.sh <implement|logical-fix|formal-fix|ux-fix|ui-fix|ci-repair> <task-file>}"
+MODE="${1:?usage: codex-loop-worker.sh <implement|logical-fix|formal-fix|ux-fix|ui-fix|ci-repair|verification-repair> <task-file>}"
+TASK_FILE="${2:?usage: codex-loop-worker.sh <implement|logical-fix|formal-fix|ux-fix|ui-fix|ci-repair|verification-repair> <task-file>}"
 REPO_ROOT="${CONTINUOUS_LOOP_REPO_ROOT:-$(pwd)}"
 ITERATION="${CONTINUOUS_LOOP_ITERATION:-unknown}"
 
@@ -40,6 +40,10 @@ case "$MODE" in
     TASK_LABEL="CI remediation"
     TASK_GOAL="Read the CI report and make the smallest change that is most likely to restore green checks."
     ;;
+  verification-repair)
+    TASK_LABEL="local verification repair"
+    TASK_GOAL="This iteration's change failed the repository's verification before commit. Read the report and make the smallest change that makes the failing gate pass, keeping the improvement itself. If the gate rejects the improvement as such, revert only what it rejects."
+    ;;
   *)
     echo "Unsupported mode: $MODE" >&2
     exit 1
@@ -64,6 +68,7 @@ Constraints:
 - Prefer the smallest defensible change over large speculative rewrites.
 - If you touch logic, add or update verification when practical.
 - Do not add a static list to code or tests (an array literal of strings or of records): the repository's list audit rejects every new one until a person reviews it, and the whole change is then discarded. Write a test fixture as one string, and reuse an existing list where the code already has one.
+- Every source or test file you add or change must be covered by a requirement in formal/system/requirements.json. When you add a file, add its path to the 'implementation' or 'tests' list of the requirement it serves; otherwise the change is discarded.
 - If the task file is already satisfied, make no changes and explain why.
 - End your final response with exactly one of:
   RESULT: done

@@ -43,6 +43,7 @@ import {
   syncSubmodulesRecursively,
   validateLoopConfig,
   verifyCandidateTree,
+  buildVerificationReport,
   waitForGreenCi,
 } from '../continuous-improvement-loop.mjs';
 import {
@@ -1285,6 +1286,55 @@ test('verification rejects a verifier that modifies the proposal', async () => {
   } finally {
     await fixture.cleanup();
   }
+});
+
+test('a failed verification gives the worker one repair before the iteration is discarded', async () => {
+  const fixture = await createLoopFixture('loop-verify-repair-');
+  try {
+    const branch = await prepareIterationBranch(fixture.repoDir, { pushRemote: 'origin' }, 1);
+    await fs.writeFile(path.join(fixture.repoDir, 'tracked.txt'), 'proposal\n');
+    const report = path.join(fixture.tempRoot ?? path.dirname(fixture.repoDir), 'verification-report.md');
+    const repairs = `${report}.repairs`;
+    const context = { verification_report_file: report };
+    const repair = `printf 'x' >> '${repairs}'; printf 'mapped\\n' > fixed.txt`;
+
+    const baseline = { initialUntracked: new Set() };
+
+    const repaired = await verifyCandidateTree(fixture.repoDir, {
+      ...baseline,
+      verifyCommand: "test -f fixed.txt || { printf 'no requirement covers tracked.txt\\n' >&2; exit 4; }",
+      verificationRepairCommand: repair,
+      maxVerificationRepairAttempts: 1,
+    }, context, branch, branch.baseSha);
+    assert.equal(repaired.stagedFiles.includes('fixed.txt'), true);
+    assert.match(await fs.readFile(report, 'utf8'), /exit code 4[\s\S]*no requirement covers tracked\.txt/);
+    assert.equal(await fs.readFile(repairs, 'utf8'), 'x');
+
+    await assert.rejects(
+      () => verifyCandidateTree(fixture.repoDir, {
+        ...baseline, verifyCommand: 'exit 5', verificationRepairCommand: repair, maxVerificationRepairAttempts: 1,
+      }, context, branch, branch.baseSha),
+      /Verification failed with exit code 5/,
+    );
+    assert.equal(await fs.readFile(repairs, 'utf8'), 'xx');
+
+    await assert.rejects(
+      () => verifyCandidateTree(fixture.repoDir, {
+        ...baseline, verifyCommand: 'exit 6', verificationRepairCommand: 'exit 1', maxVerificationRepairAttempts: 3,
+      }, context, branch, branch.baseSha),
+      /Verification failed with exit code 6/,
+    );
+    assert.deepEqual(await fixture.remoteLoopBranches(), []);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test('the verification report keeps the end of the gate output', () => {
+  const report = buildVerificationReport({ code: 2, stdout: `${'a'.repeat(40_000)}\nGate "ui" failed`, stderr: 'lint error' });
+  assert.match(report, /exit code 2/);
+  assert.match(report, /Gate "ui" failed\nlint error\n$/);
+  assert.equal(report.length < 25_000, true);
 });
 
 test('publication recovery reuses a draft when the creation response was lost', async () => {
