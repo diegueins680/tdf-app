@@ -31,6 +31,17 @@ ALTER TABLE music_contest_open_juror ADD COLUMN invite bigint UNIQUE REFERENCES 
 ALTER TABLE music_contest_open_call ADD COLUMN jury_size integer NOT NULL DEFAULT 7 CHECK (jury_size BETWEEN 1 AND 15);
 REVOKE ALL ON music_contest_open_juror, music_contest_open_jury_mark, music_contest_open_jury_invite FROM PUBLIC;
 
+-- Applicants and jurors are disjoint: nobody in a standing application sits on the jury,
+-- and nobody seated or with an accepted invitation applies.
+CREATE OR REPLACE FUNCTION music_contest_open_jury_holds(key text, people bigint[]) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS(SELECT 1 FROM music_contest_open_juror WHERE edition=key AND juror=ANY(people))
+    OR EXISTS(SELECT 1 FROM music_contest_open_jury_invite WHERE edition=key AND accepted_by=ANY(people)
+      AND revoked_at IS NULL AND withdrawn_at IS NULL)
+$$;
+CREATE FUNCTION music_contest_open_applicant(key text, person bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS(SELECT 1 FROM music_contest_entry WHERE edition=key AND NOT withdrawn AND (artist=person OR person=ANY(members)))
+$$;
+
 -- Jurors do not add fan support to any finalist; otherwise as EVENT-FAN-SCORE-001.
 CREATE OR REPLACE FUNCTION music_contest_open_support(key text)
 RETURNS TABLE(entry bigint, fan bigint, member boolean, reacted int, commented int, points int)
@@ -43,14 +54,17 @@ LANGUAGE sql STABLE AS $$
     SELECT f.entry,r.actor_id AS fan,r.target_id AS target FROM f
       JOIN LATERAL music_contest_open_posts(f.artist) p ON true
       JOIN interaction_reaction r ON r.target_id=p.target AND r.created_at>=f.opens_at AND r.created_at<f.closes_at
-    UNION SELECT k.entry,k.fan,k.target FROM f JOIN music_contest_open_kept_reaction k ON k.entry=f.entry),
-  -- Moderated comments never count; one the author deleted after the close still does.
+    -- Kept support counts only while its post still counts.
+    UNION SELECT k.entry,k.fan,k.target FROM f JOIN music_contest_open_kept_reaction k ON k.entry=f.entry
+      JOIN LATERAL music_contest_open_posts(f.artist) p ON p.target=k.target),
+  -- Moderated comments never count; one the author deleted after the close while it was
+  -- visible still does. Deleting a hidden comment never brings it back.
   comments AS (
     SELECT DISTINCT f.entry,c.author_id AS fan,c.target_id AS target FROM f
       JOIN LATERAL music_contest_open_posts(f.artist) p ON true
       JOIN interaction_comment c ON c.target_id=p.target AND c.author_id IS NOT NULL
         AND c.created_at>=f.opens_at AND c.created_at<f.closes_at
-        AND (c.state='visible' OR (c.state='deleted' AND c.updated_at>=f.closes_at))),
+        AND (c.state='visible' OR (c.state='deleted' AND EXISTS(SELECT 1 FROM music_contest_open_kept_comment k WHERE k.comment=c.id)))),
   people AS (SELECT entry,fan FROM joined UNION SELECT entry,fan FROM reacts UNION SELECT entry,fan FROM comments),
   counted AS (
     SELECT p.entry,p.fan,
@@ -133,9 +147,10 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
 $$;
 
 -- Jury seats are filled by invitation: an invited person accepts with a personal link, signs in
--- and completes an artist profile with a photo. The first to be ready take the seats, in that order,
--- until the competition opens; later ones wait as substitutes. The director may also appoint.
--- Seats stay fixed once anyone marks.
+-- and completes an artist profile with a photo. The first to be ready take the seats, in that order;
+-- later ones wait as substitutes and fill any seat that is vacated before the first mark.
+-- Invitations are accepted until the competition opens. The director may also appoint.
+-- Seats stay fixed once anyone marks. Applicants never take a seat.
 CREATE FUNCTION music_contest_open_jury_ready(party_id bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS(SELECT 1 FROM artist_profile WHERE artist_party_id=party_id AND nullif(trim(hero_image_url),'') IS NOT NULL)
 $$;
@@ -146,12 +161,13 @@ DECLARE c music_contest; size int;
 BEGIN
   SELECT * INTO c FROM music_contest WHERE slug=key;
   SELECT jury_size INTO size FROM music_contest_open_call WHERE edition=key;
-  IF clock_timestamp()>=c.opens_at OR EXISTS(SELECT 1 FROM music_contest_winner WHERE edition=key)
+  IF EXISTS(SELECT 1 FROM music_contest_winner WHERE edition=key)
     OR EXISTS(SELECT 1 FROM music_contest_open_jury_mark m JOIN music_contest_entry e ON e.id=m.entry WHERE e.edition=key) THEN RETURN; END IF;
   WITH seated AS (INSERT INTO music_contest_open_juror(edition,juror,appointed_by,appointed_at,invite)
     SELECT key,i.accepted_by,i.created_by,clock_timestamp(),i.id FROM music_contest_open_jury_invite i
     WHERE i.edition=key AND i.ready_at IS NOT NULL AND i.revoked_at IS NULL AND i.withdrawn_at IS NULL
       AND NOT EXISTS(SELECT 1 FROM music_contest_open_juror j WHERE j.edition=key AND j.juror=i.accepted_by)
+      AND NOT music_contest_open_applicant(key,i.accepted_by)
     ORDER BY i.ready_at,i.id
     LIMIT greatest(0,size-(SELECT count(*) FROM music_contest_open_juror WHERE edition=key))
     RETURNING juror,invite)
@@ -183,8 +199,10 @@ BEGIN
   IF op IN ('jury-appoint','jury-remove') AND NOT director THEN RAISE EXCEPTION 'Decisión reservada a dirección.'; END IF;
   IF op IN ('jury-invite','jury-invite-renew','jury-revoke') AND NOT staff THEN RAISE EXCEPTION 'Se requiere gestión del concurso.'; END IF;
   IF op='jury-mark' THEN
-    -- Jurors mark in parallel; the announcement waits for them.
+    -- The announcement waits for marking, and marks queue behind each other on the open-call
+    -- row, so no mark can change after another one has completed the jury.
     SELECT * INTO c FROM music_contest WHERE slug=key FOR SHARE;
+    PERFORM 1 FROM music_contest_open_call WHERE edition=key FOR NO KEY UPDATE;
   ELSIF op IN ('jury-appoint','jury-remove','jury-invite','jury-invite-renew','jury-revoke','jury-accept','jury-decline','jury-leave') THEN
     SELECT * INTO c FROM music_contest WHERE slug=key FOR UPDATE;
   ELSE RAISE EXCEPTION 'Operación desconocida.'; END IF;
@@ -233,7 +251,7 @@ BEGIN
       IF inv.withdrawn_at IS NOT NULL THEN RAISE EXCEPTION 'Ya dejaste el jurado de esta edición.'; END IF;
       IF EXISTS(SELECT 1 FROM music_contest_open_jury_invite WHERE edition=key AND accepted_by=actor_id AND id<>inv.id) THEN
         RAISE EXCEPTION 'Ya aceptaste otra invitación para este jurado.'; END IF;
-      IF EXISTS(SELECT 1 FROM music_contest_entry WHERE edition=key AND NOT withdrawn AND (artist=actor_id OR actor_id=ANY(members))) THEN
+      IF music_contest_open_applicant(key,actor_id) THEN
         RAISE EXCEPTION 'Postulaste a esta edición: no puedes ser jurado.'; END IF;
       UPDATE music_contest_open_jury_invite SET accepted_by=actor_id,accepted_at=coalesce(accepted_at,checked_at),declined_at=NULL,
         ready_at=CASE WHEN ready_at IS NULL AND music_contest_open_jury_ready(actor_id) THEN checked_at ELSE ready_at END
@@ -252,6 +270,7 @@ BEGIN
       target:=(body->>'party')::bigint;
       IF target IS NULL OR NOT EXISTS(SELECT 1 FROM party WHERE id=target) THEN RAISE EXCEPTION 'Elige una persona.'; END IF;
       IF op='jury-appoint' THEN
+        IF music_contest_open_applicant(key,target) THEN RAISE EXCEPTION 'Esta persona postuló a esta edición: no puede ser jurado.'; END IF;
         IF NOT EXISTS(SELECT 1 FROM music_contest_open_juror WHERE edition=key AND juror=target)
           AND call.jury_size<=(SELECT count(*) FROM music_contest_open_juror WHERE edition=key) THEN
           RAISE EXCEPTION 'El jurado ya tiene % integrantes.', call.jury_size; END IF;

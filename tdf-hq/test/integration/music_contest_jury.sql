@@ -18,13 +18,19 @@ CREATE TABLE fan_follow(artist_party_id bigint,fan_party_id bigint,created_at ti
  PRIMARY KEY(artist_party_id,fan_party_id));
 CREATE TABLE user_credential(id bigint PRIMARY KEY, party_id bigint, active boolean);
 CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint, PRIMARY KEY(issuer,subject));
-CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text);
+CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text,
+ reply_status text NOT NULL DEFAULT 'pending');
 CREATE TABLE fan_club(id bigserial PRIMARY KEY, artist_party_id bigint UNIQUE);
 CREATE TABLE fan_club_post(id bigserial PRIMARY KEY, club_id bigint, fan_party_id bigint, parent_id bigint, is_hidden boolean NOT NULL DEFAULT false);
 CREATE TABLE interaction_target(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), entity_kind text, entity_key text, UNIQUE(entity_kind,entity_key));
 CREATE TABLE interaction_reaction(target_id uuid, actor_id bigint, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(target_id,actor_id));
 CREATE TABLE interaction_comment(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), target_id uuid, author_id bigint, state text NOT NULL DEFAULT 'visible',
  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE band(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), party_id bigint UNIQUE);
+CREATE TABLE band_member(band_id uuid, party_id bigint, PRIMARY KEY(band_id,party_id));
+CREATE TABLE interaction_runtime(singleton boolean PRIMARY KEY DEFAULT true, enabled boolean NOT NULL DEFAULT true,
+ activated_once boolean NOT NULL DEFAULT true);
+INSERT INTO interaction_runtime DEFAULT VALUES;
 \ir ../../sql/2026-12-01_music_contest.sql
 \ir ../../sql/2026-12-15_music_contest_open_call.sql
 \ir ../../sql/2026-12-16_fan_identity_verification.sql
@@ -95,8 +101,13 @@ SELECT act(51,false,true,'open-publish',form(1));
 SELECT act(n,false,false,'open-apply',form(n)) FROM generate_series(1,4) n;
 SELECT act(50,true,false,'open-review',jsonb_build_object('entry',e.id,'shortlisted',true,'note','Finalista','updatedAt',a.updated_at))
   FROM music_contest_entry e JOIN music_contest_application a ON a.entry=e.id WHERE e.artist IN (1,2,3);
--- Juror 53 plays in band 3.
-UPDATE music_contest_entry SET members=members||53::bigint WHERE artist=3;
+-- 53 plays in band 3: linked in TDF, so the application records the account.
+INSERT INTO band(party_id) VALUES(3);
+INSERT INTO band_member SELECT id,53 FROM band WHERE party_id=3;
+SELECT act(3,false,false,'open-apply',form(3));
+SELECT act(50,true,false,'open-review',jsonb_build_object('entry',e.id,'shortlisted',true,'note','Finalista','updatedAt',a.updated_at))
+  FROM music_contest_entry e JOIN music_contest_application a ON a.entry=e.id WHERE e.artist=3;
+SELECT ensure((SELECT members='{3,53}' FROM music_contest_entry WHERE artist=3),'band member recorded');
 
 -- The jury forms by invitation: three seats here.
 UPDATE music_contest_open_call SET jury_size=3;
@@ -128,6 +139,19 @@ UPDATE artist_profile SET hero_image_url='https://img.test/52.jpg' WHERE artist_
 SELECT ensure(seated()='{51,52,54}','the photo takes the last seat');
 SELECT accept(55);
 SELECT ensure(seated()='{51,52,54}' AND (music_contest_open_jury_desk('batalla-de-bandas-2027',55,false,false)->'invitation'->>'waiting')::int=0,'substitute waits first');
+-- Jurors and applicants stay apart: a juror, or a band with a juror in it, cannot apply,
+-- and a band with a juror among its accounts cannot be shortlisted.
+INSERT INTO content_storage_upload SELECT md5(n::text)::uuid,n,'audio/mpeg','public','tdf','completed' FROM unnest(ARRAY[52,55]) n;
+SELECT refuses(52,false,'open-apply',form(52),'jurado');
+SELECT refuses(55,false,'open-apply',form(55),'jurado');
+INSERT INTO band(party_id) VALUES(4);
+INSERT INTO band_member SELECT id,51 FROM band WHERE party_id=4;
+SELECT refuses(4,false,'open-apply',form(4),'jurado');
+DELETE FROM band_member WHERE party_id=51;
+UPDATE music_contest_entry SET members=members||51::bigint WHERE artist=4;
+SELECT refuses(50,true,'open-review',(SELECT jsonb_build_object('entry',e.id,'shortlisted',true,'note','Finalista','updatedAt',a.updated_at)
+  FROM music_contest_entry e JOIN music_contest_application a ON a.entry=e.id WHERE e.artist=4),'integrante en el jurado');
+UPDATE music_contest_entry SET members='{4}' WHERE artist=4;
 SELECT ensure((SELECT count(*)=3 FROM music_contest_review WHERE action='jury-seated'),'each seat is logged for its announcement');
 SELECT ensure(jsonb_array_length(music_contest_public('batalla-de-bandas-2027')->'openCall'->'jury')=3
   AND music_contest_public('batalla-de-bandas-2027')->'openCall'->'jury'->0->>'photo'='https://img.test/51.jpg','seated jurors are public');
@@ -139,7 +163,17 @@ SELECT refuses(54,false,'jury-accept',jsonb_build_object('token',token_of(54)),'
 -- The director may remove and appoint, within the seats.
 SELECT refuses_as(50,false,'jury-remove',jsonb_build_object('party',55),'dirección');
 SELECT act(51,false,true,'jury-remove',jsonb_build_object('party',55));
+SELECT refuses_as(51,true,'jury-appoint',jsonb_build_object('party',53),'postuló');
+SELECT refuses_as(51,true,'jury-appoint',jsonb_build_object('party',4),'postuló');
+-- 53 later leaves band 3 and joins the jury; staff then find the account still on the
+-- application, so 53 has a conflict with band 3 and must abstain there.
+UPDATE music_contest_entry SET members='{3}' WHERE artist=3;
 SELECT act(51,false,true,'jury-appoint',jsonb_build_object('party',53));
+UPDATE music_contest_entry SET members='{3,53}' WHERE artist=3;
+-- 56 accepts and waits as a substitute.
+INSERT INTO artist_profile VALUES(56,'https://img.test/56.jpg');
+SELECT act(50,true,false,'jury-invite',jsonb_build_object('name','Invitado 56','handle','invitado56'))->>'token' AS t56 \gset
+SELECT act(56,false,false,'jury-accept',jsonb_build_object('token',:'t56'));
 SELECT refuses_as(51,true,'jury-appoint',jsonb_build_object('party',56),'ya tiene 3');
 SELECT ensure(seated()='{51,52,53}','three jurors');
 SELECT refuses_as(52,false,'jury-mark',jsonb_build_object('entry',entry_of(1),'score',80),'empieza');
@@ -148,6 +182,11 @@ SELECT refuses_as(52,false,'jury-mark',jsonb_build_object('entry',entry_of(1),'s
 UPDATE music_contest SET registration_ends=now()-interval '101 hours',opens_at=now()-interval '100 hours',closes_at=now()+interval '1 day'
   WHERE slug='batalla-de-bandas-2027';
 SELECT refuses(50,true,'jury-invite',jsonb_build_object('name','Tarde','handle','tarde'),'terminó');
+-- Until the first mark, a seat vacated after the opening goes to the first waiting substitute.
+SAVEPOINT vacancy;
+SELECT act(52,false,false,'jury-leave','{}');
+SELECT ensure(seated()='{51,53,56}','a substitute fills a seat vacated after the opening');
+ROLLBACK TO SAVEPOINT vacancy;
 SELECT person(n) FROM generate_series(10,15) n;
 SELECT person(52);
 -- Phones verified during the competition, before the close.

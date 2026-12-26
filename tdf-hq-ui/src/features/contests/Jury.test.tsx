@@ -62,6 +62,19 @@ it('asks the director for a reason when the top place is tied', async () => {
     'Anunciaste a Banda Dos como ganador.'));
 });
 
+it('follows the preview when exclusions change its leader', async () => {
+  const act = jest.fn<Act>(() => Promise.resolve());
+  const desk = (preview: ResultRow[]) => <MemoryRouter><JuryPanel staff director busy={false} act={act}
+    jury={jury({ juror: false, complete: true, jurors: [], preview })} /></MemoryRouter>;
+  const { rerender } = render(desk([row(1, 'Banda Uno', 1, 80), row(2, 'Banda Dos', 1, 80)]));
+  fireEvent.click(screen.getByLabelText('Banda Uno'));
+  rerender(desk([row(2, 'Banda Dos', 1, 80), row(1, 'Banda Uno', 2, 70)]));
+  fireEvent.click(screen.getByRole('button', { name: 'Anunciar ganador: Banda Dos' }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith('result-announce', { winner: 2, reason: '' }, 'Anunciaste a Banda Dos como ganador.'));
+  rerender(desk([row(1, 'Banda Uno', 1, 90), row(2, 'Banda Dos', 2, 80)]));
+  expect(screen.getByRole('button', { name: 'Anunciar ganador: Banda Uno' })).toBeTruthy();
+});
+
 it('publishes the frozen table and any prize that passed down', () => {
   const result: ContestResult = { winner: 2, name: 'Banda Dos', reason: 'No puede viajar.', tied: [1],
     rows: [row(1, 'Banda Uno', 1, 85), row(2, 'Banda Dos', 2, 59)], passed: [{ entry: 1, reason: 'No puede viajar.' }], announcedAt: '2027-02-11T15:00:00Z' };

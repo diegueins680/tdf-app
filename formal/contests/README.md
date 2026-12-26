@@ -20,6 +20,9 @@ Requirement `EVENT-OPEN-CALL-001`. First edition: Batalla de Bandas, `/concursos
 3. Every declaration is required: adult representative, original music, availability, own travel costs and accepted terms. A lineup with minors also needs the guardian's authorization.
 4. Staff can shortlist up to the edition's limit until the fan competition starts. A mark applies to the version the reviewer had on screen. Editing or withdrawing an application clears it.
 5. The public response never includes applicants, or terms that are not approved. Applicants see their own application, without review marks.
+6. The application records the band's accounts: the applicant and the members linked to the applicant's band in TDF (`band_member`). Nobody seated on the jury or holding an accepted jury invitation may apply, or be among those accounts, and such a band cannot be shortlisted.
+7. The recording is held `FOR SHARE` until the application commits, so a concurrent deletion either sees the application or the application sees the deletion.
+8. The director can open the call only once the canonical interactions are active (`interaction_runtime.activated_once`), because fan support is read from them.
 
 ## Model and correspondence
 
@@ -62,6 +65,7 @@ TDF sends nothing in this flow, so it needs no message template, no WhatsApp pay
 - The number is stored as a hash in `fan_verified_phone`. The message itself is already kept by the existing webhook.
 - Google identity is the existing `auth_provider_identity` binding of an active login. Accounts created before Google subjects were recorded get one by signing in with Google once.
 - Binding never rejects the webhook's message.
+- A message that carries a code, valid or not, leaves the automatic-reply queue (`reply_status='ignored'`), so TDF still sends nothing in this flow.
 
 ## Model
 
@@ -107,7 +111,8 @@ Scores are computed from current rows, so changes after the close must not move 
 
 - Unfollowing after the close: a trigger on `fan_follow` keeps the membership in `music_contest_open_kept_member`.
 - Removing a reaction after the close: a trigger on `interaction_reaction` keeps it in `music_contest_open_kept_reaction`.
-- A comment the author deletes after the close still counts; a comment hidden or removed by moderation never counts.
+- Deleting a comment after the close while it is visible: a trigger on `interaction_comment` lists it in `music_contest_open_kept_comment`, and it still counts. A comment hidden or removed by moderation never counts, and deleting a hidden comment does not bring it back.
+- Kept reactions and comments count only while their post still counts, like live ones.
 - Following, reacting, commenting or verifying after the close adds nothing.
 
 Exclusions and moderation are the only intended changes after the close.
@@ -127,16 +132,15 @@ One person suffices: no rule makes one person's points depend on another's. `tdf
 
 ## Limits
 
-- A post the artist hides after the close stops counting; that only lowers the artist's own score.
-- The comment rule uses `updated_at` of a deleted comment as its deletion time.
+- A post the artist hides after the close stops counting, with its kept reactions and comments; that only lowers the artist's own score.
 - The table is computed on each read. With 10 finalists and a few thousand fans this is fine; a cache would be needed beyond that.
 
 ## Jury and result (EVENT-CONTEST-JURY-001)
 
 Migration `tdf-hq/sql/2026-12-18_music_contest_jury.sql`.
 
-- **Seats by invitation.** Staff create a personal link per invited person (name and Instagram user); the token is shown once and stored hashed. The person accepts in TDF and becomes ready when their artist profile has a photo. The first ready people take the `jury_size` seats (7) in that order; later ones wait as substitutes. A seat freed by leaving, revoking or removal goes to the first substitute. Invitations close when the competition opens; the director may appoint or remove people, within the seats. Seats are fixed once anyone marks. Applicants cannot sit on the jury, and jurors add no fan support.
-- **Marks.** From the opening, each juror gives every finalist a whole score from 0 to 100, or abstains with a reason; a juror never scores their own band. Marks are sealed: each juror sees only their own, and the log keeps abstentions, not scores. They lock when every juror has marked every finalist and each finalist has a score.
+- **Seats by invitation.** Staff create a personal link per invited person (name and Instagram user); the token is shown once and stored hashed. The person accepts in TDF and becomes ready when their artist profile has a photo. The first ready people take the `jury_size` seats (7) in that order; later ones wait as substitutes. A seat freed by leaving, revoking or removal goes to the first substitute until the first mark, also after the competition opens. Invitations close when the competition opens; the director may appoint or remove people, within the seats. Seats are fixed once anyone marks. Applicants and the accounts of their bands cannot sit on the jury, jurors cannot apply, and jurors add no fan support.
+- **Marks.** From the opening, each juror gives every finalist a whole score from 0 to 100, or abstains with a reason; a juror never scores their own band. Marks are sealed: each juror sees only their own, and the log keeps abstentions, not scores. They lock when every juror has marked every finalist and each finalist has a score. Marks queue on the open-call row (`FOR NO KEY UPDATE`), so no mark changes after another one completes the jury.
 - **Result.** Jury score = average of the scores given. Final = 0.7 × fan score + 0.3 × jury score, rounded to two decimals. Equal final, jury score and valid club members share a place. Only the director sees the preview, once the jury is complete.
 - **Announcement.** The director announces from the announcement day (and at least 48 hours after the close). The winner must be first on the table the director saw; a tie at the top needs a reason of 10 characters or more. The table is frozen in `music_contest_winner`, published, and no longer changes. If the winner cannot record, the director passes the prize to the best remaining place with a published reason, until the recording dates end.
 

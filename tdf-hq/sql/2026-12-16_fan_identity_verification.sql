@@ -64,7 +64,10 @@ DECLARE wanted text; ch fan_identity_challenge; digits text; hashed text;
 BEGIN
   wanted:=substring(upper(coalesce(NEW.text,'')) FROM 'TDF[- :]*([A-HJ-NP-Z2-9]{8})');
   digits:=regexp_replace(NEW.sender_id,'[^0-9]','','g');
-  IF wanted IS NULL OR length(digits) NOT BETWEEN 8 AND 15 THEN RETURN NULL; END IF;
+  IF wanted IS NULL THEN RETURN NULL; END IF;
+  -- TDF promises to send nothing during this step: a verification message never gets an automatic reply.
+  UPDATE whats_app_message SET reply_status='ignored' WHERE id=NEW.id AND reply_status='pending';
+  IF length(digits) NOT BETWEEN 8 AND 15 THEN RETURN NULL; END IF;
   SELECT * INTO ch FROM fan_identity_challenge WHERE code=wanted AND expires_at>clock_timestamp() FOR UPDATE;
   IF ch.party IS NULL THEN RETURN NULL; END IF;
   hashed:=encode(digest('tdf-fan-phone:'||digits,'sha256'),'hex');

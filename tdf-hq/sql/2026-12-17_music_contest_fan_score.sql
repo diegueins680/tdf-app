@@ -13,7 +13,12 @@ CREATE TABLE music_contest_open_kept_reaction (
   entry bigint NOT NULL REFERENCES music_contest_entry(id), fan bigint NOT NULL REFERENCES party(id),
   target uuid NOT NULL REFERENCES interaction_target(id), kept_at timestamptz NOT NULL, PRIMARY KEY(entry,fan,target)
 );
-REVOKE ALL ON music_contest_open_kept_member, music_contest_open_kept_reaction FROM PUBLIC;
+-- Comments their authors deleted after the close while they were visible. A comment that was
+-- hidden when deleted is never listed, so deleting it cannot undo the moderation.
+CREATE TABLE music_contest_open_kept_comment (
+  comment uuid PRIMARY KEY REFERENCES interaction_comment(id), kept_at timestamptz NOT NULL
+);
+REVOKE ALL ON music_contest_open_kept_member, music_contest_open_kept_reaction, music_contest_open_kept_comment FROM PUBLIC;
 
 -- Finalists of an enabled open call, with the competition window.
 CREATE FUNCTION music_contest_open_finalists(key text)
@@ -44,14 +49,17 @@ LANGUAGE sql STABLE AS $$
     SELECT f.entry,r.actor_id AS fan,r.target_id AS target FROM f
       JOIN LATERAL music_contest_open_posts(f.artist) p ON true
       JOIN interaction_reaction r ON r.target_id=p.target AND r.created_at>=f.opens_at AND r.created_at<f.closes_at
-    UNION SELECT k.entry,k.fan,k.target FROM f JOIN music_contest_open_kept_reaction k ON k.entry=f.entry),
-  -- Moderated comments never count; one the author deleted after the close still does.
+    -- Kept support counts only while its post still counts.
+    UNION SELECT k.entry,k.fan,k.target FROM f JOIN music_contest_open_kept_reaction k ON k.entry=f.entry
+      JOIN LATERAL music_contest_open_posts(f.artist) p ON p.target=k.target),
+  -- Moderated comments never count; one the author deleted after the close while it was
+  -- visible still does. Deleting a hidden comment never brings it back.
   comments AS (
     SELECT DISTINCT f.entry,c.author_id AS fan,c.target_id AS target FROM f
       JOIN LATERAL music_contest_open_posts(f.artist) p ON true
       JOIN interaction_comment c ON c.target_id=p.target AND c.author_id IS NOT NULL
         AND c.created_at>=f.opens_at AND c.created_at<f.closes_at
-        AND (c.state='visible' OR (c.state='deleted' AND c.updated_at>=f.closes_at))),
+        AND (c.state='visible' OR (c.state='deleted' AND EXISTS(SELECT 1 FROM music_contest_open_kept_comment k WHERE k.comment=c.id)))),
   people AS (SELECT entry,fan FROM joined UNION SELECT entry,fan FROM reacts UNION SELECT entry,fan FROM comments),
   counted AS (
     SELECT p.entry,p.fan,
@@ -157,6 +165,24 @@ BEGIN
 END $$;
 CREATE TRIGGER music_contest_open_keep_reaction AFTER DELETE ON interaction_reaction
 FOR EACH ROW EXECUTE FUNCTION music_contest_open_keep_reaction();
+
+CREATE FUNCTION music_contest_open_keep_comment() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO music_contest_open_kept_comment(comment,kept_at)
+  SELECT DISTINCT OLD.id,clock_timestamp()
+  FROM interaction_target t JOIN fan_club_post p ON t.entity_kind='club_post'
+    AND p.id=CASE WHEN t.entity_key ~ '^[0-9]{1,18}$' THEN t.entity_key::bigint END
+  JOIN fan_club cl ON cl.id=p.club_id
+  JOIN music_contest_entry e ON e.artist=cl.artist_party_id AND e.artist=p.fan_party_id
+  JOIN music_contest c ON c.slug=e.edition JOIN music_contest_open_call o ON o.edition=c.slug
+  JOIN music_contest_application a ON a.entry=e.id
+  WHERE t.id=OLD.target_id AND OLD.author_id IS NOT NULL AND p.parent_id IS NULL AND c.enabled AND a.shortlisted AND NOT e.withdrawn
+    AND OLD.created_at>=c.opens_at AND OLD.created_at<c.closes_at AND clock_timestamp()>=c.closes_at
+  ON CONFLICT DO NOTHING;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER music_contest_open_keep_comment AFTER UPDATE OF state ON interaction_comment
+FOR EACH ROW WHEN (OLD.state='visible' AND NEW.state='deleted') EXECUTE FUNCTION music_contest_open_keep_comment();
 
 CREATE OR REPLACE FUNCTION music_contest_public(key text) RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT CASE WHEN o.edition IS NULL THEN music_contest_page(key) ELSE

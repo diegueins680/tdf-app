@@ -7,7 +7,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE party(id bigint PRIMARY KEY);
 CREATE TABLE user_credential(id bigint PRIMARY KEY, party_id bigint, active boolean);
 CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint, PRIMARY KEY(issuer,subject));
-CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text);
+CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text,
+ reply_status text NOT NULL DEFAULT 'pending');
 -- Stand-ins for the contest functions the migration routes to.
 CREATE TABLE music_contest_open_call(edition text);
 CREATE FUNCTION music_contest_open_act(k text,a bigint,s boolean,d boolean,op text,b jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;
@@ -70,5 +71,11 @@ SELECT ensure(NOT fan_identity_eligible(4),'inactive credential');
 -- A failure inside binding never rejects the webhook's message.
 SELECT inbound(repeat('9',40),'TDF-'||code(5));
 SELECT ensure((SELECT count(*)=1 FROM whats_app_message WHERE sender_id=repeat('9',40)),'odd sender still stored');
+
+-- Verification messages, accepted or refused, never get an automatic reply; other messages still do.
+SELECT ensure((SELECT bool_and(reply_status='ignored') FROM whats_app_message WHERE direction='incoming' AND upper(text) ~ 'TDF[- :]*[A-HJ-NP-Z2-9]{8}'),
+  'verification messages leave the auto-reply queue');
+SELECT ensure((SELECT reply_status='pending' FROM whats_app_message WHERE text='hola, ¿cómo voto?'),'other messages stay queued');
+SELECT ensure((SELECT reply_status='pending' FROM whats_app_message WHERE direction='outgoing'),'outgoing messages are untouched');
 SELECT 'fan identity OK' AS result;
 ROLLBACK;

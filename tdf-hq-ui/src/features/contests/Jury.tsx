@@ -101,7 +101,10 @@ function Appoint({ busy, act }: { busy: boolean; act: Act }) {
 
 function Announce({ rows, busy, act }: { rows: ResultRow[]; busy: boolean; act: Act }) {
   const tied = rows.filter(r => r.position === 1);
-  const [winner, setWinner] = useState(tied.length === 1 ? tied[0]?.entry : undefined);
+  // The preview can change under the director (fan exclusions): a sole leader is always the
+  // winner, and a pick among tied entries counts only while that entry is still tied first.
+  const [picked, setWinner] = useState<number | undefined>(undefined);
+  const winner = tied.length === 1 ? tied[0]?.entry : tied.some(r => r.entry === picked) ? picked : undefined;
   const [reason, setReason] = useState('');
   const ready = winner !== undefined && (tied.length === 1 || reason.trim().length >= 10);
   const name = tied.find(r => r.entry === winner)?.name ?? '';
@@ -124,7 +127,8 @@ function PassPrize({ result, busy, act }: { result: ContestResult; busy: boolean
   const left = result.rows.filter(r => !held.has(r.entry));
   const best = Math.min(...left.map(r => r.position));
   const next = left.filter(r => r.position === best);
-  const [to, setTo] = useState(next.length === 1 ? next[0]?.entry : undefined);
+  const [chosen, setTo] = useState<number | undefined>(undefined);
+  const to = next.length === 1 ? next[0]?.entry : next.some(r => r.entry === chosen) ? chosen : undefined;
   const [reason, setReason] = useState('');
   if (next.length === 0) return null;
   return <details>

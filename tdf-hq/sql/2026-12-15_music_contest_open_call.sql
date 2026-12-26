@@ -45,6 +45,12 @@ VALUES ('batalla-de-bandas-2027','Batalla de Bandas','Estudios de TDF Records','
 INSERT INTO music_contest_open_call(edition,recording_starts,recording_ends,finalist_limit)
 VALUES ('batalla-de-bandas-2027','2027-02-15','2027-02-21',10);
 
+-- Whether any of these people sits on, or has accepted a seat in, the edition's jury.
+-- The jury migration (2026-12-18) replaces this placeholder with the real check.
+CREATE FUNCTION music_contest_open_jury_holds(key text, people bigint[]) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT false
+$$;
+
 -- Unapproved terms stay private; applicants are never listed here.
 CREATE FUNCTION music_contest_public(key text) RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT CASE WHEN o.edition IS NULL THEN music_contest_page(key) ELSE
@@ -75,7 +81,7 @@ $$;
 CREATE FUNCTION music_contest_open_act(key text, actor_id bigint, staff boolean, director boolean, op text, body jsonb)
 RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE c music_contest; call music_contest_open_call; e music_contest_entry; checked_at timestamptz; reason text;
-  links text[]; lineup text[]; was_listed boolean;
+  links text[]; lineup text[]; was_listed boolean; member_ids bigint[];
 BEGIN
   IF op IN ('open-save','open-publish','open-review') THEN
     IF NOT staff THEN RAISE EXCEPTION 'Se requiere gestión del concurso.'; END IF;
@@ -97,6 +103,9 @@ BEGIN
     IF length(c.terms)<40 OR (body->>'terms') IS DISTINCT FROM c.terms THEN
       RAISE EXCEPTION 'Revisa y confirma la versión vigente de las bases.'; END IF;
     IF checked_at>=c.registration_ends THEN RAISE EXCEPTION 'El plazo de postulación ya terminó.'; END IF;
+    -- Fan support is read from the canonical interactions only.
+    IF NOT EXISTS(SELECT 1 FROM interaction_runtime WHERE activated_once) THEN
+      RAISE EXCEPTION 'Activa primero las interacciones de TDF: el apoyo de fans se cuenta con ellas.'; END IF;
     UPDATE music_contest SET enabled=true WHERE slug=key;
     UPDATE music_contest_open_call SET opened_by=actor_id,opened_at=checked_at WHERE edition=key;
   ELSIF op='open-review' THEN
@@ -108,6 +117,8 @@ BEGIN
     -- The mark belongs to the version the reviewer had on screen.
     IF NOT EXISTS(SELECT 1 FROM music_contest_application WHERE entry=e.id AND updated_at=(body->>'updatedAt')::timestamptz) THEN
       RAISE EXCEPTION 'La banda cambió su postulación. Revísala otra vez.'; END IF;
+    IF (body->>'shortlisted')::boolean AND music_contest_open_jury_holds(key,e.artist||e.members) THEN
+      RAISE EXCEPTION 'Esta banda tiene un integrante en el jurado.'; END IF;
     IF (body->>'shortlisted')::boolean AND call.finalist_limit<=(SELECT count(*) FROM music_contest_application a
       JOIN music_contest_entry x ON x.id=a.entry WHERE x.edition=key AND x.id<>e.id AND a.shortlisted) THEN
       RAISE EXCEPTION 'Ya hay % preseleccionadas.', call.finalist_limit; END IF;
@@ -130,10 +141,12 @@ BEGIN
         RAISE EXCEPTION 'Los integrantes menores de edad necesitan autorización de su representante legal.'; END IF;
       IF NOT EXISTS(SELECT 1 FROM artist_profile WHERE artist_party_id=actor_id) THEN
         RAISE EXCEPTION 'Crea primero tu perfil de artista.'; END IF;
-      IF NOT EXISTS(SELECT 1 FROM content_storage_upload u WHERE u.id=(body->>'media')::uuid
+      -- FOR SHARE holds the upload until the application commits, so a concurrent deletion
+      -- waits and then sees the entry that references it.
+      PERFORM 1 FROM content_storage_upload u WHERE u.id=(body->>'media')::uuid
         AND u.owner_party_id=actor_id AND u.visibility='public' AND u.destination='tdf' AND u.status='completed'
-        AND (u.media_type LIKE 'audio/%' OR u.media_type LIKE 'video/%')) THEN
-        RAISE EXCEPTION 'Sube un archivo de audio o video desde tu cuenta.'; END IF;
+        AND (u.media_type LIKE 'audio/%' OR u.media_type LIKE 'video/%') FOR SHARE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Sube un archivo de audio o video desde tu cuenta.'; END IF;
       IF length(trim(coalesce(body->>'genre',''))) NOT BETWEEN 2 AND 60 THEN RAISE EXCEPTION 'Escribe tu género musical.'; END IF;
       SELECT coalesce(array_agg(trim(v) ORDER BY n),'{}') INTO links FROM jsonb_array_elements_text(coalesce(body->'links','[]')) WITH ORDINALITY t(v,n) WHERE trim(v)<>'';
       IF cardinality(links)>5 OR EXISTS(SELECT 1 FROM unnest(links) l WHERE length(l)>300 OR l !~* '^https://[a-z0-9.-]+[.][a-z]{2,}([/?#][^[:space:]<>"]*)?$') THEN
@@ -141,11 +154,17 @@ BEGIN
       SELECT coalesce(array_agg(trim(v) ORDER BY n),'{}') INTO lineup FROM jsonb_array_elements_text(coalesce(body->'lineup','[]')) WITH ORDINALITY t(v,n) WHERE trim(v)<>'';
       IF cardinality(lineup) NOT BETWEEN 1 AND 30 OR EXISTS(SELECT 1 FROM unnest(lineup) l WHERE length(l)>160) THEN
         RAISE EXCEPTION 'Escribe entre 1 y 30 integrantes.'; END IF;
+      -- The band's accounts: the applicant and the members linked to the applicant's band in TDF.
+      -- Their own support never counts for the band, and none of them may hold a jury seat.
+      SELECT array_agg(DISTINCT n ORDER BY n) INTO member_ids FROM (SELECT actor_id AS n
+        UNION ALL SELECT m.party_id FROM band b JOIN band_member m ON m.band_id=b.id WHERE b.party_id=actor_id) x;
+      IF music_contest_open_jury_holds(key,member_ids) THEN
+        RAISE EXCEPTION 'Formas parte del jurado de esta edición, o alguien de tu banda: no puedes postular.'; END IF;
       SELECT a.shortlisted INTO was_listed FROM music_contest_application a WHERE a.entry=e.id;
       INSERT INTO music_contest_entry(edition,artist,genre,song,media,credits,members,accepted_terms)
-      VALUES(key,actor_id,trim(body->>'genre'),trim(body->>'song'),(body->>'media')::uuid,trim(body->>'credits'),ARRAY[actor_id],c.terms)
+      VALUES(key,actor_id,trim(body->>'genre'),trim(body->>'song'),(body->>'media')::uuid,trim(body->>'credits'),member_ids,c.terms)
       ON CONFLICT(edition,artist) DO UPDATE SET genre=excluded.genre,song=excluded.song,media=excluded.media,
-        credits=excluded.credits,accepted_terms=excluded.accepted_terms,accepted_at=checked_at,withdrawn=false
+        credits=excluded.credits,members=excluded.members,accepted_terms=excluded.accepted_terms,accepted_at=checked_at,withdrawn=false
       RETURNING * INTO e;
       -- A changed application has to be reviewed again.
       INSERT INTO music_contest_application(entry,contact_name,contact_phone,city,links,lineup,has_minors,guardian_consent,

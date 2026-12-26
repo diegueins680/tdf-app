@@ -18,13 +18,19 @@ CREATE TABLE fan_follow(artist_party_id bigint,fan_party_id bigint,created_at ti
  PRIMARY KEY(artist_party_id,fan_party_id));
 CREATE TABLE user_credential(id bigint PRIMARY KEY, party_id bigint, active boolean);
 CREATE TABLE auth_provider_identity(issuer text, subject text, credential_id bigint, PRIMARY KEY(issuer,subject));
-CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text);
+CREATE TABLE whats_app_message(id bigserial PRIMARY KEY, external_id text UNIQUE, sender_id text, text text, direction text,
+ reply_status text NOT NULL DEFAULT 'pending');
 CREATE TABLE fan_club(id bigserial PRIMARY KEY, artist_party_id bigint UNIQUE);
 CREATE TABLE fan_club_post(id bigserial PRIMARY KEY, club_id bigint, fan_party_id bigint, parent_id bigint, is_hidden boolean NOT NULL DEFAULT false);
 CREATE TABLE interaction_target(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), entity_kind text, entity_key text, UNIQUE(entity_kind,entity_key));
 CREATE TABLE interaction_reaction(target_id uuid, actor_id bigint, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(target_id,actor_id));
 CREATE TABLE interaction_comment(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), target_id uuid, author_id bigint, state text NOT NULL DEFAULT 'visible',
  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE band(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), party_id bigint UNIQUE);
+CREATE TABLE band_member(band_id uuid, party_id bigint, PRIMARY KEY(band_id,party_id));
+CREATE TABLE interaction_runtime(singleton boolean PRIMARY KEY DEFAULT true, enabled boolean NOT NULL DEFAULT true,
+ activated_once boolean NOT NULL DEFAULT true);
+INSERT INTO interaction_runtime DEFAULT VALUES;
 \ir ../../sql/2026-12-01_music_contest.sql
 \ir ../../sql/2026-12-15_music_contest_open_call.sql
 \ir ../../sql/2026-12-16_fan_identity_verification.sql
@@ -160,6 +166,14 @@ UPDATE fan_verified_phone SET verified_at=now() WHERE party=40;
 SELECT ensure(pts(2,40)=0,'verifying after the close is too late');
 UPDATE interaction_comment SET state='removed' WHERE author_id=10 AND target_id IN (SELECT target FROM posts WHERE artist=1 AND g<=2);
 SELECT ensure(pts(1,10)=14,'moderation after the close still removes a comment');
+-- Deleting a comment that moderation had hidden never brings it back.
+UPDATE interaction_comment SET state='deleted',updated_at=now() WHERE author_id=12 AND state='hidden';
+SELECT ensure(pts(2,12)=1,'a hidden comment stays out once deleted');
+-- Hiding a post after the close removes the kept reactions and comments on it, like live ones.
+UPDATE fan_club_post SET is_hidden=true WHERE id IN (SELECT entity_key::bigint FROM interaction_target t JOIN posts p ON p.target=t.id WHERE artist=1 AND g IN (5,6));
+SELECT ensure(pts(1,10)=13,'kept reactions follow their post');
+UPDATE fan_club_post SET is_hidden=true WHERE id=(SELECT entity_key::bigint FROM interaction_target t JOIN posts p ON p.target=t.id WHERE artist=1 AND g=3);
+SELECT ensure(pts(1,10)=10,'kept comments follow their post');
 
 -- Exclusions end when the announcement day starts.
 UPDATE music_contest SET show_date=(now() AT TIME ZONE 'America/Guayaquil')::date-1 WHERE slug='batalla-de-bandas-2027';

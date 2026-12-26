@@ -15,6 +15,11 @@ CREATE TABLE commerce_checkout_session(id uuid PRIMARY KEY,status text,paid_mino
 CREATE TABLE event_ticket_checkout_runtime(order_id bigint PRIMARY KEY,event_id bigint,tier_id bigint,quantity int,
  unit_price_minor int,net_face_value_minor int,currency text,checkout_id uuid,lookup_token_hash text,create_idempotency_key text);
 CREATE TABLE fan_follow(artist_party_id bigint,fan_party_id bigint,PRIMARY KEY(artist_party_id,fan_party_id));
+CREATE TABLE band(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), party_id bigint UNIQUE);
+CREATE TABLE band_member(band_id uuid, party_id bigint, PRIMARY KEY(band_id,party_id));
+CREATE TABLE interaction_runtime(singleton boolean PRIMARY KEY DEFAULT true, enabled boolean NOT NULL DEFAULT false,
+ activated_once boolean NOT NULL DEFAULT false);
+INSERT INTO interaction_runtime DEFAULT VALUES;
 \ir ../../sql/2026-12-01_music_contest.sql
 \ir ../../sql/2026-12-15_music_contest_open_call.sql
 -- The paid path keeps its own wrapper; here it only has to be reached.
@@ -66,6 +71,9 @@ SELECT refuses(19,true,false,'open-publish',form(1),'dirección');
 SELECT refuses(20,false,true,'open-publish','{"terms":"otra versión"}','versión vigente');
 UPDATE music_contest SET registration_starts=now()-interval '1 day',registration_ends=now()+interval '5 days',
   opens_at=now()+interval '7 days',closes_at=now()+interval '12 days' WHERE slug='batalla-de-bandas-2027';
+-- Fan support is counted from the canonical interactions, so they must be active first.
+SELECT refuses(20,false,true,'open-publish',form(1),'interacciones');
+UPDATE interaction_runtime SET enabled=true,activated_once=true;
 SELECT music_contest_change('batalla-de-bandas-2027',20,false,true,'open-publish',form(1));
 SELECT music_contest_change('batalla-de-bandas-2027',20,false,true,'open-publish',form(1));
 SELECT ensure((SELECT count(*)=1 FROM music_contest_review WHERE action='open-publish'),'opening retry is recorded once');
@@ -86,7 +94,15 @@ SELECT refuses(1,false,false,'open-apply',form(1)||'{"contactPhone":"hola"}','co
 SELECT ensure((SELECT count(*)=0 FROM music_contest_entry),'refusals are atomic');
 
 -- One application per project, editable and private.
+-- Band 3 has two linked member accounts in TDF; they are recorded with the application.
+INSERT INTO band(party_id) VALUES(3);
+INSERT INTO band_member SELECT id,m FROM band, unnest(array[15,16]) m WHERE party_id=3;
 SELECT music_contest_change('batalla-de-bandas-2027',n,false,false,'open-apply',form(n)) FROM generate_series(1,12) n;
+SELECT ensure((SELECT members='{3,15,16}' FROM music_contest_entry WHERE artist=3),'linked member accounts are recorded');
+SELECT ensure((SELECT members='{1}' FROM music_contest_entry WHERE artist=1),'a solo applicant is the only member');
+INSERT INTO band_member SELECT id,17 FROM band WHERE party_id=3;
+SELECT music_contest_change('batalla-de-bandas-2027',3,false,false,'open-apply',form(3));
+SELECT ensure((SELECT members='{3,15,16,17}' FROM music_contest_entry WHERE artist=3),'an edited application refreshes its members');
 SELECT music_contest_change('batalla-de-bandas-2027',1,false,false,'open-apply',form(1)||'{"minors":true,"guardian":true,"song":"Nueva"}');
 SELECT ensure((SELECT count(*)=12 AND count(*) FILTER (WHERE song='Nueva')=1 FROM music_contest_entry),'one application per artist');
 SELECT ensure(jsonb_array_length(music_contest_open_desk('batalla-de-bandas-2027',2,false,false)->'applications')=1,'applicant sees only their own');
