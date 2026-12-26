@@ -62,6 +62,9 @@ The loop proposes changes; it never lands them:
 - keep the worker identity separate from the publishing identity and restrict the publisher to the loop namespace using repository rules
 - it runs only in its own linked worktree (`CONTINUOUS_LOOP_WORKTREE`), so it cannot touch a checkout someone is working in
 - failed or unverified iterations are discarded, not checkpointed
+- idea discovery treats an `UPDATE` or `DELETE` without `WHERE` as critical only in SQL that can reach live data; test SQL is not reported and a migration is a warning
+- the UX audit asks for keyboard support only on the element that carries the click handler, and not when that element is a native control or a component that renders one
+- idea discovery never proposes a file in a record directory (`reports/`, `evidence/`, `archives/`, `artifacts/`, `review/`) or a minified file, and findings the audit can only guess from the text are warnings, not errors
 - the default unattended config keeps `pollGitHub` off until auth is healthy and you explicitly opt in
 
 Setup:
@@ -71,6 +74,8 @@ git worktree add --detach ../tdf-app-loop-work origin/main
 export CONTINUOUS_LOOP_WORKTREE="$(cd ../tdf-app-loop-work && pwd)"
 npm run loop:start        # or: npm run loop:install-launchd
 ```
+
+For the login job, `CONTINUOUS_LOOP_TOOL_REF=origin/main npm run loop:install-launchd` runs a copy of `scripts/` taken at that revision instead of the branch this checkout is on.
 
 Useful toggles:
 
