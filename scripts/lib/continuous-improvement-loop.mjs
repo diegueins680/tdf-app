@@ -231,6 +231,8 @@ export function parseIdeaMarkdown(markdown) {
     source: '',
     target: '',
     reason: '',
+    lane: '',
+    rule: '',
   };
 
   for (const rawLine of lines) {
@@ -248,6 +250,8 @@ export function parseIdeaMarkdown(markdown) {
     if (key === 'source') metadata.source = value;
     if (key === 'target') metadata.target = value;
     if (key === 'reason') metadata.reason = value;
+    if (key === 'lane') metadata.lane = value;
+    if (key === 'rule') metadata.rule = value;
   }
 
   return metadata;

@@ -30582,6 +30582,75 @@
       }
     },
     {
+      "id": "SYS-LOOP-003",
+      "title": "Improvement loop learns which kinds of idea are merged",
+      "statement": "Idea discovery learns from outcomes. Each kind of idea (its lane and rule) keeps a belief about how often it ends as a change a person merges, updated when an iteration ends with no change, fails, or opens a pull request, and again when that pull request is merged or closed; older evidence fades. Discovery draws one sample per kind (Thompson sampling) and prefers the highest inside a priority tier, so every kind is still tried. A learned value never moves the choice out of the best priority tier and never displaces a critical finding. Only the idea discovery step can read or change the learning state, and a failure to record an outcome never stops an iteration.",
+      "domain": "SYS",
+      "actors": [
+        "Maintainer",
+        "Loop runner"
+      ],
+      "preconditions": [
+        "The loop keeps a learning state file beside its supervisor status file, or its configuration names one."
+      ],
+      "inputs": [
+        "Lane and rule of the idea an iteration tried",
+        "How the iteration ended",
+        "Whether the pull request it opened was merged or closed"
+      ],
+      "state": {
+        "outcome": "no-change | failed | proposed | merged | rejected",
+        "proposal": "awaiting review | settled"
+      },
+      "allowedTransitions": [
+        "idea tried -> no-change | failed | proposed",
+        "proposed -> merged | rejected",
+        "lower learned value -> picked less often",
+        "any learned value inside the best priority tier -> may be picked"
+      ],
+      "forbiddenTransitions": [
+        "learned value -> choice outside the best priority tier",
+        "learned value -> critical finding displaced",
+        "proposal settled -> settled again",
+        "step other than idea discovery -> learning state changed",
+        "failure to record an outcome -> iteration stopped"
+      ],
+      "effects": [
+        "Kinds of idea that keep ending without a merged change are proposed less often, and the ones that are merged more often."
+      ],
+      "authorization": "Not applicable: the policy reads and writes one local state file; reading pull request state uses the loop's existing GitHub access.",
+      "privacy": "The state holds rule names, counts, timestamps and loop branch names.",
+      "concurrency": "One loop runs per state directory (supervisor lock); the state file is replaced atomically.",
+      "idempotency": "A settled proposal is removed from the pending list, so its outcome is counted once. The same state gives the same choice.",
+      "failure": "An unreadable or damaged state file is treated as empty. An outcome that cannot be recorded is reported in the log and the iteration continues.",
+      "recovery": "Delete the learning state file to start again from no evidence.",
+      "observability": "The loop logs each recorded outcome with the kind of idea, its attempts and its expected share of merged changes.",
+      "authority": "Owner instruction of 2026-12-25 to make the loop use reinforcement learning techniques to achieve its main objectives.",
+      "source": "Owner instruction of 2026-12-25; the loop's run of that day, in which 12 targets in a row ended with no change or a failed gate and none as a pull request",
+      "property": "The choice stays inside the best priority tier, a critical finding is never displaced, and inside a tier the kind with the highest sampled value is chosen.",
+      "contract": "AI_WORKFLOW.md",
+      "implementation": [
+        "scripts/lib/discovery-learning.mjs",
+        "scripts/lib/discovery.mjs",
+        "scripts/discover-improvement-idea.mjs"
+      ],
+      "tests": [
+        "scripts/__tests__/discovery-learning.test.mjs",
+        "scripts/__tests__/continuous-improvement-loop.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Exhaustive check of the lane choice over every combination of lane priorities, previous lane and favoured lane (verifyDiscoveryPolicyModel); a seeded simulation in which the policy converges on the kind of idea that is merged; an end-to-end loop run for each outcome.",
+      "evidence": "node --test scripts/__tests__/discovery-learning.test.mjs scripts/__tests__/continuous-improvement-loop.test.mjs on the candidate commit.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "high for the selection constraints (checked exhaustively); the benefit depends on outcomes that accumulate slowly, since a merge needs a person",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local tests pass; hosted gates remain pending."
+      }
+    },
+    {
       "id": "SYS-PAYMENT-ALTERNATIVES-001",
       "title": "Show enabled payment alternatives after a failed attempt",
       "statement": "After a payment problem, show the other executable methods enabled for the same purchase, excluding the failed option. Preserve unresolved-attempt safety and the original purchase; never infer a failure from a status lookup error or create another payment merely to show alternatives.",

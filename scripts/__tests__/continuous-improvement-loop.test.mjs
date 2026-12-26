@@ -99,6 +99,8 @@ test('parseIdeaMarkdown extracts title and metadata fields', () => {
     source: 'builtin static UI audit',
     target: 'tdf-hq-ui/src/pages/LabelArtistsPage.tsx:337',
     reason: 'Icon-only button is missing an aria-label.',
+    lane: '',
+    rule: '',
   });
 });
 
@@ -934,6 +936,40 @@ test('findings merged to the base since the loop started are backlog, not work f
     const [branch] = await fixture.remoteLoopBranches();
     const changed = await fixture.remoteGit(['diff', '--name-only', `refs/heads/${branch}~1`, `refs/heads/${branch}`]);
     assert.deepEqual(changed.stdout.trim().split('\n'), ['tracked.txt']);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test('continuous-improvement-loop credits each iteration outcome to the kind of idea it tried', async () => {
+  const fixture = await createLoopFixture('continuous-improvement-loop-learning-test-');
+  const learningStateFile = path.join(fixture.tempRoot, 'state', 'learning-state.json');
+  const ideaCommand =
+    "printf '# Fixture idea\\nSource: test\\nLane: logical\\nRule: fixture-rule\\nTarget: tracked.txt:1\\nReason: exercise the loop end to end.\\n'";
+  const readArm = async () => JSON.parse(await fs.readFile(learningStateFile, 'utf8')).arms['logical:fixture-rule'];
+
+  try {
+    // The worker declines the idea.
+    await fixture.runLoop(
+      await fixture.writeConfig({ learningStateFile, ideaCommand, stopOnNoChanges: false, implementationCommand: 'true' }),
+    );
+    const declined = await readArm();
+    assert.equal(declined.lastOutcome, 'no-change');
+    assert.equal(declined.failures, 1);
+
+    // Verification rejects the change.
+    const failing = await fixture.writeConfig({ learningStateFile, ideaCommand, verifyCommand: 'false', failureDelaySeconds: 0 });
+    await assert.rejects(() => fixture.runLoop(failing));
+    const failed = await readArm();
+    assert.equal(failed.lastOutcome, 'failed');
+    assert.equal(failed.attempts, 2);
+
+    // A verified change is published.
+    await fixture.runLoop(await fixture.writeConfig({ learningStateFile, ideaCommand }));
+    const proposed = await readArm();
+    assert.equal(proposed.lastOutcome, 'proposed');
+    assert.equal(proposed.successes, 0.5);
+    assert.equal(proposed.attempts, 3);
   } finally {
     await fixture.cleanup();
   }

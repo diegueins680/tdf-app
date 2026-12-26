@@ -6,6 +6,14 @@ import { collectUiFindings } from './ui-static-audit.mjs';
 import { collectLogicalFindings } from './logical-correctness-audit.mjs';
 import { collectFormalFindings } from './formal-methods-audit.mjs';
 import { collectUxFindings } from './ux-quality-audit.mjs';
+import {
+  armKey,
+  createLearningPolicy,
+  readLearningState,
+  resolveLearningStatePath,
+  severityWeight,
+  writeLearningState,
+} from './discovery-learning.mjs';
 
 const execFileAsync = promisify(execFile);
 const DISCOVERY_LANE_LOGICAL = 'logical';
@@ -364,8 +372,46 @@ function classifyTodoLane(filePath) {
   return DISCOVERY_LANE_BACKEND;
 }
 
-function createCandidate(lane, priority, idea, importance = 0) {
-  return { lane, priority, idea, importance };
+function createCandidate(lane, priority, idea, importance = 0, value = undefined) {
+  return { lane, priority, idea, importance, value };
+}
+
+const RULE_TODO = 'todo';
+const RULE_FALLBACK = 'fallback';
+
+// Names the idea's kind, so the loop can credit its outcome to that kind.
+function withRule(idea, rule) {
+  if (!rule) return idea;
+  return { ...idea, rule, markdown: idea.markdown.replace(/^Lane: .*$/m, (line) => `${line}\nRule: ${rule}`) };
+}
+
+function isGateFinding(finding) {
+  return finding.severity === 'critical';
+}
+
+// The finding a lane proposes. A gate finding always comes first. Without a learning
+// policy the next is the first error, then the first finding. With one, each kind of
+// finding (its rule) gets a sampled value scaled by severity, and the best kind wins.
+function pickFinding(findings, lane, policy, isGate = isGateFinding) {
+  const gate = findings.find(isGate);
+  if (gate || !policy) return gate || findings.find((f) => f.severity === 'error') || findings[0];
+  let best;
+  let bestScore = -1;
+  const seenRules = new Set();
+  for (const finding of findings) {
+    if (seenRules.has(finding.rule)) continue;
+    seenRules.add(finding.rule);
+    const score = policy.value(lane, finding.rule) * severityWeight(finding.severity);
+    if (score > bestScore) {
+      best = finding;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function learnedValue(policy, lane, rule, severity) {
+  return policy ? policy.value(lane, rule) * severityWeight(severity) : undefined;
 }
 
 function uiFindingImportance(finding) {
@@ -416,6 +462,7 @@ function withoutExcludedFiles(repoRoot, findings, excludedFiles) {
 
 async function collectDiscoveryCandidates(repoRoot, options = {}) {
   const excludedFiles = normalizeExcludedFiles(options.excludedFiles);
+  const policy = options.policy ?? null;
   const candidates = {
     [DISCOVERY_LANE_LOGICAL]: null,
     [DISCOVERY_LANE_FORMAL]: null,
@@ -426,27 +473,35 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
 
   // 1. Logical correctness audit (highest priority, whole codebase)
   const logicalFindings = withoutExcludedFiles(repoRoot, await collectLogicalFindings(repoRoot), excludedFiles);
-  const criticalLogical = logicalFindings.find((f) => f.severity === 'critical');
-  const errorLogical = logicalFindings.find((f) => f.severity === 'error');
-  const firstLogical = criticalLogical || errorLogical || logicalFindings[0];
+  const firstLogical = pickFinding(logicalFindings, DISCOVERY_LANE_LOGICAL, policy);
   if (firstLogical) {
-    const priority = criticalLogical ? DISCOVERY_PRIORITY_CRITICAL : DISCOVERY_PRIORITY_REAL;
+    const priority = isGateFinding(firstLogical) ? DISCOVERY_PRIORITY_CRITICAL : DISCOVERY_PRIORITY_REAL;
     setCandidate(
       candidates,
-      createCandidate(DISCOVERY_LANE_LOGICAL, priority, buildLogicalIdea(repoRoot, firstLogical), firstLogical.importance ?? 0),
+      createCandidate(
+        DISCOVERY_LANE_LOGICAL,
+        priority,
+        withRule(buildLogicalIdea(repoRoot, firstLogical), firstLogical.rule),
+        firstLogical.importance ?? 0,
+        learnedValue(policy, DISCOVERY_LANE_LOGICAL, firstLogical.rule, firstLogical.severity),
+      ),
     );
   }
 
   // 2. Formal methods audit (second highest)
   const formalFindings = withoutExcludedFiles(repoRoot, await collectFormalFindings(repoRoot), excludedFiles);
-  const criticalFormal = formalFindings.find((f) => f.severity === 'critical');
-  const errorFormal = formalFindings.find((f) => f.severity === 'error');
-  const firstFormal = criticalFormal || errorFormal || formalFindings[0];
+  const firstFormal = pickFinding(formalFindings, DISCOVERY_LANE_FORMAL, policy);
   if (firstFormal) {
-    const priority = criticalFormal ? DISCOVERY_PRIORITY_CRITICAL : DISCOVERY_PRIORITY_REAL;
+    const priority = isGateFinding(firstFormal) ? DISCOVERY_PRIORITY_CRITICAL : DISCOVERY_PRIORITY_REAL;
     setCandidate(
       candidates,
-      createCandidate(DISCOVERY_LANE_FORMAL, priority, buildFormalIdea(repoRoot, firstFormal), firstFormal.importance ?? 0),
+      createCandidate(
+        DISCOVERY_LANE_FORMAL,
+        priority,
+        withRule(buildFormalIdea(repoRoot, firstFormal), firstFormal.rule),
+        firstFormal.importance ?? 0,
+        learnedValue(policy, DISCOVERY_LANE_FORMAL, firstFormal.rule, firstFormal.severity),
+      ),
     );
   }
 
@@ -454,14 +509,18 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
   const uxRoot = path.join(repoRoot, 'tdf-hq-ui', 'src');
   if (await pathExists(uxRoot)) {
     const uxFindings = withoutExcludedFiles(repoRoot, await collectUxFindings(uxRoot), excludedFiles);
-    const criticalUx = uxFindings.find((f) => f.severity === 'critical');
-    const errorUx = uxFindings.find((f) => f.severity === 'error');
-    const firstUx = criticalUx || errorUx || uxFindings[0];
+    const firstUx = pickFinding(uxFindings, DISCOVERY_LANE_UX, policy);
     if (firstUx) {
-      const priority = criticalUx ? DISCOVERY_PRIORITY_CRITICAL : DISCOVERY_PRIORITY_REAL;
+      const priority = isGateFinding(firstUx) ? DISCOVERY_PRIORITY_CRITICAL : DISCOVERY_PRIORITY_REAL;
       setCandidate(
         candidates,
-        createCandidate(DISCOVERY_LANE_UX, priority, buildUxIdea(repoRoot, firstUx), firstUx.importance ?? 0),
+        createCandidate(
+          DISCOVERY_LANE_UX,
+          priority,
+          withRule(buildUxIdea(repoRoot, firstUx), firstUx.rule),
+          firstUx.importance ?? 0,
+          learnedValue(policy, DISCOVERY_LANE_UX, firstUx.rule, firstUx.severity),
+        ),
       );
     }
   }
@@ -470,10 +529,23 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
   const uiRoot = path.join(repoRoot, 'tdf-hq-ui', 'src');
   if (await pathExists(uiRoot)) {
     const uiFindings = withoutExcludedFiles(repoRoot, await collectUiFindings(uiRoot), excludedFiles);
-    if (uiFindings.length > 0) {
+    // An accessibility error is a gate in this lane, as its priority already says.
+    const firstUi = pickFinding(
+      uiFindings,
+      DISCOVERY_LANE_UI,
+      policy,
+      (finding) => uiFindingPriority(finding) === DISCOVERY_PRIORITY_CRITICAL,
+    );
+    if (firstUi) {
       setCandidate(
         candidates,
-        createCandidate(DISCOVERY_LANE_UI, uiFindingPriority(uiFindings[0]), buildUiIdea(repoRoot, uiFindings[0]), uiFindingImportance(uiFindings[0])),
+        createCandidate(
+          DISCOVERY_LANE_UI,
+          uiFindingPriority(firstUi),
+          withRule(buildUiIdea(repoRoot, firstUi), firstUi.rule),
+          uiFindingImportance(firstUi),
+          learnedValue(policy, DISCOVERY_LANE_UI, firstUi.rule, firstUi.severity),
+        ),
       );
     }
   }
@@ -482,7 +554,10 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
   const todoMatches = withoutExcludedFiles(repoRoot, await scanTodoMatches(repoRoot), excludedFiles);
   for (const match of todoMatches) {
     const lane = classifyTodoLane(match.file);
-    setCandidate(candidates, createCandidate(lane, DISCOVERY_PRIORITY_REAL, buildTodoIdea(match, lane)));
+    setCandidate(
+      candidates,
+      createCandidate(lane, DISCOVERY_PRIORITY_REAL, withRule(buildTodoIdea(match, lane), RULE_TODO), 0, policy?.value(lane, RULE_TODO)),
+    );
     if (
       candidates[DISCOVERY_LANE_UI]?.priority === DISCOVERY_PRIORITY_REAL &&
       candidates[DISCOVERY_LANE_BACKEND]?.priority === DISCOVERY_PRIORITY_REAL
@@ -499,15 +574,15 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
     // No formal fallback — only real issues
   }
   if (!candidates[DISCOVERY_LANE_UX]) {
-    setCandidate(candidates, createCandidate(DISCOVERY_LANE_UX, DISCOVERY_PRIORITY_FALLBACK, buildUxFallbackIdea()));
+    setCandidate(candidates, createCandidate(DISCOVERY_LANE_UX, DISCOVERY_PRIORITY_FALLBACK, withRule(buildUxFallbackIdea(), RULE_FALLBACK), 0, policy?.value(DISCOVERY_LANE_UX, RULE_FALLBACK)));
   }
   if (!candidates[DISCOVERY_LANE_UI]) {
-    setCandidate(candidates, createCandidate(DISCOVERY_LANE_UI, DISCOVERY_PRIORITY_FALLBACK, buildUiFallbackIdea()));
+    setCandidate(candidates, createCandidate(DISCOVERY_LANE_UI, DISCOVERY_PRIORITY_FALLBACK, withRule(buildUiFallbackIdea(), RULE_FALLBACK), 0, policy?.value(DISCOVERY_LANE_UI, RULE_FALLBACK)));
   }
 
   const backendRoot = path.join(repoRoot, 'tdf-hq');
   if (!candidates[DISCOVERY_LANE_BACKEND] && (await pathExists(backendRoot))) {
-    setCandidate(candidates, createCandidate(DISCOVERY_LANE_BACKEND, DISCOVERY_PRIORITY_FALLBACK, buildBackendFallbackIdea()));
+    setCandidate(candidates, createCandidate(DISCOVERY_LANE_BACKEND, DISCOVERY_PRIORITY_FALLBACK, withRule(buildBackendFallbackIdea(), RULE_FALLBACK), 0, policy?.value(DISCOVERY_LANE_BACKEND, RULE_FALLBACK)));
   }
 
   return candidates;
@@ -544,6 +619,12 @@ export function chooseDiscoveryLane(candidates, options = {}) {
   // displace logical > formal > UX > UI > backend precedence for this tier.
   if (bestPriority === DISCOVERY_PRIORITY_CRITICAL) {
     return priorityLanes[0] ?? '';
+  }
+
+  // With a learning policy every candidate carries a sampled value, and the highest wins
+  // inside this tier. Without one, importance and rotation decide as before.
+  if (priorityLanes.every((lane) => Number.isFinite(candidates[lane].value))) {
+    return priorityLanes.reduce((best, lane) => (candidates[lane].value > candidates[best].value ? lane : best));
   }
 
   const bestImportance = priorityLanes.reduce((best, lane) => {
@@ -661,6 +742,30 @@ export function verifyDiscoveryPolicyModel() {
 
               const lane = chooseDiscoveryLane(cands, { lastLane });
 
+              // A learned value never moves the choice out of the best priority tier and
+              // never displaces a critical finding, whichever lanes it favours.
+              for (const favoured of lanes) {
+                const learned = {};
+                for (const [candidateLane, candidate] of Object.entries(cands)) {
+                  learned[candidateLane] = { ...candidate, value: candidateLane === favoured ? 1 : 0 };
+                }
+                const learnedLane = chooseDiscoveryLane(learned, { lastLane });
+                const bestPriority = Math.min(...Object.values(cands).map((candidate) => candidate.priority));
+                if (learnedLane && cands[learnedLane].priority !== bestPriority) {
+                  findings.push('Learning policy moved the choice out of the best priority tier.');
+                }
+                if (bestPriority === DISCOVERY_PRIORITY_CRITICAL && learnedLane !== lane) {
+                  findings.push('Learning policy displaced a critical finding.');
+                }
+                if (
+                  bestPriority !== DISCOVERY_PRIORITY_CRITICAL &&
+                  cands[favoured]?.priority === bestPriority &&
+                  learnedLane !== favoured
+                ) {
+                  findings.push('Learning policy did not follow the highest learned value inside a tier.');
+                }
+              }
+
               const allNull = logicalPriority == null && formalPriority == null && uxPriority == null && uiPriority == null && backendPriority == null;
               if (allNull && lane !== '') {
                 findings.push('Discovery policy selected a lane even though no candidates were available.');
@@ -734,6 +839,7 @@ export async function buildDefaultIdea(repoRoot, options = {}) {
   const candidates = await collectDiscoveryCandidates(repoRoot, {
     counts: options.counts,
     excludedFiles: options.excludedFiles,
+    policy: options.policy,
   });
   const lane = chooseDiscoveryLane(candidates, { lastLane: options.lastLane, counts: options.counts });
   const selectedCandidate = lane ? candidates[lane] : null;
@@ -746,15 +852,20 @@ export async function buildDefaultIdea(repoRoot, options = {}) {
     ...selectedCandidate.idea,
     lane: selectedCandidate.lane,
     priority: selectedCandidate.priority,
+    arm: armKey(selectedCandidate.lane, selectedCandidate.idea.rule),
   };
 }
 
 export async function discoverImprovementIdea(repoRoot, options = {}) {
   const { statePath, state } = await readDiscoveryState(repoRoot, options);
+  // The learning policy is on when the caller names the loop's learning state file.
+  const learningStatePath = options.learningStatePath ? resolveLearningStatePath(options.learningStatePath) : '';
+  const learningState = learningStatePath ? await readLearningState(learningStatePath) : null;
   const idea = await buildDefaultIdea(repoRoot, {
     lastLane: state.lastLane,
     counts: state.counts,
     excludedFiles: options.excludedFiles,
+    policy: learningState ? createLearningPolicy(learningState, { random: options.random }) : null,
   });
 
   if (options.persistState === false) {
@@ -763,6 +874,10 @@ export async function discoverImprovementIdea(repoRoot, options = {}) {
 
   const nextState = recordDiscoverySelection(state, idea.lane);
   await writeDiscoveryState(statePath, nextState);
+  if (learningState) {
+    // A new draw number gives the next discovery run fresh samples.
+    await writeLearningState(learningStatePath, { ...learningState, draws: learningState.draws + 1 });
+  }
   return {
     ...idea,
     discoveryState: nextState,

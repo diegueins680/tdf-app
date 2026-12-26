@@ -9,6 +9,16 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify, parseArgs } from 'node:util';
 import { discoverImprovementIdea } from './lib/discovery.mjs';
+import {
+  applyOutcome,
+  armKey,
+  describeArm,
+  readLearningState,
+  resolveLearningStatePath,
+  settleProposal,
+  trackProposal,
+  updateLearningState,
+} from './lib/discovery-learning.mjs';
 import { collectUiFindings, summarizeUiFindings } from './lib/ui-static-audit.mjs';
 import { collectLogicalFindings, summarizeLogicalFindings } from './lib/logical-correctness-audit.mjs';
 import { collectFailingFormalFindings, collectFormalFindings, summarizeFormalFindings } from './lib/formal-methods-audit.mjs';
@@ -214,12 +224,12 @@ function buildContext(repoRoot, contextDir, iteration) {
   };
 }
 
-function loopEnvironment(context) {
+function loopEnvironment(context, extraEnv = {}) {
   // Steps must not inherit the supervisor's status file: a nested loop run (for example the
   // loop's own tests inside the verification gate) would overwrite the live status.
   const inheritedEnv = { ...process.env };
   for (const name of [
-    'CONTINUOUS_LOOP_SUPERVISOR_STATUS_FILE', 'GH_TOKEN', 'GITHUB_TOKEN',
+    'CONTINUOUS_LOOP_SUPERVISOR_STATUS_FILE', 'CONTINUOUS_LOOP_LEARNING_STATE_FILE', 'GH_TOKEN', 'GITHUB_TOKEN',
     'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'SSH_AUTH_SOCK', 'GIT_ASKPASS', 'SSH_ASKPASS',
   ]) {
     delete inheritedEnv[name];
@@ -237,6 +247,7 @@ function loopEnvironment(context) {
     CONTINUOUS_LOOP_UI_REPORT_FILE: context.ui_report_file,
     CONTINUOUS_LOOP_CI_REPORT_FILE: context.ci_report_file,
     CONTINUOUS_LOOP_EXCLUDED_TARGETS_FILE: context.excluded_targets_file,
+    ...extraEnv,
   };
 }
 
@@ -335,7 +346,7 @@ async function runShellCommand(command, repoRoot, context, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(rendered, {
       cwd: repoRoot,
-      env: loopEnvironment(context),
+      env: loopEnvironment(context, options.env),
       shell: true,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -669,8 +680,11 @@ async function writeJson(filePath, value) {
 
 async function generateIdea(repoRoot, context, config) {
   if (config.ideaCommand) {
+    // Only idea discovery sees the learning state: any other step (the loop's own tests
+    // inside the verification gate, for one) must not be able to change it.
     const result = await runShellCommand(config.ideaCommand, repoRoot, context, {
       stepName: 'Idea discovery',
+      env: context.learning_state_file ? { CONTINUOUS_LOOP_LEARNING_STATE_FILE: context.learning_state_file } : {},
     });
     const markdown = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
     if (!markdown) {
@@ -687,6 +701,7 @@ async function generateIdea(repoRoot, context, config) {
 
   const idea = await discoverImprovementIdea(repoRoot, {
     excludedFiles: excludedTargetFiles(config),
+    learningStatePath: context.learning_state_file,
   });
   await fs.writeFile(context.idea_file, idea.markdown, 'utf8');
   const metadata = parseIdeaMarkdown(idea.markdown);
@@ -1194,6 +1209,56 @@ async function recordAttemptedTarget(repoRoot, config, revision, target, outcome
   await writeAttemptedTargets(config, entries);
   if (isSkippedAttempt(entries[file])) {
     console.log(`Leaving ${file} alone until it changes on the base branch (${outcome}).`);
+  }
+}
+
+// ─── Learning from outcomes ───
+// Idea discovery prefers the kinds of idea ("lane:rule") that have ended as merged
+// changes (scripts/lib/discovery-learning.mjs). These record how each attempt ended.
+// Learning is bookkeeping: a failure here is reported and never stops an iteration.
+
+const LEARNING_STATE_FILE = resolveLearningStatePath('');
+
+function learningStateFilePath(config) {
+  return config.learningStateFile ? path.resolve(config.learningStateFile) : LEARNING_STATE_FILE;
+}
+
+async function recordLearningOutcome(config, context, outcome, branchName = '') {
+  const statePath = learningStateFilePath(config);
+  if (!statePath || !context.idea_arm || config.dryRun) return;
+  try {
+    const state = await updateLearningState(statePath, (current) => {
+      const next = applyOutcome(current, context.idea_arm, outcome);
+      return outcome === 'proposed' && branchName ? trackProposal(next, branchName, context.idea_arm) : next;
+    });
+    console.log(`Learning policy recorded "${outcome}" for ${describeArm(state, context.idea_arm)}.`);
+  } catch (error) {
+    console.warn(`Could not record the learning outcome: ${error.message}`);
+  }
+}
+
+// Credits each proposal whose pull request a person has since merged or closed.
+async function settleLearningProposals(repoRoot, config) {
+  const statePath = learningStateFilePath(config);
+  if (!statePath || config.dryRun) return;
+  try {
+    const state = await readLearningState(statePath);
+    const branches = Object.keys(state.pending);
+    if (branches.length === 0) return;
+    const remote = await getGitHubRemote(repoRoot, config.pushRemote);
+    for (const branchName of branches) {
+      const pulls = await githubJson(
+        `repos/${remote.owner}/${remote.repo}/pulls?state=all&head=${encodeURIComponent(`${remote.owner}:${branchName}`)}`,
+      );
+      const pull = Array.isArray(pulls) ? pulls[0] : null;
+      if (!pull || pull.state === 'open') continue;
+      const outcome = pull.merged_at ? 'merged' : 'rejected';
+      const arm = state.pending[branchName].arm;
+      const next = await updateLearningState(statePath, (current) => settleProposal(current, branchName, outcome));
+      console.log(`Learning policy recorded "${outcome}" (${pull.html_url ?? branchName}) for ${describeArm(next, arm)}.`);
+    }
+  } catch (error) {
+    console.warn(`Could not settle learning outcomes: ${error.message}`);
   }
 }
 
@@ -1760,6 +1825,7 @@ async function finalizeIteration(repoRoot, config, context, branch) {
     if (config.openPullRequest && !pullRequest) {
       pullRequest = await publishInitialPullRequest(repoRoot, config, context, branch, commitResult.sha);
       console.log(`Opened pull request ${pullRequest.url || `#${pullRequest.number}`}.`);
+      context.idea_published = true;
     } else {
       await pushIterationCommit(repoRoot, config.pushRemote, branch.branchName, commitResult.sha, publishedSha);
     }
@@ -1870,6 +1936,7 @@ async function runIteration(repoRoot, config, iteration) {
   if (!config.dryRun) await completePendingPublication(repoRoot, config);
   const contextDir = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-'));
   const context = buildContext(repoRoot, contextDir, iteration);
+  context.learning_state_file = learningStateFilePath(config);
 
   if (config.dryRun) {
     // A dry run never switches branches or discards anything.
@@ -1896,6 +1963,7 @@ async function runIteration(repoRoot, config, iteration) {
   }
 
   config.pendingTargetFiles = config.openPullRequest ? await listPendingTargetFiles(repoRoot, config) : [];
+  if (config.openPullRequest) await settleLearningProposals(repoRoot, config);
 
   await emitLoopStatus({ state: 'running', phase: 'branch-preparation', currentIteration: iteration, contextDir });
   const branch = await prepareIterationBranch(repoRoot, config, iteration);
@@ -1916,10 +1984,15 @@ async function runIteration(repoRoot, config, iteration) {
     succeeded = true;
     if (result?.skipped && !result.backlog && context.idea_attempted) {
       await recordAttemptedTarget(repoRoot, config, branch.baseSha, context.idea_target, 'no-change', result.reason);
+      await recordLearningOutcome(config, context, 'no-change');
+    } else if (result?.pushed && context.idea_attempted) {
+      await recordLearningOutcome(config, context, 'proposed', result.pullRequest ? branch.branchName : '');
     }
     return result;
   } catch (error) {
     if (context.idea_attempted) {
+      // A change already published keeps its "proposed" credit even if a later CI wait fails.
+      await recordLearningOutcome(config, context, context.idea_published ? 'proposed' : 'failed', context.idea_published ? branch.branchName : '');
       try {
         await recordAttemptedTarget(repoRoot, config, branch.baseSha, context.idea_target, 'failed', error.message);
       } catch (recordError) {
@@ -2028,6 +2101,7 @@ async function runIterationSteps(repoRoot, config, iteration, context, branch) {
     context.idea_title = idea.title ?? '';
     context.idea_target = idea.target ?? '';
     context.idea_reason = idea.reason ?? '';
+    context.idea_arm = armKey(idea.lane, idea.rule);
 
     const ideaFile = targetFile(context.idea_target);
     if (ideaFile && (config.pendingTargetFiles ?? []).includes(ideaFile)) {

@@ -65,6 +65,7 @@ The loop proposes changes; it never lands them:
 - idea discovery treats an `UPDATE` or `DELETE` without `WHERE` as critical only in SQL that can reach live data; test SQL is not reported and a migration is a warning
 - the UX audit asks for keyboard support only on the element that carries the click handler, and not when that element is a native control or a component that renders one
 - idea discovery never proposes a file in a record directory (`reports/`, `evidence/`, `archives/`, `artifacts/`, `review/`) or a minified file, and findings the audit can only guess from the text are warnings, not errors
+- idea discovery learns from outcomes (Thompson sampling over kinds of idea, `scripts/lib/discovery-learning.mjs`): a kind that keeps ending with no change, a failed gate or a closed pull request is proposed less often, a kind whose pull requests are merged more often, and every kind is still tried; a learned value never displaces a critical finding or leaves the best priority tier
 - the default unattended config keeps `pollGitHub` off until auth is healthy and you explicitly opt in
 
 Setup:
