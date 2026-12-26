@@ -20,6 +20,7 @@
 module TDF.Server.MerchProviderPayments
   ( createPaypalOrder
   , capturePaypalOrder
+  , capturePaypalOrderWith
   , createDatafastCheckout
   , confirmDatafastPayment
   , merchPaypalOrderIdProblem
@@ -30,7 +31,8 @@ module TDF.Server.MerchProviderPayments
   , creationStep
   ) where
 
-import           Control.Monad (unless, when)
+import           Control.Exception (SomeException, try)
+import           Control.Monad (forM_, unless, void, when)
 import           Control.Monad.Except (catchError)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, asks)
@@ -47,6 +49,7 @@ import           Data.UUID (UUID)
 import qualified Data.UUID as UUID
 import           Database.Persist (PersistValue(..))
 import           Database.Persist.Sql (Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool)
+import           Network.HTTP.Client (Manager)
 import           Servant
 
 import qualified TDF.API.Types as APITypes
@@ -56,6 +59,7 @@ import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 import qualified TDF.Commerce.PaymentIntentStore as Intent
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
+import           TDF.Commerce.MerchProcessorFee (providerReportedFee, recordProviderReportedFee)
 import           TDF.Commerce.ProviderAdapter.Http (sharedProviderManager)
 import           TDF.Commerce.ProviderExecutionStore (MerchRail(..))
 import qualified TDF.Commerce.ProviderExecutionStore as ProviderExecutionStore
@@ -501,7 +505,11 @@ createPaypalOrder orderId tokenHash = do
 -- PayPal reports a completed capture for the bound PayPal order, the
 -- checkout's amount and currency, this order and TDF's merchant account.
 capturePaypalOrder :: UUID -> Text -> MerchPaypalCaptureRequest -> AppM ()
-capturePaypalOrder orderId tokenHash MerchPaypalCaptureRequest{..} = do
+capturePaypalOrder = capturePaypalOrderWith sharedProviderManager
+
+-- | The same over a given HTTP manager, so tests answer for PayPal.
+capturePaypalOrderWith :: Manager -> UUID -> Text -> MerchPaypalCaptureRequest -> AppM ()
+capturePaypalOrderWith manager orderId tokenHash MerchPaypalCaptureRequest{..} = do
   order <- loadOrderPayment orderId tokenHash
   unless (opCheckoutStatus order == "paid") $ do
     maybe (pure ()) (throwError . badRequest) (merchPaypalOrderIdProblem mpcPaypalOrderId)
@@ -513,7 +521,7 @@ capturePaypalOrder orderId tokenHash MerchPaypalCaptureRequest{..} = do
       >>= maybe (throwError (conflict "This order has no PayPal payment to confirm")) (\(_, storedOrderId, _) -> pure storedOrderId)
     unless (stored == supplied) $
       throwError (conflict "PayPal order does not match this store order")
-    let readBack = Provider.getPaypalOrderRemoteForService sharedProviderManager clientId clientSecret baseUrl supplied
+    let readBack = Provider.getPaypalOrderRemoteForService manager clientId clientSecret baseUrl supplied
         begin rail = beginAttempt order rail Checkout.ProviderPayPal Checkout.OperationCapture merchantRef "capture"
         unverified :: ServerError -> AppM a
         unverified providerError = do
@@ -526,7 +534,7 @@ capturePaypalOrder orderId tokenHash MerchPaypalCaptureRequest{..} = do
       Right attempt -> do
         -- The request can fail after PayPal took the capture, so the order is
         -- read back before anything is concluded from the failure.
-        outcome <- Provider.capturePaypalOrderRemoteForService sharedProviderManager clientId clientSecret baseUrl supplied
+        outcome <- Provider.capturePaypalOrderRemoteForService manager clientId clientSecret baseUrl supplied
           `catchError` \captureError -> do
             readback <- (Just <$> readBack) `catchError` const (pure Nothing)
             case readback of
@@ -560,6 +568,13 @@ capturePaypalOrder orderId tokenHash MerchPaypalCaptureRequest{..} = do
         captureId <- maybe (throwError (badGateway "PayPal capture ID is missing")) pure (Provider.spcoCaptureId outcome)
         let capture = ("capture", captureId, Just ("/v2/checkout/orders/" <> supplied <> "/capture"))
         settle order attempt Checkout.ProviderPayPal merchantRef capture capture "capture"
+        -- MKT-MERCH-FEE-001: PayPal's own fee for this capture, when its
+        -- answer states it. Otherwise the cost stays unknown for staff.
+        pool <- asks envPool
+        forM_ (providerReportedFee (opCurrency order) (opAmountMinor order) (Provider.spcoFee outcome)) $ \fee ->
+          liftIO (void (try (runSqlPool
+            (recordProviderReportedFee (orderReference order) "paypal" captureId fee (opCurrency order)) pool)
+            :: IO (Either SomeException Bool)))
       "PENDING" -> do
         -- PayPal holds the capture for its own review. Nothing tells this
         -- server when it completes, so staff follow it from an open case.
