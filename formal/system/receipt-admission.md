@@ -100,7 +100,7 @@ python scripts/verification-report.py --output /absolute/new-directory --require
 
 The first command includes the controlled producer fault; its temporary report
 must fail proof execution. The second uses actual producers and requires fresh
-replay of all 248 inputs. With all narrow contracts established, it still returns
+replay of all 857 inputs. With all narrow contracts established, it still returns
 exit 2 because full release evidence is missing. A proof/tool failure returns 1.
 
 `authorization-replay.json`, `recovery-replay.json`, the payment replay and any
