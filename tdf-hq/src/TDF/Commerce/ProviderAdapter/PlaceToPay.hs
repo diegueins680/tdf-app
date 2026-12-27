@@ -10,20 +10,21 @@ module TDF.Commerce.ProviderAdapter.PlaceToPay
   , placeToPayReference
   , placeToPayBuyer
   , verifyPlaceToPayNotification
+  , placeToPayApprovedAuthorization
   ) where
 
 import           Control.Monad (unless, when)
 import           Crypto.Hash (Digest, SHA256, hash)
 import           Data.Aeson ((.:), (.:?), (.=), Value)
 import qualified Data.Aeson as A
-import           Data.Aeson.Types (Pair, Parser, parseEither)
+import           Data.Aeson.Types (Pair, Parser, parseEither, parseMaybe)
 import           Data.ByteArray (constEq, convert)
 import qualified Data.ByteArray.Encoding as BAE
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Base64 as B64
 import           Data.Int (Int64)
 import           Data.List (nub)
-import           Data.Maybe (fromMaybe)
+import           Data.Maybe (catMaybes, fromMaybe)
 import           Data.Scientific (Scientific)
 import           Data.Text (Text)
 import qualified Data.Text as T
@@ -70,8 +71,8 @@ placeToPayAdapter config = do
     , adapterBuildCapture = \_ _ -> unsupportedOperation
     , adapterBuildVoid = \_ _ -> unsupportedOperation
     , adapterBuildRefund = \_ _ -> unsupportedOperation
-    , adapterBuildSameDayReverse = \_ _ -> unsupportedOperation
-    , adapterBuildSettledStatusQuery = \_ _ -> unsupportedOperation
+    , adapterBuildSameDayReverse = buildReverse config
+    , adapterBuildSettledStatusQuery = buildSettledStatusQuery config
     , adapterParseResponse = parseResponse config
     , adapterAssessNotification = verifyPlaceToPayNotification config
     }
@@ -139,6 +140,53 @@ buildCancel config context locator = do
   validateRequestId (plExternalId locator)
   pure (authenticatedRequest config context AdapterCancel
     ("/api/session/" <> plExternalId locator <> "/cancel") QueryBeforeRetry)
+
+-- | Post-capture read of a session TDF already verified as paid. It tells
+-- whether its one approved transaction is still unreversed, and names that
+-- transaction: 'adapterResultExternalId' is the transaction's
+-- @internalReference@, the only identifier a reverse accepts. The session
+-- status stays APPROVED after a reversal, so only the transaction's
+-- @refunded@ flag is read as reversal evidence.
+buildSettledStatusQuery
+  :: PlaceToPayConfig
+  -> AdapterContext
+  -> PaymentLocator
+  -> Either AdapterError ProviderStatusQuery
+buildSettledStatusQuery config context locator = do
+  request <- buildQuery config context locator
+  pure (ProviderStatusQuery request (parseProviderValue (parseSettled locator)))
+
+-- | Reverse of one approved transaction (POST /api/reverse with the
+-- transaction's @internalReference@, as in Placetopay's redirection client).
+-- Only the whole charge can be reversed. The locator's external ID is the
+-- transaction reference that 'buildSettledStatusQuery' reported, never the
+-- session request ID.
+buildReverse
+  :: PlaceToPayConfig
+  -> AdapterContext
+  -> PaymentMutation
+  -> Either AdapterError AdapterRequest
+buildReverse config context mutation = do
+  validateContext context
+  let locator = pmLocator mutation
+  validateRequestId (plExternalId locator)
+  unless (pmAmountMinor mutation == epAmountMinor (plExpected locator))
+    (Left (AdapterError "PlaceToPay supports only a full reversal."))
+  internalReference <- case reads (T.unpack (plExternalId locator)) :: [(Int64, String)] of
+    [(value, "")] | value > 0 -> Right value
+    _ -> Left (AdapterError "PlaceToPay transaction reference is invalid.")
+  pure AdapterRequest
+    { arProvider = ProviderPlaceToPay
+    , arOperation = AdapterSameDayReverse
+    , arMethod = AdapterPost
+    , arUrl = placeToPayBaseUrl config <> "/api/reverse"
+    , arHeaders = jsonHeaders
+    , arBody = Just (A.object
+        [ "auth" .= authentication config context
+        , "internalReference" .= internalReference
+        ])
+    , arRetryPolicy = QueryBeforeRetry
+    }
 
 authenticatedRequest
   :: PlaceToPayConfig
@@ -211,6 +259,7 @@ parseResponse config operation locator value = case operation of
   AdapterCreate -> parseProviderValue (parseCreate config) value
   AdapterQuery -> parseProviderValue (parseQuery locator) value
   AdapterCancel -> parseProviderValue (parseCancel locator) value
+  AdapterSameDayReverse -> parseProviderValue (parseReverse locator) value
   _ -> unsupportedOperation
 
 parseCreate :: PlaceToPayConfig -> Value -> Parser AdapterResult
@@ -268,6 +317,80 @@ parseCancel locator = A.withObject "PlaceToPay cancel response" $ \object -> do
     (fail "PlaceToPay cancellation has no bound no-charge evidence")
   pure result { adapterResultState = AdapterCancelled }
 
+-- | The stored session must still be the approved one, bound to the stored
+-- reference, amount and currency, with exactly one approved transaction.
+-- That transaction's explicit @refunded@ flag decides between paid and
+-- reversed; an absent flag is not evidence of either.
+parseSettled :: PaymentLocator -> Value -> Parser AdapterResult
+parseSettled locator = A.withObject "PlaceToPay settled session" $ \object -> do
+  requestId <- object .: "requestId" :: Parser Int64
+  unless (T.pack (show requestId) == plExternalId locator)
+    (fail "PlaceToPay request ID does not match the stored session")
+  status <- parseStatus object
+  unless (status == "APPROVED") (fail "PlaceToPay session is not an approved payment")
+  request <- object .: "request"
+  (reference, amountMinor, currency) <- parseRequestPayment request
+  validateBindingParser (plExpected locator) reference amountMinor currency
+  payments <- fromMaybe [] <$> object .:? "payment"
+  approved <- catMaybes <$> mapM (settledTransaction (plExpected locator)) payments
+  case approved of
+    [(internalReference, refunded)] -> pure AdapterResult
+      { adapterResultState = if refunded then AdapterReversed else AdapterSucceeded
+      , adapterResultExternalId = T.pack (show internalReference)
+      , adapterResultRedirectUrl = Nothing
+      , adapterResultAmountMinor = Just amountMinor
+      , adapterResultCurrency = Just currency
+      , adapterResultCertainty = ProviderSucceeded
+      }
+    _ -> fail "PlaceToPay session does not identify exactly one approved payment"
+
+settledTransaction :: ExpectedPayment -> Value -> Parser (Maybe (Int64, Bool))
+settledTransaction expected = A.withObject "PlaceToPay settled transaction" $ \payment -> do
+  status <- parseStatus payment
+  if status /= "APPROVED" then pure Nothing else do
+    refunded <- payment .:? "refunded" :: Parser (Maybe Bool)
+    internalReference <- payment .: "internalReference" :: Parser Int64
+    when (internalReference <= 0) (fail "PlaceToPay transaction identifier is invalid")
+    reference <- payment .: "reference"
+    amount <- payment .: "amount"
+    A.withObject "PlaceToPay amount conversion" (\conversion -> do
+      original <- conversion .: "from"
+      settled <- conversion .: "to"
+      settledAmount reference original
+      settledAmount reference settled) amount
+    maybe (fail "PlaceToPay transaction is missing reversal evidence")
+      (\flag -> pure (Just (internalReference, flag))) refunded
+  where
+    settledAmount reference = A.withObject "PlaceToPay transaction amount" $ \amount -> do
+      currency <- amount .: "currency"
+      total <- amount .: "total" :: Parser Scientific
+      minor <- maybe (fail "PlaceToPay transaction amount precision is invalid") pure
+        (decimalToMinor total)
+      validateBindingParser expected reference minor currency
+
+-- | A reverse is confirmed only by an APPROVED answer. When the answer names
+-- the resulting transaction, that transaction must be approved as well. Any
+-- other answer proves nothing and leaves the refund to reconciliation.
+parseReverse :: PaymentLocator -> Value -> Parser AdapterResult
+parseReverse locator = A.withObject "PlaceToPay reverse response" $ \object -> do
+  status <- parseStatus object
+  unless (status == "APPROVED") (fail "PlaceToPay did not approve the reversal")
+  payment <- object .:? "payment" :: Parser (Maybe Value)
+  case payment of
+    Just (A.Object transaction) -> do
+      transactionStatus <- parseStatus transaction
+      unless (transactionStatus == "APPROVED")
+        (fail "PlaceToPay reversal transaction was not approved")
+    _ -> pure ()
+  pure AdapterResult
+    { adapterResultState = AdapterReversed
+    , adapterResultExternalId = plExternalId locator
+    , adapterResultRedirectUrl = Nothing
+    , adapterResultAmountMinor = Nothing
+    , adapterResultCurrency = Nothing
+    , adapterResultCertainty = ProviderSucceeded
+    }
+
 parseRequestPayment :: Value -> Parser (Text, Int64, Text)
 parseRequestPayment = A.withObject "PlaceToPay request" $ \request -> do
   sessionType <- request .:? "type" :: Parser (Maybe Text)
@@ -320,6 +443,27 @@ validateTransaction expected = A.withObject "PlaceToPay payment transaction" $ \
       minor <- maybe (fail "PlaceToPay transaction amount precision is invalid") pure
         (decimalToMinor total)
       validateBindingParser expected reference minor currency
+
+-- | The authorization code of a session's one approved transaction, for the
+-- buyer's payment history. It is display evidence only: it takes no part in
+-- admitting a payment, which stays with the query parser. Nothing unless the
+-- answer names exactly one approved transaction with a short printable code.
+placeToPayApprovedAuthorization :: Value -> Maybe Text
+placeToPayApprovedAuthorization value = do
+  codes <- parseMaybe approvedCodes value
+  case codes of
+    [code] | not (T.null code), T.length code <= 64, T.all printable code -> Just code
+    _ -> Nothing
+  where
+    printable character = character > ' ' && character <= '~'
+    approvedCodes = A.withObject "PlaceToPay session" $ \object -> do
+      payments <- fromMaybe [] <$> object .:? "payment" :: Parser [Value]
+      catMaybes <$> mapM approvedCode payments
+    approvedCode = A.withObject "PlaceToPay transaction" $ \payment -> do
+      status <- parseStatus payment
+      if status /= "APPROVED" then pure Nothing else do
+        code <- payment .:? "authorization" :: Parser (Maybe Text)
+        pure (Just (maybe "" T.strip code))
 
 parseStatus :: A.Object -> Parser Text
 parseStatus object = do
