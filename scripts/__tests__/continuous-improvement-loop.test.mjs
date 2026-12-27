@@ -57,6 +57,15 @@ const testDir = path.dirname(fileURLToPath(import.meta.url));
 const loopScriptPath = path.resolve(testDir, '..', 'continuous-improvement-loop.mjs');
 const loopPollingScriptPath = path.resolve(testDir, '..', 'set-loop-github-polling.mjs');
 
+// Fixture loops set their own disk reserve independently of the supervising loop.
+const inheritedReserve = process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
+if (inheritedReserve !== undefined) {
+  delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
+  test.after(() => {
+    process.env.CONTINUOUS_LOOP_MIN_FREE_MB = inheritedReserve;
+  });
+}
+
 test('expandTemplate substitutes known placeholders and leaves unknown ones intact', () => {
   const rendered = expandTemplate('idea={idea_file} missing={unknown}', {
     idea_file: '/tmp/idea.md',
@@ -1002,10 +1011,8 @@ test('discardIterationChanges also restores edits and commits inside initialized
 
 test('the loop rechecks the disk reserve before each iteration and starts nothing below it', async () => {
   const fixture = await createLoopFixture('continuous-improvement-loop-disk-reserve-test-');
-  const previous = process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
 
   try {
-    delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
     assert.equal(diskReserveShortage(fixture.repoDir, {}), '');
     assert.equal(diskReserveShortage(fixture.repoDir, { minFreeMegabytes: 1 }), '');
     assert.match(diskReserveShortage(fixture.repoDir, { minFreeMegabytes: 1e12 }), /reserve 1000000000000 MB/);
@@ -1021,8 +1028,6 @@ test('the loop rechecks the disk reserve before each iteration and starts nothin
     assert.deepEqual(await fixture.remoteLoopBranches(), []);
     assert.equal(await fs.readFile(path.join(fixture.repoDir, 'tracked.txt'), 'utf8'), 'before\n');
   } finally {
-    if (previous === undefined) delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
-    else process.env.CONTINUOUS_LOOP_MIN_FREE_MB = previous;
     await fixture.cleanup();
   }
 });
