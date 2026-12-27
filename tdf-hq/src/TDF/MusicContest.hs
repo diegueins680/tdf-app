@@ -15,7 +15,6 @@ import Database.Persist (PersistValue(..))
 import Database.Persist.Sql (Single(..), SqlPersistT, fromSqlKey, rawSql, runSqlPool)
 import Database.PostgreSQL.Simple (SqlError(..))
 import Servant
-import qualified Data.Text as T
 import System.Environment (lookupEnv)
 import Text.Read (readMaybe)
 import TDF.Auth (AuthedUser(..), hasStrictAdminAccess, withCurrentAuthSession, withCurrentAuthorization)
@@ -34,7 +33,7 @@ musicContestServer :: ServerT MusicContestAPI AppM
 musicContestServer slug = page :<|> account
   where
     key = PersistText slug
-    page = runQuery Nothing "SELECT music_contest_page(?)::text" [key]
+    page = runQuery Nothing "SELECT music_contest_public(?)::text" [key]
     account user = desk :<|> change
       where
         actor = fromSqlKey (auPartyId user)
@@ -44,15 +43,12 @@ musicContestServer slug = page :<|> account
           pure (PersistBool (Just actor == (configured >>= readMaybe)))
         desk = do
           direction <- director
-          let sql = "WITH studio AS MATERIALIZED (SELECT event_production_desk(?,?,?,?) AS data) SELECT (music_contest_desk(?,?,? OR coalesce((data->>'production')::boolean,false)) || jsonb_build_object('studio',data))::text FROM studio"
-          addHeader ("private, no-store" :: Text) <$> runQuery (Just user) sql (principal ++ [direction] ++ principal)
+          let sql = "WITH studio AS MATERIALIZED (SELECT event_production_desk(?,?,?,?) AS data) SELECT (music_contest_desk(?,?,? OR coalesce((data->>'production')::boolean,false)) || jsonb_build_object('studio',data,'openCall',music_contest_open_desk(?,?,? OR ?,?),'identity',fan_identity(?),'fans',music_contest_open_fan_desk(?,?,? OR ?),'jury',music_contest_open_jury_desk(?,?,? OR ?,?)))::text FROM studio"
+          addHeader ("private, no-store" :: Text) <$> runQuery (Just user) sql (principal ++ [direction] ++ principal ++ principal ++ [direction, direction, PersistInt64 actor] ++ principal ++ [direction] ++ principal ++ [direction, direction])
         change action body = do
           direction <- director
-          let sql | action == "studio-import" = "SELECT event_production_import_kit(?,?,?,?,?::jsonb)::text"
-                  | "studio-" `T.isPrefixOf` action = "SELECT event_production_act(?,?,?,?,?,?::jsonb)::text"
-                  | otherwise = "SELECT event_production_contest_act(?,?,?,?,?,?::jsonb)::text"
-          let args = principal ++ [direction] ++ [PersistText action | action /= "studio-import"]
-          runQuery (Just user) sql (args ++ [PersistText (TE.decodeUtf8 (BL.toStrict (encode body)))])
+          runQuery (Just user) "SELECT music_contest_change(?,?,?,?,?,?::jsonb)::text"
+            (principal ++ [direction, PersistText action, PersistText (TE.decodeUtf8 (BL.toStrict (encode body)))])
 
 runQuery :: Maybe AuthedUser -> Text -> [PersistValue] -> AppM Value
 runQuery identity statement args = do
