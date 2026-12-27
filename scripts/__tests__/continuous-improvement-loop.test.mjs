@@ -1135,24 +1135,35 @@ test('the loop rechecks the disk reserve before each iteration and starts nothin
 test('dependencies are reinstalled whenever the lockfile differs from the one they were installed from', async () => {
   const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-lockfile-test-'));
 
+  const plain = {};
+  const pinned = { CONTINUOUS_LOOP_NPM_VERSION: '10' };
+
   try {
     await fs.writeFile(path.join(repoRoot, 'package-lock.json'), '{"lockfileVersion":3,"v":1}\n', 'utf8');
-    assert.equal(dependenciesNeedInstall(repoRoot), true); // no node_modules
+    assert.equal(dependenciesNeedInstall(repoRoot, plain), true); // no node_modules
 
     await fs.mkdir(path.join(repoRoot, 'node_modules'));
-    assert.equal(dependenciesNeedInstall(repoRoot), true); // installed from an unknown lockfile
+    assert.equal(dependenciesNeedInstall(repoRoot, plain), true); // installed from an unknown lockfile
 
-    recordInstalledLockfile(repoRoot);
+    recordInstalledLockfile(repoRoot, plain);
     assert.ok((await fs.readFile(path.join(repoRoot, INSTALLED_LOCKFILE_MARKER), 'utf8')).trim().length === 64);
-    assert.equal(dependenciesNeedInstall(repoRoot), false);
+    assert.equal(dependenciesNeedInstall(repoRoot, plain), false);
 
     // A proposal (or a new base) changes the lockfile: reinstall. Restoring it after a
     // reinstall for the other version needs another reinstall, not a stale pass.
     await fs.writeFile(path.join(repoRoot, 'package-lock.json'), '{"lockfileVersion":3,"v":2}\n', 'utf8');
-    assert.equal(dependenciesNeedInstall(repoRoot), true);
-    recordInstalledLockfile(repoRoot);
+    assert.equal(dependenciesNeedInstall(repoRoot, plain), true);
+    recordInstalledLockfile(repoRoot, plain);
     await fs.writeFile(path.join(repoRoot, 'package-lock.json'), '{"lockfileVersion":3,"v":1}\n', 'utf8');
-    assert.equal(dependenciesNeedInstall(repoRoot), true);
+    assert.equal(dependenciesNeedInstall(repoRoot, plain), true);
+
+    // A tree installed by the machine's npm is not the tree a configured npm version
+    // asks for, and the other way round.
+    recordInstalledLockfile(repoRoot, plain);
+    assert.equal(dependenciesNeedInstall(repoRoot, pinned), true);
+    recordInstalledLockfile(repoRoot, pinned);
+    assert.equal(dependenciesNeedInstall(repoRoot, pinned), false);
+    assert.equal(dependenciesNeedInstall(repoRoot, plain), true);
   } finally {
     await fs.rm(repoRoot, { recursive: true, force: true });
   }

@@ -20,10 +20,17 @@ export function lockfileFingerprint(repoRoot) {
   return createHash('sha256').update(fs.readFileSync(path.join(repoRoot, 'package-lock.json'))).digest('hex');
 }
 
-export function dependenciesNeedInstall(repoRoot) {
+// What the marker holds: the lockfile and, when one is configured, the npm that installed
+// it. A tree laid out by another npm is not the tree CONTINUOUS_LOOP_NPM_VERSION asks for.
+function installedTreeFingerprint(repoRoot, env) {
+  const { prefix } = dependencyInstaller(env);
+  return [lockfileFingerprint(repoRoot), prefix].filter(Boolean).join(' ');
+}
+
+export function dependenciesNeedInstall(repoRoot, env = process.env) {
   if (!fs.existsSync(path.join(repoRoot, 'node_modules'))) return true;
   try {
-    return fs.readFileSync(path.join(repoRoot, INSTALLED_LOCKFILE_MARKER), 'utf8').trim() !== lockfileFingerprint(repoRoot);
+    return fs.readFileSync(path.join(repoRoot, INSTALLED_LOCKFILE_MARKER), 'utf8').trim() !== installedTreeFingerprint(repoRoot, env);
   } catch {
     return true; // no marker: the installed tree's lockfile is unknown
   }
@@ -43,8 +50,8 @@ export function dependencyInstaller(env = process.env) {
   return { command: 'npx', prefix: `npm@${version}` };
 }
 
-export function recordInstalledLockfile(repoRoot) {
-  fs.writeFileSync(path.join(repoRoot, INSTALLED_LOCKFILE_MARKER), `${lockfileFingerprint(repoRoot)}\n`, 'utf8');
+export function recordInstalledLockfile(repoRoot, env = process.env) {
+  fs.writeFileSync(path.join(repoRoot, INSTALLED_LOCKFILE_MARKER), `${installedTreeFingerprint(repoRoot, env)}\n`, 'utf8');
 }
 
 export const VERIFICATION_GATES = {

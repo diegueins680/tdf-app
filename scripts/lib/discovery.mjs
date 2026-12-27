@@ -437,9 +437,13 @@ function setCandidate(candidates, candidate) {
     candidates[candidate.lane] = candidate;
     return;
   }
-  if (candidate.priority === current.priority && candidate.importance > (current.importance ?? 0)) {
-    candidates[candidate.lane] = candidate;
-  }
+  if (candidate.priority !== current.priority) return;
+  // Below the critical tier a learned value, when both candidates carry one, decides
+  // which kind represents the lane; importance decides otherwise.
+  const learned = candidate.priority !== DISCOVERY_PRIORITY_CRITICAL
+    && Number.isFinite(candidate.value) && Number.isFinite(current.value) && candidate.value !== current.value;
+  const better = learned ? candidate.value > current.value : candidate.importance > (current.importance ?? 0);
+  if (better) candidates[candidate.lane] = candidate;
 }
 
 function normalizeExcludedFiles(excludedFiles) {

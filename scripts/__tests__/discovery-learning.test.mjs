@@ -203,3 +203,35 @@ test('discovery proposes the kind of finding that has paid and names it in the i
     await fs.rm(tempRoot, { recursive: true, force: true });
   }
 });
+
+test('a learned value also decides between a TODO and an audit finding in the same lane', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'discovery-learning-todo-test-'));
+  const repoDir = path.join(tempRoot, 'repo');
+  const statePath = path.join(tempRoot, 'discovery-state.json');
+  const learningStatePath = path.join(tempRoot, 'learning-state.json');
+  const sourceDir = path.join(repoDir, 'tdf-hq-ui', 'src');
+  await fs.mkdir(sourceDir, { recursive: true });
+
+  try {
+    await execFileAsync('git', ['init'], { cwd: repoDir });
+    await fs.writeFile(path.join(sourceDir, 'Form.tsx'), 'export const Form = () => <TextField />;\n', 'utf8');
+    await fs.writeFile(path.join(sourceDir, 'notes.ts'), '// TODO: show the saved filter\nexport const notes = 1;\n', 'utf8');
+    await execFileAsync('git', ['add', 'tdf-hq-ui'], { cwd: repoDir });
+
+    const plain = await discoverImprovementIdea(repoDir, { statePath, persistState: false });
+    assert.match(plain.markdown, /^Lane: ui\nRule: text-field-label$/m);
+
+    let state = defaultLearningState();
+    for (let round = 0; round < 8; round += 1) state = applyOutcome(state, 'ui:text-field-label', 'no-change');
+    for (let round = 0; round < 4; round += 1) {
+      state = applyOutcome(applyOutcome(state, 'ui:todo', 'proposed'), 'ui:todo', 'merged');
+    }
+    await writeLearningState(learningStatePath, state);
+
+    const idea = await discoverImprovementIdea(repoDir, { statePath, learningStatePath, random: createSeededRandom(5) });
+    assert.equal(idea.arm, 'ui:todo');
+    assert.match(idea.markdown, /notes\.ts/);
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
