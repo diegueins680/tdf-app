@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The twenty-two requirements below are different in kind. Each
+no proof covers that much. The 101 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -36,6 +36,85 @@ completely, for every input in the declared domain.
 | MKT-OFFER-AMOUNT-FUNCTION-001 | `TDF.Directory.Policy.offerAmountAcceptable` | `fixed-exact`, `negotiable-non-negative`, `accepted-amount-bounds` | MKT-DEMAND-OFFER-001 |
 | MKT-AGREEMENT-COMPLETION-FUNCTION-001 | `TDF.Directory.Policy.agreementCompletionTarget`, `agreementParticipantCancelAllowed` | `completion-waits-for-balance`, `completion-completes-otherwise`, `cancel-rule` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-NEGOTIATION-TURN-FUNCTION-001 | `TDF.Directory.Policy.counterAllowedFor`, `acceptAllowedFor` | `accept-turn`, `counter-turn`, `one-side-at-a-time`, `last-mover-waits`, `closed-offers-refuse` | MKT-DEMAND-OFFER-001 |
+| PAY-COURSE-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.CourseCheckout.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | PAY-COURSE-PRICE-001 |
+| PAY-DOMO-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.DomoQuotes.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | PAY-DOMO-QUOTE-001 |
+| EVT-TICKET-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.EventTickets.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | EVT-TICKET-001 |
+| BOOK-SERVICE-BASIS-POINTS-FUNCTION-001 | `TDF.Commerce.ServiceBookings.roundBasisPoints` | `rounding`, `whole-and-nothing`, `bounds` | BOOK-PUBLIC-INTAKE-001 |
+| MKT-MERCH-SETTLEMENT-NET-FUNCTION-001 | `TDF.Commerce.MerchProcessorFee.settlementOrderNet` | `net-exact`, `net-sign` | MKT-MERCH-FEE-001 |
+| EVT-OPERATIONS-SAFE-ID-FUNCTION-001 | `TDF.EventOperations.Types.isSafePositiveInteger` | `safe-range` | EVT-OPERATIONS-COMMANDS-001 |
+| EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001 | `TDF.Events.TournamentBracket.thirdPlaceEffective` | `requested-with-four-pairs`, `never-below-four-pairs` | EVT-TOURNAMENT-001 |
+| EVT-TOURNAMENT-SIDE-FUNCTION-001 | `TDF.Events.TournamentBracket.sideFor` | `even-on-side-a`, `only-two-sides`, `neighbours-on-opposite-sides` | EVT-TOURNAMENT-001 |
+| COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001 | `TDF.Fans.ArtistSimilarity.playPoints` | `points-table`, `saturates-at-three`, `never-fewer-for-more` | COMMUNITY-ARTIST-SIMILARITY-001 |
+| EVT-INVOICE-PROVINCE-FUNCTION-001 | `TDF.Invoice.BuyerIdentity.provinceValid` | `province-codes`, `gap-refused` | EVT-TICKET-INVOICE-001 |
+| REP-CONFIDENCE-FUNCTION-001 | `TDF.Reputation.confidenceFor` | `confidence-bands`, `never-lower-for-more` | REP-SELF-SERVICE-001 |
+| PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001 | `TDF.Server.PaymentAvailability.payPhoneButtonConfirmationReady` | `all-four-parts`, `any-missing-part-blocks` | PAY-PAYPHONE-CARD-001 |
+| AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001 | `TDF.Social.AccountOwnership.deliveryEligible` | `all-three-conditions`, `undesignated-never-delivers` | AUTH-SOCIAL-OAUTH-001 |
+| SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001 | `TDF.Social.DiscoverAffinity.promotedCount` | `at-most-half-a-page`, `half-rounded-down` | SOCIAL-DISCOVER-AFFINITY-001 |
+| SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001 | `TDF.Social.DiscoverAffinity.runsAffinityStatement` | `gate-and-installation`, `gate-off-never-runs` | SOCIAL-DISCOVER-AFFINITY-001 |
+| SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001 | `TDF.Social.DiscoverAffinity.evidenceUnits`, `TDF.Social.DiscoverAffinity.interactionCap`, `TDF.Social.DiscoverAffinity.replyWeight` | `cap-and-weight`, `capped-weighted-sum`, `unit-bounds` | SOCIAL-DISCOVER-AFFINITY-001 |
+| MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001 | `TDF.Directory.Policy.nextRoundActor` | `other-participant`, `turn-returns-after-two-rounds` | MKT-DEMAND-OFFER-001 |
+| MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001 | `TDF.Directory.Policy.classifiedClosesOffers` | `closing-states`, `open-states-keep-offers`, `every-state-decided` | MKT-DEMAND-OFFER-001 |
+| DIR-PROFILE-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedProfileTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | DIR-PROFILE-AUTHORING-001 |
+| DIR-CLASSIFIED-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedClassifiedTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | DIR-CLASSIFIEDS-001 |
+| MKT-AGREEMENT-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedAgreementTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | MKT-AGREEMENT-001 |
+| MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedAgreementPaymentTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-APPLICATION-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedApplicationTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | MKT-DEMAND-OFFER-001 |
+| DIR-INVITATION-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedInvitationTransition` | `listed-moves`, `final-states-stay`, `same-state-allowed` | DIR-ENGAGEMENT-001 |
+| MKT-PRICE-MODE-TEXT-FUNCTION-001 | `TDF.Directory.Policy.priceModeText` | `wire-values`, `distinct-values` | MKT-DEMAND-OFFER-001 |
+| EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001 | `TDF.EventOperations.Types.eventLifecycleStateText` | `wire-values`, `distinct-values` | EVT-OPERATIONS-COMMANDS-001 |
+| EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001 | `TDF.EventOperations.Types.taskStatusText` | `wire-values`, `distinct-values` | EVT-OPERATIONS-COMMANDS-001 |
+| EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001 | `TDF.EventOperations.Types.raciRoleText` | `wire-values`, `distinct-values` | EVT-OPERATIONS-COMMANDS-001 |
+| MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001 | `TDF.MusicRelease.DDEX.ERN432.releaseKindText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-DDEX-001 |
+| MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001 | `TDF.MusicRelease.Loudness.loudnessFlagText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-LOUDNESS-001 |
+| MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001 | `TDF.MusicRelease.Loudness.measurementStateText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-LOUDNESS-001 |
+| MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001 | `TDF.MusicRelease.Loudness.checkStatusText` | `wire-values`, `distinct-values` | MEDIA-MUSIC-LOUDNESS-001 |
+| OPS-WORK-STATUS-TEXT-FUNCTION-001 | `TDF.Operations.Types.workStatusText` | `wire-values`, `distinct-values` | OPS-COMMAND-001 |
+| OPS-WORK-PRIORITY-TEXT-FUNCTION-001 | `TDF.Operations.Types.workPriorityText` | `wire-values`, `distinct-values` | OPS-COMMAND-001 |
+| EVT-INCENTIVE-ACTION-CODE-FUNCTION-001 | `TDF.Server.EventIncentive.actionCode` | `wire-values`, `distinct-values` | EVT-INCENTIVE-001 |
+| REC-DDEX-FAMILY-TEXT-FUNCTION-001 | `TDF.DDEX.Types.familyToText` | `wire-values`, `distinct-values` | REC-DDEX-001 |
+| REC-DDEX-FAMILY-PARSE-FUNCTION-001 | `TDF.DDEX.Types.textToFamily`, `TDF.DDEX.Types.familyToText` | `parse-table`, `round-trip` | REC-DDEX-001 |
+| MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001 | `TDF.MusicRelease.DDEX.ERN432.explicitText` | `explicit-values`, `distinct-values` | MEDIA-MUSIC-DDEX-001 |
+| MKT-APPLICATION-OPEN-FUNCTION-001 | `TDF.Directory.Policy.applicationIsOpen`, `TDF.Directory.Policy.openApplicationStatuses` | `open-states`, `decided-states-not-open`, `every-state-decided` | MKT-DEMAND-OFFER-001 |
+| MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.agreementTransitionAllowedFor`, `TDF.Directory.Policy.allowedAgreementTransition` | `party-moves`, `within-agreement-moves`, `administrator-only-resolves-disputes`, `provider-starts-buyer-completes` | MKT-AGREEMENT-001 |
+| ID-CLAIM-TRANSITION-FUNCTION-001 | `TDF.Directory.Policy.allowedClaimTransition` | `claim-moves`, `unknown-states-refused`, `final-states-stay`, `approved-only-revoked` | ID-CLAIM-REVIEW-001 |
+| DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001 | `TDF.Directory.Policy.publicSearchEligible` | `all-four-conditions`, `unpublished-never-listed`, `moderated-never-listed` | DIR-PROFILE-AUTHORING-001 |
+| DIR-AGE-ASSURANCE-GATE-FUNCTION-001 | `TDF.Directory.Policy.minorMayPublishOrRespond` | `accepted-assurances`, `missing-assurance-refused` | DIR-AGE-ASSURANCE-001 |
+| PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.safeToFallback` | `safe-outcomes`, `possible-charge-never-retried` | MKT-AGREEMENT-PAYMENT-001 |
+| MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001 | `TDF.MusicRelease.Loudness.stepMeasurement` | `measurement-steps`, `superseded-is-final`, `result-recorded-once` | MEDIA-MUSIC-LOUDNESS-001 |
+| MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.advanceExecution` | `execution-steps`, `succeeded-is-final`, `success-needs-verification`, `never-back-to-executing` | MKT-MERCH-REFUND-EXEC-001 |
+| ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001 | `TDF.ServerAuth.validGoogleIdTokenSegmentChar` | `character-set`, `ascii-only` | ID-SESSION-001 |
+| AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerAuth.isValidAuthEmailLocalChar` | `character-set`, `ascii-only` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerAuth.isValidAuthDomainChar` | `character-set`, `ascii-only` | AUTH-CREDENTIAL-INTAKE-001 |
+| EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001 | `TDF.Events.TournamentBracket.isAsciiDigit` | `character-set`, `ascii-only` | EVT-TOURNAMENT-001 |
+| CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailLocalChar` | `character-set`, `ascii-only` | CONTRACT-SEND-001 |
+| CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailDomainChar` | `character-set`, `ascii-only` | CONTRACT-SEND-001 |
+| MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001 | `TDF.MusicRelease.ContentValidation.isAsciiAlphaNum` | `character-set`, `ascii-only` | MEDIA-MUSIC-RELEASE-001 |
+| ART-PROFILE-SLUG-CHAR-FUNCTION-001 | `TDF.Profiles.Artist.isArtistProfileSlugAtom` | `character-set`, `ascii-only` | ART-SELF-SERVICE-001 |
+| ACADEMY-SLUG-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isAcademySlugAtom` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isValidAcademyEmailLocalChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isValidAcademyEmailDomainChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001 | `TDF.Server.SocialSync.isSocialSyncLabelChar` | `character-set`, `ascii-only` | SOCIAL-STAFF-TOOLS-001 |
+| FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isContentTypeParameterKeyChar` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isPathSeparator` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isValidFeedbackEmailLocalChar` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isValidDomainChar` | `character-set`, `ascii-only` | FEEDBACK-PUBLIC-INTAKE-001 |
+| AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isFacebookGraphIdChar` | `character-set`, `ascii-only` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isInstagramUsernameAtom` | `character-set`, `ascii-only` | AUTH-SOCIAL-OAUTH-001 |
+| PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerProposals.isValidProposalEmailLocalChar` | `character-set`, `ascii-only` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerProposals.isValidProposalDomainChar` | `character-set`, `ascii-only` | PROPOSAL-AUTHORING-001 |
+| SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.Trials.Server.isValidEmailLocalChar` | `character-set`, `ascii-only` | SCHOOL-PUBLIC-INTAKE-001 |
+| SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.Trials.Server.isValidEmailDomainChar` | `character-set`, `ascii-only` | SCHOOL-PUBLIC-INTAKE-001 |
+| INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001 | `TDF.API.Inventory.isPathSeparator` | `character-set`, `ascii-only` | INV-ASSET-ADMIN-001 |
+| INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001 | `TDF.API.Inventory.isUrlDelimiterUploadNameChar` | `character-set`, `ascii-only` | INV-ASSET-ADMIN-001 |
+| INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001 | `TDF.API.Inventory.isUploadBaseNameAtom` | `character-set`, `ascii-only` | INV-ASSET-ADMIN-001 |
+| ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isValidAdminEmailLocalChar` | `character-set`, `ascii-only` | ID-ADMIN-USER-CREATE-001 |
+| ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isValidAdminEmailDomainChar` | `character-set`, `ascii-only` | ID-ADMIN-USER-CREATE-001 |
+| ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isNonVisibleAscii` | `outside-visible-ascii`, `visible-ascii-passes` | AUTH-PUBLIC-001 |
+| AUTH-THROTTLE-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleLimit` | `listed-limits`, `limits-positive` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-THROTTLE-WINDOW-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleWindowSeconds` | `listed-windows`, `window-bounds` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleLockedOut`, `TDF.Auth.Throttle.authThrottleLimit` | `locked-at-the-limit`, `not-locked-below-five` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleOverLimit`, `TDF.Auth.Throttle.authThrottleLimit` | `over-beyond-the-limit`, `limit-itself-served` | AUTH-CREDENTIAL-INTAKE-001 |
+| AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.loginCounterLimit` | `listed-limits`, `wider-counter-not-lower` | AUTH-CREDENTIAL-INTAKE-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -88,10 +167,10 @@ decoder, or what a client does with it.
 
 ## Expression translator
 
-The five contracts below read whole function bodies, not one comparison. They share
-`scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
+The contracts below read whole function bodies, not one comparison. They share
+`scripts/lib/haskell_expr.py`, which accepts a small set of expressions:
 literals, names, `+ - *`, `div` by a positive literal, comparisons,
-`&&`, `||`, `if`, `max`, `min`, `not`, `toInteger`, `(maxBound :: Int)` style bounds
+`&&`, `||`, `if`, `max`, `min`, `not`, `even`, `odd`, `toInteger`, `(maxBound :: Int)` style bounds
 and functions the suite supplies.
 Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
 `Integer` is exact, and operands of different types are refused, as the compiler
@@ -100,27 +179,99 @@ A suite that supplies `fromInteger` chooses its result type; that choice is only
 assumption, so the result is refused wherever no operand of a declared type or the
 function's signature confirms it (under `toInteger`, or in a comparison of two such
 results), because the compiler would default it to `Integer` there and not wrap.
-Guards must end in one `otherwise`; a second clause, a block
-comment, an unknown name or any other construct stops the suite. The record and
+Guards must end in one `otherwise`; a second clause, an unknown name or any other
+construct stops the suite. Comments are removed first by a small lexer that follows
+the language's rules: line comments (a run of dashes followed by a symbol character
+is an operator, not a comment), nested block comments, and string and character
+literals, inside which a comment marker is text. The record and
 constructor declarations are matched whole, so an added field or constructor also
 stops it.
 
-Two kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
+Three kinds of value that are not numbers are accepted, for `==`, `/=` and pattern
 matching only. A data type whose constructors take no fields is read from its
-declaration; a value of it is the position of its constructor. A `Maybe` of a number
-or of such a constructor is a presence flag with a payload, built by `Just` and
-`Nothing`. A function written as several clauses is read with `function`: each
-pattern is `_`, a variable, a constructor, `Nothing` or `(Just variable)`, the first
-clause that matches decides, as in Haskell, and the clauses with their guards must
-cover every case of the declared domain, which the solver checks before anything is
-claimed. A literal pattern, a nested pattern, a `where` block, a `Maybe` result, an
-ordering comparison of such values or a clause placed after another definition is
-refused. Membership in a written-out, non-empty list (``x `elem` [a, b]``) is the
-disjunction of the equalities; a list given by name, an empty list or any other use
-of a list is refused. Text and records with fields are still outside the translator.
+declaration, which must derive `Eq`; a value of it is the position of its
+constructor. A text is a string: a literal whose only escapes are `\\`, `\"`, `\'`,
+`\n`, `\r` and `\t`, or an input of type
+`Text` when the module imports the strict `Data.Text` type and enables string
+literals for it. A `Maybe` of a number, a text or such a constructor is a presence
+flag with a payload, built by `Just` and `Nothing`; a function may return one.
+
+A character is its code point, from 0 to 1114111. Character literals (plain, the
+escapes above, and `\xNN`) are compared with `==`, `/=`, `<`, `<=`, `>` and `>=`,
+and `elem` and `notElem` accept a written-out list of characters or a string literal
+annotated `:: String`. `isDigit`, `isAsciiLower`, `isAsciiUpper`, `isAscii` and
+`isControl` are read as their fixed code-point ranges, and only when the module
+imports the name from `Data.Char` (in an import list, or by importing the whole
+module unqualified) and does not define it itself. Tests that depend on the Unicode
+tables (`isSpace`, `isAlpha`, `isAlphaNum`, `generalCategory` and the rest) are not
+read. Arithmetic on characters and comparison of a character with a number are
+refused.
+
+A function written as several clauses is read with `function`: each pattern is
+`_`, a variable, a constructor, `True`, `False`, a string literal, `Nothing` or
+`(Just variable)`, the first clause that matches decides, as in Haskell, and the
+clauses with their guards must cover every case of the declared domain, which the
+solver checks before anything is claimed. A clause may end in one `case` expression
+on a value or on a tuple of values, with one alternative per line; alternatives are
+read in order, a tuple pattern must have the size of the tuple, an alternative may
+carry guards, and the alternatives must cover every case of their clause. The case
+may be the whole body or the last operand of the body (`a && case ... of`). A
+clause may close with a `where` block of plain `name = expression` bindings, read
+in order; a binding that reuses a name already visible, or that takes parameters,
+is refused.
+
+Membership in a written-out, non-empty list (``x `elem` [a, b]``) is the
+disjunction of the equalities. A set written out in full with `Set.fromList [...]`
+of constructors, texts or tuples of them is read the same way for
+`` `Set.member` ``, when `Set` is the qualified name of `Data.Set` and of nothing
+else; a top-level set of constructors may be named by the suite. A list or set
+given any other way, a nested or second `case`, a `case` under guards, an ordering
+comparison of such values, string operations, records with fields or a clause
+placed after another definition are refused.
 `scripts/test-function-suites.py` checks the translator on concrete values
 (wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
+
+## Shared contract library and source pins
+
+The contracts from "Basis-point rounding" onward are built on
+`scripts/lib/function_contract.py`. A producer declares its inputs by their written
+types, applies the named definitions and states its claims; the library reads each
+one-line type signature, reads a data type from its declaration, keeps every
+fixed-width input inside its 64-bit range and every constructor input inside its
+declaration, and lowers the bodies with the translator above. Definitions that a
+body refers to (a constant, another function of the module) are named by the
+producer and read the same way. `even` and `odd` are recognized. Suites whose
+inputs include texts are written in the solver's combined logic (`ALL`) so strings
+and integers can be mixed; CVC5 replays them the same way.
+
+For these suites the surrounding module is checked mechanically on every run, in
+place of a person reading the file: the module must not redefine a name the
+translator gives a fixed meaning (`max`, `min`, `not`, `otherwise`, `even`, `elem`
+and the like), define an operator or a fixity, import the Prelude explicitly, use
+the C preprocessor, or enable `NoImplicitPrelude`, `RebindableSyntax`,
+`OverloadedLists`, `Strict`, `QuasiQuotes` or `TemplateHaskell`. A data type is read only when its own declaration
+derives `Eq`, so the equality of its constructors is the built-in one: a hand-written
+instance anywhere would then be a duplicate that does not compile. For the same reason a
+type whose constructors are members of a `Data.Set` must derive `Ord` in its declaration:
+the set finds a member with `compare`, and membership is read as equality with a listed member. The project's cabal file sets no default extension;
+that file is not read by the check.
+
+Every suite pins its whole source file by hash, so any edit to a pinned file,
+even far from the function, makes the suite refuse to run and its requirement
+UNPROVEN until the pin is updated. After reviewing the change run:
+
+```
+python3 scripts/repin-function-contracts.py
+```
+
+It reruns each affected producer of this library on the new text and rewrites the
+pin only if every claim, witness and mutation control still comes out as the report
+expects. If the function itself changed so that the contract no longer holds, or a
+mutation control no longer applies, nothing is rewritten and the contract needs a
+person. `--check` lists stale pins without changing anything. The older,
+hand-written suites are not handled by the tool; their pins still need the manual
+review recorded in their contract files.
 
 ## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001
 
@@ -450,6 +601,1345 @@ accepting and countering a first offer, the applicant accepting and countering a
 author counter, and an accepted offer refusing both. Which participant a session
 stands for and the round limit are outside this contract.
 
+## Basis-point rounding, course checkout — PAY-COURSE-BASIS-POINTS-FUNCTION-001
+
+Contract [course-basis-points-function.json](course-basis-points-function.json), producer
+`scripts/verify-course-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Basis-point rounding, Domo quotes — PAY-DOMO-BASIS-POINTS-FUNCTION-001
+
+Contract [domo-basis-points-function.json](domo-basis-points-function.json), producer
+`scripts/verify-domo-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Basis-point rounding, event tickets — EVT-TICKET-BASIS-POINTS-FUNCTION-001
+
+Contract [ticket-basis-points-function.json](ticket-basis-points-function.json), producer
+`scripts/verify-ticket-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Basis-point rounding, service bookings — BOOK-SERVICE-BASIS-POINTS-FUNCTION-001
+
+Contract [service-basis-points-function.json](service-basis-points-function.json), producer
+`scripts/verify-service-basis-points.py`. The amount ranges over every integer and the rate over every signed 64-bit value;
+the product is computed in Integer, so nothing wraps.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| rounding | 10000 r <= a b + 5000 < 10000 r + 10000 |
+| whole-and-nothing | b = 10000 implies r = a; b = 0 implies r = 0 |
+| bounds | 0 <= a <= 10^18 and 0 <= b <= 10000 imply 0 <= r <= a |
+
+Witnesses: half rounds up; below half rounds down; fifteen percent; negative half
+rounds up. Controls: truncates; rounds up; per mille; above the amount. Which
+amounts and rates callers pass, and the prices, taxes and fees computed from the
+result are outside this contract.
+
+## Store settlement order net — MKT-MERCH-SETTLEMENT-NET-FUNCTION-001
+
+Contract [merch-settlement-net-function.json](merch-settlement-net-function.json), producer
+`scripts/verify-merch-settlement-net.py`. The three amounts range over every signed 64-bit value and the result is an exact
+Integer, so it cannot wrap.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| net-exact | net = s - f + a over the integers |
+| net-sign | net < 0 iff s + a < f |
+
+Witnesses: refund beyond the net; no refund; beyond 64 bits. Controls: refund added;
+adjustment dropped; computed in 64 bits. How the three amounts are read from the
+settlement rows and what a negative line does to a settlement are outside this
+contract.
+
+## Event operations safe identifier — EVT-OPERATIONS-SAFE-ID-FUNCTION-001
+
+Contract [operations-safe-id-function.json](operations-safe-id-function.json), producer
+`scripts/verify-operations-safe-id.py`. The identifier ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| safe-range | safe(v) iff 1 <= v <= 2^53 - 1 |
+
+Witnesses: largest safe; first unsafe; zero refused. Controls: zero accepted; two to
+the 53 accepted; no upper limit. The handlers that call the function and whether an
+identifier in range exists are outside this contract.
+
+## Tournament third-place match — EVT-TOURNAMENT-THIRD-PLACE-FUNCTION-001
+
+Contract [tournament-third-place-function.json](tournament-third-place-function.json), producer
+`scripts/verify-tournament-third-place.py`. The request flag takes both truth values and the number of pairs ranges over every
+signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| requested-with-four-pairs | effective iff requested and pairs >= 4 |
+| never-below-four-pairs | pairs <= 3 implies not effective |
+
+Witnesses: four pairs requested; three pairs requested; not requested. Controls:
+three pairs enough; request ignored; five pairs needed. The draw size limits and how
+the bracket places the match are outside this contract.
+
+## Tournament bracket side — EVT-TOURNAMENT-SIDE-FUNCTION-001
+
+Contract [tournament-side-function.json](tournament-side-function.json), producer
+`scripts/verify-tournament-side.py`. The position ranges over every signed 64-bit value; the constructors of Side are
+read from the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| even-on-side-a | sideFor(p) = A iff p mod 2 = 0 |
+| only-two-sides | sideFor(p) is A or B |
+| neighbours-on-opposite-sides | q = p + 1 implies sideFor(p) /= sideFor(q) |
+
+Witnesses: position zero on a; position one on b; negative odd on b. Controls: sides
+swapped; everyone on a; odd on a. How positions are assigned to matches and pairs
+are outside this contract.
+
+## Artist similarity play points — COMMUNITY-SIMILARITY-PLAY-POINTS-FUNCTION-001
+
+Contract [similarity-play-points-function.json](similarity-play-points-function.json), producer
+`scripts/verify-similarity-play-points.py`. The number of plays ranges over every signed 64-bit value; the four guards are read
+in order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| points-table | points = 3 if n >= 10; 2 if n >= 3; 1 if n >= 1; else 0 |
+| saturates-at-three | 0 <= points <= 3 |
+| never-fewer-for-more | n <= k implies points(n) <= points(k) |
+
+Witnesses: ten plays; three plays; one play; no play. Controls: four points; two
+plays count as three; bands out of order. Which plays are eligible, the window and
+how the points enter the similarity weight are outside this contract.
+
+## Buyer identification province code — EVT-INVOICE-PROVINCE-FUNCTION-001
+
+Contract [invoice-province-function.json](invoice-province-function.json), producer
+`scripts/verify-invoice-province.py`. The province code ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| province-codes | valid(p) iff 1 <= p <= 24 or p = 30 |
+| gap-refused | 25 <= p <= 29 implies not valid(p) |
+
+Witnesses: first province; last province; issued abroad; zero refused. Controls:
+twenty five accepted; abroad refused; zero accepted. How the code is taken from an
+identification number and the check digit are outside this contract.
+
+## Reputation confidence band — REP-CONFIDENCE-FUNCTION-001
+
+Contract [reputation-confidence-function.json](reputation-confidence-function.json), producer
+`scripts/verify-reputation-confidence.py`. The number of ratings ranges over every signed 64-bit value; the constructors of
+Confidence are read from the source and compared in declaration order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| confidence-bands | band = Forming if n <= 2; Low if n <= 7; Moderate if n <= 24; else High |
+| never-lower-for-more | n <= k implies band(n) <= band(k) |
+
+Witnesses: two ratings forming; three ratings low; eight ratings moderate; twenty
+five ratings high. Controls: low from two; high from twenty; bands out of order.
+Which ratings count and how the band is shown are outside this contract.
+
+## PayPhone Button confirmation readiness — PAY-PAYPHONE-CONFIRMATION-READY-FUNCTION-001
+
+Contract [payphone-confirmation-ready-function.json](payphone-confirmation-ready-function.json), producer
+`scripts/verify-payphone-confirmation-ready.py`. The four flags take every combination of truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| all-four-parts | ready iff worker and permitted and intake and key |
+| any-missing-part-blocks | any part missing implies not ready |
+
+Witnesses: everything available; worker missing; key missing. Controls: worker not
+needed; key not needed; either intake part. How each flag is determined and what the
+checkout does with the result are outside this contract.
+
+## Social account delivery eligibility — AUTH-SOCIAL-DELIVERY-ELIGIBLE-FUNCTION-001
+
+Contract [social-delivery-eligible-function.json](social-delivery-eligible-function.json), producer
+`scripts/verify-social-delivery-eligible.py`. The three flags take every combination of truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| all-three-conditions | eligible iff designated and connected and hasToken |
+| undesignated-never-delivers | not designated implies not eligible |
+
+Witnesses: designated connected with token; disconnected; no token. Controls:
+designation not needed; token not needed; connected or token. How the flags are read
+from the stored account and whether the token is still valid are outside this
+contract.
+
+## Discover promoted candidate count — SOCIAL-DISCOVER-PROMOTED-COUNT-FUNCTION-001
+
+Contract [discover-promoted-count-function.json](discover-promoted-count-function.json), producer
+`scripts/verify-discover-promoted-count.py`. The page size ranges over every signed 64-bit value.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| at-most-half-a-page | c >= 0 and 2 c <= max(0, s) |
+| half-rounded-down | s >= 0 implies 2 c <= s < 2 c + 2 |
+
+Witnesses: page of twenty; page of seven; page of one; negative page size. Controls:
+rounded up; negative size kept; a third. The page size limits and which candidates
+are promoted are outside this contract.
+
+## Discover affinity statement gate — SOCIAL-DISCOVER-AFFINITY-GATE-FUNCTION-001
+
+Contract [discover-affinity-gate-function.json](discover-affinity-gate-function.json), producer
+`scripts/verify-discover-affinity-gate.py`. Both flags take both truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| gate-and-installation | runs iff gateOn and installed |
+| gate-off-never-runs | not gateOn implies not runs |
+
+Witnesses: gate on and installed; not installed; gate off. Controls: gate ignored;
+installation ignored; either is enough. How the gate and the installation are
+detected, and the opt-out of the actor are outside this contract.
+
+## Discover interaction evidence units — SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001
+
+Contract [discover-evidence-units-function.json](discover-evidence-units-function.json), producer
+`scripts/verify-discover-evidence-units.py`. The cap and the reply weight are read from their own definitions. The counts range
+over every signed 64-bit value with wrapping arithmetic; the claims about the sum
+assume counts between minus and plus one thousand million.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| cap-and-weight | interactionCap = 20 and replyWeight = 2 |
+| capped-weighted-sum | units = min(20, max(0, x) + 2 max(0, y)) |
+| unit-bounds | 0 <= units <= 20 |
+
+Witnesses: capped; reply counts twice; negative counts ignored; huge reply count
+wraps. Controls: uncapped; replies unweighted; negative reactions subtract; cap of
+thirty. How reactions and replies are counted, the window and how units order
+candidates are outside this contract.
+
+## Negotiation next round actor — MKT-NEGOTIATION-NEXT-ACTOR-FUNCTION-001
+
+Contract [negotiation-next-actor-function.json](negotiation-next-actor-function.json), producer
+`scripts/verify-negotiation-next-actor.py`. The actor ranges over the two constructors of NegotiationActor, read from the
+source; the function is applied twice for the round-trip claim.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| other-participant | next(a) /= a |
+| turn-returns-after-two-rounds | next(next(a)) = a |
+
+Witnesses: author follows applicant; applicant follows author. Controls: applicant
+moves twice; author moves twice. The validity of a whole chain of rounds and who a
+session stands for are outside this contract.
+
+## Classified states that close offers — MKT-CLASSIFIED-CLOSES-OFFERS-FUNCTION-001
+
+Contract [classified-closes-offers-function.json](classified-closes-offers-function.json), producer
+`scripts/verify-classified-closes-offers.py`. The status ranges over the nine constructors of ClassifiedStatus, read from the
+source with the written-out list of closing states.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| closing-states | closes(s) iff s in {filled, expired, withdrawn, moderated, rejected} |
+| open-states-keep-offers | s in {draft, pending moderation, published, paused} implies not closes(s) |
+| every-state-decided | every status is in one of the two groups |
+
+Witnesses: filled closes; paused keeps; published keeps. Controls: pausing closes;
+expired keeps; tenth state. The reason recorded on a closed offer and the statements
+that close the offers are outside this contract.
+
+## Directory profile moves — DIR-PROFILE-TRANSITION-FUNCTION-001
+
+Contract [profile-transition-function.json](profile-transition-function.json), producer
+`scripts/verify-profile-transition.py`. Both states range over the 7 constructors of ProfileStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: ProfileDraft to ProfilePendingReview; ProfileDraft to ProfilePublished;
+ProfileDraft to ProfileArchived; ProfilePendingReview to ProfileDraft;
+ProfilePendingReview to ProfilePublished; ProfilePendingReview to ProfileSuspended;
+ProfilePublished to ProfilePaused; ProfilePublished to ProfileArchived;
+ProfilePublished to ProfileSuspended; ProfilePublished to ProfileMerged;
+ProfilePaused to ProfilePublished; ProfilePaused to ProfileArchived; ProfilePaused
+to ProfileSuspended; ProfileSuspended to ProfilePublished; ProfileSuspended to
+ProfileArchived. Witnesses: listed move allowed; reverse move refused; final state
+kept. Controls: move reversed; final state left; same state refused. Who may request
+a move, the conditions the handlers add and the database constraints on the stored
+state are outside this contract.
+
+## Classified moves — DIR-CLASSIFIED-TRANSITION-FUNCTION-001
+
+Contract [classified-transition-function.json](classified-transition-function.json), producer
+`scripts/verify-classified-transition.py`. Both states range over the 9 constructors of ClassifiedStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: Draft to PendingModeration; Draft to Published; Draft to Withdrawn;
+PendingModeration to Published; PendingModeration to Withdrawn; PendingModeration to
+Rejected; Published to Paused; Published to Filled; Published to Expired; Published
+to Withdrawn; Published to Moderated; Paused to Published; Paused to Filled; Paused
+to Expired; Paused to Withdrawn; Paused to Moderated; Filled to Published; Expired
+to Published; Expired to Withdrawn; Rejected to Draft; Rejected to Withdrawn;
+Moderated to Draft; Moderated to Withdrawn. Witnesses: listed move allowed; reverse
+move refused; final state kept. Controls: move reversed; final state left; same
+state refused. Who may request a move, the conditions the handlers add and the
+database constraints on the stored state are outside this contract.
+
+## Agreement moves — MKT-AGREEMENT-TRANSITION-FUNCTION-001
+
+Contract [agreement-transition-function.json](agreement-transition-function.json), producer
+`scripts/verify-agreement-transition.py`. Both states range over the 8 constructors of AgreementStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: AgreementPendingDeposit to AgreementConfirmed; AgreementPendingDeposit to
+AgreementCancelled; AgreementPendingDeposit to AgreementExpired; AgreementConfirmed
+to AgreementInProgress; AgreementConfirmed to AgreementBalanceDue;
+AgreementConfirmed to AgreementCompleted; AgreementConfirmed to AgreementCancelled;
+AgreementConfirmed to AgreementDisputed; AgreementInProgress to AgreementBalanceDue;
+AgreementInProgress to AgreementCompleted; AgreementInProgress to
+AgreementCancelled; AgreementInProgress to AgreementDisputed; AgreementBalanceDue to
+AgreementCompleted; AgreementBalanceDue to AgreementDisputed; AgreementDisputed to
+AgreementCompleted; AgreementDisputed to AgreementCancelled. Witnesses: listed move
+allowed; reverse move refused; final state kept. Controls: move reversed; final
+state left; same state refused. Who may request a move, the conditions the handlers
+add and the database constraints on the stored state are outside this contract.
+
+## Agreement payment moves — MKT-AGREEMENT-PAYMENT-TRANSITION-FUNCTION-001
+
+Contract [agreement-payment-transition-function.json](agreement-payment-transition-function.json), producer
+`scripts/verify-agreement-payment-transition.py`. Both states range over the 4 constructors of AgreementPaymentStatus, read from the
+source together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: AgreementPaymentPending to AgreementPaymentPaid; AgreementPaymentPending to
+AgreementPaymentExpired; AgreementPaymentPending to AgreementPaymentCancelled.
+Witnesses: listed move allowed; reverse move refused; final state kept. Controls:
+move reversed; final state left; same state refused. Who may request a move, the
+conditions the handlers add and the database constraints on the stored state are
+outside this contract.
+
+## Application moves — MKT-APPLICATION-TRANSITION-FUNCTION-001
+
+Contract [application-transition-function.json](application-transition-function.json), producer
+`scripts/verify-application-transition.py`. Both states range over the 11 constructors of ApplicationStatus, read from the
+source together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: ApplicationSubmitted to ApplicationViewed; ApplicationSubmitted to
+ApplicationShortlisted; ApplicationSubmitted to ApplicationCounteredByAuthor;
+ApplicationSubmitted to ApplicationAccepted; ApplicationSubmitted to
+ApplicationRejected; ApplicationSubmitted to ApplicationWithdrawn;
+ApplicationSubmitted to ApplicationExpired; ApplicationViewed to
+ApplicationShortlisted; ApplicationViewed to ApplicationCounteredByAuthor;
+ApplicationViewed to ApplicationAccepted; ApplicationViewed to ApplicationRejected;
+ApplicationViewed to ApplicationWithdrawn; ApplicationViewed to ApplicationExpired;
+ApplicationShortlisted to ApplicationCounteredByAuthor; ApplicationShortlisted to
+ApplicationAccepted; ApplicationShortlisted to ApplicationRejected;
+ApplicationShortlisted to ApplicationWithdrawn; ApplicationShortlisted to
+ApplicationExpired; ApplicationCounteredByAuthor to ApplicationCounteredByApplicant;
+ApplicationCounteredByAuthor to ApplicationAccepted; ApplicationCounteredByAuthor to
+ApplicationRejected; ApplicationCounteredByAuthor to ApplicationWithdrawn;
+ApplicationCounteredByAuthor to ApplicationExpired; ApplicationCounteredByApplicant
+to ApplicationCounteredByAuthor; ApplicationCounteredByApplicant to
+ApplicationAccepted; ApplicationCounteredByApplicant to ApplicationRejected;
+ApplicationCounteredByApplicant to ApplicationWithdrawn;
+ApplicationCounteredByApplicant to ApplicationExpired; ApplicationAccepted to
+ApplicationWithdrawn; ApplicationAccepted to ApplicationConversationOpen;
+ApplicationAccepted to ApplicationConverted; ApplicationConversationOpen to
+ApplicationWithdrawn; ApplicationConversationOpen to ApplicationConverted.
+Witnesses: listed move allowed; reverse move refused; final state kept. Controls:
+move reversed; final state left; same state refused. Who may request a move, the
+conditions the handlers add and the database constraints on the stored state are
+outside this contract.
+
+## Directory invitation moves — DIR-INVITATION-TRANSITION-FUNCTION-001
+
+Contract [invitation-transition-function.json](invitation-transition-function.json), producer
+`scripts/verify-invitation-transition.py`. Both states range over the 8 constructors of InvitationStatus, read from the source
+together with the written-out set of moves.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-moves | allowed(a, b) iff a = b or (a, b) is a listed move |
+| final-states-stay | a final and a /= b implies not allowed(a, b) |
+| same-state-allowed | allowed(a, a) |
+
+Moves: InvitationPending to InvitationAccepted; InvitationPending to
+InvitationDeclined; InvitationPending to InvitationWithdrawn; InvitationPending to
+InvitationBlocked; InvitationPending to InvitationExpired; InvitationAccepted to
+InvitationWithdrawn; InvitationAccepted to InvitationBlocked; InvitationAccepted to
+InvitationConversationOpen; InvitationAccepted to InvitationConverted;
+InvitationConversationOpen to InvitationWithdrawn; InvitationConversationOpen to
+InvitationBlocked; InvitationConversationOpen to InvitationConverted. Witnesses:
+listed move allowed; reverse move refused; final state kept. Controls: move
+reversed; final state left; same state refused. Who may request a move, the
+conditions the handlers add and the database constraints on the stored state are
+outside this contract.
+
+## Price mode text — MKT-PRICE-MODE-TEXT-FUNCTION-001
+
+Contract [price-mode-text-function.json](price-mode-text-function.json), producer
+`scripts/verify-price-mode-text.py`. The value ranges over the 3 constructors of PriceMode, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | priceModeText(v) is the listed text of v |
+| distinct-values | v /= w implies priceModeText(v) /= priceModeText(w) |
+
+Witnesses: price open written; price fixed written. Controls: two values share a
+text; text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Event lifecycle state text — EVT-OPERATIONS-LIFECYCLE-TEXT-FUNCTION-001
+
+Contract [operations-lifecycle-text-function.json](operations-lifecycle-text-function.json), producer
+`scripts/verify-operations-lifecycle-text.py`. The value ranges over the 14 constructors of EventLifecycleState, read from the
+source; the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | eventLifecycleStateText(v) is the listed text of v |
+| distinct-values | v /= w implies eventLifecycleStateText(v) /= eventLifecycleStateText(w) |
+
+Witnesses: draft written; cancelled written. Controls: two values share a text; text
+changed. The columns, constraints and clients that use the texts, and any parser of
+the same texts are outside this contract.
+
+## Event task status text — EVT-OPERATIONS-TASK-STATUS-TEXT-FUNCTION-001
+
+Contract [operations-task-status-text-function.json](operations-task-status-text-function.json), producer
+`scripts/verify-operations-task-status-text.py`. The value ranges over the 5 constructors of EventTaskStatus, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | taskStatusText(v) is the listed text of v |
+| distinct-values | v /= w implies taskStatusText(v) /= taskStatusText(w) |
+
+Witnesses: task planned written; task cancelled written. Controls: two values share
+a text; text changed. The columns, constraints and clients that use the texts, and
+any parser of the same texts are outside this contract.
+
+## RACI role text — EVT-OPERATIONS-RACI-ROLE-TEXT-FUNCTION-001
+
+Contract [operations-raci-role-text-function.json](operations-raci-role-text-function.json), producer
+`scripts/verify-operations-raci-role-text.py`. The value ranges over the 4 constructors of EventRaciRole, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | raciRoleText(v) is the listed text of v |
+| distinct-values | v /= w implies raciRoleText(v) /= raciRoleText(w) |
+
+Witnesses: raci responsible written; raci informed written. Controls: two values
+share a text; text changed. The columns, constraints and clients that use the texts,
+and any parser of the same texts are outside this contract.
+
+## ERN release kind text — MEDIA-DDEX-RELEASE-KIND-TEXT-FUNCTION-001
+
+Contract [ern-release-kind-text-function.json](ern-release-kind-text-function.json), producer
+`scripts/verify-ern-release-kind-text.py`. The value ranges over the 3 constructors of Ern432ReleaseKind, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | releaseKindText(v) is the listed text of v |
+| distinct-values | v /= w implies releaseKindText(v) /= releaseKindText(w) |
+
+Witnesses: ern single written; ern album written. Controls: two values share a text;
+text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Loudness flag text — MEDIA-LOUDNESS-FLAG-TEXT-FUNCTION-001
+
+Contract [loudness-flag-text-function.json](loudness-flag-text-function.json), producer
+`scripts/verify-loudness-flag-text.py`. The value ranges over the 3 constructors of LoudnessFlag, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | loudnessFlagText(v) is the listed text of v |
+| distinct-values | v /= w implies loudnessFlagText(v) /= loudnessFlagText(w) |
+
+Witnesses: too loud written; true peak over written. Controls: two values share a
+text; text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Loudness measurement state text — MEDIA-LOUDNESS-MEASUREMENT-STATE-TEXT-FUNCTION-001
+
+Contract [loudness-measurement-state-text-function.json](loudness-measurement-state-text-function.json), producer
+`scripts/verify-loudness-measurement-state-text.py`. The value ranges over the 4 constructors of MeasurementState, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | measurementStateText(v) is the listed text of v |
+| distinct-values | v /= w implies measurementStateText(v) /= measurementStateText(w) |
+
+Witnesses: pending written; superseded written. Controls: two values share a text;
+text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Loudness check status text — MEDIA-LOUDNESS-CHECK-STATUS-TEXT-FUNCTION-001
+
+Contract [loudness-check-status-text-function.json](loudness-check-status-text-function.json), producer
+`scripts/verify-loudness-check-status-text.py`. The value ranges over the 5 constructors of CheckStatus, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | checkStatusText(v) is the listed text of v |
+| distinct-values | v /= w implies checkStatusText(v) /= checkStatusText(w) |
+
+Witnesses: check pass written; check not measured written. Controls: two values
+share a text; text changed. The columns, constraints and clients that use the texts,
+and any parser of the same texts are outside this contract.
+
+## Work item status text — OPS-WORK-STATUS-TEXT-FUNCTION-001
+
+Contract [work-status-text-function.json](work-status-text-function.json), producer
+`scripts/verify-work-status-text.py`. The value ranges over the 7 constructors of WorkStatus, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | workStatusText(v) is the listed text of v |
+| distinct-values | v /= w implies workStatusText(v) /= workStatusText(w) |
+
+Witnesses: work new written; work archived written. Controls: two values share a
+text; text changed. The columns, constraints and clients that use the texts, and any
+parser of the same texts are outside this contract.
+
+## Work item priority text — OPS-WORK-PRIORITY-TEXT-FUNCTION-001
+
+Contract [work-priority-text-function.json](work-priority-text-function.json), producer
+`scripts/verify-work-priority-text.py`. The value ranges over the 4 constructors of WorkPriority, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | workPriorityText(v) is the listed text of v |
+| distinct-values | v /= w implies workPriorityText(v) /= workPriorityText(w) |
+
+Witnesses: urgent written; low written. Controls: two values share a text; text
+changed. The columns, constraints and clients that use the texts, and any parser of
+the same texts are outside this contract.
+
+## Incentive action code — EVT-INCENTIVE-ACTION-CODE-FUNCTION-001
+
+Contract [incentive-action-code-function.json](incentive-action-code-function.json), producer
+`scripts/verify-incentive-action-code.py`. The value ranges over the 3 constructors of IncentiveAction, read from the source;
+the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | actionCode(v) is the listed text of v |
+| distinct-values | v /= w implies actionCode(v) /= actionCode(w) |
+
+Witnesses: account action written; moment action written. Controls: two values share
+a text; text changed. The columns, constraints and clients that use the texts, and
+any parser of the same texts are outside this contract.
+
+## DDEX message family text — REC-DDEX-FAMILY-TEXT-FUNCTION-001
+
+Contract [ddex-family-text-function.json](ddex-family-text-function.json), producer
+`scripts/verify-ddex-family-text.py`. The value ranges over the 4 constructors of DdexFamily, read from the source; the
+texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| wire-values | familyToText(v) is the listed text of v |
+| distinct-values | v /= w implies familyToText(v) /= familyToText(w) |
+
+Witnesses: family e r n written; family m e a d written. Controls: two values share
+a text; text changed. The columns, constraints and clients that use the texts, and
+any parser of the same texts are outside this contract.
+
+## DDEX message family parser — REC-DDEX-FAMILY-PARSE-FUNCTION-001
+
+Contract [ddex-family-parse-function.json](ddex-family-parse-function.json), producer
+`scripts/verify-ddex-family-parse.py`. The text ranges over every string and the family over the four constructors of
+DdexFamily, read from the source; the parser is applied to the result of the writer
+for the round trip.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| parse-table | textToFamily(t) = Just f iff t is the listed text of f |
+| round-trip | textToFamily(familyToText(f)) = Just f |
+
+Witnesses: ern read; lower case refused; empty text refused. Controls: rin read as
+ern; everything read; writer in lower case. Normalization by callers and the
+documents the family is taken from are outside this contract.
+
+## ERN parental warning text — MEDIA-DDEX-EXPLICIT-TEXT-FUNCTION-001
+
+Contract [ern-explicit-text-function.json](ern-explicit-text-function.json), producer
+`scripts/verify-ern-explicit-text.py`. The flag takes both truth values; the texts are compared as strings.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| explicit-values | explicitText(True) = "Explicit" and explicitText(False) = "NotExplicit" |
+| distinct-values | explicitText(True) /= explicitText(False) |
+
+Witnesses: explicit written; not explicit written. Controls: both not explicit;
+spaced text. Where the flag comes from and the other parental warning values of the
+standard are outside this contract.
+
+## Open application states — MKT-APPLICATION-OPEN-FUNCTION-001
+
+Contract [application-open-function.json](application-open-function.json), producer
+`scripts/verify-application-open.py`. The status ranges over the eleven constructors of ApplicationStatus, read from the
+source with the written-out set openApplicationStatuses.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| open-states | open(s) iff s is one of the five open states |
+| decided-states-not-open | s in the six other states implies not open(s) |
+| every-state-decided | every status is in one of the two groups |
+
+Witnesses: submitted open; countered open; accepted not open. Controls: counter by
+applicant closed; accepted open; twelfth state. What the callers do with an open
+application are outside this contract.
+
+## Agreement moves by party — MKT-AGREEMENT-PARTY-TRANSITION-FUNCTION-001
+
+Contract [agreement-party-transition-function.json](agreement-party-transition-function.json), producer
+`scripts/verify-agreement-party-transition.py`. The party ranges over the three constructors of AgreementParty and both states over
+the eight of AgreementStatus, read from the source; the case expression is read with
+its wildcard alternatives in order, and allowedAgreementTransition is read from its
+own definition.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| party-moves | allowedFor(p, a, b) iff (p, a, b) is one of the 17 listed triples |
+| within-agreement-moves | allowedFor(p, a, b) implies a /= b and allowedAgreementTransition(a, b) |
+| administrator-only-resolves-disputes | allowedFor(p, a, b) implies (p = administrator iff a = disputed) |
+| provider-starts-buyer-completes | allowedFor and b = in progress implies p = provider; allowedFor and b = completed and a /= disputed implies p = buyer |
+
+Buyer: pending deposit to cancelled; confirmed to completed, cancelled or disputed;
+in progress to completed, cancelled or disputed; balance due to disputed. Provider:
+pending deposit to cancelled; confirmed to in progress, cancelled or disputed; in
+progress to cancelled or disputed; balance due to disputed. Administrator: disputed
+to completed or cancelled. Witnesses: provider starts work; buyer completes;
+administrator resolves dispute; buyer cannot start work. Controls: buyer starts
+work; administrator acts anywhere; balance dispute refused; agreement moves not
+checked. The moves the system makes by itself, the handlers and the payments tied to
+a move are outside this contract.
+
+## Directory claim moves — ID-CLAIM-TRANSITION-FUNCTION-001
+
+Contract [claim-transition-function.json](claim-transition-function.json), producer
+`scripts/verify-claim-transition.py`. Both states range over every string; the eight states and the twelve moves are the
+written-out sets of the where block, read from the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| claim-moves | allowed(a, b) iff (a = b and a is a state) or (a, b) is a listed move |
+| unknown-states-refused | allowed(a, b) implies a and b are states |
+| final-states-stay | a in {withdrawn, revoked} and a /= b implies not allowed(a, b) |
+| approved-only-revoked | a = approved and allowed(a, b) implies b in {approved, revoked} |
+
+Moves: draft to submitted or withdrawn; submitted to under_review or withdrawn;
+under_review to approved, rejected, more_evidence_requested or withdrawn;
+more_evidence_requested to submitted or withdrawn; rejected to submitted; approved
+to revoked. Witnesses: draft submitted; approved revoked; revoked stays revoked;
+unknown state refused against itself. Controls: revocation reversed; rejected
+approved directly; unknown state kept; approved resubmitted. Who may decide a claim,
+the evidence required and the database constraint on the stored state are outside
+this contract.
+
+## Public search eligibility — DIR-PUBLIC-SEARCH-ELIGIBLE-FUNCTION-001
+
+Contract [public-search-eligible-function.json](public-search-eligible-function.json), producer
+`scripts/verify-public-search-eligible.py`. The three texts range over every string and the flag over both truth values.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| all-four-conditions | eligible iff l = "published" and v = "public" and m = "allowed" and current |
+| unpublished-never-listed | l /= "published" implies not eligible |
+| moderated-never-listed | m /= "allowed" implies not eligible |
+
+Witnesses: published public allowed current; draft kept out; capitalized text kept
+out; stale record kept out. Controls: lifecycle ignored; currency ignored;
+moderation ignored. How the callers compute the three texts and the flag, and the
+search queries themselves are outside this contract.
+
+## Age assurance gate — DIR-AGE-ASSURANCE-GATE-FUNCTION-001
+
+Contract [age-assurance-gate-function.json](age-assurance-gate-function.json), producer
+`scripts/verify-age-assurance-gate.py`. The assurance value ranges over every string; the accepted values are the written-
+out list in the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-assurances | may(a) iff a in {"adult_attested", "adult_verified", "guardian_approved"} |
+| missing-assurance-refused | a in {"", "unknown", "guardian_pending"} implies not may(a) |
+
+Witnesses: guardian approved accepted; adult attested accepted; empty value refused.
+Controls: guardian approval not accepted; pending guardian accepted; empty value
+accepted. How an assurance value is recorded and which actions the callers gate with
+it are outside this contract.
+
+## Payment provider fallback safety — PAY-PROVIDER-FALLBACK-SAFE-FUNCTION-001
+
+Contract [provider-fallback-safe-function.json](provider-fallback-safe-function.json), producer
+`scripts/verify-provider-fallback-safe.py`. The outcome ranges over the five constructors of ProviderOutcomeCertainty, read from
+the source; the case expression is read alternative by alternative.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| safe-outcomes | safe(o) iff o in {not contacted, rejected before creation, confirmed no charge} |
+| possible-charge-never-retried | o in {ambiguous, succeeded} implies not safe(o) |
+
+Witnesses: not contacted safe; ambiguous not safe; succeeded not safe. Controls:
+ambiguous retried; confirmed no charge blocked. How provider answers are classified
+and what the caller does after a refusal are outside this contract.
+
+## Loudness measurement lifecycle — MEDIA-LOUDNESS-MEASUREMENT-STEP-FUNCTION-001
+
+Contract [loudness-measurement-step-function.json](loudness-measurement-step-function.json), producer
+`scripts/verify-loudness-measurement-step.py`. The state ranges over the four constructors of MeasurementState and the event over
+the three of MeasurementEvent, read from the source; the case expression on the pair
+is read with its wildcard alternatives in order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| measurement-steps | stepMeasurement(s, e) is the listed next state or Nothing, for all twelve pairs |
+| superseded-is-final | s = superseded implies stepMeasurement(s, e) = Nothing |
+| result-recorded-once | e /= supersede and s /= pending implies stepMeasurement(s, e) = Nothing |
+
+Witnesses: pending measured; failed superseded; measured not measured again.
+Controls: superseded reopened; failure recorded anywhere; superseding marks failed.
+The database trigger, the worker that produces results and what superseding does to
+the files are outside this contract.
+
+## Store refund execution lifecycle — MKT-MERCH-REFUND-EXECUTION-STEP-FUNCTION-001
+
+Contract [refund-execution-step-function.json](refund-execution-step-function.json), producer
+`scripts/verify-refund-execution-step.py`. The state ranges over the four constructors of ExecutionState and the event over the
+three of ExecutionEvent, read from the source; the clauses are read in order, the
+last one refusing everything else.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| execution-steps | advanceExecution(s, e) is the listed next state or Nothing, for all twelve pairs |
+| succeeded-is-final | s = succeeded implies advanceExecution(s, e) = Nothing |
+| success-needs-verification | advanceExecution(s, e) = Just succeeded implies e = verified complete |
+| never-back-to-executing | advanceExecution(s, e) /= Just executing |
+
+Witnesses: provider named refund; readback verified; readback does not become
+unknown. Controls: unlisted steps restart; named refund counts as success; succeeded
+verified again. The provider transport, the permit that starts an execution and the
+balances a refund holds are outside this contract.
+
+## Google identity token segment characters — ID-GOOGLE-TOKEN-SEGMENT-CHAR-FUNCTION-001
+
+Contract [google-token-segment-char-function.json](google-token-segment-char-function.json), producer
+`scripts/verify-google-token-segment-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | validGoogleIdTokenSegmentChar(c) iff c is one of A to Z, a to z, 0 to 9 and the characters - _ |
+| ascii-only | c beyond code point 127 implies not validGoogleIdTokenSegmentChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Sign-in email local part characters — AUTH-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [auth-email-local-char-function.json](auth-email-local-char-function.json), producer
+`scripts/verify-auth-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAuthEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidAuthEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Sign-in email domain label characters — AUTH-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [auth-email-domain-char-function.json](auth-email-domain-char-function.json), producer
+`scripts/verify-auth-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAuthDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidAuthDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Tournament ASCII digit — EVT-TOURNAMENT-DIGIT-CHAR-FUNCTION-001
+
+Contract [tournament-digit-char-function.json](tournament-digit-char-function.json), producer
+`scripts/verify-tournament-digit-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Contract recipient email local part characters — CONTRACT-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [contract-email-local-char-function.json](contract-email-local-char-function.json), producer
+`scripts/verify-contract-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidContractEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidContractEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Contract recipient email domain label characters — CONTRACT-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [contract-email-domain-char-function.json](contract-email-domain-char-function.json), producer
+`scripts/verify-contract-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidContractEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidContractEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Release identifier alphanumeric characters — MEDIA-RELEASE-ALPHANUMERIC-CHAR-FUNCTION-001
+
+Contract [release-alphanumeric-char-function.json](release-alphanumeric-char-function.json), producer
+`scripts/verify-release-alphanumeric-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiAlphaNum(c) iff c is one of a to z, A to Z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiAlphaNum(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Artist profile slug characters — ART-PROFILE-SLUG-CHAR-FUNCTION-001
+
+Contract [artist-slug-char-function.json](artist-slug-char-function.json), producer
+`scripts/verify-artist-slug-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isArtistProfileSlugAtom(c) iff c is one of a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isArtistProfileSlugAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy slug characters — ACADEMY-SLUG-CHAR-FUNCTION-001
+
+Contract [academy-slug-char-function.json](academy-slug-char-function.json), producer
+`scripts/verify-academy-slug-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAcademySlugAtom(c) iff c is one of a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAcademySlugAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy email local part characters — ACADEMY-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [academy-email-local-char-function.json](academy-email-local-char-function.json), producer
+`scripts/verify-academy-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAcademyEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidAcademyEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy email domain label characters — ACADEMY-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [academy-email-domain-char-function.json](academy-email-domain-char-function.json), producer
+`scripts/verify-academy-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAcademyEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidAcademyEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Social sync label characters — SOCIAL-SYNC-LABEL-CHAR-FUNCTION-001
+
+Contract [social-sync-label-char-function.json](social-sync-label-char-function.json), producer
+`scripts/verify-social-sync-label-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isSocialSyncLabelChar(c) iff c is one of 0 to 9, a to z, A to Z and the characters - _ |
+| ascii-only | c beyond code point 127 implies not isSocialSyncLabelChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Attachment content type parameter key characters — FEEDBACK-CONTENT-TYPE-KEY-CHAR-FUNCTION-001
+
+Contract [feedback-content-type-key-char-function.json](feedback-content-type-key-char-function.json), producer
+`scripts/verify-feedback-content-type-key-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isContentTypeParameterKeyChar(c) iff c is one of a to z, 0 to 9 and the characters - * |
+| ascii-only | c beyond code point 127 implies not isContentTypeParameterKeyChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Attachment name path separators — FEEDBACK-PATH-SEPARATOR-CHAR-FUNCTION-001
+
+Contract [feedback-path-separator-char-function.json](feedback-path-separator-char-function.json), producer
+`scripts/verify-feedback-path-separator-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPathSeparator(c) iff c is one of / to / and the character backslash |
+| ascii-only | c beyond code point 127 implies not isPathSeparator(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Feedback email local part characters — FEEDBACK-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [feedback-email-local-char-function.json](feedback-email-local-char-function.json), producer
+`scripts/verify-feedback-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidFeedbackEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidFeedbackEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Feedback email domain label characters — FEEDBACK-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [feedback-email-domain-char-function.json](feedback-email-domain-char-function.json), producer
+`scripts/verify-feedback-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Facebook Graph identifier characters — AUTH-FACEBOOK-GRAPH-ID-CHAR-FUNCTION-001
+
+Contract [facebook-graph-id-char-function.json](facebook-graph-id-char-function.json), producer
+`scripts/verify-facebook-graph-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isFacebookGraphIdChar(c) iff c is one of a to z, A to Z, 0 to 9 and the characters - _ |
+| ascii-only | c beyond code point 127 implies not isFacebookGraphIdChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Instagram username letters and digits — AUTH-INSTAGRAM-USERNAME-CHAR-FUNCTION-001
+
+Contract [instagram-username-char-function.json](instagram-username-char-function.json), producer
+`scripts/verify-instagram-username-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isInstagramUsernameAtom(c) iff c is one of a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isInstagramUsernameAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Proposal email local part characters — PROPOSAL-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [proposal-email-local-char-function.json](proposal-email-local-char-function.json), producer
+`scripts/verify-proposal-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidProposalEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidProposalEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Proposal email domain label characters — PROPOSAL-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [proposal-email-domain-char-function.json](proposal-email-domain-char-function.json), producer
+`scripts/verify-proposal-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidProposalDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidProposalDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## School intake email local part characters — SCHOOL-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [school-email-local-char-function.json](school-email-local-char-function.json), producer
+`scripts/verify-school-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## School intake email domain label characters — SCHOOL-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [school-email-domain-char-function.json](school-email-domain-char-function.json), producer
+`scripts/verify-school-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Inventory upload name path separators — INV-UPLOAD-PATH-SEPARATOR-CHAR-FUNCTION-001
+
+Contract [inventory-path-separator-char-function.json](inventory-path-separator-char-function.json), producer
+`scripts/verify-inventory-path-separator-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPathSeparator(c) iff c is one of / to / and the character backslash |
+| ascii-only | c beyond code point 127 implies not isPathSeparator(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Inventory upload name URL delimiters — INV-UPLOAD-URL-DELIMITER-CHAR-FUNCTION-001
+
+Contract [inventory-url-delimiter-char-function.json](inventory-url-delimiter-char-function.json), producer
+`scripts/verify-inventory-url-delimiter-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUrlDelimiterUploadNameChar(c) iff c is one of ? to ? and the characters # % |
+| ascii-only | c beyond code point 127 implies not isUrlDelimiterUploadNameChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Inventory upload base name letters and digits — INV-UPLOAD-BASE-NAME-CHAR-FUNCTION-001
+
+Contract [inventory-base-name-char-function.json](inventory-base-name-char-function.json), producer
+`scripts/verify-inventory-base-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUploadBaseNameAtom(c) iff c is one of A to Z, a to z and 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isUploadBaseNameAtom(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Administrator-entered email local part characters — ADMIN-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [admin-email-local-char-function.json](admin-email-local-char-function.json), producer
+`scripts/verify-admin-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAdminEmailLocalChar(c) iff c is one of a to z, 0 to 9 and the characters ! # $ % & apostrophe * + / = ? ^ _ backtick { vertical bar } ~ . - |
+| ascii-only | c beyond code point 127 implies not isValidAdminEmailLocalChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Administrator-entered email domain label characters — ADMIN-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [admin-email-domain-char-function.json](admin-email-domain-char-function.json), producer
+`scripts/verify-admin-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAdminEmailDomainChar(c) iff c is one of a to z, 0 to 9 and the character - |
+| ascii-only | c beyond code point 127 implies not isValidAdminEmailDomainChar(c) |
+
+Witnesses: listed character accepted; space refused; accented letter refused.
+Controls: listed character refused; accented letter accepted. The rules on the whole
+value (length, first and last character, structure) and what callers do with a
+refusal are outside this contract.
+
+## Academy non-visible characters — ACADEMY-NON-VISIBLE-CHAR-FUNCTION-001
+
+Contract [academy-non-visible-char-function.json](academy-non-visible-char-function.json), producer
+`scripts/verify-academy-non-visible-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outside-visible-ascii | flagged(c) iff c <= 32 or c >= 127 |
+| visible-ascii-passes | 33 <= c <= 126 implies not flagged(c) |
+
+Witnesses: space flagged; delete flagged; accented letter flagged; tilde passes.
+Controls: space passes; tilde flagged. Which fields the callers check with it and
+what they do with a flagged character are outside this contract.
+
+## Sign-in throttle limits — AUTH-THROTTLE-LIMIT-FUNCTION-001
+
+Contract [throttle-limit-function.json](throttle-limit-function.json), producer
+`scripts/verify-throttle-limit.py`. The scope ranges over the three constructors of AuthThrottleScope, read from the
+source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-limits | limit(login failure) = 10, limit(sign-up) = 5, limit(password reset) = 5 |
+| limits-positive | limit(s) >= 1 |
+
+Witnesses: ten failed logins; five sign ups. Controls: hundred failed logins; no
+sign ups. What counts as an attempt, the keys the attempts are counted under and the
+window are outside this contract.
+
+## Sign-in throttle windows — AUTH-THROTTLE-WINDOW-FUNCTION-001
+
+Contract [throttle-window-function.json](throttle-window-function.json), producer
+`scripts/verify-throttle-window.py`. The scope ranges over the three constructors of AuthThrottleScope, read from the
+source; the products are computed in Integer.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-windows | window(login failure) = 900, window(sign-up) = 3600, window(password reset) = 3600 |
+| window-bounds | 900 <= window(s) <= 3600 |
+
+Witnesses: quarter hour for logins; hour for resets. Controls: minute and a half for
+logins; half hour for sign ups. The alignment of a window to the clock and the retry
+time reported to the client are outside this contract.
+
+## Sign-in throttle lock-out — AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001
+
+Contract [throttle-locked-out-function.json](throttle-locked-out-function.json), producer
+`scripts/verify-throttle-locked-out.py`. The scope ranges over the three constructors of AuthThrottleScope and the count over
+every signed 64-bit value; authThrottleLimit is read from its own definition.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| locked-at-the-limit | lockedOut(s, n) iff n >= limit(s) |
+| not-locked-below-five | n <= 4 implies not lockedOut(s, n) |
+
+Witnesses: tenth failed login locks; ninth failed login does not; fifth sign up
+locks. Controls: one attempt more; three sign ups. When the count is read and what
+the client is told are outside this contract.
+
+## Sign-in throttle over the limit — AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001
+
+Contract [throttle-over-limit-function.json](throttle-over-limit-function.json), producer
+`scripts/verify-throttle-over-limit.py`. The scope ranges over the three constructors of AuthThrottleScope and the count over
+every signed 64-bit value; authThrottleLimit is read from its own definition.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| over-beyond-the-limit | overLimit(s, n) iff n > limit(s) |
+| limit-itself-served | n <= 5 implies not overLimit(s, n) |
+
+Witnesses: sixth sign up refused; fifth sign up served; tenth failed login served.
+Controls: limit itself refused; twenty failed logins. When an attempt is consumed
+and what the client is told are outside this contract.
+
+## Login counter limits — AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001
+
+Contract [login-counter-limit-function.json](login-counter-limit-function.json), producer
+`scripts/verify-login-counter-limit.py`. The counter ranges over the three constructors of LoginCounter, read from the source
+and compared in declaration order.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| listed-limits | limit(identifier at address) = 10, limit(address) = 50, limit(identifier) = 100 |
+| wider-counter-not-lower | a declared before b implies limit(a) <= limit(b) |
+
+Witnesses: ten for identifier at address; hundred for identifier. Controls: address
+below pair; thousand for identifier. How the address and the identifier of a request
+are derived and which counters a request touches are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -473,7 +1963,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the fifty-four obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 234 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -498,7 +1988,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the twenty-two requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 101 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
