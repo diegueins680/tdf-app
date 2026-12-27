@@ -432,6 +432,12 @@ class FunctionContractLibraryTests(unittest.TestCase):
             'operator definition': self.SOURCE + '\n(>=) :: Int64 -> Int64 -> Bool\n(>=) _ _ = True\n',
             'infix operator definition': self.SOURCE + '\na >= b = True\n',
             'fixity declaration': self.SOURCE + '\ninfixl 6 `plus`\n',
+            'Prelude imported from a named package': self.SOURCE.replace(
+                'import Data.Int (Int64)', 'import "base" Prelude hiding (max)\nimport Data.Int (Int64)'),
+            'Prelude imported safely': self.SOURCE.replace(
+                'import Data.Int (Int64)', 'import safe qualified Prelude as P\nimport Data.Int (Int64)'),
+            'max defined between its arguments': self.SOURCE + '\na `max` _ = a\n',
+            'max defined between two patterns': self.SOURCE + '\n(Just a) `max` _ = Just a\n',
             'hidden Prelude': self.SOURCE.replace('import Data.Int (Int64)', 'import Prelude hiding (max)\nimport Data.Int (Int64)'),
             'no implicit Prelude': '{-# LANGUAGE NoImplicitPrelude #-}\n' + self.SOURCE,
             'rebindable syntax': '{-# LANGUAGE OverloadedStrings, RebindableSyntax #-}\n' + self.SOURCE,
