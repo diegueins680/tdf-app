@@ -30,10 +30,14 @@ def check_context(text, source):
     for name in RESERVED:
         if re.search(r'(?m)^' + re.escape(name) + r"\b(?!')", text):
             raise hs.Unsupported('Module redefines ' + name)
+    # A definition written between its arguments: a `max` b = ...
+    if re.search(r"(?m)^\S[^\n=]*`(?:" + '|'.join(RESERVED) + r")`[^\n=]*=", text):
+        raise hs.Unsupported('Module redefines a reserved name in infix form')
     if re.search(r'(?m)^\(', text) or re.search(r'(?m)^infix[lr]? ', text) \
             or re.search(r"(?m)^[a-z_][A-Za-z0-9_']* +[!#$%&*+./<=>?@\\^|~:-]+ +[a-z_][A-Za-z0-9_']* +=", text):
         raise hs.Unsupported('Module defines an operator')
-    if re.search(r'(?m)^import\s+(qualified\s+)?Prelude\b', text):
+    # Any import of the Prelude, also with a package name, `safe` or `qualified` before it.
+    if re.search(r'(?m)^import\s+(?:[^\n(]*\s)?Prelude\b', text):
         raise hs.Unsupported('Module imports the Prelude explicitly')
     if re.search(r'(?m)^#', text):
         raise hs.Unsupported('Module uses the C preprocessor')
