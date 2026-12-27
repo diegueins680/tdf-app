@@ -46,7 +46,10 @@ if [ -n "$TOOL_REF" ]; then
     exit 1
   fi
   SUPERVISOR="$TOOL_ROOT/scripts/continuous-improvement-loop-supervisor.sh"
+  # The copy has no .env of its own: keep loading the one of the checkout it came from.
+  ENV_FILE="${CONTINUOUS_LOOP_ENV_FILE:-$ROOT/.env}"
 fi
+ENV_FILE="${ENV_FILE:-${CONTINUOUS_LOOP_ENV_FILE:-}}"
 # npm refuses a cache it cannot write to; a dedicated one keeps the dependency install
 # independent of the state of the user's own cache.
 NPM_CACHE="${CONTINUOUS_LOOP_NPM_CACHE:-}"
@@ -106,7 +109,9 @@ cat > "$PLIST_PATH" <<EOF
     <key>npm_config_cache</key>
     <string>${NPM_CACHE}</string>}${NPM_VERSION:+
     <key>CONTINUOUS_LOOP_NPM_VERSION</key>
-    <string>${NPM_VERSION}</string>}
+    <string>${NPM_VERSION}</string>}${ENV_FILE:+
+    <key>CONTINUOUS_LOOP_ENV_FILE</key>
+    <string>${ENV_FILE}</string>}
   </dict>
 </dict>
 </plist>

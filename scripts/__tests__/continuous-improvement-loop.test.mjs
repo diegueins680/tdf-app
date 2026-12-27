@@ -2301,6 +2301,7 @@ test('the launchd installer can pin the tooling to a revision and passes the sta
     assert.equal(value('CONTINUOUS_LOOP_STATE_DIR'), stateDir);
     assert.equal(value('npm_config_cache'), path.join(tempRoot, 'npm-cache'));
     assert.equal(value('CONTINUOUS_LOOP_NPM_VERSION'), '10');
+    assert.match(value('CONTINUOUS_LOOP_ENV_FILE'), /\/\.env$/);
     assert.equal(await fs.realpath(value('CONTINUOUS_LOOP_WORKTREE')), await fs.realpath(worktreeDir));
     assert.deepEqual((await fs.readFile(callsFile, 'utf8')).trim().split('\n'), ['print', 'enable', 'bootstrap', 'kickstart']);
   } finally {

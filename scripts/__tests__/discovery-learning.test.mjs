@@ -231,6 +231,15 @@ test('a learned value also decides between a TODO and an audit finding in the sa
     const idea = await discoverImprovementIdea(repoDir, { statePath, learningStatePath, random: createSeededRandom(5) });
     assert.equal(idea.arm, 'ui:todo');
     assert.match(idea.markdown, /notes\.ts/);
+
+    // A backend TODO earlier in file order must not end the scan before the UI TODO is seen.
+    await fs.mkdir(path.join(repoDir, 'scripts'), { recursive: true });
+    await fs.writeFile(path.join(repoDir, 'scripts', 'first.mjs'), '// TODO: retry the upload\nexport const first = 1;\n', 'utf8');
+    await execFileAsync('git', ['add', 'scripts'], { cwd: repoDir });
+    for (let round = 0; round < 8; round += 1) state = applyOutcome(state, 'backend:todo', 'no-change');
+    await writeLearningState(learningStatePath, state);
+    const afterBackendTodo = await discoverImprovementIdea(repoDir, { statePath, learningStatePath, random: createSeededRandom(5) });
+    assert.equal(afterBackendTodo.arm, 'ui:todo');
   } finally {
     await fs.rm(tempRoot, { recursive: true, force: true });
   }

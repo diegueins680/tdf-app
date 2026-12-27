@@ -556,18 +556,17 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
 
   // 5. TODO scan
   const todoMatches = withoutExcludedFiles(repoRoot, await scanTodoMatches(repoRoot), excludedFiles);
+  const todoLanes = new Set();
   for (const match of todoMatches) {
     const lane = classifyTodoLane(match.file);
     setCandidate(
       candidates,
       createCandidate(lane, DISCOVERY_PRIORITY_REAL, withRule(buildTodoIdea(match, lane), RULE_TODO), 0, policy?.value(lane, RULE_TODO)),
     );
-    if (
-      candidates[DISCOVERY_LANE_UI]?.priority === DISCOVERY_PRIORITY_REAL &&
-      candidates[DISCOVERY_LANE_BACKEND]?.priority === DISCOVERY_PRIORITY_REAL
-    ) {
-      break;
-    }
+    // Every TODO of a lane is the same kind of idea, so the scan ends once each of the
+    // two TODO lanes has had one considered, not once each lane merely has a candidate.
+    todoLanes.add(lane);
+    if (todoLanes.size === 2) break;
   }
 
   // 6. Fallbacks (lowest priority)
