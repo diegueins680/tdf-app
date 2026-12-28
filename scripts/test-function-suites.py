@@ -6898,6 +6898,23 @@ class ProducerTests(unittest.TestCase):
                 self.assertFalse(result['executionPassed'])
                 self.assertEqual({o['status'] for o in result['obligations']}, statuses)
 
+    def test_both_character_tables_are_recorded_and_a_change_during_the_run_proves_nothing(self):
+        tables = ('scripts/lib/unicode_tables.json', 'scripts/lib/case_tables.json')
+        for table in tables:
+            with self.subTest(table=table), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)/'source'
+                self.copy(root, overlap.CONTRACT, overlap.SCRIPT)
+
+                def edited(sources, table=table, root=root):
+                    with (root/table).open('a') as handle:
+                        handle.write('\n')
+                    return overlap.problems(sources)
+                code, result = self.run_suite(root, Path(tmp)/'out', overlap, problems=edited)
+                self.assertEqual(code, 1)
+                self.assertEqual(result['error'], 'Source changed during verification')
+                self.assertEqual({o['status'] for o in result['obligations']}, {'UNPROVEN'})
+                self.assertLessEqual(set(tables), set(result['provenance']['files']))
+
     def test_existing_output_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(FileExistsError):
             suite.run(Path(tmp), overlap.CONTRACT, overlap.SCRIPT, 'LIA', overlap.problems)
