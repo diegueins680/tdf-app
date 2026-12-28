@@ -33,6 +33,14 @@ class CachedProducers:
         self.kept = tempfile.TemporaryDirectory()
         self.results = {}
         self.lock = threading.Lock()
+        self.locks = {}
+        self.directories = set()
+
+    def once(self, key):
+        """The lock of one command: the report starts producers side by side, and two
+        different ones may run together, but the same command is executed by one caller."""
+        with self.lock:
+            return self.locks.setdefault(key, threading.Lock())
 
     def __getattr__(self, name):
         return getattr(subprocess, name)
@@ -41,7 +49,7 @@ class CachedProducers:
         if '--output' not in command:
             # A check that writes nothing: its exit code is kept.
             key = tuple(command)
-            with self.lock:
+            with self.once(key):
                 if key not in self.results:
                     self.results[key] = (None, subprocess.run(command, **kwargs).returncode)
             return subprocess.CompletedProcess(command, self.results[key][1])
@@ -50,10 +58,13 @@ class CachedProducers:
         key = tuple(command[:position]) + tuple(command[position + 1:])
         if target.exists():
             return subprocess.run(command, **kwargs)
-        with self.lock:
-            # The report starts producers side by side; one of them at a time is kept here.
+        with self.once(key):
             if key not in self.results:
-                kept = Path(self.kept.name)/str(len(self.results))
+                with self.lock:
+                    kept = Path(self.kept.name)/str(len(self.locks) + len(self.results))
+                    while kept in self.directories:
+                        kept = kept.with_name(kept.name + '-')
+                    self.directories.add(kept)
                 result = subprocess.run([*command[:position], str(kept), *command[position + 1:]], **kwargs)
                 self.results[key] = (kept, result.returncode)
         kept, code = self.results[key]
