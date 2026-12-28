@@ -102,6 +102,15 @@ class Module:
             for name, value in hs.categories().items():
                 if whole or '..' in constructors or name in constructors:
                     self.names[name] = value
+        # The functions of Data.Text are read only under the qualifier T of the strict module,
+        # and only when nothing else in the module is imported under that qualifier.
+        self.texts = hs.Texts(self.constraints)
+        self.names['__texts__'] = self.texts
+        if len(re.findall(r'(?m)^import +qualified +Data\.Text +as +T$', self.text)) == 1 \
+                and len(re.findall(r'\bas +T\b', self.text)) == 1:
+            space = hs.characters(True)['isSpace'] if tables else None
+            self.names.update(hs.text_functions(
+                None if space is None else lambda character: space.apply(hs.Value(character, 'Char')).term))
 
     def kind(self, written):
         """Translator kind of a written type; a data type is read from its declaration."""
@@ -112,7 +121,7 @@ class Module:
             return written
         if written == 'Text':
             # Equality of string literals is read as equality of their characters.
-            if len(re.findall(r'(?m)^import Data\.Text \((?:[^)\n]*, )?Text(?:, [^)\n]*)?\)$', self.text)) != 1 \
+            if len(re.findall(r'(?m)^import +Data\.Text +\((?:[^)\n]*, *)?Text(?:, *[^)\n]*)?\)$', self.text)) != 1 \
                     or re.search(r'(?m)^(?:type|data|newtype) +Text\b', self.text) \
                     or not re.search(r'\{-#\s*LANGUAGE\b[^#]*\bOverloadedStrings\b[^#]*#-\}', self.source):
                 raise hs.Unsupported('Text must be the strict text type with string literals enabled')
@@ -164,6 +173,15 @@ class Module:
         term = z3.Int(name)
         self._range(term, kind)
         return hs.Value(term, kind)
+
+    def text_input(self, name):
+        """A named text input read as characters: any length, every character any code point.
+
+        The functions of Data.Text are read on such a text. `variable` gives a text that
+        can only be compared with string literals.
+        """
+        self.kind('Text')
+        return self.texts.variable(name)
 
     def _range(self, term, kind):
         if kind in hs.FIXED:

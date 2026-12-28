@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 256 requirements below are different in kind. Each
+no proof covers that much. The 297 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -270,6 +270,47 @@ completely, for every input in the declared domain.
 | PRIV-TRIALS-SERVER-IS-UNSAFE-PHONE-CHAR-FUNCTION-001 | `TDF.Trials.Server.isUnsafePhoneChar` | `character-set`, `bounded-above` | PRIV-RAG-001 |
 | PRIV-TRIALS-SERVER-INVALID-PUBLIC-TEXT-CHAR-FUNCTION-001 | `TDF.Trials.Server.invalidPublicTextChar` | `character-set`, `bounded-above` | PRIV-RAG-001 |
 | MSG-WHATS-APP-HISTORY-IS-UNSAFE-STORED-WHATS-APP-EXTERNAL-ID-CHAR-FUNCTION-001 | `TDF.WhatsApp.History.isUnsafeStoredWhatsAppExternalIdChar` | `character-set`, `bounded-above` | MSG-WHATSAPP-REDELIVERY-001 |
+| AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.API.Types.isValidMarketplaceEmailDomainLabel`, `TDF.API.Types.isAsciiDigitChar`, `TDF.API.Types.isValidMarketplaceEmailDomainChar` | `accepted-texts`, `length-range` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-VALID-PAY-PAL-CAPTURE-PAYPAL-ID-FUNCTION-001 | `TDF.API.Types.isValidPayPalCapturePaypalId`, `TDF.API.Types.isPayPalCapturePaypalIdChar`, `TDF.API.Types.isAsciiDigitChar`, `TDF.API.Types.isPayPalCapturePaypalIdAtom` | `accepted-texts`, `length-range` | AUTH-WEBHOOK-001 |
+| PRIV-API-WHATS-APP-IS-ENROLLMENT-COMMAND-TOKEN-FUNCTION-001 | `TDF.API.WhatsApp.isEnrollmentCommandToken` | `accepted-texts`, `length-range` | PRIV-WHATSAPP-001 |
+| PRIV-API-WHATS-APP-IS-VALID-DOMAIN-LABEL-FUNCTION-001 | `TDF.API.WhatsApp.isValidDomainLabel`, `TDF.API.WhatsApp.isValidDomainChar`, `TDF.API.WhatsApp.maxLeadCompletionEmailDomainLabelChars` | `accepted-texts`, `length-range` | PRIV-WHATSAPP-001 |
+| PRIV-API-WHATS-APP-IS-VALID-LEAD-COMPLETION-TOKEN-FUNCTION-001 | `TDF.API.WhatsApp.isValidLeadCompletionToken`, `TDF.API.WhatsApp.isValidLeadCompletionTokenChar`, `TDF.API.WhatsApp.leadCompletionTokenLength` | `accepted-texts`, `length-range` | PRIV-WHATSAPP-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-VALID-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.CheckoutStore.validProviderReference` | `required-character` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-DOMO-REFUND-STORE-VALID-REFERENCE-FUNCTION-001 | `TDF.Commerce.DomoRefundStore.validReference` | `accepted-texts`, `length-range` | PAY-DOMO-CANCEL-001 |
+| PAY-COMMERCE-PAYMENT-INTENT-STORE-VALID-IDEMPOTENCY-KEY-FUNCTION-001 | `TDF.Commerce.PaymentIntentStore.validIdempotencyKey` | `accepted-texts`, `length-range` | PAY-INTENT-EXPIRY-001 |
+| PAY-COMMERCE-PAYMENT-INTENT-STORE-VALID-CORRELATION-ID-FUNCTION-001 | `TDF.Commerce.PaymentIntentStore.validCorrelationId` | `accepted-texts`, `length-range` | PAY-INTENT-EXPIRY-001 |
+| MKT-COMMERCE-PROVIDER-ADAPTER-VALID-PROVIDER-IDENTIFIER-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.validProviderIdentifier` | `accepted-texts`, `length-range` | MKT-AGREEMENT-PAYMENT-001 |
+| EVT-COMMERCE-PROVIDER-EVENT-STORE-VALID-ENCRYPTION-KEY-FUNCTION-001 | `TDF.Commerce.ProviderEventStore.validEncryptionKey` | `length-range`, `required-character` | EVT-TICKET-001 |
+| EVT-COMMERCE-PROVIDER-EVENT-STORE-VALID-EVENT-TYPE-FUNCTION-001 | `TDF.Commerce.ProviderEventStore.validEventType` | `required-character` | EVT-TICKET-001 |
+| PAY-COMMERCE-PROVIDER-EXECUTION-STORE-VALID-IDEMPOTENCY-KEY-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.validIdempotencyKey` | `accepted-texts`, `length-range` | PAY-RETRY-001 |
+| PAY-COMMERCE-PROVIDER-EXECUTION-STORE-VALID-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.validProviderReference` | `accepted-texts`, `length-range` | PAY-RETRY-001 |
+| PAY-COMMERCE-PROVIDER-EXECUTION-STORE-VALID-ENCRYPTION-KEY-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.validEncryptionKey` | `length-range`, `required-character` | PAY-RETRY-001 |
+| REF-COMMERCE-REFUND-STORE-VALID-IDEMPOTENCY-KEY-FUNCTION-001 | `TDF.Commerce.RefundStore.validIdempotencyKey` | `length-range`, `required-character` | REF-RECOVERY-001 |
+| REF-COMMERCE-REFUND-STORE-VALID-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.RefundStore.validProviderReference` | `required-character` | REF-RECOVERY-001 |
+| AUTH-CONFIG-VALID-EMAIL-PART-FUNCTION-001 | `TDF.Config.validEmailPart` | `accepted-texts`, `length-range` | AUTH-CORS-001 |
+| AUTH-CONFIG-VALID-DOMAIN-LABEL-FUNCTION-001 | `TDF.Config.validDomainLabel` | `accepted-texts`, `length-range` | AUTH-CORS-001 |
+| CONTRACT-CONTRACTS-SERVER-IS-VALID-CONTRACT-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailDomainLabel`, `TDF.Contracts.Server.isValidContractEmailDomainChar` | `accepted-texts`, `length-range` | CONTRACT-STORE-001 |
+| CONTRACT-CONTRACTS-SERVER-IS-VALID-CONTRACT-EMAIL-FINAL-DOMAIN-LABEL-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailFinalDomainLabel` | `accepted-texts`, `length-range` | CONTRACT-STORE-001 |
+| PRIV-COURSES-PUBLIC-METADATA-IS-VALID-NORMALIZED-COURSE-SLUG-FUNCTION-001 | `TDF.Courses.PublicMetadata.isValidNormalizedCourseSlug` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
+| MEDIA-MUSIC-RELEASE-CONTENT-VALIDATION-VALID-TERRITORY-FUNCTION-001 | `TDF.MusicRelease.ContentValidation.validTerritory` | `accepted-texts`, `length-range` | MEDIA-MUSIC-RELEASE-001 |
+| MEDIA-MUSIC-RELEASE-STORAGE-S3-VALID-UPLOAD-ID-FUNCTION-001 | `TDF.MusicRelease.Storage.S3.validUploadId` | `accepted-texts`, `length-range` | MEDIA-MUSIC-ASSET-001 |
+| PRIV-PUBLIC-URL-IS-VALID-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.PublicUrl.isValidEmailDomainLabel`, `TDF.PublicUrl.isValidEmailDomainChar`, `TDF.PublicUrl.maxPublicEmailDomainLabelChars` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
+| AUTH-ROUTES-ACADEMY-IS-VALID-ACADEMY-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.Routes.Academy.isValidAcademyEmailDomainLabel`, `TDF.Routes.Academy.isValidAcademyEmailDomainChar`, `TDF.Routes.Academy.maxAcademyEmailDomainLabelChars` | `accepted-texts`, `length-range` | AUTH-PUBLIC-001 |
+| PAY-SERVER-EVENT-TICKET-CHECKOUT-TICKET-CHECKOUT-AWAITS-PAYMENT-FUNCTION-001 | `TDF.Server.EventTicketCheckout.ticketCheckoutAwaitsPayment` | `accepted-texts`, `length-range` | PAY-RETRY-001 |
+| MEDIA-SERVER-MUSIC-RELEASE-UPLOAD-VALID-SHA256-FUNCTION-001 | `TDF.Server.MusicReleaseUpload.validSha256` | `accepted-texts`, `length-range` | MEDIA-MUSIC-ASSET-001 |
+| MEDIA-SERVER-MUSIC-RELEASE-UPLOAD-VALID-ETAG-FUNCTION-001 | `TDF.Server.MusicReleaseUpload.validEtag` | `accepted-texts`, `length-range` | MEDIA-MUSIC-ASSET-001 |
+| PAY-SERVER-SERVICE-STOREFRONT-IS-DATAFAST-CHECKOUT-CREATION-SUCCESS-FUNCTION-001 | `TDF.Server.ServiceStorefront.isDatafastCheckoutCreationSuccess` | `fixed-part` | PAY-RETRY-001 |
+| ID-SERVER-ADMIN-IS-VALID-ADMIN-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.ServerAdmin.isValidAdminEmailDomainLabel`, `TDF.ServerAdmin.isValidAdminEmailDomainChar`, `TDF.ServerAdmin.maxAdminEmailDomainLabelChars` | `accepted-texts`, `length-range` | ID-SESSION-001 |
+| ID-SERVER-AUTH-IS-VALID-AUTH-DOMAIN-LABEL-FUNCTION-001 | `TDF.ServerAuth.isValidAuthDomainLabel`, `TDF.ServerAuth.isValidAuthDomainChar`, `TDF.ServerAuth.maxAuthEmailDomainLabelChars` | `accepted-texts`, `length-range` | ID-ARTIST-CLAIM-001 |
+| PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-DOMAIN-LABEL-FUNCTION-001 | `TDF.ServerExtra.isValidCheckoutHolderDomainLabel`, `TDF.ServerExtra.isValidCheckoutHolderDomainChar`, `TDF.ServerExtra.maxCheckoutHolderEmailDomainLabelChars` | `accepted-texts`, `length-range` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-VALID-ASSET-PHOTO-PATH-SEGMENT-FUNCTION-001 | `TDF.ServerExtra.isValidAssetPhotoPathSegment`, `TDF.ServerExtra.isValidAssetPhotoPathChar` | `accepted-texts`, `length-range` | PRIV-WEBHOOK-001 |
+| MEDIA-SERVER-FEEDBACK-IS-VALID-DOMAIN-LABEL-FUNCTION-001 | `TDF.ServerFeedback.isValidDomainLabel`, `TDF.ServerFeedback.isValidDomainChar`, `TDF.ServerFeedback.maxFeedbackEmailDomainLabelChars` | `accepted-texts`, `length-range` | MEDIA-PERSIST-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-HAS-AMBIGUOUS-INSTAGRAM-USERNAME-DOTS-FUNCTION-001 | `TDF.ServerInstagramOAuth.hasAmbiguousInstagramUsernameDots` | `fixed-part` | AUTH-SOCIAL-OAUTH-001 |
+| PROPOSAL-SERVER-PROPOSALS-IS-VALID-PROPOSAL-DOMAIN-LABEL-FUNCTION-001 | `TDF.ServerProposals.isValidProposalDomainLabel`, `TDF.ServerProposals.isValidProposalDomainChar`, `TDF.ServerProposals.maxProposalEmailDomainLabelLength` | `accepted-texts`, `length-range` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-SERVER-PROPOSALS-IS-SAFE-TEMPLATE-KEY-FUNCTION-001 | `TDF.ServerProposals.isSafeTemplateKey` | `accepted-texts`, `characters` | PROPOSAL-AUTHORING-001 |
+| EVT-SERVICES-EVENT-DISCOVERY-LINKED-DATA-IS-SITEMAP-DOCUMENT-FUNCTION-001 | `TDF.Services.EventDiscoveryLinkedData.isSitemapDocument` | `length-range` | EVT-VENUE-DISCOVERY-001 |
+| MEDIA-STORAGE-VAULT-VALID-PROVIDER-TOKEN-FUNCTION-001 | `TDF.StorageVault.validProviderToken` | `accepted-texts`, `length-range` | MEDIA-STORAGE-WRITES-001 |
+| PRIV-TRIALS-SERVER-IS-VALID-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.Trials.Server.isValidEmailDomainLabel`, `TDF.Trials.Server.isValidEmailDomainChar`, `TDF.Trials.Server.maxPublicEmailDomainLabelChars` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -382,8 +423,35 @@ read in order, a tuple pattern must have the size of the tuple, an alternative m
 carry guards, and the alternatives must cover every case of their clause. The case
 may be the whole body or the last operand of the body (`a && case ... of`). A
 clause may close with a `where` block of plain `name = expression` bindings, read
-in order; a binding that reuses a name already visible, or that takes parameters,
-is refused.
+in order; a binding that reuses a name already visible is refused. A binding with
+one parameter (`isAtom ch = ...`) is read as a test of one character and is accepted
+only where a character test is. `let name = expression in body` with one binding on
+the line of `let` is read; a block of bindings is refused.
+
+A text that a suite gives with `text_input` is read as characters: a length from 0 and
+a function from positions to code points 0 to 1114111. No bound is put on the length
+and no character is left out. On such a text these functions of strict `Data.Text` are
+read, under the qualifier `T` when `T` names `Data.Text` and nothing else: `T.null`,
+`T.length` (a count of characters), `T.all` and `T.any` with a character test,
+`T.isPrefixOf`, `T.isSuffixOf` and `T.isInfixOf` with a string literal as the text
+looked for, `T.take`, `T.drop`, `T.takeEnd`, `T.dropEnd`, `T.takeWhile`,
+`T.dropWhile`, `T.takeWhileEnd`, `T.dropWhileEnd`, `T.dropAround`, and `T.strip`,
+`T.stripStart` and `T.stripEnd`, which remove the characters for which
+`Data.Char.isSpace` holds and so need the Unicode tables. A character test is a
+function of one character by name, a lambda `(\c -> ...)` or a section `(== 'x')`
+or `(/= 'x')`. `T.all` is a statement about every position of the text and `T.any`
+about some position, so the solver inputs of these suites contain quantifiers. A
+function that cuts a text gives another run of the same characters; where its length
+depends on the characters (`T.strip`, `T.dropWhile`, ...) the number of removed
+characters is a new integer with the constraints that define it, and there is exactly
+one such number for every text. Equality of such a text with a string literal is the
+same length and the same characters; with another such text, the same length and the
+same character at every position. A choice (`if`) between two such texts, a text
+function applied to a text that is only compared with literals, and every other
+function of `Data.Text` are refused. `scripts/test-function-suites.py` holds written
+cases for each function, including white space outside ASCII; their expected values
+are what GHC 9.10.3 printed for the same expressions, and CI does not compile them
+again.
 
 Membership in a written-out, non-empty list (``x `elem` [a, b]``) is the
 disjunction of the equalities. A set written out in full with `Set.fromList [...]`
@@ -391,8 +459,8 @@ of constructors, texts or tuples of them is read the same way for
 `` `Set.member` ``, when `Set` is the qualified name of `Data.Set` and of nothing
 else; a top-level set of constructors may be named by the suite. A list or set
 given any other way, a nested or second `case`, a `case` under guards, an ordering
-comparison of such values, string operations, records with fields or a clause
-placed after another definition are refused.
+comparison of such values, records with fields or a clause placed after another
+definition are refused.
 `scripts/test-function-suites.py` checks the translator on concrete values
 (wrap at both ends, rounding, precedence, bounds) and on the refused expressions.
 The translator is trusted: nothing proves it agrees with GHC.
@@ -4590,6 +4658,683 @@ Witnesses: listed character holds; unlisted character does not. Controls: listed
 character excluded; last code point accepted. The rules on the whole value and what
 callers do with the verdict are outside this contract.
 
+## Types: is valid marketplace email domain label — AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [api-types-is-valid-marketplace-email-domain-label-function.json](api-types-is-valid-marketplace-email-domain-label-function.json), producer
+`scripts/verify-api-types-is-valid-marketplace-email-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. isAsciiDigitChar,
+isValidMarketplaceEmailDomainChar are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidMarketplaceEmailDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidMarketplaceEmailDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Types: is valid pay pal capture paypal id — AUTH-API-TYPES-IS-VALID-PAY-PAL-CAPTURE-PAYPAL-ID-FUNCTION-001
+
+Contract [api-types-is-valid-pay-pal-capture-paypal-id-function.json](api-types-is-valid-pay-pal-capture-paypal-id-function.json), producer
+`scripts/verify-api-types-is-valid-pay-pal-capture-paypal-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isPayPalCapturePaypalIdChar, isAsciiDigitChar, isPayPalCapturePaypalIdAtom are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidPayPalCapturePaypalId(t) iff it has between 1 and 128 characters; every character is one of: -, 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| length-range | isValidPayPalCapturePaypalId(t) implies it has between 1 and 128 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## WhatsApp: is enrollment command token — PRIV-API-WHATS-APP-IS-ENROLLMENT-COMMAND-TOKEN-FUNCTION-001
+
+Contract [api-whats-app-is-enrollment-command-token-function.json](api-whats-app-is-enrollment-command-token-function.json), producer
+`scripts/verify-api-whats-app-is-enrollment-command-token.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isEnrollmentCommandToken(t) iff it is one of "INSCRIBIR", "INSCRIBIRME" |
+| length-range | isEnrollmentCommandToken(t) implies it has between 9 and 11 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## WhatsApp: is valid domain label — PRIV-API-WHATS-APP-IS-VALID-DOMAIN-LABEL-FUNCTION-001
+
+Contract [api-whats-app-is-valid-domain-label-function.json](api-whats-app-is-valid-domain-label-function.json), producer
+`scripts/verify-api-whats-app-is-valid-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0. isValidDomainChar,
+maxLeadCompletionEmailDomainLabelChars are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9, A to Z and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## WhatsApp: is valid lead completion token — PRIV-API-WHATS-APP-IS-VALID-LEAD-COMPLETION-TOKEN-FUNCTION-001
+
+Contract [api-whats-app-is-valid-lead-completion-token-function.json](api-whats-app-is-valid-lead-completion-token-function.json), producer
+`scripts/verify-api-whats-app-is-valid-lead-completion-token.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0. isValidLeadCompletionTokenChar,
+leadCompletionTokenLength are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidLeadCompletionToken(t) iff it has exactly 20 characters; and every character is one of: 0 to 9, A to Z and a to z |
+| length-range | isValidLeadCompletionToken(t) implies it has exactly 20 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## CheckoutStore: valid provider reference — PAY-COMMERCE-CHECKOUT-STORE-VALID-PROVIDER-REFERENCE-FUNCTION-001
+
+Contract [commerce-checkout-store-valid-provider-reference-function.json](commerce-checkout-store-valid-provider-reference-function.json), producer
+`scripts/verify-commerce-checkout-store-valid-provider-reference.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| required-character | validProviderReference(t) implies at least one character is one of: ! to ., 0 to [ and ] to ~ |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## DomoRefundStore: valid reference — PAY-COMMERCE-DOMO-REFUND-STORE-VALID-REFERENCE-FUNCTION-001
+
+Contract [commerce-domo-refund-store-valid-reference-function.json](commerce-domo-refund-store-valid-reference-function.json), producer
+`scripts/verify-commerce-domo-refund-store-valid-reference.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validReference(t) iff it has between 1 and 256 characters; and every character is one of: - to ., 0 to 9, A to Z, _ and a to z |
+| length-range | validReference(t) implies it has between 1 and 256 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## PaymentIntentStore: valid idempotency key — PAY-COMMERCE-PAYMENT-INTENT-STORE-VALID-IDEMPOTENCY-KEY-FUNCTION-001
+
+Contract [commerce-payment-intent-store-valid-idempotency-key-function.json](commerce-payment-intent-store-valid-idempotency-key-function.json), producer
+`scripts/verify-commerce-payment-intent-store-valid-idempotency-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validIdempotencyKey(t) iff it has between 16 and 128 characters; and every character is one of: ! to ~ |
+| length-range | validIdempotencyKey(t) implies it has between 16 and 128 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## PaymentIntentStore: valid correlation id — PAY-COMMERCE-PAYMENT-INTENT-STORE-VALID-CORRELATION-ID-FUNCTION-001
+
+Contract [commerce-payment-intent-store-valid-correlation-id-function.json](commerce-payment-intent-store-valid-correlation-id-function.json), producer
+`scripts/verify-commerce-payment-intent-store-valid-correlation-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validCorrelationId(t) iff it has between 1 and 256 characters; and every character is one of: space to ~ |
+| length-range | validCorrelationId(t) implies it has between 1 and 256 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ProviderAdapter: valid provider identifier — MKT-COMMERCE-PROVIDER-ADAPTER-VALID-PROVIDER-IDENTIFIER-FUNCTION-001
+
+Contract [commerce-provider-adapter-valid-provider-identifier-function.json](commerce-provider-adapter-valid-provider-identifier-function.json), producer
+`scripts/verify-commerce-provider-adapter-valid-provider-identifier.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validProviderIdentifier(t) iff it has between 1 and 128 characters; and every character is one of: - to ., 0 to 9, A to Z, _ and a to z |
+| length-range | validProviderIdentifier(t) implies it has between 1 and 128 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ProviderEventStore: valid encryption key — EVT-COMMERCE-PROVIDER-EVENT-STORE-VALID-ENCRYPTION-KEY-FUNCTION-001
+
+Contract [commerce-provider-event-store-valid-encryption-key-function.json](commerce-provider-event-store-valid-encryption-key-function.json), producer
+`scripts/verify-commerce-provider-event-store-valid-encryption-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | validEncryptionKey(t) implies it has at least 32 characters |
+| required-character | validEncryptionKey(t) implies at least one character is one of: ! to ~ |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; other text
+accepted 2. What callers do with the verdict and any normalization before the call
+are outside this contract.
+
+## ProviderEventStore: valid event type — EVT-COMMERCE-PROVIDER-EVENT-STORE-VALID-EVENT-TYPE-FUNCTION-001
+
+Contract [commerce-provider-event-store-valid-event-type-function.json](commerce-provider-event-store-valid-event-type-function.json), producer
+`scripts/verify-commerce-provider-event-store-valid-event-type.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| required-character | validEventType(t) implies at least one character is one of: - to ., 0 to 9, A to Z and _ |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## ProviderExecutionStore: valid idempotency key — PAY-COMMERCE-PROVIDER-EXECUTION-STORE-VALID-IDEMPOTENCY-KEY-FUNCTION-001
+
+Contract [commerce-provider-execution-store-valid-idempotency-key-function.json](commerce-provider-execution-store-valid-idempotency-key-function.json), producer
+`scripts/verify-commerce-provider-execution-store-valid-idempotency-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validIdempotencyKey(t) iff it has between 16 and 128 characters; and every character is one of: ! to ~ |
+| length-range | validIdempotencyKey(t) implies it has between 16 and 128 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ProviderExecutionStore: valid provider reference — PAY-COMMERCE-PROVIDER-EXECUTION-STORE-VALID-PROVIDER-REFERENCE-FUNCTION-001
+
+Contract [commerce-provider-execution-store-valid-provider-reference-function.json](commerce-provider-execution-store-valid-provider-reference-function.json), producer
+`scripts/verify-commerce-provider-execution-store-valid-provider-reference.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validProviderReference(t) iff it has between 1 and 128 characters; and every character is one of: - to ., 0 to 9, A to Z, _ and a to z |
+| length-range | validProviderReference(t) implies it has between 1 and 128 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ProviderExecutionStore: valid encryption key — PAY-COMMERCE-PROVIDER-EXECUTION-STORE-VALID-ENCRYPTION-KEY-FUNCTION-001
+
+Contract [commerce-provider-execution-store-valid-encryption-key-function.json](commerce-provider-execution-store-valid-encryption-key-function.json), producer
+`scripts/verify-commerce-provider-execution-store-valid-encryption-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | validEncryptionKey(t) implies it has at least 32 characters |
+| required-character | validEncryptionKey(t) implies at least one character is one of: ! to ~ |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; other text
+accepted 2. What callers do with the verdict and any normalization before the call
+are outside this contract.
+
+## RefundStore: valid idempotency key — REF-COMMERCE-REFUND-STORE-VALID-IDEMPOTENCY-KEY-FUNCTION-001
+
+Contract [commerce-refund-store-valid-idempotency-key-function.json](commerce-refund-store-valid-idempotency-key-function.json), producer
+`scripts/verify-commerce-refund-store-valid-idempotency-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | validIdempotencyKey(t) implies it has at least 16 characters |
+| required-character | validIdempotencyKey(t) implies at least one character is one of: ! to ~ |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; other text
+accepted 2. What callers do with the verdict and any normalization before the call
+are outside this contract.
+
+## RefundStore: valid provider reference — REF-COMMERCE-REFUND-STORE-VALID-PROVIDER-REFERENCE-FUNCTION-001
+
+Contract [commerce-refund-store-valid-provider-reference-function.json](commerce-refund-store-valid-provider-reference-function.json), producer
+`scripts/verify-commerce-refund-store-valid-provider-reference.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| required-character | validProviderReference(t) implies at least one character is one of: - to ., 0 to 9, A to Z, _ and a to z |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## Config: valid email part — AUTH-CONFIG-VALID-EMAIL-PART-FUNCTION-001
+
+Contract [config-valid-email-part-function.json](config-valid-email-part-function.json), producer
+`scripts/verify-config-valid-email-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validEmailPart(t) iff it has at least 1 character; and every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~ |
+| length-range | validEmailPart(t) implies it has at least 1 character |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Config: valid domain label — AUTH-CONFIG-VALID-DOMAIN-LABEL-FUNCTION-001
+
+Contract [config-valid-domain-label-function.json](config-valid-domain-label-function.json), producer
+`scripts/verify-config-valid-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validDomainLabel(t) iff it has at least 1 character; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | validDomainLabel(t) implies it has at least 1 character |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Server: is valid contract email domain label — CONTRACT-CONTRACTS-SERVER-IS-VALID-CONTRACT-EMAIL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [contracts-server-is-valid-contract-email-domain-label-function.json](contracts-server-is-valid-contract-email-domain-label-function.json), producer
+`scripts/verify-contracts-server-is-valid-contract-email-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidContractEmailDomainChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidContractEmailDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidContractEmailDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Server: is valid contract email final domain label — CONTRACT-CONTRACTS-SERVER-IS-VALID-CONTRACT-EMAIL-FINAL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [contracts-server-is-valid-contract-email-final-domain-label-function.json](contracts-server-is-valid-contract-email-final-domain-label-function.json), producer
+`scripts/verify-contracts-server-is-valid-contract-email-final-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidContractEmailFinalDomainLabel(t) iff it has at least 2 characters; and at least one character is one of: a to z |
+| length-range | isValidContractEmailFinalDomainLabel(t) implies it has at least 2 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## PublicMetadata: is valid normalized course slug — PRIV-COURSES-PUBLIC-METADATA-IS-VALID-NORMALIZED-COURSE-SLUG-FUNCTION-001
+
+Contract [courses-public-metadata-is-valid-normalized-course-slug-function.json](courses-public-metadata-is-valid-normalized-course-slug-function.json), producer
+`scripts/verify-courses-public-metadata-is-valid-normalized-course-slug.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidNormalizedCourseSlug(t) iff it has between 1 and 96 characters; every character is one of: -, 0 to 9 and a to z; and at least one character is one of: 0 to 9 and a to z |
+| length-range | isValidNormalizedCourseSlug(t) implies it has between 1 and 96 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ContentValidation: valid territory — MEDIA-MUSIC-RELEASE-CONTENT-VALIDATION-VALID-TERRITORY-FUNCTION-001
+
+Contract [music-release-content-validation-valid-territory-function.json](music-release-content-validation-valid-territory-function.json), producer
+`scripts/verify-music-release-content-validation-valid-territory.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validTerritory(t) iff it is "Worldwide", or: it has exactly 2 characters; and every character is one of: A to Z |
+| length-range | validTerritory(t) implies it has between 2 and 9 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## S3: valid upload id — MEDIA-MUSIC-RELEASE-STORAGE-S3-VALID-UPLOAD-ID-FUNCTION-001
+
+Contract [music-release-storage-s3-valid-upload-id-function.json](music-release-storage-s3-valid-upload-id-function.json), producer
+`scripts/verify-music-release-storage-s3-valid-upload-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validUploadId(t) iff it has between 1 and 1024 characters; and every character is one of: ! to double quote, $ to % and apostrophe to ~ |
+| length-range | validUploadId(t) implies it has between 1 and 1024 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## PublicUrl: is valid email domain label — PRIV-PUBLIC-URL-IS-VALID-EMAIL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [public-url-is-valid-email-domain-label-function.json](public-url-is-valid-email-domain-label-function.json), producer
+`scripts/verify-public-url-is-valid-email-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidEmailDomainChar, maxPublicEmailDomainLabelChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidEmailDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidEmailDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Academy: is valid academy email domain label — AUTH-ROUTES-ACADEMY-IS-VALID-ACADEMY-EMAIL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [routes-academy-is-valid-academy-email-domain-label-function.json](routes-academy-is-valid-academy-email-domain-label-function.json), producer
+`scripts/verify-routes-academy-is-valid-academy-email-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidAcademyEmailDomainChar, maxAcademyEmailDomainLabelChars are read from the
+same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAcademyEmailDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidAcademyEmailDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## EventTicketCheckout: ticket checkout awaits payment — PAY-SERVER-EVENT-TICKET-CHECKOUT-TICKET-CHECKOUT-AWAITS-PAYMENT-FUNCTION-001
+
+Contract [server-event-ticket-checkout-ticket-checkout-awaits-payment-function.json](server-event-ticket-checkout-ticket-checkout-awaits-payment-function.json), producer
+`scripts/verify-server-event-ticket-checkout-ticket-checkout-awaits-payment.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | ticketCheckoutAwaitsPayment(t) iff it is one of "awaiting_payment", "failed", "holding" |
+| length-range | ticketCheckoutAwaitsPayment(t) implies it has between 6 and 16 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## MusicReleaseUpload: valid sha256 — MEDIA-SERVER-MUSIC-RELEASE-UPLOAD-VALID-SHA256-FUNCTION-001
+
+Contract [server-music-release-upload-valid-sha256-function.json](server-music-release-upload-valid-sha256-function.json), producer
+`scripts/verify-server-music-release-upload-valid-sha256.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validSha256(t) iff it has exactly 64 characters; and every character is one of: 0 to 9 and a to f |
+| length-range | validSha256(t) implies it has exactly 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## MusicReleaseUpload: valid etag — MEDIA-SERVER-MUSIC-RELEASE-UPLOAD-VALID-ETAG-FUNCTION-001
+
+Contract [server-music-release-upload-valid-etag-function.json](server-music-release-upload-valid-etag-function.json), producer
+`scripts/verify-server-music-release-upload-valid-etag.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validEtag(t) iff it has between 1 and 256 characters; and every character is one of: double quote, -, 0 to 9, A to F and a to f |
+| length-range | validEtag(t) implies it has between 1 and 256 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServiceStorefront: is datafast checkout creation success — PAY-SERVER-SERVICE-STOREFRONT-IS-DATAFAST-CHECKOUT-CREATION-SUCCESS-FUNCTION-001
+
+Contract [server-service-storefront-is-datafast-checkout-creation-success-function.json](server-service-storefront-is-datafast-checkout-creation-success-function.json), producer
+`scripts/verify-server-service-storefront-is-datafast-checkout-creation-success.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fixed-part | isDatafastCheckoutCreationSuccess(t) implies it contains "000.200.100" |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## ServerAdmin: is valid admin email domain label — ID-SERVER-ADMIN-IS-VALID-ADMIN-EMAIL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [server-admin-is-valid-admin-email-domain-label-function.json](server-admin-is-valid-admin-email-domain-label-function.json), producer
+`scripts/verify-server-admin-is-valid-admin-email-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidAdminEmailDomainChar, maxAdminEmailDomainLabelChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAdminEmailDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidAdminEmailDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerAuth: is valid auth domain label — ID-SERVER-AUTH-IS-VALID-AUTH-DOMAIN-LABEL-FUNCTION-001
+
+Contract [server-auth-is-valid-auth-domain-label-function.json](server-auth-is-valid-auth-domain-label-function.json), producer
+`scripts/verify-server-auth-is-valid-auth-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidAuthDomainChar, maxAuthEmailDomainLabelChars are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAuthDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidAuthDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerExtra: is valid checkout holder domain label — PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-DOMAIN-LABEL-FUNCTION-001
+
+Contract [server-extra-is-valid-checkout-holder-domain-label-function.json](server-extra-is-valid-checkout-holder-domain-label-function.json), producer
+`scripts/verify-server-extra-is-valid-checkout-holder-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidCheckoutHolderDomainChar, maxCheckoutHolderEmailDomainLabelChars are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidCheckoutHolderDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidCheckoutHolderDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerExtra: is valid asset photo path segment — PRIV-SERVER-EXTRA-IS-VALID-ASSET-PHOTO-PATH-SEGMENT-FUNCTION-001
+
+Contract [server-extra-is-valid-asset-photo-path-segment-function.json](server-extra-is-valid-asset-photo-path-segment-function.json), producer
+`scripts/verify-server-extra-is-valid-asset-photo-path-segment.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0. isValidAssetPhotoPathChar is
+read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAssetPhotoPathSegment(t) iff it has at least 1 character; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and it does not start with "." |
+| length-range | isValidAssetPhotoPathSegment(t) implies it has at least 1 character |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerFeedback: is valid domain label — MEDIA-SERVER-FEEDBACK-IS-VALID-DOMAIN-LABEL-FUNCTION-001
+
+Contract [server-feedback-is-valid-domain-label-function.json](server-feedback-is-valid-domain-label-function.json), producer
+`scripts/verify-server-feedback-is-valid-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. isValidDomainChar,
+maxFeedbackEmailDomainLabelChars are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerInstagramOAuth: has ambiguous instagram username dots — AUTH-SERVER-INSTAGRAM-O-AUTH-HAS-AMBIGUOUS-INSTAGRAM-USERNAME-DOTS-FUNCTION-001
+
+Contract [server-instagram-o-auth-has-ambiguous-instagram-username-dots-function.json](server-instagram-o-auth-has-ambiguous-instagram-username-dots-function.json), producer
+`scripts/verify-server-instagram-o-auth-has-ambiguous-instagram-username-dots.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fixed-part | hasAmbiguousInstagramUsernameDots(t) implies it contains "." |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## ServerProposals: is valid proposal domain label — PROPOSAL-SERVER-PROPOSALS-IS-VALID-PROPOSAL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [server-proposals-is-valid-proposal-domain-label-function.json](server-proposals-is-valid-proposal-domain-label-function.json), producer
+`scripts/verify-server-proposals-is-valid-proposal-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidProposalDomainChar, maxProposalEmailDomainLabelLength are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidProposalDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidProposalDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerProposals: is safe template key — PROPOSAL-SERVER-PROPOSALS-IS-SAFE-TEMPLATE-KEY-FUNCTION-001
+
+Contract [server-proposals-is-safe-template-key-function.json](server-proposals-is-safe-template-key-function.json), producer
+`scripts/verify-server-proposals-is-safe-template-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isSafeTemplateKey(t) iff every character is one of: -, 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| characters | isSafeTemplateKey(t) implies every character is one of: -, 0 to 9, A to Z, _ and a to z |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## EventDiscoveryLinkedData: is sitemap document — EVT-SERVICES-EVENT-DISCOVERY-LINKED-DATA-IS-SITEMAP-DOCUMENT-FUNCTION-001
+
+Contract [services-event-discovery-linked-data-is-sitemap-document-function.json](services-event-discovery-linked-data-is-sitemap-document-function.json), producer
+`scripts/verify-services-event-discovery-linked-data-is-sitemap-document.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | isSitemapDocument(t) implies it has at least 7 characters |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## StorageVault: valid provider token — MEDIA-STORAGE-VAULT-VALID-PROVIDER-TOKEN-FUNCTION-001
+
+Contract [storage-vault-valid-provider-token-function.json](storage-vault-valid-provider-token-function.json), producer
+`scripts/verify-storage-vault-valid-provider-token.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validProviderToken(t) iff it has between 1 and 4096 characters; and every character is one of: ! to ~ |
+| length-range | validProviderToken(t) implies it has between 1 and 4096 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Server: is valid email domain label — PRIV-TRIALS-SERVER-IS-VALID-EMAIL-DOMAIN-LABEL-FUNCTION-001
+
+Contract [trials-server-is-valid-email-domain-label-function.json](trials-server-is-valid-email-domain-label-function.json), producer
+`scripts/verify-trials-server-is-valid-email-domain-label.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidEmailDomainChar, maxPublicEmailDomainLabelChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidEmailDomainLabel(t) iff it has between 1 and 63 characters; every character is one of: -, 0 to 9 and a to z; it does not start with "-"; and it does not end with "-" |
+| length-range | isValidEmailDomainLabel(t) implies it has between 1 and 63 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -4613,7 +5358,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 544 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 620 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -4638,7 +5383,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 256 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 297 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
