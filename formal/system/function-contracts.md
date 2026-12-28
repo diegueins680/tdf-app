@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 297 requirements below are different in kind. Each
+no proof covers that much. The 365 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -311,6 +311,74 @@ completely, for every input in the declared domain.
 | EVT-SERVICES-EVENT-DISCOVERY-LINKED-DATA-IS-SITEMAP-DOCUMENT-FUNCTION-001 | `TDF.Services.EventDiscoveryLinkedData.isSitemapDocument` | `length-range` | EVT-VENUE-DISCOVERY-001 |
 | MEDIA-STORAGE-VAULT-VALID-PROVIDER-TOKEN-FUNCTION-001 | `TDF.StorageVault.validProviderToken` | `accepted-texts`, `length-range` | MEDIA-STORAGE-WRITES-001 |
 | PRIV-TRIALS-SERVER-IS-VALID-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.Trials.Server.isValidEmailDomainLabel`, `TDF.Trials.Server.isValidEmailDomainChar`, `TDF.Trials.Server.maxPublicEmailDomainLabelChars` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
+| AUTH-API-INSTAGRAM-O-AUTH-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.API.InstagramOAuth.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-API-NORMALIZE-OPTIONAL-REQUEST-TEXT-FUNCTION-001 | `TDF.API.normalizeOptionalRequestText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-RADIO-001 |
+| AUTH-API-TYPES-NORMALIZE-MARKETPLACE-OPTIONAL-FIELD-FUNCTION-001 | `TDF.API.Types.normalizeMarketplaceOptionalField` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-WEBHOOK-001 |
+| ART-ARTISTS-ENRICHMENT-NON-BLANK-FUNCTION-001 | `TDF.Artists.Enrichment.nonBlank` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ART-ENRICH-IDENTITY-001 |
+| ART-ARTISTS-ENRICHMENT-SIGNAL-BUCKET-FUNCTION-001 | `TDF.Artists.Enrichment.signalBucket` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `case-12`, `case-13`, `case-14`, `case-15`, `case-16`, `case-17`, `case-18`, `case-19`, `case-20` | ART-ENRICH-IDENTITY-001 |
+| PRIV-CAMPAIGN-AUTOMATION-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.CampaignAutomation.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WHATSAPP-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.CheckoutStore.normalizeCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-PAYMENT-INTENT-STORE-NORMALIZED-CURRENCY-FUNCTION-001 | `TDF.Commerce.PaymentIntentStore.normalizedCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PAY-INTENT-EXPIRY-001 |
+| STORE-COMMERCE-PAYPAL-WEBHOOK-IS-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.isProviderReference` | `accepted-texts`, `length-range` | STORE-PAYPAL-WEBHOOK-001 |
+| STORE-COMMERCE-PAYPAL-WEBHOOK-VALID-PAYPAL-EVENT-TYPE-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.validPaypalEventType` | `accepted-texts`, `length-range` | STORE-PAYPAL-WEBHOOK-001 |
+| MKT-COMMERCE-PROVIDER-ADAPTER-NORMALIZED-CURRENCY-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.normalizedCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
+| PAY-COMMERCE-PROVIDER-ADAPTER-PLACE-TO-PAY-VALID-HTTPS-URL-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.PlaceToPay.validHttpsUrl` | `length-range` | PAY-ADAPTER-BINDING-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.normalizeCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZED-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.normalized` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-FROM-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.productFlowFromText`, `TDF.Commerce.ProviderCapabilities.normalized` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `other-texts` | MKT-AGREEMENT-PAYMENT-001 |
+| REF-COMMERCE-REFUND-STORE-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.RefundStore.normalizeCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | REF-RECOVERY-001 |
+| AUTH-CONFIG-IS-VALID-CONNECTION-SSL-MODE-FUNCTION-001 | `TDF.Config.isValidConnectionSslMode` | `length-range`, `required-character` | AUTH-CORS-001 |
+| AUTH-CONFIG-NON-EMPTY-FUNCTION-001 | `TDF.Config.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-CORS-001 |
+| COURSE-COURSES-METADATA-NORMALIZE-SLUG-FUNCTION-001 | `TDF.Courses.Metadata.normalizeSlug` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | COURSE-ENROLL-001 |
+| PRIV-COURSES-PRODUCTION-NORMALIZE-LOCALE-FUNCTION-001 | `TDF.Courses.Production.normalizeLocale` | `dropped-characters`, `result-text`, `converted-result`, `settled-result` | PRIV-RAG-001 |
+| PRIV-COURSES-PUBLIC-METADATA-CLEAN-OPTIONAL-FUNCTION-001 | `TDF.Courses.PublicMetadata.cleanOptional` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-RAG-001 |
+| AUTH-CRON-BUILD-SUMMARY-FUNCTION-001 | `TDF.Cron.buildSummary` | `present-when`, `dropped-characters`, `result-text` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-CRON-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Cron.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-CRON-NORMALIZE-HANDLE-FUNCTION-001 | `TDF.Cron.normalizeHandle` | `dropped-characters`, `result-text` | AUTH-SOCIAL-OAUTH-001 |
+| EVT-INVOICE-DATIL-PAYMENT-MEDIUM-FUNCTION-001 | `TDF.Invoice.Datil.paymentMedium` | `case-1`, `case-2`, `other-texts` | EVT-TICKET-INVOICE-001 |
+| OPS-OPERATIONS-TYPES-PARSE-WORK-PRIORITY-FUNCTION-001 | `TDF.Operations.Types.parseWorkPriority` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | OPS-COMMAND-001 |
+| OPS-OPERATIONS-TYPES-PARSE-WORK-STATUS-FUNCTION-001 | `TDF.Operations.Types.parseWorkStatus` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `other-texts` | OPS-COMMAND-001 |
+| AUTH-RAG-STORE-NON-EMPTY-FUNCTION-001 | `TDF.RagStore.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-BOOK-001 |
+| ID-SEED-NORMALIZE-EMAIL-FUNCTION-001 | `TDF.Seed.normalizeEmail` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | ID-SESSION-004 |
+| ID-SEED-YOUTUBE-THUMBNAIL-URL-FUNCTION-001 | `TDF.Seed.youtubeThumbnailUrl` | `every-text` | ID-SESSION-004 |
+| ID-SERVER-ADMIN-NORMALISE-CATEGORY-FUNCTION-001 | `TDF.ServerAdmin.normaliseCategory` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | ID-SESSION-001 |
+| ID-SERVER-ADMIN-NORMALISE-TEXT-FUNCTION-001 | `TDF.ServerAdmin.normaliseText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-SESSION-001 |
+| ID-SERVER-AUTH-CLEAN-OPTIONAL-FUNCTION-001 | `TDF.ServerAuth.cleanOptional` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-AUTH-PROVIDER-ACCOUNT-EMAIL-IN-USE-ERROR-FUNCTION-001 | `TDF.ServerAuth.providerAccountEmailInUseError` | `every-text` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-AUTH-STRIP-OUTER-ASCII-SPACES-FUNCTION-001 | `TDF.ServerAuth.stripOuterAsciiSpaces` | `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| REC-SERVER-CATALOG-NON-EMPTY-FUNCTION-001 | `TDF.Server.Catalog.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | REC-CATALOG-001 |
+| REC-SERVER-CATALOG-UUID-TEXT-EXPR-FUNCTION-001 | `TDF.Server.Catalog.uuidTextExpr` | `case-1`, `case-2` | REC-CATALOG-001 |
+| PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001 | `TDF.Server.CommerceOperations.providerQueryOutcome` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `case-12`, `case-13`, `other-texts` | PAY-MUSIC-OUTCOME-001 |
+| REC-SERVER-DDEX-NON-EMPTY-FUNCTION-001 | `TDF.Server.DDEX.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | REC-DDEX-001 |
+| ID-SERVER-DIRECTORY-ACTIVE-OFFER-SQL-FUNCTION-001 | `TDF.Server.Directory.activeOfferSql` | `every-text` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-DIRECTORY-CLEAN-OPTIONAL-TEXT-FUNCTION-001 | `TDF.Server.Directory.cleanOptionalText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-DIRECTORY-FAVORITE-TARGET-ELIGIBILITY-SQL-FUNCTION-001 | `TDF.Server.Directory.favoriteTargetEligibilitySql` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-DIRECTORY-NORMALIZE-OPTIONAL-FUNCTION-001 | `TDF.Server.Directory.normalizeOptional` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-DIRECTORY-SAFE-STORED-PROFILE-URL-SQL-FUNCTION-001 | `TDF.Server.Directory.safeStoredProfileUrlSql` | `every-text` | ID-ARTIST-CLAIM-001 |
+| PRIV-SERVER-EXTRA-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.ServerExtra.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-ASSET-SEARCH-QUERY-FUNCTION-001 | `TDF.ServerExtra.normalizeAssetSearchQuery` | `present-when`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-OPTIONAL-TEXT-FIELD-FUNCTION-001 | `TDF.ServerExtra.normalizeOptionalTextField` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-STRIP-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.ServerExtra.stripNonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
+| MEDIA-SERVER-FEEDBACK-NORMALIZE-OPTIONAL-FEEDBACK-TEXT-FUNCTION-001 | `TDF.ServerFeedback.normalizeOptionalFeedbackText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-LIVE-SESSIONS-LIVE-SESSION-MUSICIAN-PARTY-NOTES-FUNCTION-001 | `TDF.ServerLiveSessions.liveSessionMusicianPartyNotes` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MEDIA-PERSIST-001 |
+| PAY-SERVER-MERCH-NON-BLANK-FUNCTION-001 | `TDF.Server.Merch.nonBlank` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PAY-CHECKOUT-003 |
+| PROPOSAL-SERVER-PROPOSALS-CANONICAL-TEMPLATE-KEY-FUNCTION-001 | `TDF.ServerProposals.canonicalTemplateKey` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-SERVER-PROPOSALS-NORMALIZE-PROPOSAL-STATUS-FUNCTION-001 | `TDF.ServerProposals.normalizeProposalStatus` | `case-1`, `case-2`, `other-texts` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-SERVER-PROPOSALS-NORMALIZE-TEXT-FUNCTION-001 | `TDF.ServerProposals.normalizeText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PROPOSAL-AUTHORING-001 |
+| AUTH-SERVER-RADIO-FACET-COUNTS-FUNCTION-001 | `TDF.ServerRadio.facetCounts` | `every-text` | AUTH-RADIO-001 |
+| WEB-SERVER-REVIEWS-MARKETPLACE-LISTING-PUBLIC-CLAUSE-FUNCTION-001 | `TDF.Server.Reviews.marketplaceListingPublicClause` | `every-text` | WEB-CONTENT-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-BUILD-SUMMARY-FUNCTION-001 | `TDF.Server.SocialSync.buildSummary` | `present-when`, `dropped-characters`, `result-text` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Server.SocialSync.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-NORMALIZE-PLATFORM-FUNCTION-001 | `TDF.Server.SocialSync.normalizePlatform` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
+| EVT-SERVICES-EVENT-DISCOVERY-PUBLICATION-IS-DRAFT-SOURCE-STATUS-FUNCTION-001 | `TDF.Services.EventDiscoveryPublication.isDraftSourceStatus` | `length-range`, `required-character` | EVT-RESEARCH-001 |
+| EVT-SERVICES-EVENT-LOGISTICS-ROUTES-GOOGLE-TRAVEL-MODE-FUNCTION-001 | `TDF.Services.EventLogisticsRoutes.googleTravelMode` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | EVT-LOGISTICS-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.FacebookMessaging.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.InstagramMessaging.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MSG-STAFF-OUTBOUND-001 |
+| SOCIAL-SERVICES-LLM-CHAT-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.LlmChat.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
+| PRIV-TRIALS-SERVER-NORMALIZE-CLASS-SESSION-STATUS-FILTER-FUNCTION-001 | `TDF.Trials.Server.normalizeClassSessionStatusFilter` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | PRIV-RAG-001 |
+| GROWTH-USER-ACTIVITY-CLEAN-DISPLAY-NAME-FUNCTION-001 | `TDF.UserActivity.cleanDisplayName` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | GROWTH-DASHBOARD-001 |
+| MSG-WHATS-APP-HISTORY-CLEAN-MAYBE-TEXT-FUNCTION-001 | `TDF.WhatsApp.History.cleanMaybeText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MSG-WHATSAPP-REDELIVERY-001 |
+| MSG-WHATS-APP-HISTORY-IS-WHATS-APP-TEMPLATE-PLACEHOLDER-FUNCTION-001 | `TDF.WhatsApp.History.isWhatsAppTemplatePlaceholder` | `fixed-part` | MSG-WHATSAPP-REDELIVERY-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -446,8 +514,32 @@ depends on the characters (`T.strip`, `T.dropWhile`, ...) the number of removed
 characters is a new integer with the constraints that define it, and there is exactly
 one such number for every text. Equality of such a text with a string literal is the
 same length and the same characters; with another such text, the same length and the
-same character at every position. A choice (`if`) between two such texts, a text
-function applied to a text that is only compared with literals, and every other
+same character at every position. `<>` between texts, and a choice (`if`, guards,
+clauses) between texts that are not runs of the same characters, give a text that is
+computed from its parts position by position; a choice between two runs of the same
+characters is the choice of where the run starts and how long it is.
+
+`T.toLower`, `T.toUpper` and `T.toCaseFold` are read from
+`scripts/lib/case_tables.json`, which `scripts/lib/case-tables.hs` printed with the
+compiler and the `text` package of the backend's resolver; a resolver other than the
+recorded one makes them unavailable. The package converts a text character by
+character, each to one, two or three characters, so a converted text is not a run of
+the source's characters and its positions are not the source's. Everything said of it
+is said through the source: `T.null`; `T.all` and `T.any`, as a test of what each
+source character becomes; equality with a string literal, `T.isPrefixOf` and
+`T.isSuffixOf`, as the source being one of the spellings that convert to the literal
+(a literal with more than 256 spellings is refused); `T.length`, through a count kept
+for every source position; and `T.strip` and its halves, because the table shows that
+white space stays white space. Converting twice, cutting a converted text by
+position, joining it and comparing it with a text that is not a literal are refused.
+
+An optional text (`Maybe Text`) is a flag and a text. `f <$> x` and `fmap f x` apply a
+function to the text of an optional value; `x >>= f` applies a function that gives an
+optional value, and `f` may be a name, a partial application or a lambda. A
+definition written without its one parameter is read when it is a composition of
+plain applications, `name = f . g x . h`, of which a stage may be the section
+`(>>= f)`: it means `name v = f (g x (h v))`. Any other definition without parameters,
+a text function applied to a text that is only compared with literals, and every other
 function of `Data.Text` are refused. `scripts/test-function-suites.py` holds written
 cases for each function, including white space outside ASCII; their expected values
 are what GHC 9.10.3 printed for the same expressions, and CI does not compile them
@@ -5335,6 +5427,1278 @@ Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
 text accepted. What callers do with the verdict and any normalization before the
 call are outside this contract.
 
+## InstagramOAuth: non empty text — AUTH-API-INSTAGRAM-O-AUTH-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [api-instagram-o-auth-non-empty-text-function.json](api-instagram-o-auth-non-empty-text-function.json), producer
+`scripts/verify-api-instagram-o-auth-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## API: normalize optional request text — AUTH-API-NORMALIZE-OPTIONAL-REQUEST-TEXT-FUNCTION-001
+
+Contract [api-normalize-optional-request-text-function.json](api-normalize-optional-request-text-function.json), producer
+`scripts/verify-api-normalize-optional-request-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeOptionalRequestText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Types: normalize marketplace optional field — AUTH-API-TYPES-NORMALIZE-MARKETPLACE-OPTIONAL-FIELD-FUNCTION-001
+
+Contract [api-types-normalize-marketplace-optional-field-function.json](api-types-normalize-marketplace-optional-field-function.json), producer
+`scripts/verify-api-types-normalize-marketplace-optional-field.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeMarketplaceOptionalField(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Enrichment: non blank — ART-ARTISTS-ENRICHMENT-NON-BLANK-FUNCTION-001
+
+Contract [artists-enrichment-non-blank-function.json](artists-enrichment-non-blank-function.json), producer
+`scripts/verify-artists-enrichment-non-blank.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonBlank(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Enrichment: signal bucket — ART-ARTISTS-ENRICHMENT-SIGNAL-BUCKET-FUNCTION-001
+
+Contract [artists-enrichment-signal-bucket-function.json](artists-enrichment-signal-bucket-function.json), producer
+`scripts/verify-artists-enrichment-signal-bucket.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text is "artist_profile", signalBucket(t) is "profile" |
+| case-2 | when no earlier case applies and the text is "party_role", signalBucket(t) is "role" |
+| case-3 | when no earlier case applies and the text is "artist_release", signalBucket(t) is "catalog" |
+| case-4 | when no earlier case applies and the text is "service_order.artist_id", signalBucket(t) is "service_order" |
+| case-5 | when no earlier case applies and the text is "service_storefront_order.artist_name", signalBucket(t) is "service_storefront" |
+| case-6 | when no earlier case applies and the text is "catalog_credit.party_id", signalBucket(t) is "catalog_credit" |
+| case-7 | when no earlier case applies and the text is "artist_promo_slot.artist_party_id", signalBucket(t) is "promotion" |
+| case-8 | when no earlier case applies and the text is "engagement_event.target_artist_id", signalBucket(t) is "engagement" |
+| case-9 | when no earlier case applies and this holds of the text (it starts with "fan_"), signalBucket(t) is "fan_relationship" |
+| case-10 | when no earlier case applies and the text is "band", signalBucket(t) is "band" |
+| case-11 | when no earlier case applies and the text is "band_member.party_id", signalBucket(t) is "band_member" |
+| case-12 | when no earlier case applies and this holds of the text (it starts with "live_session"), signalBucket(t) is "live_session" |
+| case-13 | when no earlier case applies and the text is "pipeline_card.artist", signalBucket(t) is "pipeline" |
+| case-14 | when no earlier case applies and the text is "social_artist_profile", signalBucket(t) is "social_profile" |
+| case-15 | when no earlier case applies and the text is one of "event_artist", "event_live_broadcast.artist_id", signalBucket(t) is "event" |
+| case-16 | when no earlier case applies and the text is "artist_genre.artist_id", signalBucket(t) is "social_genre" |
+| case-17 | when no earlier case applies and the text is "artist_follow.artist_id", signalBucket(t) is "fan_relationship" |
+| case-18 | when no earlier case applies and the text is "external_artist_ref", signalBucket(t) is "external_event_provider" |
+| case-19 | when no earlier case applies and this holds of the text (it starts with "social_sync"), signalBucket(t) is "social_sync" |
+| case-20 | when no earlier case applies and this holds of the text (it does not start with "fan_"; it does not start with "live_session"; and it does not start with "social_sync"), signalBucket(t) is the text itself |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## CampaignAutomation: non empty text — PRIV-CAMPAIGN-AUTOMATION-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [campaign-automation-non-empty-text-function.json](campaign-automation-non-empty-text-function.json), producer
+`scripts/verify-campaign-automation-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## CheckoutStore: normalize currency — PAY-COMMERCE-CHECKOUT-STORE-NORMALIZE-CURRENCY-FUNCTION-001
+
+Contract [commerce-checkout-store-normalize-currency-function.json](commerce-checkout-store-normalize-currency-function.json), producer
+`scripts/verify-commerce-checkout-store-normalize-currency.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
+| settled-result | T.toUpper changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## PaymentIntentStore: normalized currency — PAY-COMMERCE-PAYMENT-INTENT-STORE-NORMALIZED-CURRENCY-FUNCTION-001
+
+Contract [commerce-payment-intent-store-normalized-currency-function.json](commerce-payment-intent-store-normalized-currency-function.json), producer
+`scripts/verify-commerce-payment-intent-store-normalized-currency.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
+| settled-result | T.toUpper changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## PaypalWebhook: is provider reference — STORE-COMMERCE-PAYPAL-WEBHOOK-IS-PROVIDER-REFERENCE-FUNCTION-001
+
+Contract [commerce-paypal-webhook-is-provider-reference-function.json](commerce-paypal-webhook-is-provider-reference-function.json), producer
+`scripts/verify-commerce-paypal-webhook-is-provider-reference.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isProviderReference(t) iff it has between 1 and 256 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| length-range | isProviderReference(t) implies it has between 1 and 256 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## PaypalWebhook: valid paypal event type — STORE-COMMERCE-PAYPAL-WEBHOOK-VALID-PAYPAL-EVENT-TYPE-FUNCTION-001
+
+Contract [commerce-paypal-webhook-valid-paypal-event-type-function.json](commerce-paypal-webhook-valid-paypal-event-type-function.json), producer
+`scripts/verify-commerce-paypal-webhook-valid-paypal-event-type.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | validPaypalEventType(t) iff it has between 1 and 100 characters; and every character is one of: - to ., 0 to 9, A to Z and _ |
+| length-range | validPaypalEventType(t) implies it has between 1 and 100 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ProviderAdapter: normalized currency — MKT-COMMERCE-PROVIDER-ADAPTER-NORMALIZED-CURRENCY-FUNCTION-001
+
+Contract [commerce-provider-adapter-normalized-currency-function.json](commerce-provider-adapter-normalized-currency-function.json), producer
+`scripts/verify-commerce-provider-adapter-normalized-currency.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
+| settled-result | T.toUpper changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## PlaceToPay: valid https url — PAY-COMMERCE-PROVIDER-ADAPTER-PLACE-TO-PAY-VALID-HTTPS-URL-FUNCTION-001
+
+Contract [commerce-provider-adapter-place-to-pay-valid-https-url-function.json](commerce-provider-adapter-place-to-pay-valid-https-url-function.json), producer
+`scripts/verify-commerce-provider-adapter-place-to-pay-valid-https-url.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | validHttpsUrl(t) implies it has at least 8 characters |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
+## ProviderCapabilities: normalize currency — MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZE-CURRENCY-FUNCTION-001
+
+Contract [commerce-provider-capabilities-normalize-currency-function.json](commerce-provider-capabilities-normalize-currency-function.json), producer
+`scripts/verify-commerce-provider-capabilities-normalize-currency.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
+| settled-result | T.toUpper changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## ProviderCapabilities: normalized — MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZED-FUNCTION-001
+
+Contract [commerce-provider-capabilities-normalized-function.json](commerce-provider-capabilities-normalized-function.json), producer
+`scripts/verify-commerce-provider-capabilities-normalized.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## ProviderCapabilities: product flow from text — MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-FROM-TEXT-FUNCTION-001
+
+Contract [commerce-provider-capabilities-product-flow-from-text-function.json](commerce-provider-capabilities-product-flow-from-text-function.json), producer
+`scripts/verify-commerce-provider-capabilities-product-flow-from-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. The tests of Data.Char are read from the
+tables of base-4.20.2.0. normalized is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "merchandise", productFlowFromText(t) is Just FlowMerchandise |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "booking", productFlowFromText(t) is Just FlowBooking |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "professional_service", productFlowFromText(t) is Just FlowProfessionalService |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "course", productFlowFromText(t) is Just FlowCourse |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "event_ticket", productFlowFromText(t) is Just FlowEventTicket |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "digital_product", productFlowFromText(t) is Just FlowDigitalProduct |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "subscription", productFlowFromText(t) is Just FlowSubscription |
+| case-8 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "marketplace", productFlowFromText(t) is Just FlowMarketplace |
+| other-texts | when no case applies, productFlowFromText(t) is Nothing |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## RefundStore: normalize currency — REF-COMMERCE-REFUND-STORE-NORMALIZE-CURRENCY-FUNCTION-001
+
+Contract [commerce-refund-store-normalize-currency-function.json](commerce-refund-store-normalize-currency-function.json), producer
+`scripts/verify-commerce-refund-store-normalize-currency.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
+| settled-result | T.toUpper changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## Config: is valid connection ssl mode — AUTH-CONFIG-IS-VALID-CONNECTION-SSL-MODE-FUNCTION-001
+
+Contract [config-is-valid-connection-ssl-mode-function.json](config-is-valid-connection-ssl-mode-function.json), producer
+`scripts/verify-config-is-valid-connection-ssl-mode.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | isValidConnectionSslMode(t) implies it has at least 5 characters |
+| required-character | isValidConnectionSslMode(t) implies at least one character is a character for which Data.Char.isSpace does not hold |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; other text
+accepted 2. What callers do with the verdict and any normalization before the call
+are outside this contract.
+
+## Config: non empty — AUTH-CONFIG-NON-EMPTY-FUNCTION-001
+
+Contract [config-non-empty-function.json](config-non-empty-function.json), producer
+`scripts/verify-config-non-empty.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmpty(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Metadata: normalize slug — COURSE-COURSES-METADATA-NORMALIZE-SLUG-FUNCTION-001
+
+Contract [courses-metadata-normalize-slug-function.json](courses-metadata-normalize-slug-function.json), producer
+`scripts/verify-courses-metadata-normalize-slug.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## Production: normalize locale — PRIV-COURSES-PRODUCTION-NORMALIZE-LOCALE-FUNCTION-001
+
+Contract [courses-production-normalize-locale-function.json](courses-production-normalize-locale-function.json), producer
+`scripts/verify-courses-production-normalize-locale.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; any characters may be dropped after it |
+| result-text | for that part: every character is one of: any character except - and _; and its first character is one of: any character except - and _; every character for which Data.Char.isSpace holds |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+
+Witnesses: a result; another result. Controls: strip end for strip; drop 1 for
+strip. What callers do with the result are outside this contract.
+
+## PublicMetadata: clean optional — PRIV-COURSES-PUBLIC-METADATA-CLEAN-OPTIONAL-FUNCTION-001
+
+Contract [courses-public-metadata-clean-optional-function.json](courses-public-metadata-clean-optional-function.json), producer
+`scripts/verify-courses-public-metadata-clean-optional.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | cleanOptional(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Cron: build summary — AUTH-CRON-BUILD-SUMMARY-FUNCTION-001
+
+Contract [cron-build-summary-function.json](cron-build-summary-function.json), producer
+`scripts/verify-cron-build-summary.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | buildSummary(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; any characters may be dropped after it |
+| result-text | for the result: it has between 1 and 180 characters; and its first character is a character for which Data.Char.isSpace does not hold |
+
+Witnesses: a result; another result; no result. Controls: strip end for strip; take
+1 for strip. What callers do with the result are outside this contract.
+
+## Cron: non empty text — AUTH-CRON-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [cron-non-empty-text-function.json](cron-non-empty-text-function.json), producer
+`scripts/verify-cron-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Cron: normalize handle — AUTH-CRON-NORMALIZE-HANDLE-FUNCTION-001
+
+Contract [cron-normalize-handle-function.json](cron-normalize-handle-function.json), producer
+`scripts/verify-cron-normalize-handle.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is a part of the text; any characters may be dropped before it; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: its first character is one of: any character except @; and its last character is a character for which Data.Char.isSpace does not hold |
+
+Witnesses: a result; another result. Controls: strip start for strip; take 1 for
+strip. What callers do with the result are outside this contract.
+
+## Datil: payment medium — EVT-INVOICE-DATIL-PAYMENT-MEDIUM-FUNCTION-001
+
+Contract [invoice-datil-payment-medium-function.json](invoice-datil-payment-medium-function.json), producer
+`scripts/verify-invoice-datil-payment-medium.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text is "bank_transfer", paymentMedium(t) is "transferencia" |
+| case-2 | when no earlier case applies and the text is "datafast", paymentMedium(t) is "tarjeta_credito" |
+| other-texts | when no case applies, paymentMedium(t) is "otros" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## Types: parse work priority — OPS-OPERATIONS-TYPES-PARSE-WORK-PRIORITY-FUNCTION-001
+
+Contract [operations-types-parse-work-priority-function.json](operations-types-parse-work-priority-function.json), producer
+`scripts/verify-operations-types-parse-work-priority.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "urgent", parseWorkPriority(t) is Just Urgent |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "high", parseWorkPriority(t) is Just High |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "normal", parseWorkPriority(t) is Just Normal |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "low", parseWorkPriority(t) is Just Low |
+| other-texts | when no case applies, parseWorkPriority(t) is Nothing |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## Types: parse work status — OPS-OPERATIONS-TYPES-PARSE-WORK-STATUS-FUNCTION-001
+
+Contract [operations-types-parse-work-status-function.json](operations-types-parse-work-status-function.json), producer
+`scripts/verify-operations-types-parse-work-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "new", parseWorkStatus(t) is Just WorkNew |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "seen", parseWorkStatus(t) is Just WorkSeen |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "assigned", parseWorkStatus(t) is Just WorkAssigned |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "in_progress", parseWorkStatus(t) is Just WorkInProgress |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "waiting", parseWorkStatus(t) is Just WorkWaiting |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "resolved", parseWorkStatus(t) is Just WorkResolved |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "archived", parseWorkStatus(t) is Just WorkArchived |
+| other-texts | when no case applies, parseWorkStatus(t) is Nothing |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## RagStore: non empty — AUTH-RAG-STORE-NON-EMPTY-FUNCTION-001
+
+Contract [rag-store-non-empty-function.json](rag-store-non-empty-function.json), producer
+`scripts/verify-rag-store-non-empty.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmpty(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Seed: normalize email — ID-SEED-NORMALIZE-EMAIL-FUNCTION-001
+
+Contract [seed-normalize-email-function.json](seed-normalize-email-function.json), producer
+`scripts/verify-seed-normalize-email.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## Seed: youtube thumbnail url — ID-SEED-YOUTUBE-THUMBNAIL-URL-FUNCTION-001
+
+Contract [seed-youtube-thumbnail-url-function.json](seed-youtube-thumbnail-url-function.json), producer
+`scripts/verify-seed-youtube-thumbnail-url.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, youtubeThumbnailUrl(t) is "https://i.ytimg.com/vi/" followed by the text followed by "/hqdefault.jpg" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## ServerAdmin: normalise category — ID-SERVER-ADMIN-NORMALISE-CATEGORY-FUNCTION-001
+
+Contract [server-admin-normalise-category-function.json](server-admin-normalise-category-function.json), producer
+`scripts/verify-server-admin-normalise-category.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## ServerAdmin: normalise text — ID-SERVER-ADMIN-NORMALISE-TEXT-FUNCTION-001
+
+Contract [server-admin-normalise-text-function.json](server-admin-normalise-text-function.json), producer
+`scripts/verify-server-admin-normalise-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normaliseText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerAuth: clean optional — ID-SERVER-AUTH-CLEAN-OPTIONAL-FUNCTION-001
+
+Contract [server-auth-clean-optional-function.json](server-auth-clean-optional-function.json), producer
+`scripts/verify-server-auth-clean-optional.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | cleanOptional(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerAuth: provider account email in use error — ID-SERVER-AUTH-PROVIDER-ACCOUNT-EMAIL-IN-USE-ERROR-FUNCTION-001
+
+Contract [server-auth-provider-account-email-in-use-error-function.json](server-auth-provider-account-email-in-use-error-function.json), producer
+`scripts/verify-server-auth-provider-account-email-in-use-error.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, providerAccountEmailInUseError(t) is "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar " followed by the text followed by "." |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## ServerAuth: strip outer ascii spaces — ID-SERVER-AUTH-STRIP-OUTER-ASCII-SPACES-FUNCTION-001
+
+Contract [server-auth-strip-outer-ascii-spaces-function.json](server-auth-strip-outer-ascii-spaces-function.json), producer
+`scripts/verify-server-auth-strip-outer-ascii-spaces.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is a part of the text; only these are dropped before it: space; only these are dropped after it: space |
+| result-text | for the result: its first character is one of: any character except space; and its last character is one of: any character except space |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: drop while for drop around; drop
+while end for drop around. What callers do with the result are outside this
+contract.
+
+## Catalog: non empty — REC-SERVER-CATALOG-NON-EMPTY-FUNCTION-001
+
+Contract [server-catalog-non-empty-function.json](server-catalog-non-empty-function.json), producer
+`scripts/verify-server-catalog-non-empty.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmpty(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Catalog: uuid text expr — REC-SERVER-CATALOG-UUID-TEXT-EXPR-FUNCTION-001
+
+Contract [server-catalog-uuid-text-expr-function.json](server-catalog-uuid-text-expr-function.json), producer
+`scripts/verify-server-catalog-uuid-text-expr.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when this holds of the text (it starts with "NULL"), uuidTextExpr(t) is "NULL::text" |
+| case-2 | when no earlier case applies and this holds of the text (it does not start with "NULL"), uuidTextExpr(t) is the text followed by "::text" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## CommerceOperations: provider query outcome — PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001
+
+Contract [server-commerce-operations-provider-query-outcome-function.json](server-commerce-operations-provider-query-outcome-function.json), producer
+`scripts/verify-server-commerce-operations-provider-query-outcome.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text is "retry_exhausted", providerQueryOutcome(t) is "retry_exhausted" |
+| case-2 | when no earlier case applies and the text is "process_switch_disabled", providerQueryOutcome(t) is "process_switch_disabled" |
+| case-3 | when no earlier case applies and the text is "binding_changed", providerQueryOutcome(t) is "binding_changed" |
+| case-4 | when no earlier case applies and the text is "query_unavailable", providerQueryOutcome(t) is "query_unavailable" |
+| case-5 | when no earlier case applies and the text is "query_unsupported", providerQueryOutcome(t) is "query_unsupported" |
+| case-6 | when no earlier case applies and the text is "query_binding_mismatch", providerQueryOutcome(t) is "query_binding_mismatch" |
+| case-7 | when no earlier case applies and the text is "query_application_rejected", providerQueryOutcome(t) is "query_application_rejected" |
+| case-8 | when no earlier case applies and the text is "query_applied", providerQueryOutcome(t) is "query_applied" |
+| case-9 | when no earlier case applies and the text is "provider_nonterminal", providerQueryOutcome(t) is "provider_nonterminal" |
+| case-10 | when no earlier case applies and the text is "provider_requires_review", providerQueryOutcome(t) is "provider_requires_review" |
+| case-11 | when no earlier case applies and the text is "configuration_revoked", providerQueryOutcome(t) is "configuration_revoked" |
+| case-12 | when no earlier case applies and the text is "operation_already_terminal", providerQueryOutcome(t) is "operation_already_terminal" |
+| case-13 | when no earlier case applies and the text is "immutable_binding_unavailable", providerQueryOutcome(t) is "immutable_binding_unavailable" |
+| other-texts | when no case applies, providerQueryOutcome(t) is "unrecognized" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## DDEX: non empty — REC-SERVER-DDEX-NON-EMPTY-FUNCTION-001
+
+Contract [server-ddex-non-empty-function.json](server-ddex-non-empty-function.json), producer
+`scripts/verify-server-ddex-non-empty.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmpty(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Directory: active offer sql — ID-SERVER-DIRECTORY-ACTIVE-OFFER-SQL-FUNCTION-001
+
+Contract [server-directory-active-offer-sql-function.json](server-directory-active-offer-sql-function.json), producer
+`scripts/verify-server-directory-active-offer-sql.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, activeOfferSql(t) is the text followed by ".status IN ('submitted','viewed','shortlisted','countered_by_author','countered_by_applicant') AND (" followed by the text followed by ".offer_expires_at IS NULL OR " followed by the text followed by ".offer_expires_at>now())" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## Directory: clean optional text — ID-SERVER-DIRECTORY-CLEAN-OPTIONAL-TEXT-FUNCTION-001
+
+Contract [server-directory-clean-optional-text-function.json](server-directory-clean-optional-text-function.json), producer
+`scripts/verify-server-directory-clean-optional-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | cleanOptionalText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Directory: favorite target eligibility sql — ID-SERVER-DIRECTORY-FAVORITE-TARGET-ELIGIBILITY-SQL-FUNCTION-001
+
+Contract [server-directory-favorite-target-eligibility-sql-function.json](server-directory-favorite-target-eligibility-sql-function.json), producer
+`scripts/verify-server-directory-favorite-target-eligibility-sql.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text is "event", favoriteTargetEligibilitySql(t) is "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND event.start_time>=CURRENT_TIMESTAMP)" |
+| case-2 | when no earlier case applies and the text is "venue", favoriteTargetEligibilitySql(t) is "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))" |
+| case-3 | when no earlier case applies and the text is "profile", favoriteTargetEligibilitySql(t) is "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))" |
+| case-4 | when no earlier case applies and the text is "classified", favoriteTargetEligibilitySql(t) is "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id WHERE item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND item.expires_at>CURRENT_TIMESTAMP)" |
+| other-texts | when no case applies, favoriteTargetEligibilitySql(t) is "FALSE" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## Directory: normalize optional — ID-SERVER-DIRECTORY-NORMALIZE-OPTIONAL-FUNCTION-001
+
+Contract [server-directory-normalize-optional-function.json](server-directory-normalize-optional-function.json), producer
+`scripts/verify-server-directory-normalize-optional.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeOptional(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Directory: safe stored profile url sql — ID-SERVER-DIRECTORY-SAFE-STORED-PROFILE-URL-SQL-FUNCTION-001
+
+Contract [server-directory-safe-stored-profile-url-sql-function.json](server-directory-safe-stored-profile-url-sql-function.json), producer
+`scripts/verify-server-directory-safe-stored-profile-url-sql.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, safeStoredProfileUrlSql(t) is "(strpos(" followed by the text followed by ",chr(92))=0 AND ((" followed by the text followed by " ~* '^https{0,1}://[^[:space:][:cntrl:]]+$' AND split_part(" followed by the text followed by ",'/',3) NOT LIKE '%@%') OR " followed by the text followed by " ~ '^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$'))" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## ServerExtra: non empty text — PRIV-SERVER-EXTRA-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [server-extra-non-empty-text-function.json](server-extra-non-empty-text-function.json), producer
+`scripts/verify-server-extra-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerExtra: normalize asset search query — PRIV-SERVER-EXTRA-NORMALIZE-ASSET-SEARCH-QUERY-FUNCTION-001
+
+Contract [server-extra-normalize-asset-search-query-function.json](server-extra-normalize-asset-search-query-function.json), producer
+`scripts/verify-server-extra-normalize-asset-search-query.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeAssetSearchQuery(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is made from a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toCaseFold makes of it |
+| settled-result | T.toCaseFold changes no character of the result |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerExtra: normalize optional text field — PRIV-SERVER-EXTRA-NORMALIZE-OPTIONAL-TEXT-FIELD-FUNCTION-001
+
+Contract [server-extra-normalize-optional-text-field-function.json](server-extra-normalize-optional-text-field-function.json), producer
+`scripts/verify-server-extra-normalize-optional-text-field.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeOptionalTextField(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerExtra: strip non empty text — PRIV-SERVER-EXTRA-STRIP-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [server-extra-strip-non-empty-text-function.json](server-extra-strip-non-empty-text-function.json), producer
+`scripts/verify-server-extra-strip-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | stripNonEmptyText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerFeedback: normalize optional feedback text — MEDIA-SERVER-FEEDBACK-NORMALIZE-OPTIONAL-FEEDBACK-TEXT-FUNCTION-001
+
+Contract [server-feedback-normalize-optional-feedback-text-function.json](server-feedback-normalize-optional-feedback-text-function.json), producer
+`scripts/verify-server-feedback-normalize-optional-feedback-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeOptionalFeedbackText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerLiveSessions: live session musician party notes — MEDIA-SERVER-LIVE-SESSIONS-LIVE-SESSION-MUSICIAN-PARTY-NOTES-FUNCTION-001
+
+Contract [server-live-sessions-live-session-musician-party-notes-function.json](server-live-sessions-live-session-musician-party-notes-function.json), producer
+`scripts/verify-server-live-sessions-live-session-musician-party-notes.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | liveSessionMusicianPartyNotes(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Merch: non blank — PAY-SERVER-MERCH-NON-BLANK-FUNCTION-001
+
+Contract [server-merch-non-blank-function.json](server-merch-non-blank-function.json), producer
+`scripts/verify-server-merch-non-blank.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonBlank(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerProposals: canonical template key — PROPOSAL-SERVER-PROPOSALS-CANONICAL-TEMPLATE-KEY-FUNCTION-001
+
+Contract [server-proposals-canonical-template-key-function.json](server-proposals-canonical-template-key-function.json), producer
+`scripts/verify-server-proposals-canonical-template-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## ServerProposals: normalize proposal status — PROPOSAL-SERVER-PROPOSALS-NORMALIZE-PROPOSAL-STATUS-FUNCTION-001
+
+Contract [server-proposals-normalize-proposal-status-function.json](server-proposals-normalize-proposal-status-function.json), producer
+`scripts/verify-server-proposals-normalize-proposal-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "draft", normalizeProposalStatus(t) is Just "draft" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "sent", normalizeProposalStatus(t) is Just "sent" |
+| other-texts | when no case applies, normalizeProposalStatus(t) is Nothing |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## ServerProposals: normalize text — PROPOSAL-SERVER-PROPOSALS-NORMALIZE-TEXT-FUNCTION-001
+
+Contract [server-proposals-normalize-text-function.json](server-proposals-normalize-text-function.json), producer
+`scripts/verify-server-proposals-normalize-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | normalizeText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## ServerRadio: facet counts — AUTH-SERVER-RADIO-FACET-COUNTS-FUNCTION-001
+
+Contract [server-radio-facet-counts-function.json](server-radio-facet-counts-function.json), producer
+`scripts/verify-server-radio-facet-counts.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, facetCounts(t) is "coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'count',total) ORDER BY total DESC,id) FROM (" followed by the text followed by ") facet),'[]'::jsonb)" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## Reviews: marketplace listing public clause — WEB-SERVER-REVIEWS-MARKETPLACE-LISTING-PUBLIC-CLAUSE-FUNCTION-001
+
+Contract [server-reviews-marketplace-listing-public-clause-function.json](server-reviews-marketplace-listing-public-clause-function.json), producer
+`scripts/verify-server-reviews-marketplace-listing-public-clause.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, marketplaceListingPublicClause(t) is the text followed by ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item JOIN marketplace_sale_fulfillment_event delivered ON delivered.order_id=public_item.order_id AND delivered.to_status='delivered' WHERE public_item.listing_id=" followed by the text followed by ".id AND delivered.created_at=" followed by the text followed by ".updated_at)" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## SocialSync: build summary — SOCIAL-SERVER-SOCIAL-SYNC-BUILD-SUMMARY-FUNCTION-001
+
+Contract [server-social-sync-build-summary-function.json](server-social-sync-build-summary-function.json), producer
+`scripts/verify-server-social-sync-build-summary.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | buildSummary(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; any characters may be dropped after it |
+| result-text | for the result: it has between 1 and 180 characters; and its first character is a character for which Data.Char.isSpace does not hold |
+
+Witnesses: a result; another result; no result. Controls: strip end for strip; take
+1 for strip. What callers do with the result are outside this contract.
+
+## SocialSync: non empty text — SOCIAL-SERVER-SOCIAL-SYNC-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [server-social-sync-non-empty-text-function.json](server-social-sync-non-empty-text-function.json), producer
+`scripts/verify-server-social-sync-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## SocialSync: normalize platform — SOCIAL-SERVER-SOCIAL-SYNC-NORMALIZE-PLATFORM-FUNCTION-001
+
+Contract [server-social-sync-normalize-platform-function.json](server-social-sync-normalize-platform-function.json), producer
+`scripts/verify-server-social-sync-normalize-platform.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result. Controls: strip start for strip; strip end for
+strip. What callers do with the result are outside this contract.
+
+## EventDiscoveryPublication: is draft source status — EVT-SERVICES-EVENT-DISCOVERY-PUBLICATION-IS-DRAFT-SOURCE-STATUS-FUNCTION-001
+
+Contract [services-event-discovery-publication-is-draft-source-status-function.json](services-event-discovery-publication-is-draft-source-status-function.json), producer
+`scripts/verify-services-event-discovery-publication-is-draft-source-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| length-range | isDraftSourceStatus(t) implies it has at least 6 characters |
+| required-character | isDraftSourceStatus(t) implies at least one character is a character for which Data.Char.isSpace does not hold |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; other text
+accepted 2. What callers do with the verdict and any normalization before the call
+are outside this contract.
+
+## EventLogisticsRoutes: google travel mode — EVT-SERVICES-EVENT-LOGISTICS-ROUTES-GOOGLE-TRAVEL-MODE-FUNCTION-001
+
+Contract [services-event-logistics-routes-google-travel-mode-function.json](services-event-logistics-routes-google-travel-mode-function.json), producer
+`scripts/verify-services-event-logistics-routes-google-travel-mode.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toCaseFold is "walk", googleTravelMode(t) is "WALK" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "bicycle", googleTravelMode(t) is "BICYCLE" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "two_wheeler", googleTravelMode(t) is "TWO_WHEELER" |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "transit", googleTravelMode(t) is "TRANSIT" |
+| other-texts | when no case applies, googleTravelMode(t) is "DRIVE" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## FacebookMessaging: non empty text — MSG-SERVICES-FACEBOOK-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [services-facebook-messaging-non-empty-text-function.json](services-facebook-messaging-non-empty-text-function.json), producer
+`scripts/verify-services-facebook-messaging-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## InstagramMessaging: non empty text — MSG-SERVICES-INSTAGRAM-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [services-instagram-messaging-non-empty-text-function.json](services-instagram-messaging-non-empty-text-function.json), producer
+`scripts/verify-services-instagram-messaging-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## LlmChat: non empty text — SOCIAL-SERVICES-LLM-CHAT-NON-EMPTY-TEXT-FUNCTION-001
+
+Contract [services-llm-chat-non-empty-text-function.json](services-llm-chat-non-empty-text-function.json), producer
+`scripts/verify-services-llm-chat-non-empty-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## Server: normalize class session status filter — PRIV-TRIALS-SERVER-NORMALIZE-CLASS-SESSION-STATUS-FILTER-FUNCTION-001
+
+Contract [trials-server-normalize-class-session-status-filter-function.json](trials-server-normalize-class-session-status-filter-function.json), producer
+`scripts/verify-trials-server-normalize-class-session-status-filter.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "programada", normalizeClassSessionStatusFilter(t) is Just "programada" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "por-confirmar", normalizeClassSessionStatusFilter(t) is Just "por-confirmar" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "realizada", normalizeClassSessionStatusFilter(t) is Just "realizada" |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cancelada", normalizeClassSessionStatusFilter(t) is Just "cancelada" |
+| other-texts | when no case applies, normalizeClassSessionStatusFilter(t) is Nothing |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## UserActivity: clean display name — GROWTH-USER-ACTIVITY-CLEAN-DISPLAY-NAME-FUNCTION-001
+
+Contract [user-activity-clean-display-name-function.json](user-activity-clean-display-name-function.json), producer
+`scripts/verify-user-activity-clean-display-name.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The tests of Data.Char are
+read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | cleanDisplayName(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## History: clean maybe text — MSG-WHATS-APP-HISTORY-CLEAN-MAYBE-TEXT-FUNCTION-001
+
+Contract [whats-app-history-clean-maybe-text-function.json](whats-app-history-clean-maybe-text-function.json), producer
+`scripts/verify-whats-app-history-clean-maybe-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | cleanMaybeText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+| only-such-part | no other part of the given text fits the two descriptions above |
+
+Witnesses: a result; another result; no result. Controls: strip start for strip;
+strip end for strip. What callers do with the result are outside this contract.
+
+## History: is whats app template placeholder — MSG-WHATS-APP-HISTORY-IS-WHATS-APP-TEMPLATE-PLACEHOLDER-FUNCTION-001
+
+Contract [whats-app-history-is-whats-app-template-placeholder-function.json](whats-app-history-is-whats-app-template-placeholder-function.json), producer
+`scripts/verify-whats-app-history-is-whats-app-template-placeholder.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fixed-part | isWhatsAppTemplatePlaceholder(t) implies it does not end with "[template " |
+
+Witnesses: accepted text; rejected text. Controls: other text accepted; second text
+accepted. What callers do with the verdict and any normalization before the call are
+outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -5358,7 +6722,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 620 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 903 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -5383,7 +6747,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 297 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 365 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

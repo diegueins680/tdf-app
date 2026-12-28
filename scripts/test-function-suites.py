@@ -330,7 +330,8 @@ class ExpressionTests(unittest.TestCase):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
         for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
-                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else other',
+                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else fallback',
+                     'if flag then Nothing else Nothing', 'if flag then chosen else mode',
                      'mode == flag', 'chosen == On', 'Just (fromInteger 1) == chosen', 'chosen && flag', 'Just'):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, {**names, 'fromInteger': hs.from_integer('Int64')})
@@ -732,13 +733,246 @@ class ExtendedShapeTests(unittest.TestCase):
                     solver.add(module.domain(), fixed, formula)
                     self.assertEqual(solver.check(), result)
 
+    OPTIONAL_TEXTS = TEXT_MODULE + '''
+nonBlank :: Text -> Maybe Text
+nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value
+
+clean :: Maybe Text -> Maybe Text
+clean Nothing = Nothing
+clean (Just raw)
+  | T.null (T.strip raw) = Nothing
+  | otherwise = Just (T.strip raw)
+
+orWhole :: Text -> Text
+orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
+'''
+
+    def test_optional_texts_and_choices_between_runs_of_one_text(self):
+        import z3
+        cases = [('nonBlank', '  a b ', 'a b'), ('nonBlank', ' \u00a0 ', None), ('nonBlank', '', None), ('nonBlank', 'x', 'x'),
+                 ('clean', ' x', 'x'), ('clean', '   ', None), ('clean', None, None),
+                 ('orWhole', '  ', '  '), ('orWhole', ' a ', 'a')]
+        for name, given, expected in cases:
+            with self.subTest(function=name, given=given):
+                module = fc.Module(self.OPTIONAL_TEXTS)
+                if name == 'clean':
+                    value = module.optional_text_input('value')
+                    text = value.term[1]
+                    fixed = [value.term[0] == (given is not None)]
+                else:
+                    value = module.text_input('value')
+                    text = value.term
+                    fixed = []
+                given = given or ''
+                fixed += [text.length == len(given), *[text.at(index) == ord(character) for index, character in enumerate(given)]]
+                result = module.call(name, value)
+                if name == 'orWhole':
+                    agrees = hs.identical(result, hs.text_literal(expected))
+                elif expected is None:
+                    agrees = z3.Not(result.term[0])
+                else:
+                    agrees = z3.And(result.term[0], hs.identical(hs.Value(result.term[1], 'Text'), hs.text_literal(expected)))
+                for formula, answer in ((z3.Not(agrees), z3.unsat), (agrees, z3.sat)):
+                    solver = z3.Solver()
+                    solver.set(timeout=30_000)
+                    solver.add(module.domain(), *fixed, formula)
+                    self.assertEqual(solver.check(), answer)
+        chosen = hs.lower('if flag then chosen else other', {
+            'flag': hs.Value(z3.Bool('flag'), 'Bool'), 'chosen': hs.Value((z3.Bool('has_c'), z3.Int('c')), 'Maybe Int'),
+            'other': hs.Value((z3.Bool('has_o'), z3.Int('o')), 'Maybe Int')})
+        self.assertEqual(chosen.kind, 'Maybe Int')
+        solver = z3.Solver()
+        solver.add(z3.Bool('flag'), z3.Or(chosen.term[0] != z3.Bool('has_c'), chosen.term[1] != z3.Int('c')))
+        self.assertEqual(solver.check(), z3.unsat)
+
+    # Values that GHC 9.10.3 with text-2.1.3 printed for the same definitions and texts.
+    CONVERTED_CASES = [
+        ('T.toLower raw == "open"', [
+         ('OPEN', True), ('Open', True), ('open', True), ('op\xe9n', False), ('ope', False), ('openn', False),
+         ('\u212a', False)]),
+        ('T.toLower raw == "kit"', [('\u212aIT', True), ('K\u0130T', False), ('kit', True), ('KIT', True)]),
+        ('T.toLower raw == "i\u0307x"', [('\u0130x', True), ('\u0130X', True), ('I\u0307X', True), ('ix', False)]),
+        ('T.toCaseFold raw == "first"', [
+         ('\ufb01rst', True), ('FIRST', True), ('\ufb01r\ufb06', True), ('fir\ufb05', True), ('fist', False),
+         ('FIRS\u0164', False)]),
+        ('T.toCaseFold raw == "strasse"', [
+         ('STRASSE', True), ('stra\xdfe', True), ('STRA\u1e9eE', True), ('strase', False)]),
+        ('T.toUpper raw == "SS"', [('\xdf', True), ('ss', True), ('sS', True), ('\xdf\xdf', False), ('s', False)]),
+        ('T.toUpper raw == "\u1f08\u0399"', [
+         ('\u1f80', True), ('\u1f88', True), ('\u1f00\u03b9', True), ('\u1f08\u0345', True), ('a', False)]),
+        ('"http" `T.isPrefixOf` T.toLower raw', [
+         ('HTTP://x', True), ('hTtPs', True), ('htt', False), ('xhttp', False), ('', False)]),
+        ('"s" `T.isPrefixOf` T.toCaseFold raw', [
+         ('\xdfx', True), ('Sx', True), ('\ufb06', True), ('x\xdf', False), ('', False)]),
+        ('"ss" `T.isSuffixOf` T.toCaseFold raw', [
+         ('a\xdf', True), ('aSS', True), ('as', False), ('\xdf', True), ('ass\u017f', True)]),
+        ('"s" `T.isSuffixOf` T.toCaseFold raw', [
+         ('a\xdf', True), ('fir\ufb06', False), ('\ufb06', False), ('st', False)]),
+        ('"i" `T.isSuffixOf` T.toCaseFold raw', [('\ufb01', True), ('\ufb03', True), ('\ufb00', False), ('I', True)]),
+        ('"t" `T.isSuffixOf` T.toCaseFold raw', [('\ufb06', True), ('\ufb05', True), ('\u1e97', False), ('T', True)]),
+        ('"i" `T.isPrefixOf` T.toLower raw', [('\u0130', True), ('I', True), ('\u0131', False)]),
+        ('T.null (T.toLower (T.strip raw))', [('  ', True), ('', True), (' a ', False), ('\xa0', True)]),
+        ('T.toLower (T.strip raw) == "ab"', [
+         (' AB ', True), ('\xa0aB\u2003', True), ('a b', False), ('AB\u200b', False)]),
+        ('T.strip (T.toUpper raw) == "A"', [(' a ', True), ('a', True), ('  ', False), ('\xa0A ', True)]),
+        ('T.all isLower (T.toLower raw)', [
+         ('ABC', True), ('aBc', True), ('a1', False), ('\u0130', False), ('\u01c5', True), ('', True),
+         ('\u03a3', True)]),
+        ('T.any isUpper (T.toUpper raw)', [
+         ('abc', True), ('123', False), ('\xdf', True), ('', False), ('\u0149', True)]),
+        ("T.all (\\c -> c >= 'a' && c <= 'z') (T.toLower raw)", [
+         ('ABC', True), ('\u212a', True), ('\u0130', False), ('a-b', False)]),
+        ('T.all isAscii (T.toUpper raw)', [
+         ('\xdf', True), ('\u017f', True), ('\u0131', True), ('\xe9', False), ('ok', True)]),
+        ("T.any (== '\\x307') (T.toLower raw)", [('\u0130', True), ('I', False), ('i\u0307', True)]),
+        ('T.length (T.toLower raw) == 3', [
+         ('abc', True), ('a\u0130', True), ('\u0130\u0130', False), ('ab', False), ('\u0130', False)]),
+        ('T.length (T.toUpper raw) <= 4', [
+         ('\xdf\xdf', True), ('\xdf\xdfa', False), ('\ufb03x', True), ('\u0390\u0390', False), ('abcde', False),
+         ('', True)]),
+        ('T.toLower raw `elem` ["a", "b\xe9", "c"]', [
+         ('A', True), ('B\xc9', True), ('b\xe9', True), ('C ', False), ('d', False)]),
+        ('T.toLower "ABC\u0130" == raw', [('abci\u0307', True), ('abc\u0130', False), ('ABC', False)]),
+        ('T.toCaseFold raw == "\u03c3"', [('\u03a3', True), ('\u03c2', True), ('\u03c3', True), ('s', False)]),
+        ('T.toLower raw == "\u03c3\u03c3"', [
+         ('\u03a3\u03a3', True), ('\u03c3\u03c2', False), ('\u03a3\u03c3', True)]),
+    ]
+    BUILT_CASES = [
+        (' raw = "id:" <> T.take 3 raw', [('abcdef', 'id:abc'), ('', 'id:'), ('a\xe9', 'id:a\xe9')]),
+        (' raw = "a" <> "b" <> raw <> "!"', [('xy', 'abxy!'), ('', 'ab!')]),
+        (' raw = if T.null raw then "none" else T.strip raw', [('', 'none'), (' q ', 'q'), ('   ', '')]),
+        (' raw = T.take 4 ("ab" <> raw <> "cd")', [('x', 'abxc'), ('', 'abcd'), ('wxyz', 'abwx')]),
+        (' raw = T.dropWhile (== \'a\') ("aa" <> raw)', [('abc', 'bc'), ('aaa', ''), ('', '')]),
+        (' raw = T.strip ("  " <> raw <> " ") <> "."', [(' k ', 'k.'), ('', '.'), ('a b', 'a b.')]),
+        (' raw = T.dropWhileEnd (== \'.\') (raw <> "..") <> T.takeWhile (/= \'-\') raw', [
+         ('a.-b', 'a.-ba.'), ('..', '..'), ('x', 'xx')]),
+        (' raw = if "x" `T.isPrefixOf` raw then raw <> "1" else "y" <> raw', [('xa', 'xa1'), ('a', 'ya'), ('', 'y')]),
+        (" = T.dropAround (== ' ') . T.strip", [('\xa0 a b \xa0', 'a b'), ('  ', ''), ('', '')]),
+        (" = T.take 3 . T.dropWhile (== '.') . T.strip", [(' ..abcd ', 'abc'), ('...', ''), ('', '')]),
+        (' = T.strip', [(' a ', 'a'), ('', '')]),
+        (" = T.dropWhile (\\c -> c == '.' || c == ' ') . T.stripEnd", [(' . a. ', 'a.'), ('', '')]),
+        (' raw = let value = T.strip raw in if T.null value then "-" else value', [('  ', '-'), (' v ', 'v')]),
+    ]
+
+    def test_case_conversions_give_the_values_of_the_text_package_on_written_cases(self):
+        import z3
+        for body, pairs in self.CONVERTED_CASES:
+            for given, expected in pairs:
+                with self.subTest(body=body, given=given):
+                    module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Bool\nf raw = ' + body + '\n')
+                    value = module.text_input('value')
+                    result = module.call('f', value)
+                    fixed = [value.term.length == len(given),
+                             *[value.term.at(index) == ord(character) for index, character in enumerate(given)]]
+                    for formula, answer in ((result.term == expected, z3.sat), (result.term != expected, z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *fixed, formula)
+                        self.assertEqual(solver.check(), answer)
+
+    def test_built_texts_and_compositions_give_the_values_of_the_text_package_on_written_cases(self):
+        import z3
+        for definition, pairs in self.BUILT_CASES:
+            for given, expected in pairs:
+                with self.subTest(definition=definition, given=given):
+                    module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Text\nf' + definition + '\n')
+                    value = module.text_input('value')
+                    agrees = hs.identical(module.call('f', value), hs.text_literal(expected))
+                    fixed = [value.term.length == len(given),
+                             *[value.term.at(index) == ord(character) for index, character in enumerate(given)]]
+                    for formula, answer in ((agrees, z3.sat), (z3.Not(agrees), z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *fixed, formula)
+                        self.assertEqual(solver.check(), answer)
+
+    def test_case_tables_and_spellings(self):
+        self.assertEqual(hs.case_versions(), {'compiler': 'ghc-9.10.3', 'text': 'text-2.1.3', 'resolver': 'lts-24.42'})
+        self.assertEqual(hs.case_table('toLower')[0x130], (0x69, 0x307))
+        self.assertEqual(hs.case_table('toUpper')[0xDF], (0x53, 0x53))
+        self.assertEqual(hs.convert_written('toCaseFold', 'Stra\xdfe'), 'strasse')
+        self.assertEqual(hs.spellings('toLower', 'k'), [[[0x4B, 0x6B, 0x212A]]])
+        self.assertEqual(hs.spellings('toLower', 'K'), [])
+        self.assertEqual(sorted(map(len, hs.spellings('toCaseFold', 'ss'))), [1, 2])
+        self.assertTrue(hs.keeps_test('toUpper', hs.unicode_tables()['predicates']['isSpace']))
+        self.assertFalse(hs.keeps_test('toUpper', hs.unicode_tables()['predicates']['isUpper']))
+        with self.assertRaises(hs.Unsupported):
+            hs.spellings('toCaseFold', 's' * 40)
+        names = fc.Module(self.TEXT_MODULE)
+        value = names.text_input('value')
+        scope = {**names.names, 'raw': value}
+        for expression in ('T.toLower (T.toUpper raw)', 'T.take 2 (T.toLower raw)', 'T.toLower raw <> "x"', 'T.toLower raw == raw',
+                           'T.isInfixOf "a" (T.toLower raw)', 'T.dropWhile isSpace (T.toLower raw)',
+                           'if T.null raw then T.toLower raw else raw', 'if T.null raw then T.toLower raw else T.toUpper raw',
+                           '1 + 2 <> raw', 'raw <> 1'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, scope)
+
+    def test_definitions_without_parameters_are_compositions_of_plain_applications(self):
+        for body in ('T.take 3 <> T.strip', '(T.take 3)', '\\x -> x', 'T.take 3 $ T.strip', 'if True then T.strip else T.strip',
+                     "T.strip . T.take 2 . g ' ' '.'", 'T.strip . (T.take 2)'):
+            with self.subTest(body=body), self.assertRaises(hs.Unsupported):
+                module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Text\nf = ' + body + '\n')
+                module.call('f', module.text_input('value'))
+
+    OPTIONAL_CASES = [
+        (' = (>>= nonBlank)',
+         [(None, None), (' AB ', 'AB'), ('  ', None), ('ab', 'ab')]),
+        (' value = value >>= nonBlank',
+         [(None, None), (' AB ', 'AB'), ('', None)]),
+        (' value = T.toLower <$> (value >>= nonBlank)',
+         [(None, None), (' A\u0130 ', 'ai\u0307'), ('  ', None)]),
+        (' = fmap T.toLower . (>>= nonBlank)',
+         [(None, None), (' AB ', 'ab'), ('  ', None)]),
+        (' value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+         [(None, None), (' AB ', 'AB'), ('  ', None), ('ab', 'ab')]),
+        (' value = fmap T.strip value',
+         [(None, None), (' AB ', 'AB'), ('  ', '')]),
+        (' value = value >>= (\\t -> if T.null t then Nothing else Just t)',
+         [(None, None), (' AB ', ' AB '), ('', None)]),
+        (' value = T.take 1 <$> value',
+         [(None, None), (' AB ', ' '), ('', '')]),
+        (" value = fmap (T.dropWhile (== '@')) (value >>= nonBlank)",
+         [(None, None), (' @@a@ ', 'a@'), ('@', '')]),
+        (' Nothing = Nothing\nf (Just raw)\n  | T.null (T.strip raw) = Nothing\n  | otherwise = Just (T.strip raw <> "!")',
+         [(None, None), (' a ', 'a!'), (' ', None)]),
+    ]
+
+    def test_functions_over_optional_texts_give_the_values_of_ghc_on_written_cases(self):
+        import z3
+        head = self.TEXT_MODULE + ('nonBlank :: Text -> Maybe Text\n'
+                                   'nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value\n\n')
+        for definition, pairs in self.OPTIONAL_CASES:
+            for given, expected in pairs:
+                with self.subTest(definition=definition, given=given):
+                    module = fc.Module(head + 'f :: Maybe Text -> Maybe Text\nf' + definition + '\n')
+                    module.use('nonBlank')
+                    value = module.optional_text_input('value')
+                    result, text, characters = module.call('f', value), value.term[1], given or ''
+                    fixed = [value.term[0] == (given is not None), text.length == len(characters),
+                             *[text.at(index) == ord(character) for index, character in enumerate(characters)]]
+                    agrees = z3.Not(result.term[0]) if expected is None else z3.And(
+                        result.term[0], hs.identical(hs.Value(result.term[1], 'Text'), hs.text_literal(expected)))
+                    for formula, answer in ((agrees, z3.sat), (z3.Not(agrees), z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *fixed, formula)
+                        self.assertEqual(solver.check(), answer)
+        module = fc.Module(head)
+        module.use('nonBlank')
+        scope = {**module.names, 'value': module.optional_text_input('value'), 'raw': module.text_input('raw')}
+        for expression in ('nonBlank <$> value', 'value >>= T.strip', 'T.strip <$> raw', 'raw >>= nonBlank', 'T.strip <$> value == value',
+                           'value >>= (== raw)', 'fmap T.strip', 'T.strip <$> T.strip <$> value'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, scope)
+
     def test_text_functions_are_read_only_under_their_conditions(self):
         import z3
         module = fc.Module(self.TEXT_MODULE)
         scope = {**module.names, 't': module.text_input('t'), 'plain': module.variable('plain', 'Text')}
-        for expression in ('T.null plain', 'T.length', 'T.all isDigit', 'T.toUpper t', 'T.all t t', 'T.all (T.null) t',
+        for expression in ('T.null plain', 'T.length', 'T.all isDigit', 'T.toTitle t', 'T.all t t', 'T.all (T.null) t',
                            '(\\c -> isDigit c)', 'T.take t t',
-                           'T.all (\\c -> T.null (T.strip t)) t', 'T.isPrefixOf t t', 'if T.null t then t else T.strip t',
+                           'T.all (\\c -> T.null (T.strip t)) t', 'T.isPrefixOf t t', 'if T.null t then t else plain', 'if T.null t then Just t else Just plain',
                            'let t = T.strip t in T.null t', 'let s = T.strip t s2 = s in T.null s', 't == plain',
                            '1 + 2 `T.isPrefixOf` t', 'T.all (\\isDigit -> isDigit == \'a\') t', 'T.any (== 1) t',
                            'T.all (\\c -> c) t', 'T.strip plain == "a"', 't < "a"'):
@@ -1084,7 +1318,7 @@ GENERIC_CASES = {
          'pattern of the wrong size': ('(PartyAdmin, _, _) -> False', '(PartyAdmin, _) -> False')}),
     'claimtransition': (
         {'draft approved directly': ('("draft", "submitted")', '("draft", "approved")', 'claim-moves')},
-        {'computed state': ('("draft", "submitted")', '(T.toLower "draft", "submitted")'),
+        {'computed state': ('("draft", "submitted")', '(T.toTitle "draft", "submitted")'),
          'number among the states': ('"approved", "rejected", "withdrawn", "revoked"]', '"approved", "rejected", "withdrawn", 1]')}),
     'publicsearcheligible': (
         {'anything but private': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
@@ -4625,6 +4859,1723 @@ GENERIC_CASES = {
                                    '    && not (T.isSuffixOf "-" label)\n'
                                    '    && T.all isValidEmailDomainChar label\n'
                                    '  ) || T.null (T.toTitle label)')}),
+    'apiinstagramoauthnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText rawText =\n  let trimmed = T.strip rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText rawText =\n  let trimmed = T.take 1 rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText rawText =\n  let trimmed = T.strip rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText rawText =\n  let trimmed = T.filter isDigit rawText\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText rawText =\n  let trimmed = T.strip rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText rawText =\n  let trimmed = T.toTitle rawText\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'apinormalizeoptionalrequesttext': (
+        {'T.take 1 in place of T.strip': ('normalizeOptionalRequestText rawValue =\n'
+                                          '  case T.strip <$> rawValue of\n'
+                                          '    Just value | not (T.null value) -> Just value\n'
+                                          '    _ -> Nothing',
+                                          'normalizeOptionalRequestText rawValue =\n'
+                                          '  case T.take 1 <$> rawValue of\n'
+                                          '    Just value | not (T.null value) -> Just value\n'
+                                          '    _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeOptionalRequestText rawValue =\n'
+                                             '  case T.strip <$> rawValue of\n'
+                                             '    Just value | not (T.null value) -> Just value\n'
+                                             '    _ -> Nothing',
+                                             'normalizeOptionalRequestText rawValue =\n'
+                                             '  case T.filter isDigit <$> rawValue of\n'
+                                             '    Just value | not (T.null value) -> Just value\n'
+                                             '    _ -> Nothing'),
+         'unknown text function': ('normalizeOptionalRequestText rawValue =\n'
+                                   '  case T.strip <$> rawValue of\n'
+                                   '    Just value | not (T.null value) -> Just value\n'
+                                   '    _ -> Nothing',
+                                   'normalizeOptionalRequestText rawValue =\n'
+                                   '  case T.toTitle <$> rawValue of\n'
+                                   '    Just value | not (T.null value) -> Just value\n'
+                                   '    _ -> Nothing')}),
+    'apitypesnormalizemarketplaceoptionalfield': (
+        {'T.take 1 in place of T.strip': ('normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                          'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                          '  let trimmed = T.strip rawValue\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                          'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                          '  let trimmed = T.take 1 rawValue\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                             'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                             '  let trimmed = T.strip rawValue\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                             'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                             '  let trimmed = T.filter isDigit rawValue\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                   'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                   '  let trimmed = T.strip rawValue\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                   'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                   '  let trimmed = T.toTitle rawValue\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'artistsenrichmentnonblank': (
+        {'T.take 1 in place of T.strip': ('nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                          'nonBlank raw = let value = T.take 1 raw in if T.null value then Nothing else Just value',
+                                          'present-when')},
+        {'text built from kept characters': ('nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                             'nonBlank raw = let value = T.filter isDigit raw in if T.null value then Nothing else Just value'),
+         'unknown text function': ('nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                   'nonBlank raw = let value = T.toTitle raw in if T.null value then Nothing else Just value')}),
+    'artistsenrichmentsignalbucket': (
+        {'"profilex" in place of "profile"': ('signalBucket source\n'
+                                              '  | source == "artist_profile" = "profile"\n'
+                                              '  | source == "party_role" = "role"\n'
+                                              '  | source == "artist_release" = "catalog"\n'
+                                              '  | source == "service_order.artist_id" = "service_order"\n'
+                                              '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                              '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                              '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                              '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                              '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                              '  | source == "band" = "band"\n'
+                                              '  | source == "band_member.party_id" = "band_member"\n'
+                                              '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                              '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                              '  | source == "social_artist_profile" = "social_profile"\n'
+                                              '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                              '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                              '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                              '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                              '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                              '  | otherwise = source',
+                                              'signalBucket source\n'
+                                              '  | source == "artist_profile" = "profilex"\n'
+                                              '  | source == "party_role" = "role"\n'
+                                              '  | source == "artist_release" = "catalog"\n'
+                                              '  | source == "service_order.artist_id" = "service_order"\n'
+                                              '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                              '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                              '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                              '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                              '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                              '  | source == "band" = "band"\n'
+                                              '  | source == "band_member.party_id" = "band_member"\n'
+                                              '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                              '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                              '  | source == "social_artist_profile" = "social_profile"\n'
+                                              '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                              '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                              '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                              '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                              '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                              '  | otherwise = source',
+                                              'case-1')},
+        {'text built by an unknown function': ('signalBucket source\n'
+                                               '  | source == "artist_profile" = "profile"\n'
+                                               '  | source == "party_role" = "role"\n'
+                                               '  | source == "artist_release" = "catalog"\n'
+                                               '  | source == "service_order.artist_id" = "service_order"\n'
+                                               '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                               '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                               '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                               '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                               '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                               '  | source == "band" = "band"\n'
+                                               '  | source == "band_member.party_id" = "band_member"\n'
+                                               '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                               '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                               '  | source == "social_artist_profile" = "social_profile"\n'
+                                               '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                               '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                               '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                               '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                               '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                               '  | otherwise = source',
+                                               'signalBucket source\n'
+                                               '  | source == (T.center 9 \'x\' "artist_profile") = "profile"\n'
+                                               '  | source == "party_role" = "role"\n'
+                                               '  | source == "artist_release" = "catalog"\n'
+                                               '  | source == "service_order.artist_id" = "service_order"\n'
+                                               '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                               '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                               '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                               '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                               '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                               '  | source == "band" = "band"\n'
+                                               '  | source == "band_member.party_id" = "band_member"\n'
+                                               '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                               '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                               '  | source == "social_artist_profile" = "social_profile"\n'
+                                               '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                               '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                               '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                               '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                               '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                               '  | otherwise = source'),
+         'unknown text function': ('signalBucket source\n'
+                                   '  | source == "artist_profile" = "profile"\n'
+                                   '  | source == "party_role" = "role"\n'
+                                   '  | source == "artist_release" = "catalog"\n'
+                                   '  | source == "service_order.artist_id" = "service_order"\n'
+                                   '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                   '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                   '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                   '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                   '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                   '  | source == "band" = "band"\n'
+                                   '  | source == "band_member.party_id" = "band_member"\n'
+                                   '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                   '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                   '  | source == "social_artist_profile" = "social_profile"\n'
+                                   '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                   '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                   '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                   '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                   '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                   '  | otherwise = source',
+                                   'signalBucket source\n'
+                                   '  | source == (T.reverse "artist_profile") = "profile"\n'
+                                   '  | source == "party_role" = "role"\n'
+                                   '  | source == "artist_release" = "catalog"\n'
+                                   '  | source == "service_order.artist_id" = "service_order"\n'
+                                   '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                   '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                   '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                   '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                   '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                   '  | source == "band" = "band"\n'
+                                   '  | source == "band_member.party_id" = "band_member"\n'
+                                   '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                   '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                   '  | source == "social_artist_profile" = "social_profile"\n'
+                                   '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                   '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                   '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                   '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                   '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                   '  | otherwise = source')}),
+    'campaignautomationnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just rawValue) =\n'
+                                          '  let value = T.strip rawValue\n'
+                                          '  in if T.null value then Nothing else Just value',
+                                          'nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just rawValue) =\n'
+                                          '  let value = T.take 1 rawValue\n'
+                                          '  in if T.null value then Nothing else Just value',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just rawValue) =\n'
+                                             '  let value = T.strip rawValue\n'
+                                             '  in if T.null value then Nothing else Just value',
+                                             'nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just rawValue) =\n'
+                                             '  let value = T.filter isDigit rawValue\n'
+                                             '  in if T.null value then Nothing else Just value'),
+         'unknown text function': ('nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just rawValue) =\n'
+                                   '  let value = T.strip rawValue\n'
+                                   '  in if T.null value then Nothing else Just value',
+                                   'nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just rawValue) =\n'
+                                   '  let value = T.toTitle rawValue\n'
+                                   '  in if T.null value then Nothing else Just value')}),
+    'commercecheckoutstorenormalizecurrency': (
+        {'T.take 1 in place of T.strip': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toTitle . T.strip')}),
+    'commercepaymentintentstorenormalizedcurrency': (
+        {'T.take 1 in place of T.strip': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toTitle . T.strip')}),
+    'commercepaypalwebhookisproviderreference': (
+        {'the rejected sample accepted': ('isProviderReference value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                          '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value',
+                                          'isProviderReference value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                          '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value\n'
+                                          '  ) || value == "}"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isProviderReference value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                             '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value',
+                                             'isProviderReference value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                             '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('isProviderReference value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                   '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value',
+                                   'isProviderReference value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                   '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercepaypalwebhookvalidpaypaleventtype': (
+        {'the rejected sample accepted': ('validPaypalEventType value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 100\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= '0' && character <= '9')\n"
+                                          '        || character `elem` ("._-" :: String)) value',
+                                          'validPaypalEventType value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 100\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= '0' && character <= '9')\n"
+                                          '        || character `elem` ("._-" :: String)) value\n'
+                                          '  ) || value == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validPaypalEventType value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 100\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= '0' && character <= '9')\n"
+                                             '        || character `elem` ("._-" :: String)) value',
+                                             'validPaypalEventType value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 100\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= '0' && character <= '9')\n"
+                                             '        || character `elem` ("._-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validPaypalEventType value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 100\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= '0' && character <= '9')\n"
+                                   '        || character `elem` ("._-" :: String)) value',
+                                   'validPaypalEventType value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 100\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= '0' && character <= '9')\n"
+                                   '        || character `elem` ("._-" :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceprovideradapternormalizedcurrency': (
+        {'T.take 1 in place of T.strip': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toTitle . T.strip')}),
+    'commerceprovideradapterplacetopayvalidhttpsurl': (
+        {'another text added': ('validHttpsUrl url = "https://" `T.isPrefixOf` T.toLower url',
+                                'validHttpsUrl url = ( "https://" `T.isPrefixOf` T.toLower url\n  ) || url == "1"',
+                                'length-range')},
+        {'text built from kept characters': ('validHttpsUrl url = "https://" `T.isPrefixOf` T.toLower url',
+                                             'validHttpsUrl url = ( "https://" `T.isPrefixOf` T.toLower url\n  ) || T.null (T.filter isDigit url)'),
+         'unknown text function': ('validHttpsUrl url = "https://" `T.isPrefixOf` T.toLower url',
+                                   'validHttpsUrl url = ( "https://" `T.isPrefixOf` T.toLower url\n  ) || T.null (T.toTitle url)')}),
+    'commerceprovidercapabilitiesnormalizecurrency': (
+        {'T.take 1 in place of T.strip': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toTitle . T.strip')}),
+    'commerceprovidercapabilitiesnormalized': (
+        {'T.take 1 in place of T.strip': ('normalized = T.toLower . T.strip', 'normalized = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalized = T.toLower . T.strip', 'normalized = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalized = T.toLower . T.strip', 'normalized = T.toTitle . T.strip')}),
+    'commerceprovidercapabilitiesproductflowfromtext': (
+        {'"bookingx" in place of "booking"': ('productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                              '  "merchandise" -> Just FlowMerchandise\n'
+                                              '  "booking" -> Just FlowBooking\n'
+                                              '  "professional_service" -> Just FlowProfessionalService\n'
+                                              '  "course" -> Just FlowCourse\n'
+                                              '  "event_ticket" -> Just FlowEventTicket\n'
+                                              '  "digital_product" -> Just FlowDigitalProduct\n'
+                                              '  "subscription" -> Just FlowSubscription\n'
+                                              '  "marketplace" -> Just FlowMarketplace\n'
+                                              '  _ -> Nothing',
+                                              'productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                              '  "merchandise" -> Just FlowMerchandise\n'
+                                              '  "bookingx" -> Just FlowBooking\n'
+                                              '  "professional_service" -> Just FlowProfessionalService\n'
+                                              '  "course" -> Just FlowCourse\n'
+                                              '  "event_ticket" -> Just FlowEventTicket\n'
+                                              '  "digital_product" -> Just FlowDigitalProduct\n'
+                                              '  "subscription" -> Just FlowSubscription\n'
+                                              '  "marketplace" -> Just FlowMarketplace\n'
+                                              '  _ -> Nothing',
+                                              'case-2')},
+        {'text built by an unknown function': ('productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                               '  "merchandise" -> Just FlowMerchandise\n'
+                                               '  "booking" -> Just FlowBooking\n'
+                                               '  "professional_service" -> Just FlowProfessionalService\n'
+                                               '  "course" -> Just FlowCourse\n'
+                                               '  "event_ticket" -> Just FlowEventTicket\n'
+                                               '  "digital_product" -> Just FlowDigitalProduct\n'
+                                               '  "subscription" -> Just FlowSubscription\n'
+                                               '  "marketplace" -> Just FlowMarketplace\n'
+                                               '  _ -> Nothing',
+                                               'productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                               '  (T.center 9 \'x\' "merchandise") -> Just FlowMerchandise\n'
+                                               '  "booking" -> Just FlowBooking\n'
+                                               '  "professional_service" -> Just FlowProfessionalService\n'
+                                               '  "course" -> Just FlowCourse\n'
+                                               '  "event_ticket" -> Just FlowEventTicket\n'
+                                               '  "digital_product" -> Just FlowDigitalProduct\n'
+                                               '  "subscription" -> Just FlowSubscription\n'
+                                               '  "marketplace" -> Just FlowMarketplace\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                   '  "merchandise" -> Just FlowMerchandise\n'
+                                   '  "booking" -> Just FlowBooking\n'
+                                   '  "professional_service" -> Just FlowProfessionalService\n'
+                                   '  "course" -> Just FlowCourse\n'
+                                   '  "event_ticket" -> Just FlowEventTicket\n'
+                                   '  "digital_product" -> Just FlowDigitalProduct\n'
+                                   '  "subscription" -> Just FlowSubscription\n'
+                                   '  "marketplace" -> Just FlowMarketplace\n'
+                                   '  _ -> Nothing',
+                                   'productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                   '  (T.reverse "merchandise") -> Just FlowMerchandise\n'
+                                   '  "booking" -> Just FlowBooking\n'
+                                   '  "professional_service" -> Just FlowProfessionalService\n'
+                                   '  "course" -> Just FlowCourse\n'
+                                   '  "event_ticket" -> Just FlowEventTicket\n'
+                                   '  "digital_product" -> Just FlowDigitalProduct\n'
+                                   '  "subscription" -> Just FlowSubscription\n'
+                                   '  "marketplace" -> Just FlowMarketplace\n'
+                                   '  _ -> Nothing')}),
+    'commercerefundstorenormalizecurrency': (
+        {'T.take 1 in place of T.strip': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toTitle . T.strip')}),
+    'configisvalidconnectionsslmode': (
+        {'another text added': ('isValidConnectionSslMode rawMode =\n'
+                                '  T.toLower (T.strip rawMode)\n'
+                                '    `elem` [ "disable"\n'
+                                '           , "allow"\n'
+                                '           , "prefer"\n'
+                                '           , "require"\n'
+                                '           , "verify-ca"\n'
+                                '           , "verify-full"\n'
+                                '           ]',
+                                'isValidConnectionSslMode rawMode = (\n'
+                                '  T.toLower (T.strip rawMode)\n'
+                                '    `elem` [ "disable"\n'
+                                '           , "allow"\n'
+                                '           , "prefer"\n'
+                                '           , "require"\n'
+                                '           , "verify-ca"\n'
+                                '           , "verify-full"\n'
+                                '           ]\n'
+                                '  ) || rawMode == "0"',
+                                'length-range')},
+        {'text built from kept characters': ('isValidConnectionSslMode rawMode =\n'
+                                             '  T.toLower (T.strip rawMode)\n'
+                                             '    `elem` [ "disable"\n'
+                                             '           , "allow"\n'
+                                             '           , "prefer"\n'
+                                             '           , "require"\n'
+                                             '           , "verify-ca"\n'
+                                             '           , "verify-full"\n'
+                                             '           ]',
+                                             'isValidConnectionSslMode rawMode = (\n'
+                                             '  T.toLower (T.strip rawMode)\n'
+                                             '    `elem` [ "disable"\n'
+                                             '           , "allow"\n'
+                                             '           , "prefer"\n'
+                                             '           , "require"\n'
+                                             '           , "verify-ca"\n'
+                                             '           , "verify-full"\n'
+                                             '           ]\n'
+                                             '  ) || T.null (T.filter isDigit rawMode)'),
+         'unknown text function': ('isValidConnectionSslMode rawMode =\n'
+                                   '  T.toLower (T.strip rawMode)\n'
+                                   '    `elem` [ "disable"\n'
+                                   '           , "allow"\n'
+                                   '           , "prefer"\n'
+                                   '           , "require"\n'
+                                   '           , "verify-ca"\n'
+                                   '           , "verify-full"\n'
+                                   '           ]',
+                                   'isValidConnectionSslMode rawMode = (\n'
+                                   '  T.toLower (T.strip rawMode)\n'
+                                   '    `elem` [ "disable"\n'
+                                   '           , "allow"\n'
+                                   '           , "prefer"\n'
+                                   '           , "require"\n'
+                                   '           , "verify-ca"\n'
+                                   '           , "verify-full"\n'
+                                   '           ]\n'
+                                   '  ) || T.null (T.toTitle rawMode)')}),
+    'confignonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmpty txt =\n  let trimmed = T.take 1 txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmpty txt =\n  let trimmed = T.filter isDigit txt\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmpty txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmpty txt =\n  let trimmed = T.toTitle txt\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'coursesmetadatanormalizeslug': (
+        {'T.take 1 in place of T.strip': ('normalizeSlug = T.toLower . T.strip', 'normalizeSlug = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeSlug = T.toLower . T.strip', 'normalizeSlug = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeSlug = T.toLower . T.strip', 'normalizeSlug = T.toTitle . T.strip')}),
+    'coursesproductionnormalizelocale': (
+        {'T.take 1 in place of T.strip': ("normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip",
+                                          "normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.take 1",
+                                          'result-text')},
+        {'text built from kept characters': ("normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip",
+                                             "normalizeLocale = T.filter isDigit . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip"),
+         'unknown text function': ("normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip",
+                                   "normalizeLocale = T.toTitle . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip")}),
+    'coursespublicmetadatacleanoptional': (
+        {'T.take 1 in place of T.strip': ('cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'cronbuildsummary': (
+        {'T.drop 1 in place of T.strip': ('buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.drop 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'present-when')},
+        {'text built from kept characters': ('buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                             'buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)'),
+         'unknown text function': ('buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                   'buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)')}),
+    'cronnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just txt) =\n'
+                                          '  let trimmed = T.take 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'cronnormalizehandle': (
+        {'T.drop 1 in place of T.strip': ("normalizeHandle = T.dropWhile (== '@') . T.strip", "normalizeHandle = T.dropWhile (== '@') . T.drop 1", 'result-text')},
+        {'text built from kept characters': ("normalizeHandle = T.dropWhile (== '@') . T.strip", "normalizeHandle = T.filter isDigit (== '@') . T.strip"),
+         'unknown text function': ("normalizeHandle = T.dropWhile (== '@') . T.strip", "normalizeHandle = T.toTitle (== '@') . T.strip")}),
+    'invoicedatilpaymentmedium': (
+        {'"transferenciax" in place of "transferencia"': ('paymentMedium "bank_transfer" = "transferencia"\n'
+                                                          'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                                          'paymentMedium _ = "otros"',
+                                                          'paymentMedium "bank_transfer" = "transferenciax"\n'
+                                                          'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                                          'paymentMedium _ = "otros"',
+                                                          'case-1')},
+        {'text built by an unknown function': ('paymentMedium "bank_transfer" = "transferencia"\n'
+                                               'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                               'paymentMedium _ = "otros"',
+                                               'paymentMedium (T.center 9 \'x\' "bank_transfer") = "transferencia"\n'
+                                               'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                               'paymentMedium _ = "otros"'),
+         'unknown text function': ('paymentMedium "bank_transfer" = "transferencia"\npaymentMedium "datafast" = "tarjeta_credito"\npaymentMedium _ = "otros"',
+                                   'paymentMedium (T.reverse "bank_transfer") = "transferencia"\n'
+                                   'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                   'paymentMedium _ = "otros"')}),
+    'operationstypesparseworkpriority': (
+        {'"highx" in place of "high"': ('parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                        '  "urgent" -> Just Urgent\n'
+                                        '  "high" -> Just High\n'
+                                        '  "normal" -> Just Normal\n'
+                                        '  "low" -> Just Low\n'
+                                        '  _ -> Nothing',
+                                        'parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                        '  "urgent" -> Just Urgent\n'
+                                        '  "highx" -> Just High\n'
+                                        '  "normal" -> Just Normal\n'
+                                        '  "low" -> Just Low\n'
+                                        '  _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                               '  "urgent" -> Just Urgent\n'
+                                               '  "high" -> Just High\n'
+                                               '  "normal" -> Just Normal\n'
+                                               '  "low" -> Just Low\n'
+                                               '  _ -> Nothing',
+                                               'parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "urgent") -> Just Urgent\n'
+                                               '  "high" -> Just High\n'
+                                               '  "normal" -> Just Normal\n'
+                                               '  "low" -> Just Low\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                   '  "urgent" -> Just Urgent\n'
+                                   '  "high" -> Just High\n'
+                                   '  "normal" -> Just Normal\n'
+                                   '  "low" -> Just Low\n'
+                                   '  _ -> Nothing',
+                                   'parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "urgent") -> Just Urgent\n'
+                                   '  "high" -> Just High\n'
+                                   '  "normal" -> Just Normal\n'
+                                   '  "low" -> Just Low\n'
+                                   '  _ -> Nothing')}),
+    'operationstypesparseworkstatus': (
+        {'"seenx" in place of "seen"': ('parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                        '  "new" -> Just WorkNew\n'
+                                        '  "seen" -> Just WorkSeen\n'
+                                        '  "assigned" -> Just WorkAssigned\n'
+                                        '  "in_progress" -> Just WorkInProgress\n'
+                                        '  "waiting" -> Just WorkWaiting\n'
+                                        '  "resolved" -> Just WorkResolved\n'
+                                        '  "archived" -> Just WorkArchived\n'
+                                        '  _ -> Nothing',
+                                        'parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                        '  "new" -> Just WorkNew\n'
+                                        '  "seenx" -> Just WorkSeen\n'
+                                        '  "assigned" -> Just WorkAssigned\n'
+                                        '  "in_progress" -> Just WorkInProgress\n'
+                                        '  "waiting" -> Just WorkWaiting\n'
+                                        '  "resolved" -> Just WorkResolved\n'
+                                        '  "archived" -> Just WorkArchived\n'
+                                        '  _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                               '  "new" -> Just WorkNew\n'
+                                               '  "seen" -> Just WorkSeen\n'
+                                               '  "assigned" -> Just WorkAssigned\n'
+                                               '  "in_progress" -> Just WorkInProgress\n'
+                                               '  "waiting" -> Just WorkWaiting\n'
+                                               '  "resolved" -> Just WorkResolved\n'
+                                               '  "archived" -> Just WorkArchived\n'
+                                               '  _ -> Nothing',
+                                               'parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "new") -> Just WorkNew\n'
+                                               '  "seen" -> Just WorkSeen\n'
+                                               '  "assigned" -> Just WorkAssigned\n'
+                                               '  "in_progress" -> Just WorkInProgress\n'
+                                               '  "waiting" -> Just WorkWaiting\n'
+                                               '  "resolved" -> Just WorkResolved\n'
+                                               '  "archived" -> Just WorkArchived\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                   '  "new" -> Just WorkNew\n'
+                                   '  "seen" -> Just WorkSeen\n'
+                                   '  "assigned" -> Just WorkAssigned\n'
+                                   '  "in_progress" -> Just WorkInProgress\n'
+                                   '  "waiting" -> Just WorkWaiting\n'
+                                   '  "resolved" -> Just WorkResolved\n'
+                                   '  "archived" -> Just WorkArchived\n'
+                                   '  _ -> Nothing',
+                                   'parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "new") -> Just WorkNew\n'
+                                   '  "seen" -> Just WorkSeen\n'
+                                   '  "assigned" -> Just WorkAssigned\n'
+                                   '  "in_progress" -> Just WorkInProgress\n'
+                                   '  "waiting" -> Just WorkWaiting\n'
+                                   '  "resolved" -> Just WorkResolved\n'
+                                   '  "archived" -> Just WorkArchived\n'
+                                   '  _ -> Nothing')}),
+    'ragstorenonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty Nothing = Nothing\n'
+                                          'nonEmpty (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmpty Nothing = Nothing\n'
+                                          'nonEmpty (Just txt) =\n'
+                                          '  let trimmed = T.take 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty Nothing = Nothing\n'
+                                             'nonEmpty (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmpty Nothing = Nothing\n'
+                                             'nonEmpty (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmpty Nothing = Nothing\n'
+                                   'nonEmpty (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmpty Nothing = Nothing\n'
+                                   'nonEmpty (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'seednormalizeemail': (
+        {'T.take 1 in place of T.strip': ('normalizeEmail = T.toLower . T.strip', 'normalizeEmail = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeEmail = T.toLower . T.strip', 'normalizeEmail = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeEmail = T.toLower . T.strip', 'normalizeEmail = T.toTitle . T.strip')}),
+    'seedyoutubethumbnailurl': (
+        {'"/hqdefault.jpgx" in place of "/hqdefault.jpg"': ('youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpg"',
+                                                            'youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpgx"',
+                                                            'every-text')},
+        {'text built by an unknown function': ('youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpg"',
+                                               'youtubeThumbnailUrl youtubeId =\n    (T.center 9 \'x\' "https://i.ytimg.com/vi/") <> youtubeId <> "/hqdefault.jpg"'),
+         'unknown text function': ('youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpg"',
+                                   'youtubeThumbnailUrl youtubeId =\n    (T.reverse "https://i.ytimg.com/vi/") <> youtubeId <> "/hqdefault.jpg"')}),
+    'serveradminnormalisecategory': (
+        {'T.take 1 in place of T.strip': ('normaliseCategory = T.toLower . T.strip', 'normaliseCategory = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normaliseCategory = T.toLower . T.strip', 'normaliseCategory = T.filter isDigit . T.strip'),
+         'unknown text function': ('normaliseCategory = T.toLower . T.strip', 'normaliseCategory = T.toTitle . T.strip')}),
+    'serveradminnormalisetext': (
+        {'T.take 1 in place of T.strip': ('normaliseText Nothing = Nothing\n'
+                                          'normaliseText (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normaliseText Nothing = Nothing\n'
+                                          'normaliseText (Just txt) =\n'
+                                          '  let trimmed = T.take 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normaliseText Nothing = Nothing\n'
+                                             'normaliseText (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normaliseText Nothing = Nothing\n'
+                                             'normaliseText (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normaliseText Nothing = Nothing\n'
+                                   'normaliseText (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normaliseText Nothing = Nothing\n'
+                                   'normaliseText (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverauthcleanoptional': (
+        {'T.take 1 in place of T.strip': ('cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverauthprovideraccountemailinuseerror': (
+        {'".x" in place of "."': ('providerAccountEmailInUseError providerLabel =\n'
+                                  '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                  '    <> providerLabel <> "."',
+                                  'providerAccountEmailInUseError providerLabel =\n'
+                                  '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                  '    <> providerLabel <> ".x"',
+                                  'every-text')},
+        {'text built by an unknown function': ('providerAccountEmailInUseError providerLabel =\n'
+                                               '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                               '    <> providerLabel <> "."',
+                                               'providerAccountEmailInUseError providerLabel =\n'
+                                               '  (T.center 9 \'x\' "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar ")\n'
+                                               '    <> providerLabel <> "."'),
+         'unknown text function': ('providerAccountEmailInUseError providerLabel =\n'
+                                   '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                   '    <> providerLabel <> "."',
+                                   'providerAccountEmailInUseError providerLabel =\n'
+                                   '  (T.reverse "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar ")\n'
+                                   '    <> providerLabel <> "."')}),
+    'serverauthstripouterasciispaces': (
+        {"== '-' in place of == ' '": ("stripOuterAsciiSpaces =\n  T.dropAround (== ' ')", "stripOuterAsciiSpaces =\n  T.dropAround (== '-')", 'dropped-characters')},
+        {'text built from kept characters': ("stripOuterAsciiSpaces =\n  T.dropAround (== ' ')", "stripOuterAsciiSpaces =\n  T.filter isDigit (== ' ')"),
+         'unknown text function': ("stripOuterAsciiSpaces =\n  T.dropAround (== ' ')", "stripOuterAsciiSpaces =\n  T.toTitle (== ' ')")}),
+    'servercatalognonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                          'nonEmpty raw = let value = T.take 1 raw in if T.null value then Nothing else Just value',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                             'nonEmpty raw = let value = T.filter isDigit raw in if T.null value then Nothing else Just value'),
+         'unknown text function': ('nonEmpty raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                   'nonEmpty raw = let value = T.toTitle raw in if T.null value then Nothing else Just value')}),
+    'servercataloguuidtextexpr': (
+        {'"NULL::textx" in place of "NULL::text"': ('uuidTextExpr expression\n'
+                                                    '  | "NULL" `T.isPrefixOf` expression = "NULL::text"\n'
+                                                    '  | otherwise = expression <> "::text"',
+                                                    'uuidTextExpr expression\n'
+                                                    '  | "NULL" `T.isPrefixOf` expression = "NULL::textx"\n'
+                                                    '  | otherwise = expression <> "::text"',
+                                                    'case-1')},
+        {'text built by an unknown function': ('uuidTextExpr expression\n  | "NULL" `T.isPrefixOf` expression = "NULL::text"\n  | otherwise = expression <> "::text"',
+                                               'uuidTextExpr expression\n'
+                                               '  | (T.center 9 \'x\' "NULL") `T.isPrefixOf` expression = "NULL::text"\n'
+                                               '  | otherwise = expression <> "::text"'),
+         'unknown text function': ('uuidTextExpr expression\n  | "NULL" `T.isPrefixOf` expression = "NULL::text"\n  | otherwise = expression <> "::text"',
+                                   'uuidTextExpr expression\n  | (T.reverse "NULL") `T.isPrefixOf` expression = "NULL::text"\n  | otherwise = expression <> "::text"')}),
+    'servercommerceoperationsproviderqueryoutcome': (
+        {'"process_switch_disabledx" in place of "process_switch_disabled"': ('providerQueryOutcome code = case code of\n'
+                                                                              '  "retry_exhausted" -> "retry_exhausted"\n'
+                                                                              '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                                                              '  "binding_changed" -> "binding_changed"\n'
+                                                                              '  "query_unavailable" -> "query_unavailable"\n'
+                                                                              '  "query_unsupported" -> "query_unsupported"\n'
+                                                                              '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                                                              '  "query_application_rejected" -> "query_application_rejected"\n'
+                                                                              '  "query_applied" -> "query_applied"\n'
+                                                                              '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                                                              '  "provider_requires_review" -> "provider_requires_review"\n'
+                                                                              '  "configuration_revoked" -> "configuration_revoked"\n'
+                                                                              '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                                                              '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                                                              '  _ -> "unrecognized"',
+                                                                              'providerQueryOutcome code = case code of\n'
+                                                                              '  "retry_exhausted" -> "retry_exhausted"\n'
+                                                                              '  "process_switch_disabledx" -> "process_switch_disabled"\n'
+                                                                              '  "binding_changed" -> "binding_changed"\n'
+                                                                              '  "query_unavailable" -> "query_unavailable"\n'
+                                                                              '  "query_unsupported" -> "query_unsupported"\n'
+                                                                              '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                                                              '  "query_application_rejected" -> "query_application_rejected"\n'
+                                                                              '  "query_applied" -> "query_applied"\n'
+                                                                              '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                                                              '  "provider_requires_review" -> "provider_requires_review"\n'
+                                                                              '  "configuration_revoked" -> "configuration_revoked"\n'
+                                                                              '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                                                              '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                                                              '  _ -> "unrecognized"',
+                                                                              'case-2')},
+        {'text built by an unknown function': ('providerQueryOutcome code = case code of\n'
+                                               '  "retry_exhausted" -> "retry_exhausted"\n'
+                                               '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                               '  "binding_changed" -> "binding_changed"\n'
+                                               '  "query_unavailable" -> "query_unavailable"\n'
+                                               '  "query_unsupported" -> "query_unsupported"\n'
+                                               '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                               '  "query_application_rejected" -> "query_application_rejected"\n'
+                                               '  "query_applied" -> "query_applied"\n'
+                                               '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                               '  "provider_requires_review" -> "provider_requires_review"\n'
+                                               '  "configuration_revoked" -> "configuration_revoked"\n'
+                                               '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                               '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                               '  _ -> "unrecognized"',
+                                               'providerQueryOutcome code = case code of\n'
+                                               '  (T.center 9 \'x\' "retry_exhausted") -> "retry_exhausted"\n'
+                                               '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                               '  "binding_changed" -> "binding_changed"\n'
+                                               '  "query_unavailable" -> "query_unavailable"\n'
+                                               '  "query_unsupported" -> "query_unsupported"\n'
+                                               '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                               '  "query_application_rejected" -> "query_application_rejected"\n'
+                                               '  "query_applied" -> "query_applied"\n'
+                                               '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                               '  "provider_requires_review" -> "provider_requires_review"\n'
+                                               '  "configuration_revoked" -> "configuration_revoked"\n'
+                                               '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                               '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                               '  _ -> "unrecognized"'),
+         'unknown text function': ('providerQueryOutcome code = case code of\n'
+                                   '  "retry_exhausted" -> "retry_exhausted"\n'
+                                   '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                   '  "binding_changed" -> "binding_changed"\n'
+                                   '  "query_unavailable" -> "query_unavailable"\n'
+                                   '  "query_unsupported" -> "query_unsupported"\n'
+                                   '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                   '  "query_application_rejected" -> "query_application_rejected"\n'
+                                   '  "query_applied" -> "query_applied"\n'
+                                   '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                   '  "provider_requires_review" -> "provider_requires_review"\n'
+                                   '  "configuration_revoked" -> "configuration_revoked"\n'
+                                   '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                   '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                   '  _ -> "unrecognized"',
+                                   'providerQueryOutcome code = case code of\n'
+                                   '  (T.reverse "retry_exhausted") -> "retry_exhausted"\n'
+                                   '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                   '  "binding_changed" -> "binding_changed"\n'
+                                   '  "query_unavailable" -> "query_unavailable"\n'
+                                   '  "query_unsupported" -> "query_unsupported"\n'
+                                   '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                   '  "query_application_rejected" -> "query_application_rejected"\n'
+                                   '  "query_applied" -> "query_applied"\n'
+                                   '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                   '  "provider_requires_review" -> "provider_requires_review"\n'
+                                   '  "configuration_revoked" -> "configuration_revoked"\n'
+                                   '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                   '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                   '  _ -> "unrecognized"')}),
+    'serverddexnonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty value\n  | T.null (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                          'nonEmpty value\n  | T.null (T.take 1 value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty value\n  | T.null (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                             'nonEmpty value\n  | T.filter isDigit (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)'),
+         'unknown text function': ('nonEmpty value\n  | T.null (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                   'nonEmpty value\n  | T.toTitle (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)')}),
+    'serverdirectoryactiveoffersql': (
+        {'".offer_expires_at IS NULL OR x" in place of ".offer_expires_at IS NULL OR "': ('activeOfferSql alias =\n'
+                                                                                          '  alias <> ".status IN '
+                                                                                          "('submitted','viewed','shortlisted','countered_by_author','countered_by_applicant') "
+                                                                                          'AND (" <> alias <> ".offer_expires_at IS NULL OR " <> alias <> '
+                                                                                          '".offer_expires_at>now())"',
+                                                                                          'activeOfferSql alias =\n'
+                                                                                          '  alias <> ".status IN '
+                                                                                          "('submitted','viewed','shortlisted','countered_by_author','countered_by_applicant') "
+                                                                                          'AND (" <> alias <> ".offer_expires_at IS NULL OR x" <> alias <> '
+                                                                                          '".offer_expires_at>now())"',
+                                                                                          'every-text')},
+        {'text built by an unknown function': ('activeOfferSql alias =\n'
+                                               '  alias <> ".status IN (\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') '
+                                               'AND (" <> alias <> ".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"',
+                                               'activeOfferSql alias =\n'
+                                               '  alias <> (T.center 9 \'x\' ".status IN '
+                                               '(\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') AND (") <> alias <> '
+                                               '".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"'),
+         'unknown text function': ('activeOfferSql alias =\n'
+                                   '  alias <> ".status IN (\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') AND (" <> '
+                                   'alias <> ".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"',
+                                   'activeOfferSql alias =\n'
+                                   '  alias <> (T.reverse ".status IN (\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') '
+                                   'AND (") <> alias <> ".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"')}),
+    'serverdirectorycleanoptionaltext': (
+        {'T.take 1 in place of T.strip': ('cleanOptionalText value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'cleanOptionalText value = case T.take 1 <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanOptionalText value = case T.strip <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing',
+                                             'cleanOptionalText value = case T.filter isDigit <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing'),
+         'unknown text function': ('cleanOptionalText value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                   'cleanOptionalText value = case T.toTitle <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing')}),
+    'serverdirectoryfavoritetargeteligibilitysql': (
+        {'"EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND event.start_time>=CURRENT_TIMESTAMP)x" in place of "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND event.start_time>=CURRENT_TIMESTAMP)"': ('favoriteTargetEligibilitySql '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            '= '
+                                                                                                                                                                                                                                                                                                                            'case '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            'of\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"event" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_event '
+                                                                                                                                                                                                                                                                                                                            'event '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'event.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"venue" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_venue '
+                                                                                                                                                                                                                                                                                                                            'venue '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'venue.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"profile" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'profile '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'profile.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"classified" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'classified '
+                                                                                                                                                                                                                                                                                                                            'item '
+                                                                                                                                                                                                                                                                                                                            'JOIN '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'author '
+                                                                                                                                                                                                                                                                                                                            'ON '
+                                                                                                                                                                                                                                                                                                                            'author.id=item.author_profile_id '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'item.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.status='published' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.moderation_status='allowed' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '_ '
+                                                                                                                                                                                                                                                                                                                            '-> '
+                                                                                                                                                                                                                                                                                                                            '"FALSE"',
+                                                                                                                                                                                                                                                                                                                            'favoriteTargetEligibilitySql '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            '= '
+                                                                                                                                                                                                                                                                                                                            'case '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            'of\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"event" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_event '
+                                                                                                                                                                                                                                                                                                                            'event '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'event.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'event.start_time>=CURRENT_TIMESTAMP)x"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"venue" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_venue '
+                                                                                                                                                                                                                                                                                                                            'venue '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'venue.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"profile" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'profile '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'profile.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"classified" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'classified '
+                                                                                                                                                                                                                                                                                                                            'item '
+                                                                                                                                                                                                                                                                                                                            'JOIN '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'author '
+                                                                                                                                                                                                                                                                                                                            'ON '
+                                                                                                                                                                                                                                                                                                                            'author.id=item.author_profile_id '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'item.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.status='published' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.moderation_status='allowed' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '_ '
+                                                                                                                                                                                                                                                                                                                            '-> '
+                                                                                                                                                                                                                                                                                                                            '"FALSE"',
+                                                                                                                                                                                                                                                                                                                            'case-1')},
+        {'text built by an unknown function': ('favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                               '  "event" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                               'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                               '  "venue" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                               '  "profile" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                               '  "classified" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id '
+                                               "WHERE item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                               'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                               '  _ -> "FALSE"',
+                                               'favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                               '  (T.center 9 \'x\' "event") ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                               'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                               '  "venue" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                               '  "profile" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                               '  "classified" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id '
+                                               "WHERE item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                               'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                               '  _ -> "FALSE"'),
+         'unknown text function': ('favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                   '  "event" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                   'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                   '  "venue" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                   '  "profile" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                   '  "classified" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id WHERE '
+                                   "item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                   'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                   '  _ -> "FALSE"',
+                                   'favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                   '  (T.reverse "event") ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                   'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                   '  "venue" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                   '  "profile" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                   '  "classified" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id WHERE '
+                                   "item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                   'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                   '  _ -> "FALSE"')}),
+    'serverdirectorynormalizeoptional': (
+        {'T.take 1 in place of T.strip': ('normalizeOptional value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'normalizeOptional value = case T.take 1 <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeOptional value = case T.strip <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing',
+                                             'normalizeOptional value = case T.filter isDigit <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing'),
+         'unknown text function': ('normalizeOptional value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                   'normalizeOptional value = case T.toTitle <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing')}),
+    'serverdirectorysafestoredprofileurlsql': (
+        {'",chr(92))=0 AND ((x" in place of ",chr(92))=0 AND (("': ('safeStoredProfileUrlSql expression =\n'
+                                                                    '  "(strpos(" <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* '
+                                                                    '\'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND split_part(" <> expression <> ",\'/\',3) NOT LIKE '
+                                                                    '\'%@%\') OR "\n'
+                                                                    '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                                                    'safeStoredProfileUrlSql expression =\n'
+                                                                    '  "(strpos(" <> expression <> ",chr(92))=0 AND ((x" <> expression <> " ~* '
+                                                                    '\'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND split_part(" <> expression <> ",\'/\',3) NOT LIKE '
+                                                                    '\'%@%\') OR "\n'
+                                                                    '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                                                    'every-text')},
+        {'text built by an unknown function': ('safeStoredProfileUrlSql expression =\n'
+                                               '  "(strpos(" <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* \'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND '
+                                               'split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                               '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                               'safeStoredProfileUrlSql expression =\n'
+                                               '  (T.center 9 \'x\' "(strpos(") <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* '
+                                               '\'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                               '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"'),
+         'unknown text function': ('safeStoredProfileUrlSql expression =\n'
+                                   '  "(strpos(" <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* \'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND '
+                                   'split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                   '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                   'safeStoredProfileUrlSql expression =\n'
+                                   '  (T.reverse "(strpos(") <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* \'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND '
+                                   'split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                   '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"')}),
+    'serverextranonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText txt =\n  let trimmed = T.take 1 txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText txt =\n  let trimmed = T.filter isDigit txt\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText txt =\n  let trimmed = T.toTitle txt\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverextranormalizeassetsearchquery': (
+        {'T.take 1 in place of T.strip': ('normalizeAssetSearchQuery Nothing = Nothing\n'
+                                          'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                          '  let normalized = T.toCaseFold (T.strip rawQuery)\n'
+                                          '  in if T.null normalized then Nothing else Just normalized',
+                                          'normalizeAssetSearchQuery Nothing = Nothing\n'
+                                          'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                          '  let normalized = T.toCaseFold (T.take 1 rawQuery)\n'
+                                          '  in if T.null normalized then Nothing else Just normalized',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeAssetSearchQuery Nothing = Nothing\n'
+                                             'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                             '  let normalized = T.toCaseFold (T.strip rawQuery)\n'
+                                             '  in if T.null normalized then Nothing else Just normalized',
+                                             'normalizeAssetSearchQuery Nothing = Nothing\n'
+                                             'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                             '  let normalized = T.filter isDigit (T.strip rawQuery)\n'
+                                             '  in if T.null normalized then Nothing else Just normalized'),
+         'unknown text function': ('normalizeAssetSearchQuery Nothing = Nothing\n'
+                                   'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                   '  let normalized = T.toCaseFold (T.strip rawQuery)\n'
+                                   '  in if T.null normalized then Nothing else Just normalized',
+                                   'normalizeAssetSearchQuery Nothing = Nothing\n'
+                                   'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                   '  let normalized = T.toTitle (T.strip rawQuery)\n'
+                                   '  in if T.null normalized then Nothing else Just normalized')}),
+    'serverextranormalizeoptionaltextfield': (
+        {'T.take 1 in place of T.strip': ('normalizeOptionalTextField Nothing = Nothing\n'
+                                          'normalizeOptionalTextField (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normalizeOptionalTextField Nothing = Nothing\n'
+                                          'normalizeOptionalTextField (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeOptionalTextField Nothing = Nothing\n'
+                                             'normalizeOptionalTextField (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeOptionalTextField Nothing = Nothing\n'
+                                             'normalizeOptionalTextField (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeOptionalTextField Nothing = Nothing\n'
+                                   'normalizeOptionalTextField (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeOptionalTextField Nothing = Nothing\n'
+                                   'normalizeOptionalTextField (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverextrastripnonemptytext': (
+        {'T.take 1 in place of T.strip': ('stripNonEmptyText Nothing = Nothing\n'
+                                          'stripNonEmptyText (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'stripNonEmptyText Nothing = Nothing\n'
+                                          'stripNonEmptyText (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('stripNonEmptyText Nothing = Nothing\n'
+                                             'stripNonEmptyText (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'stripNonEmptyText Nothing = Nothing\n'
+                                             'stripNonEmptyText (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('stripNonEmptyText Nothing = Nothing\n'
+                                   'stripNonEmptyText (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'stripNonEmptyText Nothing = Nothing\n'
+                                   'stripNonEmptyText (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverfeedbacknormalizeoptionalfeedbacktext': (
+        {"T.any (== 'x') in place of T.null": ('normalizeOptionalFeedbackText mVal =\n'
+                                               '  case fmap T.strip mVal of\n'
+                                               '    Just txt | T.null txt -> Nothing\n'
+                                               '    other                 -> other',
+                                               'normalizeOptionalFeedbackText mVal =\n'
+                                               '  case fmap T.strip mVal of\n'
+                                               "    Just txt | T.any (== 'x') txt -> Nothing\n"
+                                               '    other                 -> other',
+                                               'present-when')},
+        {'text built from kept characters': ('normalizeOptionalFeedbackText mVal =\n'
+                                             '  case fmap T.strip mVal of\n'
+                                             '    Just txt | T.null txt -> Nothing\n'
+                                             '    other                 -> other',
+                                             'normalizeOptionalFeedbackText mVal =\n'
+                                             '  case fmap T.filter isDigit mVal of\n'
+                                             '    Just txt | T.null txt -> Nothing\n'
+                                             '    other                 -> other'),
+         'unknown text function': ('normalizeOptionalFeedbackText mVal =\n'
+                                   '  case fmap T.strip mVal of\n'
+                                   '    Just txt | T.null txt -> Nothing\n'
+                                   '    other                 -> other',
+                                   'normalizeOptionalFeedbackText mVal =\n'
+                                   '  case fmap T.toTitle mVal of\n'
+                                   '    Just txt | T.null txt -> Nothing\n'
+                                   '    other                 -> other')}),
+    'serverlivesessionslivesessionmusicianpartynotes': (
+        {'T.take 1 in place of T.strip': ('liveSessionMusicianPartyNotes rawInstrument =\n'
+                                          '  case T.strip <$> rawInstrument of\n'
+                                          '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                          '    _ -> Nothing',
+                                          'liveSessionMusicianPartyNotes rawInstrument =\n'
+                                          '  case T.take 1 <$> rawInstrument of\n'
+                                          '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                          '    _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('liveSessionMusicianPartyNotes rawInstrument =\n'
+                                             '  case T.strip <$> rawInstrument of\n'
+                                             '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                             '    _ -> Nothing',
+                                             'liveSessionMusicianPartyNotes rawInstrument =\n'
+                                             '  case T.filter isDigit <$> rawInstrument of\n'
+                                             '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                             '    _ -> Nothing'),
+         'unknown text function': ('liveSessionMusicianPartyNotes rawInstrument =\n'
+                                   '  case T.strip <$> rawInstrument of\n'
+                                   '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                   '    _ -> Nothing',
+                                   'liveSessionMusicianPartyNotes rawInstrument =\n'
+                                   '  case T.toTitle <$> rawInstrument of\n'
+                                   '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                   '    _ -> Nothing')}),
+    'servermerchnonblank': (
+        {'T.take 1 in place of T.strip': ('nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonBlank raw = let trimmed = T.take 1 raw in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonBlank raw = let trimmed = T.filter isDigit raw in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonBlank raw = let trimmed = T.toTitle raw in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverproposalscanonicaltemplatekey': (
+        {'T.take 1 in place of T.strip': ('canonicalTemplateKey = T.toLower . T.strip', 'canonicalTemplateKey = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('canonicalTemplateKey = T.toLower . T.strip', 'canonicalTemplateKey = T.filter isDigit . T.strip'),
+         'unknown text function': ('canonicalTemplateKey = T.toLower . T.strip', 'canonicalTemplateKey = T.toTitle . T.strip')}),
+    'serverproposalsnormalizeproposalstatus': (
+        {'"sentx" in place of "sent"': ('normalizeProposalStatus rawStatus =\n'
+                                        '  case T.toLower (T.strip rawStatus) of\n'
+                                        '    "draft" -> Just "draft"\n'
+                                        '    "sent" -> Just "sent"\n'
+                                        '    _ -> Nothing',
+                                        'normalizeProposalStatus rawStatus =\n'
+                                        '  case T.toLower (T.strip rawStatus) of\n'
+                                        '    "draft" -> Just "draft"\n'
+                                        '    "sentx" -> Just "sent"\n'
+                                        '    _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('normalizeProposalStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "draft" -> Just "draft"\n'
+                                               '    "sent" -> Just "sent"\n'
+                                               '    _ -> Nothing',
+                                               'normalizeProposalStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "draft") -> Just "draft"\n'
+                                               '    "sent" -> Just "sent"\n'
+                                               '    _ -> Nothing'),
+         'unknown text function': ('normalizeProposalStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "draft" -> Just "draft"\n'
+                                   '    "sent" -> Just "sent"\n'
+                                   '    _ -> Nothing',
+                                   'normalizeProposalStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "draft") -> Just "draft"\n'
+                                   '    "sent" -> Just "sent"\n'
+                                   '    _ -> Nothing')}),
+    'serverproposalsnormalizetext': (
+        {'T.take 1 in place of T.strip': ('normalizeText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normalizeText raw =\n  let trimmed = T.take 1 raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeText raw =\n  let trimmed = T.filter isDigit raw\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeText raw =\n  let trimmed = T.toTitle raw\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverradiofacetcounts': (
+        {'") facet),\'[]\'::jsonb)x" in place of ") facet),\'[]\'::jsonb)"': ('facetCounts query =\n'
+                                                                              '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY '
+                                                                              'total DESC,id) FROM ("\n'
+                                                                              '  <> query <> ") facet),\'[]\'::jsonb)"',
+                                                                              'facetCounts query =\n'
+                                                                              '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY '
+                                                                              'total DESC,id) FROM ("\n'
+                                                                              '  <> query <> ") facet),\'[]\'::jsonb)x"',
+                                                                              'every-text')},
+        {'text built by an unknown function': ('facetCounts query =\n'
+                                               '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) FROM ("\n'
+                                               '  <> query <> ") facet),\'[]\'::jsonb)"',
+                                               'facetCounts query =\n'
+                                               '  (T.center 9 \'x\' "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) '
+                                               'FROM (")\n'
+                                               '  <> query <> ") facet),\'[]\'::jsonb)"'),
+         'unknown text function': ('facetCounts query =\n'
+                                   '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) FROM ("\n'
+                                   '  <> query <> ") facet),\'[]\'::jsonb)"',
+                                   'facetCounts query =\n'
+                                   '  (T.reverse "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) FROM (")\n'
+                                   '  <> query <> ") facet),\'[]\'::jsonb)"')}),
+    'serverreviewsmarketplacelistingpublicclause': (
+        {'"JOIN marketplace_sale_fulfillment_event delivered x" in place of "JOIN marketplace_sale_fulfillment_event delivered "': ('marketplaceListingPublicClause '
+                                                                                                                                    'listing =\n'
+                                                                                                                                    '  listing <> ".active OR EXISTS '
+                                                                                                                                    '(SELECT 1 FROM '
+                                                                                                                                    'marketplace_order_item '
+                                                                                                                                    'public_item " <>\n'
+                                                                                                                                    '  "JOIN '
+                                                                                                                                    'marketplace_sale_fulfillment_event '
+                                                                                                                                    'delivered " <>\n'
+                                                                                                                                    '  "ON '
+                                                                                                                                    'delivered.order_id=public_item.order_id '
+                                                                                                                                    'AND '
+                                                                                                                                    "delivered.to_status='delivered' "
+                                                                                                                                    '" <>\n'
+                                                                                                                                    '  "WHERE public_item.listing_id=" '
+                                                                                                                                    '<> listing <> ".id " <>\n'
+                                                                                                                                    '  "AND delivered.created_at=" <> '
+                                                                                                                                    'listing <> ".updated_at)"',
+                                                                                                                                    'marketplaceListingPublicClause '
+                                                                                                                                    'listing =\n'
+                                                                                                                                    '  listing <> ".active OR EXISTS '
+                                                                                                                                    '(SELECT 1 FROM '
+                                                                                                                                    'marketplace_order_item '
+                                                                                                                                    'public_item " <>\n'
+                                                                                                                                    '  "JOIN '
+                                                                                                                                    'marketplace_sale_fulfillment_event '
+                                                                                                                                    'delivered x" <>\n'
+                                                                                                                                    '  "ON '
+                                                                                                                                    'delivered.order_id=public_item.order_id '
+                                                                                                                                    'AND '
+                                                                                                                                    "delivered.to_status='delivered' "
+                                                                                                                                    '" <>\n'
+                                                                                                                                    '  "WHERE public_item.listing_id=" '
+                                                                                                                                    '<> listing <> ".id " <>\n'
+                                                                                                                                    '  "AND delivered.created_at=" <> '
+                                                                                                                                    'listing <> ".updated_at)"',
+                                                                                                                                    'every-text')},
+        {'text built by an unknown function': ('marketplaceListingPublicClause listing =\n'
+                                               '  listing <> ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item " <>\n'
+                                               '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                               '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                               '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                               '  "AND delivered.created_at=" <> listing <> ".updated_at)"',
+                                               'marketplaceListingPublicClause listing =\n'
+                                               '  listing <> (T.center 9 \'x\' ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item ") <>\n'
+                                               '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                               '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                               '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                               '  "AND delivered.created_at=" <> listing <> ".updated_at)"'),
+         'unknown text function': ('marketplaceListingPublicClause listing =\n'
+                                   '  listing <> ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item " <>\n'
+                                   '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                   '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                   '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                   '  "AND delivered.created_at=" <> listing <> ".updated_at)"',
+                                   'marketplaceListingPublicClause listing =\n'
+                                   '  listing <> (T.reverse ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item ") <>\n'
+                                   '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                   '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                   '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                   '  "AND delivered.created_at=" <> listing <> ".updated_at)"')}),
+    'serversocialsyncbuildsummary': (
+        {'T.drop 1 in place of T.strip': ('buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.drop 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'present-when')},
+        {'text built from kept characters': ('buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                             'buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)'),
+         'unknown text function': ('buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                   'buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)')}),
+    'serversocialsyncnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText t =\n  let trimmed = T.strip t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText t =\n  let trimmed = T.take 1 t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText t =\n  let trimmed = T.strip t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText t =\n  let trimmed = T.filter isDigit t\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText t =\n  let trimmed = T.strip t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText t =\n  let trimmed = T.toTitle t\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serversocialsyncnormalizeplatform': (
+        {'T.take 1 in place of T.strip': ('normalizePlatform = T.toLower . T.strip', 'normalizePlatform = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizePlatform = T.toLower . T.strip', 'normalizePlatform = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizePlatform = T.toLower . T.strip', 'normalizePlatform = T.toTitle . T.strip')}),
+    'serviceseventdiscoverypublicationisdraftsourcestatus': (
+        {'another text added': ('isDraftSourceStatus rawStatus =\n'
+                                '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                '   in T.isPrefixOf "draft:" normalized\n'
+                                '        || T.isPrefixOf "materialization_draft:" normalized',
+                                'isDraftSourceStatus rawStatus = (\n'
+                                '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                '   in T.isPrefixOf "draft:" normalized\n'
+                                '        || T.isPrefixOf "materialization_draft:" normalized\n'
+                                '  ) || rawStatus == "a"',
+                                'length-range')},
+        {'text built from kept characters': ('isDraftSourceStatus rawStatus =\n'
+                                             '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                             '   in T.isPrefixOf "draft:" normalized\n'
+                                             '        || T.isPrefixOf "materialization_draft:" normalized',
+                                             'isDraftSourceStatus rawStatus = (\n'
+                                             '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                             '   in T.isPrefixOf "draft:" normalized\n'
+                                             '        || T.isPrefixOf "materialization_draft:" normalized\n'
+                                             '  ) || T.null (T.filter isDigit rawStatus)'),
+         'unknown text function': ('isDraftSourceStatus rawStatus =\n'
+                                   '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                   '   in T.isPrefixOf "draft:" normalized\n'
+                                   '        || T.isPrefixOf "materialization_draft:" normalized',
+                                   'isDraftSourceStatus rawStatus = (\n'
+                                   '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                   '   in T.isPrefixOf "draft:" normalized\n'
+                                   '        || T.isPrefixOf "materialization_draft:" normalized\n'
+                                   '  ) || T.null (T.toTitle rawStatus)')}),
+    'serviceseventlogisticsroutesgoogletravelmode': (
+        {'"WALKx" in place of "WALK"': ('googleTravelMode rawMode =\n'
+                                        '    case T.toCaseFold (T.strip rawMode) of\n'
+                                        '        "walk" -> "WALK"\n'
+                                        '        "bicycle" -> "BICYCLE"\n'
+                                        '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                        '        "transit" -> "TRANSIT"\n'
+                                        '        _ -> "DRIVE"',
+                                        'googleTravelMode rawMode =\n'
+                                        '    case T.toCaseFold (T.strip rawMode) of\n'
+                                        '        "walk" -> "WALKx"\n'
+                                        '        "bicycle" -> "BICYCLE"\n'
+                                        '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                        '        "transit" -> "TRANSIT"\n'
+                                        '        _ -> "DRIVE"',
+                                        'case-1')},
+        {'text built by an unknown function': ('googleTravelMode rawMode =\n'
+                                               '    case T.toCaseFold (T.strip rawMode) of\n'
+                                               '        "walk" -> "WALK"\n'
+                                               '        "bicycle" -> "BICYCLE"\n'
+                                               '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                               '        "transit" -> "TRANSIT"\n'
+                                               '        _ -> "DRIVE"',
+                                               'googleTravelMode rawMode =\n'
+                                               '    case T.toCaseFold (T.strip rawMode) of\n'
+                                               '        (T.center 9 \'x\' "walk") -> "WALK"\n'
+                                               '        "bicycle" -> "BICYCLE"\n'
+                                               '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                               '        "transit" -> "TRANSIT"\n'
+                                               '        _ -> "DRIVE"'),
+         'unknown text function': ('googleTravelMode rawMode =\n'
+                                   '    case T.toCaseFold (T.strip rawMode) of\n'
+                                   '        "walk" -> "WALK"\n'
+                                   '        "bicycle" -> "BICYCLE"\n'
+                                   '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                   '        "transit" -> "TRANSIT"\n'
+                                   '        _ -> "DRIVE"',
+                                   'googleTravelMode rawMode =\n'
+                                   '    case T.toCaseFold (T.strip rawMode) of\n'
+                                   '        (T.reverse "walk") -> "WALK"\n'
+                                   '        "bicycle" -> "BICYCLE"\n'
+                                   '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                   '        "transit" -> "TRANSIT"\n'
+                                   '        _ -> "DRIVE"')}),
+    'servicesfacebookmessagingnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText raw =\n  let trimmed = T.take 1 raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText raw =\n  let trimmed = T.filter isDigit raw\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText raw =\n  let trimmed = T.toTitle raw\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'servicesinstagrammessagingnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText raw =\n  let trimmed = T.take 1 raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText raw =\n  let trimmed = T.filter isDigit raw\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText raw =\n  let trimmed = T.toTitle raw\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'servicesllmchatnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText txt =\n  let trimmed = T.take 1 txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText txt =\n  let trimmed = T.filter isDigit txt\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText txt =\n  let trimmed = T.toTitle txt\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'trialsservernormalizeclasssessionstatusfilter': (
+        {'"por-confirmarx" in place of "por-confirmar"': ('normalizeClassSessionStatusFilter rawStatus =\n'
+                                                          '  case T.toLower (T.strip rawStatus) of\n'
+                                                          '    "programada" -> Just "programada"\n'
+                                                          '    "por-confirmar" -> Just "por-confirmar"\n'
+                                                          '    "realizada" -> Just "realizada"\n'
+                                                          '    "cancelada" -> Just "cancelada"\n'
+                                                          '    _ -> Nothing',
+                                                          'normalizeClassSessionStatusFilter rawStatus =\n'
+                                                          '  case T.toLower (T.strip rawStatus) of\n'
+                                                          '    "programada" -> Just "programada"\n'
+                                                          '    "por-confirmarx" -> Just "por-confirmar"\n'
+                                                          '    "realizada" -> Just "realizada"\n'
+                                                          '    "cancelada" -> Just "cancelada"\n'
+                                                          '    _ -> Nothing',
+                                                          'case-2')},
+        {'text built by an unknown function': ('normalizeClassSessionStatusFilter rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "programada" -> Just "programada"\n'
+                                               '    "por-confirmar" -> Just "por-confirmar"\n'
+                                               '    "realizada" -> Just "realizada"\n'
+                                               '    "cancelada" -> Just "cancelada"\n'
+                                               '    _ -> Nothing',
+                                               'normalizeClassSessionStatusFilter rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "programada") -> Just "programada"\n'
+                                               '    "por-confirmar" -> Just "por-confirmar"\n'
+                                               '    "realizada" -> Just "realizada"\n'
+                                               '    "cancelada" -> Just "cancelada"\n'
+                                               '    _ -> Nothing'),
+         'unknown text function': ('normalizeClassSessionStatusFilter rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "programada" -> Just "programada"\n'
+                                   '    "por-confirmar" -> Just "por-confirmar"\n'
+                                   '    "realizada" -> Just "realizada"\n'
+                                   '    "cancelada" -> Just "cancelada"\n'
+                                   '    _ -> Nothing',
+                                   'normalizeClassSessionStatusFilter rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "programada") -> Just "programada"\n'
+                                   '    "por-confirmar" -> Just "por-confirmar"\n'
+                                   '    "realizada" -> Just "realizada"\n'
+                                   '    "cancelada" -> Just "cancelada"\n'
+                                   '    _ -> Nothing')}),
+    'useractivitycleandisplayname': (
+        {'T.take 1 in place of T.strip': ('cleanDisplayName raw =\n  let cleaned = T.strip raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                          'cleanDisplayName raw =\n  let cleaned = T.take 1 raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanDisplayName raw =\n  let cleaned = T.strip raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                             'cleanDisplayName raw =\n  let cleaned = T.filter isDigit raw\n  in if T.null cleaned then Nothing else Just cleaned'),
+         'unknown text function': ('cleanDisplayName raw =\n  let cleaned = T.strip raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                   'cleanDisplayName raw =\n  let cleaned = T.toTitle raw\n  in if T.null cleaned then Nothing else Just cleaned')}),
+    'whatsapphistorycleanmaybetext': (
+        {'T.take 1 in place of T.strip': ('cleanMaybeText Nothing = Nothing\n'
+                                          'cleanMaybeText (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'cleanMaybeText Nothing = Nothing\n'
+                                          'cleanMaybeText (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanMaybeText Nothing = Nothing\n'
+                                             'cleanMaybeText (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanMaybeText Nothing = Nothing\n'
+                                             'cleanMaybeText (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanMaybeText Nothing = Nothing\n'
+                                   'cleanMaybeText (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanMaybeText Nothing = Nothing\n'
+                                   'cleanMaybeText (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'whatsapphistoryiswhatsapptemplateplaceholder': (
+        {'another text added': ('isWhatsAppTemplatePlaceholder rawBody =\n'
+                                '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                '  where\n'
+                                '    body = T.strip rawBody',
+                                'isWhatsAppTemplatePlaceholder rawBody = (\n'
+                                '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                '  ) || rawBody == "##[template "\n'
+                                '  where\n'
+                                '    body = T.strip rawBody',
+                                'fixed-part')},
+        {'text built from kept characters': ('isWhatsAppTemplatePlaceholder rawBody =\n'
+                                             '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                             '  where\n'
+                                             '    body = T.strip rawBody',
+                                             'isWhatsAppTemplatePlaceholder rawBody = (\n'
+                                             '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                             '  ) || T.null (T.filter isDigit rawBody)\n'
+                                             '  where\n'
+                                             '    body = T.strip rawBody'),
+         'unknown text function': ('isWhatsAppTemplatePlaceholder rawBody =\n'
+                                   '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                   '  where\n'
+                                   '    body = T.strip rawBody',
+                                   'isWhatsAppTemplatePlaceholder rawBody = (\n'
+                                   '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                   '  ) || T.null (T.toTitle rawBody)\n'
+                                   '  where\n'
+                                   '    body = T.strip rawBody')}),
     # GENERIC-CASE-ROWS
 }
 
