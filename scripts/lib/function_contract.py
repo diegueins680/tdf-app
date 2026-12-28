@@ -18,15 +18,41 @@ import smt_suite
 LOW, HIGH = -2**63, 2**63 - 1
 NUMBERS = ('Int', 'Int64', 'Integer')
 RESERVED = ('max', 'min', 'not', 'otherwise', 'toInteger', 'fromInteger', 'even', 'odd', 'elem', 'div',
-            'Just', 'Nothing', 'True', 'False', 'maxBound', 'minBound')
+            'Just', 'Nothing', 'True', 'False', 'maxBound', 'minBound', 'Left', 'Right', 'pure', 'show')
+
+
+KEYWORDS = ('module', 'import', 'data', 'type', 'newtype', 'class', 'instance', 'deriving', 'foreign', 'default',
+            'infix', 'infixl', 'infixr', 'pattern', 'where')
+
+
+def spliced(text):
+    """True when the module, comments removed, may hold a declaration splice, a quotation or a quoted name.
+
+    With the extension on and none of these in the module, every declaration is the one written
+    in the file. A splice inside a definition gives only an expression of that definition, and
+    the translator refuses the body that holds it, as it refuses every `$`. A tick before an opening
+    bracket that holds something is a promoted list or tuple of a type, not a quoted name.
+    """
+    bare = re.sub(r'"(?:[^"\\\n]|\\\s+\\|\\.)*"', '""', text)
+    bare = re.sub(r"(?<![A-Za-z0-9_'])'(?:[^'\\\n]|\\[^'\n]*)'", "' '", bare)
+    if re.search(r"(?m)^\$|\[[A-Za-z_]*\||\|\]|(?<![A-Za-z0-9_'])'{1,2}(?:[A-Za-z_]|\[\]|\(\)|\(,)", bare):
+        return True
+    for block in re.split(r'\n(?=\S)', bare):
+        head = re.match(r"[a-z_][A-Za-z0-9_']*", block)
+        # A declaration that starts with a name is a signature or a definition; anything else is a splice.
+        if head and head.group() not in KEYWORDS and '::' not in block and '=' not in block:
+            return True
+    return False
 
 
 def check_context(text, source):
     """Refuse a module whose own declarations could change what the read expressions mean."""
     for pragma in re.findall(r'\{-#\s*(?:LANGUAGE|OPTIONS_GHC|OPTIONS)\b([^#]*)#-\}', source):
-        if re.search(r'\b(NoImplicitPrelude|RebindableSyntax|CPP|OverloadedLists|Strict|QuasiQuotes|TemplateHaskell)\b'
+        if re.search(r'\b(NoImplicitPrelude|RebindableSyntax|CPP|OverloadedLists|Strict|QuasiQuotes)\b'
                      r'|-X|-cpp|-F', pragma):
             raise hs.Unsupported('Module replaces the Prelude or changes the meaning of expressions')
+        if re.search(r'\bTemplateHaskell(?:Quotes)?\b', pragma) and spliced(text):
+            raise hs.Unsupported('Module holds a Template Haskell declaration splice, quotation or quoted name')
     for name in RESERVED:
         if re.search(r'(?m)^' + re.escape(name) + r"\b(?!')", text):
             raise hs.Unsupported('Module redefines ' + name)
@@ -119,6 +145,18 @@ class Module:
             written = written[1:-1].strip()
         if written in NUMBERS or written in ('Bool', 'Char'):
             return written
+        if written == 'ServerError':
+            self.servant()
+            return 'Error'
+        if written == 'BL.ByteString':
+            self.servant()
+            if self.names.get('__utf8__') is not True:
+                raise hs.Unsupported('BL must be the qualifier of the lazy byte strings')
+            return 'Bytes'
+        if written == 'T.Text' and len(re.findall(r'(?m)^import +qualified +Data\.Text +as +T$', self.text)) == 1 \
+                and len(re.findall(r'\bas +T\b', self.text)) == 1 \
+                and re.search(r'\{-#\s*LANGUAGE\b[^#]*\bOverloadedStrings\b[^#]*#-\}', self.source):
+            return 'Text'
         if written == 'Text':
             # Equality of string literals is read as equality of their characters.
             if len(re.findall(r'(?m)^import +Data\.Text +\((?:[^)\n]*, *)?Text(?:, *[^)\n]*)?\)$', self.text)) != 1 \
@@ -132,7 +170,18 @@ class Module:
             if not kind.startswith('data '):
                 raise hs.Unsupported('Only a set of constructors is supported')
             return 'Set ' + kind
-        inner = re.fullmatch(r"Maybe ([A-Z][A-Za-z0-9_']*)", written)
+        refusable = re.fullmatch(r'Either (ServerError|Text|T\.Text) (.+)', written)
+        if refusable:
+            # The refusal is an error of Servant or a text; call() checks which one a definition gives.
+            if refusable.group(1) == 'ServerError':
+                self.servant()
+            else:
+                self.kind(refusable.group(1))
+            payload = refusable.group(2).strip()
+            if re.fullmatch(r"[a-z][A-Za-z0-9_']*", payload):
+                return 'Left'  # a refusal at any type
+            return 'Either ' + ('Unit' if payload == '()' else self.kind(payload))
+        inner = re.fullmatch(r"Maybe ((?:T\.)?[A-Z][A-Za-z0-9_']*)", written)
         if inner:
             kind = self.kind(inner.group(1))
             if kind == 'Bool':
@@ -148,11 +197,40 @@ class Module:
             self.names.update(values)
         return hs.data(written)
 
+    def servant(self):
+        """Let the bodies name Servant's errors: `errNNN`, alone or with `errBody` replaced.
+
+        The names are Servant's only when the module imports Servant whole and without a qualifier:
+        another definition of one of them in scope would then be an ambiguity GHC refuses.
+        A literal body needs string literals enabled; the UTF-8 bytes of a text are read only
+        under the qualifiers BL and TE of the lazy byte strings and of Data.Text.Encoding.
+        """
+        if '__errors__' in self.names:
+            return
+        listed = [names for names in re.findall(r'(?m)^import +Servant(?:\.Server)? +\(([^\n]*)\)$', self.text)]
+        whole = re.search(r'(?m)^import +Servant(?:\.Server)?$', self.text)
+        allowed = frozenset(name.strip() for names in listed for name in re.sub(r'\([^()]*\)', '', names).split(','))
+        if not (whole or 'ServerError' in allowed) \
+                or re.search(r"(?m)^(?:err[0-9]+|errBody)\b(?!')", self.text) \
+                or re.search(r'(?m)^(?:type|data|newtype) +ServerError\b', self.text) \
+                or not re.search(r'\{-#\s*LANGUAGE\b[^#]*\bOverloadedStrings\b[^#]*#-\}', self.source):
+            raise hs.Unsupported('ServerError must be the error of Servant, imported whole, with string literals enabled')
+        self.names['__errors__'] = True if whole else allowed
+        if all(len(re.findall(r'(?m)^import +qualified +' + module + r' +as +' + alias + r'$', self.text)) == 1
+               and len(re.findall(r'\bas +' + alias + r'\b', self.text)) == 1
+               for module, alias in ((r'Data\.ByteString\.Lazy', 'BL'), (r'Data\.Text\.Encoding', 'TE'))):
+            self.names['__utf8__'] = True
+            self.names.update(hs.encodings())
+
     def signature(self, name):
         """Kinds of the parameters and of the result, from the one-line type signature."""
         found = re.findall(r'(?m)^' + re.escape(name) + r' :: ([^\n=]+)$', self.text)
-        if len(found) != 1 or '=>' in found[0]:
-            raise hs.Unsupported('Expected one plain one-line signature of ' + name)
+        if not found:
+            # The signature laid out over several lines: the type follows on indented lines.
+            found = [' '.join(written.split()) for written in re.findall(
+                r'(?m)^' + re.escape(name) + r'[ \t]*\n[ \t]+::((?:[^\n=]*\n[ \t]+)*[^\n=]*)$', self.text)]
+        if len(found) != 1 or '=>' in found[0] or len(re.findall(r'(?m)^' + re.escape(name) + r'\s*(?:\n\s+)?::', self.text)) != 1:
+            raise hs.Unsupported('Expected one plain signature of ' + name)
         kinds = [self.kind(part) for part in found[0].split(' -> ')]
         return kinds[:-1], kinds[-1]
 
@@ -164,8 +242,8 @@ class Module:
             return hs.Value(z3.Bool(name), kind)
         if kind == 'Text':
             return hs.Value(z3.String(name), kind)
-        if kind.startswith('Set '):
-            raise hs.Unsupported('A set cannot be an input')
+        if kind.startswith(('Set ', 'Either ')) or kind in ('Left', 'Error', 'Bytes'):
+            raise hs.Unsupported('A set or a result that may be refused cannot be an input')
         if kind.startswith('Maybe '):
             payload = z3.String(name) if kind == 'Maybe Text' else z3.Int(name)
             self._range(payload, kind[len('Maybe '):])
@@ -180,14 +258,33 @@ class Module:
         The functions of Data.Text are read on such a text. `variable` gives a text that
         can only be compared with string literals.
         """
-        self.kind('Text')
+        self.strict_text()
         return self.texts.variable(name)
 
     def optional_text_input(self, name):
         """A named optional text input: absent, or a text read as characters."""
         import z3
-        self.kind('Text')
+        self.strict_text()
         return hs.Value((z3.Bool('has_' + name), self.texts.variable(name).term), 'Maybe Text')
+
+    def given(self, value, kind):
+        """An argument written as a literal, at the declared type of the parameter it is given for."""
+        import z3
+        if value.kind == 'literal' and kind in NUMBERS:
+            if kind in hs.FIXED and not LOW <= value.term.as_long() <= HIGH:
+                raise hs.Unsupported('Literal argument outside the 64-bit range')
+            return hs.Value(value.term, kind)
+        if value.kind == kind == 'Text' and hs.written(value) is not None:
+            # A literal text, as the run of its characters: the functions of Data.Text read it.
+            return hs.Value(hs.run_of(value.term), 'Text')
+        return value
+
+    def strict_text(self):
+        """Require the strict text type, under its own name or as T.Text."""
+        try:
+            self.kind('Text')
+        except hs.Unsupported:
+            self.kind('T.Text')
 
     def _range(self, term, kind):
         if kind in hs.FIXED:
@@ -220,7 +317,15 @@ class Module:
             # Every constructor the body can name belongs to a type read so far.
             for written in self.types:
                 hs.ordered(self.source, written)
-        return hs.function(self.source, name, list(arguments), self.names, result, self.domain())
+        value = hs.function(self.source, name, list(arguments), self.names, result, self.domain())
+        if result == 'Left' or result.startswith('Either '):
+            # The refusals are of the declared type: texts for Either Text, errors of Servant otherwise.
+            written = re.findall(r'(?m)^' + re.escape(name) + r'\s*(?:\n\s+)?::[^=]*?\bEither\s+(ServerError|Text|T\.Text)\b', self.text)
+            given = hs.statuses(value.term[0] if result == 'Left' else value.term[2])
+            allowed = {0, hs.TOLD} if written != ['ServerError'] else {0} | set(range(100, 600))
+            if len(written) != 1 or not given <= allowed:
+                raise hs.Unsupported('Refusals of another type than the declared one in ' + name)
+        return value
 
     def use(self, *names):
         """Let the bodies read later refer to these other top-level definitions of the module."""
@@ -229,7 +334,8 @@ class Module:
             if name in self.names:
                 raise hs.Unsupported('Name used twice: ' + name)
             if parameters:
-                self.names[name] = hs.Function(len(parameters), lambda *values, name=name: self.call(name, *values))
+                self.names[name] = hs.Function(len(parameters), lambda *values, name=name, kinds=tuple(parameters): self.call(
+                    name, *[self.given(value, kind) for value, kind in zip(values, kinds)]))
             else:
                 self.names[name] = self.call(name)
 

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Server.hs": "19769385986f85e3730c605095022e977d4d6d5f15e1ac19bf0e8bfa2dbec096"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001",
+      "category": "source-derived-serverdrivehttpfailure-SMT",
+      "implementation": "TDF.Server.driveHttpFailure",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is a 64-bit integer. The second parameter is the name of the field: any text. The claims hold for every such name. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters).",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-1",
+      "claim": "For a number at most 400 or 402 or from 405 to 408 or from 410 to 428 or at least 430, driveHttpFailure is the error with status 502 and no message."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001",
+      "category": "source-derived-serverdrivehttpfailure-SMT",
+      "implementation": "TDF.Server.driveHttpFailure",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is a 64-bit integer. The second parameter is the name of the field: any text. The claims hold for every such name. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters).",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-2",
+      "claim": "For a number 401, driveHttpFailure is the error with status 401 and no message."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001",
+      "category": "source-derived-serverdrivehttpfailure-SMT",
+      "implementation": "TDF.Server.driveHttpFailure",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is a 64-bit integer. The second parameter is the name of the field: any text. The claims hold for every such name. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters).",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-3",
+      "claim": "For a number 403, driveHttpFailure is the error with status 403 and no message."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001",
+      "category": "source-derived-serverdrivehttpfailure-SMT",
+      "implementation": "TDF.Server.driveHttpFailure",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is a 64-bit integer. The second parameter is the name of the field: any text. The claims hold for every such name. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters).",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-4",
+      "claim": "For a number 404, driveHttpFailure is the error with status 404 and no message."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001",
+      "category": "source-derived-serverdrivehttpfailure-SMT",
+      "implementation": "TDF.Server.driveHttpFailure",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is a 64-bit integer. The second parameter is the name of the field: any text. The claims hold for every such name. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters).",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-5",
+      "claim": "For a number 409, driveHttpFailure is the error with status 409 and no message."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001",
+      "category": "source-derived-serverdrivehttpfailure-SMT",
+      "implementation": "TDF.Server.driveHttpFailure",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is a 64-bit integer. The second parameter is the name of the field: any text. The claims hold for every such name. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters).",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-6",
+      "claim": "For a number 429, driveHttpFailure is the error with status 429 and no message."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Server.hs",
+      "reviewedAgainst": "8d8ec939d",
+      "currentSha256": "19769385986f85e3730c605095022e977d4d6d5f15e1ac19bf0e8bfa2dbec096",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

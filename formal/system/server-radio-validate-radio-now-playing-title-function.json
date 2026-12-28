@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/ServerRadio.hs": "f8ed3fe627ba0b52d2366b5b91a58c901ad5f1fe1e18a8f34c296779df35f17c"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "present-only-when",
+      "claim": "validateRadioNowPlayingTitle gives a result only when a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "part-of-the-text",
+      "claim": "The result of validateRadioNowPlayingTitle is made of consecutive characters of the given text, unchanged and in their places."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "dropped-characters",
+      "claim": "The result of validateRadioNowPlayingTitle is a part of the given text: only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "result-text",
+      "claim": "For the result of validateRadioNowPlayingTitle: it has between 1 and 512 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "without-a-text",
+      "claim": "Without a text, validateRadioNowPlayingTitle accepts with no result."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "no-result-when",
+      "claim": "validateRadioNowPlayingTitle accepts a given text with no result exactly when this holds of it: every character is one of: every character for which Data.Char.isSpace holds."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVER-RADIO-VALIDATE-RADIO-NOW-PLAYING-TITLE-FUNCTION-001",
+      "category": "source-derived-serverradiovalidateradionowplayingtitle-SMT",
+      "implementation": "TDF.ServerRadio.validateRadioNowPlayingTitle, TDF.ServerRadio.isHiddenRadioFormatChar, TDF.ServerRadio.isUnsafeRadioTextChar, TDF.ServerRadio.maxRadioNowPlayingTitleChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length, and may be absent. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isHiddenRadioFormatChar, isUnsafeRadioTextChar, maxRadioNowPlayingTitleChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "refusals",
+      "claim": "A refusal of validateRadioNowPlayingTitle has one of: status 502 and the message \"Now-playing metadata title must be 512 characters or fewer\"; status 502 and the message \"Now-playing metadata title must not contain control or hidden formatting characters\"."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/ServerRadio.hs",
+      "reviewedAgainst": "ea556cf27",
+      "currentSha256": "f8ed3fe627ba0b52d2366b5b91a58c901ad5f1fe1e18a8f34c296779df35f17c",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

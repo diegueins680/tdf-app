@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/ServerAdmin.hs": "54752c606b842499299ed14d0363f76b26a94fe239d61e29a20e2475a1daa499"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-SERVER-ADMIN-VALIDATE-DROPDOWN-OPTION-VALUE-FUNCTION-001",
+      "category": "source-derived-serveradminvalidatedropdownoptionvalue-SMT",
+      "implementation": "TDF.ServerAdmin.validateDropdownOptionValue, TDF.ServerAdmin.isUnsupportedAdminAuditChar, TDF.ServerAdmin.maxDropdownValueChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isUnsupportedAdminAuditChar, maxDropdownValueChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "present-only-when",
+      "claim": "validateDropdownOptionValue gives a result only when this holds of the text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-SERVER-ADMIN-VALIDATE-DROPDOWN-OPTION-VALUE-FUNCTION-001",
+      "category": "source-derived-serveradminvalidatedropdownoptionvalue-SMT",
+      "implementation": "TDF.ServerAdmin.validateDropdownOptionValue, TDF.ServerAdmin.isUnsupportedAdminAuditChar, TDF.ServerAdmin.maxDropdownValueChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isUnsupportedAdminAuditChar, maxDropdownValueChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "part-of-the-text",
+      "claim": "The result of validateDropdownOptionValue is made of consecutive characters of the text, unchanged and in their places."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-SERVER-ADMIN-VALIDATE-DROPDOWN-OPTION-VALUE-FUNCTION-001",
+      "category": "source-derived-serveradminvalidatedropdownoptionvalue-SMT",
+      "implementation": "TDF.ServerAdmin.validateDropdownOptionValue, TDF.ServerAdmin.isUnsupportedAdminAuditChar, TDF.ServerAdmin.maxDropdownValueChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isUnsupportedAdminAuditChar, maxDropdownValueChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "dropped-characters",
+      "claim": "The result of validateDropdownOptionValue is a part of the text: only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-SERVER-ADMIN-VALIDATE-DROPDOWN-OPTION-VALUE-FUNCTION-001",
+      "category": "source-derived-serveradminvalidatedropdownoptionvalue-SMT",
+      "implementation": "TDF.ServerAdmin.validateDropdownOptionValue, TDF.ServerAdmin.isUnsupportedAdminAuditChar, TDF.ServerAdmin.maxDropdownValueChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isUnsupportedAdminAuditChar, maxDropdownValueChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "result-text",
+      "claim": "For the result of validateDropdownOptionValue: it has between 1 and 160 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-SERVER-ADMIN-VALIDATE-DROPDOWN-OPTION-VALUE-FUNCTION-001",
+      "category": "source-derived-serveradminvalidatedropdownoptionvalue-SMT",
+      "implementation": "TDF.ServerAdmin.validateDropdownOptionValue, TDF.ServerAdmin.isUnsupportedAdminAuditChar, TDF.ServerAdmin.maxDropdownValueChars",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). The tests of Data.Char are read from the tables of base-4.20.2.0. isUnsupportedAdminAuditChar, maxDropdownValueChars are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "refusals",
+      "claim": "A refusal of validateDropdownOptionValue has one of: status 400 and the message \"Value is required\"; status 400 and the message \"Value must be 160 characters or fewer\"; status 400 and the message \"Value must not contain control characters\"; status 400 and the message \"Value must not contain hidden format characters\"."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/ServerAdmin.hs",
+      "reviewedAgainst": "c5af00ec5",
+      "currentSha256": "54752c606b842499299ed14d0363f76b26a94fe239d61e29a20e2475a1daa499",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

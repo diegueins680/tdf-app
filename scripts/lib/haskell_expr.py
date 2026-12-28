@@ -17,9 +17,9 @@ import re
 BITS = 64
 KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
-TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|T\.[a-z][A-Za-z0-9_']*|[A-Za-z_][A-Za-z0-9_']*)"
+TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|BL\.fromStrict|TE\.encodeUtf8|T\.[a-z][A-Za-z0-9_']*|[A-Za-z_][A-Za-z0-9_']*)"
                    r"|(`div`|`elem`|`notElem`|`Set\.member`|`T\.[a-z][A-Za-z0-9_']*`)"
-                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|->|<\$>|>>=|<>|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],\\=]))')
+                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|->|<\$>|>>=|<>|<=|>=|==|/=|&&|\|\||\$(?=\s)|[-+*<>()\[\]{},\\=]))')
 COMPARISONS = ('<', '<=', '>', '>=', '==', '/=', 'elem', 'notElem', 'Set.member')
 ESCAPES = {'\\': 92, "'": 39, '"': 34, 'n': 10, 'r': 13, 't': 9, '0': 0}
 CASE = '__case__'  # stands for the case expression that ends a clause
@@ -28,6 +28,11 @@ SECTION = '__section__'  # the character a section such as (== '-') is applied t
 
 class Unsupported(ValueError):
     pass
+
+
+def taken(name):
+    """True for a name a binding may not use: a keyword, or a name the parser reads as an error of Servant."""
+    return name in KEYWORDS or re.fullmatch(r'err[1-5][0-9][0-9]|errBody', name) is not None
 
 
 class Value:
@@ -550,7 +555,15 @@ def text_functions(space):
         rest = Slice(text.base, text.offset + before, text.length - before)
         return cut(text, before, rest.length - texts.trailing(rest, holds))
 
+    def pack(texts, arguments, visit, test):
+        # T.pack of a String that is known when the definition is read: a literal.
+        string = visit(arguments[0])
+        if string.kind != 'String':
+            raise Unsupported('T.pack is read only of a String literal or of the digits of a constant')
+        return text_literal(string.term)
+
     known = {
+        'T.pack': TextFunction(1, pack),
         'T.null': one(lambda texts, text: Value(text.length == 0, 'Bool'),
                       lambda texts, text: Value(text.source.length == 0, 'Bool')),
         'T.length': one(lambda texts, text: Value(text.length, 'Int'), converted_length),
@@ -625,6 +638,123 @@ def absent(kind, like=None):
     if isinstance(like, Slice):
         return (z3.BoolVal(False), Slice(like.base, z3.IntVal(0), z3.IntVal(0)))
     return (z3.BoolVal(False), z3.StringVal('') if kind == 'Maybe Text' else z3.IntVal(0))
+
+
+TOLD = -1  # in place of a status, for a refusal that is a text and not an error of Servant
+
+
+def statuses(term):
+    """The numbers a status term chooses between."""
+    import z3
+    found, seen, pending = set(), set(), [term]
+    while pending:
+        one = pending.pop()
+        if one.get_id() in seen:
+            continue
+        seen.add(one.get_id())
+        if z3.is_int_value(one):
+            found.add(one.as_long())
+        elif z3.is_app_of(one, z3.Z3_OP_ITE):
+            pending += [one.arg(1), one.arg(2)]
+        else:
+            raise Unsupported('A status that is not a choice between numbers')
+    return found
+
+
+def as_bytes(value):
+    """The value as a byte string read as text: UTF-8 bytes of a text, or an ASCII literal."""
+    if value.kind == 'Bytes':
+        return value
+    if value.kind == 'Text' and written(value) is not None and written(value).isascii():
+        return Value(value.term, 'Bytes')
+    raise Unsupported('A byte string that is neither an ASCII literal nor the UTF-8 bytes of a text')
+
+
+def encodings():
+    """TE.encodeUtf8 and BL.fromStrict: the lazy byte string of the UTF-8 bytes of a text, read as that text."""
+    def encode(value):
+        if value.kind != 'Text':
+            raise Unsupported('TE.encodeUtf8 of a value that is not a text')
+        return Value(value.term, 'Utf8')
+
+    def lazy(value):
+        if value.kind != 'Utf8':
+            raise Unsupported('BL.fromStrict of a value that is not the UTF-8 bytes of a text')
+        return Value(value.term, 'Bytes')
+    return {'TE.encodeUtf8': Function(1, encode), 'BL.fromStrict': Function(1, lazy)}
+
+
+def blank(kind, like=None):
+    """A term of the kind that is never read; `like` is a term of the kind whose texts it is shaped after."""
+    import z3
+    if kind == 'Unit':
+        return None
+    if kind == 'Bool':
+        return z3.BoolVal(False)
+    if kind.startswith('Maybe '):
+        return absent(kind, None if like is None else like[1])
+    if kind == 'Text':
+        return absent('Maybe Text', like)[1]
+    return z3.IntVal(0)
+
+
+def pick(condition, accepted, rejected, kind):
+    """`accepted` when the condition holds, else `rejected`: two terms of the kind."""
+    import z3
+    if kind == 'Unit':
+        return None
+    if kind in ('Left', 'Error'):
+        return (z3.If(condition, accepted[0], rejected[0]), either(condition, accepted[1], rejected[1]))
+    if kind.startswith('Maybe '):
+        return (z3.If(condition, accepted[0], rejected[0]), either(condition, accepted[1], rejected[1]))
+    if kind.startswith('Either '):
+        return (z3.If(condition, accepted[0], rejected[0]),
+                pick(condition, accepted[1], rejected[1], kind[len('Either '):]),
+                z3.If(condition, accepted[2], rejected[2]), either(condition, accepted[3], rejected[3]))
+    return either(condition, accepted, rejected)
+
+
+def fit(value, kind, like, name):
+    """Term of the value at the wanted kind: a literal, Nothing and a refusal take the type around them.
+
+    `like` is a term of the kind, or None; a payload that is never read is shaped after it.
+    """
+    import z3
+    if kind.startswith('Either '):
+        inner = kind[len('Either '):]
+        if value.kind == 'Left':
+            return (z3.BoolVal(False), blank(inner, None if like is None else like[1]), value.term[0], value.term[1])
+        if value.kind.startswith('Either '):
+            accepted, payload, status, body = value.term
+            return (accepted, fit(Value(payload, value.kind[len('Either '):], value.inferred), inner,
+                                  None if like is None else like[1], name), status, body)
+        raise Unsupported('Unexpected result type in ' + name)
+    if value.kind == 'literal' and kind in ('Int', 'Int64', 'Integer'):
+        if kind in FIXED and not -2**(BITS - 1) <= value.term.as_long() < 2**(BITS - 1):
+            raise Unsupported('Literal result outside the 64-bit range in ' + name)
+        return value.term
+    if value.kind == 'Nothing' and kind.startswith('Maybe '):
+        return absent(kind, None if like is None else like[1])
+    if kind == 'Bytes':
+        return as_bytes(value).term
+    if value.kind != kind or value.inferred:
+        raise Unsupported('Unexpected result type in ' + name)
+    return value.term
+
+
+def merged(one, other):
+    """The kind two results of a choice share, when one of them is a refusal or a result that may be refused."""
+    if one == other:
+        return one
+    if 'Left' in (one, other):
+        return other if one == 'Left' else one
+    if one.startswith('Either ') and other.startswith('Either '):
+        kinds = {one[len('Either '):], other[len('Either '):]}
+        typed = [kind for kind in kinds if kind not in ('Nothing', 'literal')]
+        if len(typed) == 1 and (('Nothing' in kinds and typed[0].startswith('Maybe '))
+                                or ('literal' in kinds and typed[0] in ('Int', 'Int64', 'Integer'))):
+            return 'Either ' + typed[0]
+    raise Unsupported('A choice between results of different types')
 
 
 def ends(text, suffix):
@@ -743,7 +873,7 @@ def parse(text):
             # One binding on the line of `let`; a block of bindings is not read.
             take()
             kind, name = take()
-            if kind != 'name' or name in KEYWORDS:
+            if kind != 'name' or taken(name):
                 raise Unsupported('Unsupported let in: ' + text)
             take(('op', '='))
             value = expression()
@@ -754,6 +884,15 @@ def parse(text):
             # infixl 1: the optional value on the left, a function to an optional value on the right.
             take()
             left = ('bind', left, application())
+        if peek() == ('op', '$'):
+            # infixr 0: everything after it is the last argument of the function before it.
+            take()
+            last = expression()
+            if left[0] == 'name':
+                return ('app', left[1], [last])
+            if left[0] == 'app':
+                return ('app', left[1], [*left[2], last])
+            raise Unsupported('Only a named function can stand before $ in: ' + text)
         return left
 
     def disjunction():
@@ -846,8 +985,29 @@ def parse(text):
         kind, value = take()
         if kind == 'int':
             return ('int', value)
+        if kind == 'name' and re.fullmatch(r'err[1-5][0-9][0-9]', value):
+            # A Servant error, alone or with its body replaced. A record update binds tighter than application.
+            body = None
+            if peek() == ('op', '{'):
+                take()
+                take(('name', 'errBody'))
+                take(('op', '='))
+                body = expression()
+                take(('op', '}'))
+            return ('error', int(value[3:]), body)
         if kind == 'name' and value not in KEYWORDS:
+            if peek() == ('op', '{'):
+                # A named error with its body replaced.
+                take()
+                take(('name', 'errBody'))
+                take(('op', '='))
+                body = expression()
+                take(('op', '}'))
+                return ('update', value, body)
             return ('name', value)
+        if (kind, value) == ('op', '(') and peek() == ('op', ')'):
+            take()
+            return ('unit',)
         if kind in ('str', 'chr'):
             return (kind, value)
         if (kind, value) == ('op', '['):
@@ -862,7 +1022,7 @@ def parse(text):
         if (kind, value) == ('op', '(') and peek() == ('op', '\\'):
             take()
             kind, name = take()
-            if kind != 'name' or name in KEYWORDS:
+            if kind != 'name' or taken(name):
                 raise Unsupported('Unsupported lambda in: ' + text)
             take(('op', '->'))
             body = expression()
@@ -954,6 +1114,27 @@ def builtins():
             raise Unsupported('Just of a value without a declared number, text or constructor type')
         return Value((z3.BoolVal(True), value.term), optional(value.kind))
 
+    def left(value):
+        if value.kind == 'Text' and not value.inferred:
+            # A refusal that is a text (Either Text a): the text is its message and TOLD stands for its status.
+            return Value((z3.IntVal(TOLD), value.term), 'Left')
+        if value.kind != 'Error':
+            raise Unsupported('Left is read only with a Servant error or a text')
+        return Value(value.term, 'Left')
+
+    def right(value):
+        if not (value.kind in ('Int', 'Int64', 'Integer', 'Text', 'Bool', 'literal', 'Nothing', 'Unit')
+                or value.kind.startswith(('data ', 'Maybe '))):
+            raise Unsupported('Right of a value that is not a number, a text, a constructor or an optional value')
+        return Value((z3.BoolVal(True), value.term, z3.IntVal(0), z3.StringVal('')), 'Either ' + value.kind, value.inferred)
+
+    def show(value):
+        # The decimal digits of a number that is known when the definition is read; a sign stands before a negative one.
+        number = z3.simplify(value.term) if value.kind in ('Int', 'Int64', 'Integer', 'literal') else None
+        if number is None or not z3.is_int_value(number) or value.inferred:
+            raise Unsupported('show is read only of a number that is a constant')
+        return Value(str(number.as_long()), 'String')
+
     def parity(wanted):
         def apply(value):
             if value.kind not in ('Int', 'Int64', 'Integer') or value.inferred:
@@ -962,6 +1143,7 @@ def builtins():
         return Function(1, apply)
     return {'max': extreme(True), 'min': extreme(False), 'toInteger': Function(1, to_integer),
             'not': Function(1, boolean_not), 'even': parity(0), 'odd': parity(1),
+            'Left': Function(1, left), 'Right': Function(1, right), 'pure': Function(1, right), 'show': Function(1, show),
             'Just': Function(1, just), 'Nothing': Value(None, 'Nothing'), 'otherwise': Value(z3.BoolVal(True), 'Bool'),
             'True': Value(z3.BoolVal(True), 'Bool'), 'False': Value(z3.BoolVal(False), 'Bool'),
             '__numeric__': numeric}
@@ -1111,7 +1293,7 @@ def lower(text, environment):
 
         def written_out(character):
             hidden = scope.get(node[1])
-            if node[1] in KEYWORDS or isinstance(hidden, (Function, TextFunction)):
+            if taken(node[1]) or isinstance(hidden, (Function, TextFunction)):
                 raise Unsupported('Lambda parameter hides a function: ' + node[1])
             scope[node[1]] = Value(character, 'Char')
             try:
@@ -1133,7 +1315,7 @@ def lower(text, environment):
         if function[0] == 'app':
             return visit(('app', function[1], [*function[2], ('value', value)]))
         if function[0] == 'lambda' and function[1] != SECTION:
-            if function[1] in scope or function[1] in KEYWORDS:
+            if function[1] in scope or taken(function[1]):
                 raise Unsupported('A lambda reuses a visible name: ' + function[1])
             scope[function[1]] = value
             try:
@@ -1160,8 +1342,31 @@ def lower(text, environment):
             return Value(z3.IntVal(limits[node[1]]), node[2])
         if tag == 'str':
             return text_literal(node[1])
+        if tag == 'unit':
+            return Value(None, 'Unit')
+        if tag == 'error':
+            allowed = scope.get('__errors__')
+            if allowed is not True and not (isinstance(allowed, frozenset) and 'err%d' % node[1] in allowed
+                                            and (node[2] is None or 'errBody' in allowed)):
+                raise Unsupported('An error is read only as one of Servant, imported from it')
+            if node[2] is None:
+                body = z3.StringVal('')
+            else:
+                # The body is a byte string and is read as text: the UTF-8 bytes of a text stand for
+                # that text, and a literal gives one byte for each character, which is the text
+                # itself only while every character is ASCII.
+                body = as_bytes(visit(node[2])).term
+            return Value((z3.IntVal(node[1]), body), 'Error')
+        if tag == 'update':
+            allowed = scope.get('__errors__')
+            if allowed is not True and not (isinstance(allowed, frozenset) and 'errBody' in allowed):
+                raise Unsupported('An error is read only as one of Servant, imported from it')
+            given = visit(('name', node[1]))
+            if given.kind != 'Error':
+                raise Unsupported('Only the body of an error is replaced')
+            return Value((given.term[0], as_bytes(visit(node[2])).term), 'Error')
         if tag == 'let':
-            if node[1] in scope or node[1] in KEYWORDS:
+            if node[1] in scope or taken(node[1]):
                 raise Unsupported('let reuses a visible name: ' + node[1])
             scope[node[1]] = visit(node[2])
             try:
@@ -1171,22 +1376,41 @@ def lower(text, environment):
         if tag == 'lambda':
             raise Unsupported('A function is accepted only as the test of a text function')
         if tag == 'concat':
-            return joined(visit(node[1]), visit(node[2]))
+            left, right = visit(node[1]), visit(node[2])
+            if 'Bytes' in (left.kind, right.kind):
+                return Value(joined(Value(as_bytes(left).term, 'Text'), Value(as_bytes(right).term, 'Text')).term, 'Bytes')
+            return joined(left, right)
         if tag == 'value':
             return node[1]
         if tag == 'fmap' or (tag == 'app' and node[1] == 'fmap' and 'fmap' not in scope and len(node[2]) == 2):
             function, optional_node = (node[1], node[2]) if tag == 'fmap' else node[2]
             given = visit(optional_node)
+            if given.kind.startswith('Either '):
+                # Over a result that may be refused: the function is applied to the accepted value.
+                accepted, payload, status, body = given.term
+                result = applied(function, Value(payload, given.kind[len('Either '):]))
+                if result.kind.startswith('Either ') or result.kind in ('Nothing', 'literal', 'Left', 'Error') or result.inferred:
+                    raise Unsupported('fmap needs a function to a value of a declared type')
+                return Value((accepted, result.term, status, body), 'Either ' + result.kind)
             if not given.kind.startswith('Maybe '):
-                raise Unsupported('fmap is read only over an optional value')
+                raise Unsupported('fmap is read only over an optional value or a result that may be refused')
             result = applied(function, Value(given.term[1], given.kind[len('Maybe '):]))
             if result.kind.startswith('Maybe ') or result.kind in ('Nothing', 'literal') or result.inferred:
                 raise Unsupported('fmap needs a function to a value of a declared type that is not optional')
             return Value((given.term[0], result.term), optional(result.kind))
         if tag == 'bind':
             given = visit(node[1])
+            if given.kind.startswith('Either '):
+                # The first refusal stands; otherwise the function decides with the accepted value.
+                accepted, payload, status, body = given.term
+                result = applied(node[2], Value(payload, given.kind[len('Either '):]))
+                if not result.kind.startswith('Either ') or result.inferred:
+                    raise Unsupported('>>= needs a function to a result of a declared type that may be refused')
+                then, value, code, message = result.term
+                return Value((z3.And(accepted, then), value, z3.If(accepted, code, status), either(accepted, message, body)),
+                             result.kind)
             if not given.kind.startswith('Maybe '):
-                raise Unsupported('>>= is read only on an optional value')
+                raise Unsupported('>>= is read only on an optional value or a result that may be refused')
             result = applied(node[2], Value(given.term[1], given.kind[len('Maybe '):]))
             if not result.kind.startswith('Maybe '):
                 raise Unsupported('>>= needs a function to an optional value of a declared type')
@@ -1245,6 +1469,11 @@ def lower(text, environment):
                 present = next(value for value in (accepted, rejected) if value.kind == kind).term[1]
                 one, other = (absent(kind, present) if value.kind == 'Nothing' else value.term for value in (accepted, rejected))
                 return Value((z3.If(condition.term, one[0], other[0]), either(condition.term, one[1], other[1])), kind)
+            if any(value.kind == 'Left' or value.kind.startswith('Either ') for value in (accepted, rejected)):
+                kind = merged(accepted.kind, rejected.kind)
+                like = next((value.term for value in (accepted, rejected) if value.kind == kind), None)
+                return Value(pick(condition.term, fit(accepted, kind, like, 'a choice'),
+                                  fit(rejected, kind, like, 'a choice'), kind), kind)
             kind = numeric(accepted, rejected)
             return Value(z3.If(condition.term, accepted.term, rejected.term), kind,
                          unconfirmed(accepted, rejected))
@@ -1374,9 +1603,12 @@ def guards(body):
         raise Unsupported('Expected a guarded definition')
     rows = []
     for alternative in body[2:].split(' | '):
-        if alternative.count(' = ') != 1:
+        # A guard holds no `=` of its own: the first one ends it. The result may hold the `=` of a record update.
+        if ' = ' not in alternative or '{' in alternative.split(' = ')[0]:
             raise Unsupported('Unsupported guard alternative: ' + alternative)
-        guard, result = alternative.split(' = ')
+        guard, result = alternative.split(' = ', 1)
+        if ' = ' in re.sub(r'\{[^{}]*\}', '', result):
+            raise Unsupported('Unsupported guard alternative: ' + alternative)
         rows.append((guard.strip(), result.strip()))
     if rows[-1][0] != 'otherwise' or any(guard == 'otherwise' for guard, _ in rows[:-1]):
         raise Unsupported('Guards must end in exactly one otherwise')
@@ -1504,7 +1736,7 @@ def clauses(source, name):
     return [(patterns, body) for patterns, body, _, _ in rows]
 
 
-PATTERN = re.compile(r"\s*(?:\(Just ([a-z_][A-Za-z0-9_']*)\)|\"([^\"\\\n]*)\"|([A-Za-z_][A-Za-z0-9_']*))")
+PATTERN = re.compile(r"\s*(?:\(Just ([a-z_][A-Za-z0-9_']*)\)|\(Right ([a-z_][A-Za-z0-9_']*)\)|(\(Left _\))|\"([^\"\\\n]*)\"|([A-Za-z_][A-Za-z0-9_']*))")
 
 
 def match(patterns, arguments, environment):
@@ -1526,13 +1758,19 @@ def match(patterns, arguments, environment):
     conditions, bindings = [], {}
 
     def bind(variable, value):
-        if variable in KEYWORDS or variable in bindings:
+        if taken(variable) or variable in bindings:
             raise Unsupported('Unsupported or repeated variable in pattern: ' + patterns)
         if variable != '_':
             bindings[variable] = value
 
-    for (inside, literal, plain), argument in zip(found, arguments):
-        if literal is not None:
+    for (inside, right, left, literal, plain), argument in zip(found, arguments):
+        if right is not None or left is not None:
+            if not argument.kind.startswith('Either '):
+                raise Unsupported('Right or Left pattern against another type: ' + patterns)
+            conditions.append(argument.term[0] if right is not None else z3.Not(argument.term[0]))
+            if right is not None:
+                bind(right, Value(argument.term[1], argument.kind[len('Either '):]))
+        elif literal is not None:
             if argument.kind != 'Text':
                 raise Unsupported('String pattern against another type: ' + patterns)
             conditions.append(identical(argument, text_literal(literal)))
@@ -1573,6 +1811,10 @@ def case_patterns(pattern, count, tupled):
         inside = re.fullmatch(r"Just ([a-z_][A-Za-z0-9_']*)|\(Just ([a-z_][A-Za-z0-9_']*)\)", part)
         if inside:
             found.append('(Just ' + (inside.group(1) or inside.group(2)) + ')')
+        elif re.fullmatch(r"\(?Right ([a-z_][A-Za-z0-9_']*)\)?", part) and part.count('(') == part.count(')'):
+            found.append('(Right ' + re.search(r"Right ([a-z_][A-Za-z0-9_']*)", part).group(1) + ')')
+        elif part in ('Left _', '(Left _)'):
+            found.append('(Left _)')
         elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*|\"[^\"\\\n,()]*\"", part):
             found.append(part)
         else:
@@ -1614,19 +1856,8 @@ def alternatives(case, scope, kind, domain, name):
 def decide(rows, kind, domain, name):
     """Value chosen by the first row whose condition holds; within `domain` the rows must cover every case."""
     import z3
-    maybe = kind.startswith('Maybe ')
-    terms = []
-    for _, value in rows:
-        if value.kind == 'literal' and kind in ('Int', 'Int64', 'Integer'):
-            if kind in FIXED and not -2**(BITS - 1) <= value.term.as_long() < 2**(BITS - 1):
-                raise Unsupported('Literal result outside the 64-bit range in ' + name)
-            terms.append(value.term)
-        elif maybe and value.kind == 'Nothing':
-            terms.append(None)
-        elif value.kind != kind or value.inferred:
-            raise Unsupported('Unexpected result type in ' + name)
-        else:
-            terms.append(value.term)
+    like = next((value.term for _, value in rows if value.kind == kind and not value.inferred), None)
+    terms = [fit(value, kind, like, name) for _, value in rows]
     solver = z3.Solver()
     solver.set(timeout=30_000)
     solver.add(domain, z3.Not(z3.Or(*[condition for condition, _ in rows])))
@@ -1637,18 +1868,9 @@ def decide(rows, kind, domain, name):
             raise Unsupported('A set or a tuple must have one unconditional definition: ' + name)
         return rows[0][1]
 
-    if maybe:
-        # Nothing takes a payload shaped like the present results; it is never read.
-        like = next((term[1] for term in terms if term is not None), None)
-        terms = [absent(kind, like) if term is None else term for term in terms]
-
-    def choose(condition, accepted, rejected):
-        if maybe:
-            return (z3.If(condition, accepted[0], rejected[0]), either(condition, accepted[1], rejected[1]))
-        return either(condition, accepted, rejected)
     term = terms[-1]
     for (condition, _), result in reversed(list(zip(rows, terms))[:-1]):
-        term = choose(condition, result, term)
+        term = pick(condition, result, term, kind)
     return Value(term, kind)
 
 
@@ -1739,10 +1961,10 @@ def function(source, name, arguments, environment, kind, domain):
         condition, bound = match(patterns, arguments, environment)
         scope = {**environment, **bound}
         for local, expression, *parameter in bindings:
-            if local in scope or local in reserved or local in KEYWORDS:
+            if local in scope or local in reserved or taken(local):
                 raise Unsupported('where binding reuses a visible name in ' + name)
             if parameter:
-                if parameter[0] in scope or parameter[0] in reserved or parameter[0] in KEYWORDS:
+                if parameter[0] in scope or parameter[0] in reserved or taken(parameter[0]):
                     raise Unsupported('where binding reuses a visible name in ' + name)
 
                 def local_test(value, expression=expression, parameter=parameter[0], scope=scope):
