@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 365 requirements below are different in kind. Each
+no proof covers that much. The 395 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -379,6 +379,36 @@ completely, for every input in the declared domain.
 | GROWTH-USER-ACTIVITY-CLEAN-DISPLAY-NAME-FUNCTION-001 | `TDF.UserActivity.cleanDisplayName` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | GROWTH-DASHBOARD-001 |
 | MSG-WHATS-APP-HISTORY-CLEAN-MAYBE-TEXT-FUNCTION-001 | `TDF.WhatsApp.History.cleanMaybeText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | MSG-WHATSAPP-REDELIVERY-001 |
 | MSG-WHATS-APP-HISTORY-IS-WHATS-APP-TEMPLATE-PLACEHOLDER-FUNCTION-001 | `TDF.WhatsApp.History.isWhatsAppTemplatePlaceholder` | `fixed-part` | MSG-WHATSAPP-REDELIVERY-001 |
+| AUTH-AUTH-MODULE-NAME-FUNCTION-001 | `TDF.Auth.moduleName` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `distinct-texts` | AUTH-REGISTRY-001 |
+| AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001 | `TDF.Auth.moduleRegistryCode` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `distinct-texts` | AUTH-REGISTRY-001 |
+| AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleScopeText` | `value-1`, `value-2`, `value-3`, `distinct-texts` | AUTH-CREDENTIAL-INTAKE-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-CHECKOUT-ENVIRONMENT-TEXT-FUNCTION-001 | `TDF.Commerce.CheckoutStore.checkoutEnvironmentText` | `value-1`, `value-2`, `distinct-texts` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001 | `TDF.Commerce.CheckoutStore.paymentAttemptStageText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `distinct-texts` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001 | `TDF.Commerce.CheckoutStore.paymentOperationText` | `value-1`, `value-2`, `value-3`, `value-4`, `distinct-texts` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001 | `TDF.Commerce.CheckoutStore.paymentProviderText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `distinct-texts` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.CourseCheckout.courseEnrollmentStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `distinct-texts` | PAY-COURSE-PRICE-001 |
+| PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.DomoQuotes.domoQuoteStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `value-10`, `value-11`, `distinct-texts` | PAY-DOMO-QUOTE-001 |
+| EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.EventTickets.ticketFulfillmentStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `distinct-texts` | EVT-TICKET-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.marketplaceCustomerRequestKindText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `distinct-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.marketplaceCustomerRequestStatusText` | `value-1`, `value-2`, `value-3`, `value-4`, `distinct-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.marketplaceDepositSettlementMethodText` | `value-1`, `value-2`, `value-3`, `value-4`, `distinct-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceRentals.marketplaceDepositStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `value-10`, `distinct-texts` | MKT-OPS-ORDERS-001 |
+| MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceRentals.marketplaceRentalStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `value-10`, `value-11`, `value-12`, `value-13`, `value-14`, `value-15`, `distinct-texts` | MKT-OPS-ORDERS-001 |
+| MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceSales.marketplaceFulfillmentMethodText` | `value-1`, `value-2`, `value-3`, `distinct-texts` | MKT-OPS-ORDERS-001 |
+| MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.MarketplaceSales.marketplaceFulfillmentStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `value-10`, `value-11`, `value-12`, `value-13`, `value-14`, `distinct-texts` | MKT-OPS-ORDERS-001 |
+| MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001 | `TDF.Commerce.MerchProcessorFee.processorFeeSourceText` | `value-1`, `value-2`, `value-3`, `distinct-texts` | MKT-MERCH-FEE-001 |
+| MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001 | `TDF.Commerce.MerchProcessorFee.staffFeeRefusalMessage` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `distinct-texts` | MKT-MERCH-FEE-001 |
+| MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.executionStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `distinct-texts` | MKT-MERCH-REFUND-EXEC-001 |
+| MKT-COMMERCE-MERCH-REFUND-EXECUTION-REFUND-RAIL-TEXT-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.refundRailText` | `value-1`, `value-2`, `distinct-texts` | MKT-MERCH-REFUND-EXEC-001 |
+| PAY-COMMERCE-PAYMENT-INTENT-STORE-CAPTURE-METHOD-TEXT-FUNCTION-001 | `TDF.Commerce.PaymentIntentStore.captureMethodText` | `value-1`, `value-2`, `distinct-texts` | PAY-INTENT-EXPIRY-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.paymentCapabilityText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `value-10`, `value-11`, `value-12`, `value-13`, `value-14`, `value-15`, `value-16`, `value-17`, `value-18`, `distinct-texts` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.paymentMethodText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `distinct-texts` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.productFlowText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `distinct-texts` | MKT-AGREEMENT-PAYMENT-001 |
+| PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.merchRailProvider` | `value-1`, `value-2`, `value-3`, `value-4` | PAY-RETRY-001 |
+| PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.merchRailSwitch` | `value-1`, `value-2`, `value-3`, `value-4` | PAY-RETRY-001 |
+| BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001 | `TDF.Commerce.ServiceBookings.serviceBookingStateText` | `value-1`, `value-2`, `value-3`, `value-4`, `value-5`, `value-6`, `value-7`, `value-8`, `value-9`, `value-10`, `value-11`, `value-12`, `value-13`, `distinct-texts` | BOOK-PUBLIC-INTAKE-001 |
+| COMMUNITY-FANS-ARTIST-RECOMMENDATIONS-RECOMMENDATION-REASON-CODE-FUNCTION-001 | `TDF.Fans.ArtistRecommendations.recommendationReasonCode` | `value-1`, `value-2`, `distinct-texts` | COMMUNITY-FAN-RECOMMENDATION-001 |
+| PRIV-SERVER-EXTRA-META-CHANNEL-LABEL-FUNCTION-001 | `TDF.ServerExtra.metaChannelLabel` | `value-1`, `value-2`, `distinct-texts` | PRIV-WEBHOOK-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -6766,6 +6796,608 @@ Witnesses: accepted text; rejected text. Controls: other text accepted; second t
 accepted. What callers do with the verdict and any normalization before the call are
 outside this contract.
 
+## Auth: module name — AUTH-AUTH-MODULE-NAME-FUNCTION-001
+
+Contract [auth-module-name-function.json](auth-module-name-function.json), producer
+`scripts/verify-auth-module-name.py`. The value ranges over the constructors of ModuleAccess, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | moduleName(ModuleCRM) is "CRM" |
+| value-2 | moduleName(ModuleScheduling) is "Scheduling" |
+| value-3 | moduleName(ModulePackages) is "Packages" |
+| value-4 | moduleName(ModuleInvoicing) is "Invoicing" |
+| value-5 | moduleName(ModuleAdmin) is "Admin" |
+| value-6 | moduleName(ModuleInternships) is "Internships" |
+| value-7 | moduleName(ModuleOps) is "Ops" |
+| value-8 | moduleName(ModuleCatalog) is "Catalog" |
+| distinct-texts | different values have different texts |
+
+Witnesses: module crm; module scheduling; module packages. Controls: changed value
+1; changed value 2. What callers do with the result are outside this contract.
+
+## Auth: module registry code — AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001
+
+Contract [auth-module-registry-code-function.json](auth-module-registry-code-function.json), producer
+`scripts/verify-auth-module-registry-code.py`. The value ranges over the constructors of ModuleAccess, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | moduleRegistryCode(ModuleCRM) is "crm" |
+| value-2 | moduleRegistryCode(ModuleScheduling) is "scheduling" |
+| value-3 | moduleRegistryCode(ModulePackages) is "packages" |
+| value-4 | moduleRegistryCode(ModuleInvoicing) is "invoicing" |
+| value-5 | moduleRegistryCode(ModuleAdmin) is "admin" |
+| value-6 | moduleRegistryCode(ModuleInternships) is "internships" |
+| value-7 | moduleRegistryCode(ModuleOps) is "ops" |
+| value-8 | moduleRegistryCode(ModuleCatalog) is "catalog" |
+| distinct-texts | different values have different texts |
+
+Witnesses: module crm; module scheduling; module packages. Controls: changed value
+1; changed value 2. What callers do with the result are outside this contract.
+
+## Throttle: auth throttle scope text — AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001
+
+Contract [auth-throttle-auth-throttle-scope-text-function.json](auth-throttle-auth-throttle-scope-text-function.json), producer
+`scripts/verify-auth-throttle-auth-throttle-scope-text.py`. The value ranges over the constructors of AuthThrottleScope, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | authThrottleScopeText(ThrottleLoginFailure) is "login-failure" |
+| value-2 | authThrottleScopeText(ThrottleSignup) is "signup" |
+| value-3 | authThrottleScopeText(ThrottlePasswordReset) is "password-reset" |
+| distinct-texts | different values have different texts |
+
+Witnesses: throttle login failure; throttle signup; throttle password reset.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## CheckoutStore: checkout environment text — PAY-COMMERCE-CHECKOUT-STORE-CHECKOUT-ENVIRONMENT-TEXT-FUNCTION-001
+
+Contract [commerce-checkout-store-checkout-environment-text-function.json](commerce-checkout-store-checkout-environment-text-function.json), producer
+`scripts/verify-commerce-checkout-store-checkout-environment-text.py`. The value ranges over the constructors of CheckoutEnvironment, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | checkoutEnvironmentText(CheckoutSandbox) is "sandbox" |
+| value-2 | checkoutEnvironmentText(CheckoutProduction) is "production" |
+| distinct-texts | different values have different texts |
+
+Witnesses: checkout sandbox; checkout production. Controls: changed value 1; changed
+value 2. What callers do with the result are outside this contract.
+
+## CheckoutStore: payment attempt stage text — PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001
+
+Contract [commerce-checkout-store-payment-attempt-stage-text-function.json](commerce-checkout-store-payment-attempt-stage-text-function.json), producer
+`scripts/verify-commerce-checkout-store-payment-attempt-stage-text.py`. The value ranges over the constructors of PaymentAttemptStage, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | paymentAttemptStageText(AttemptCreated) is "created" |
+| value-2 | paymentAttemptStageText(AttemptRequiresCustomerAction) is "requires_customer_action" |
+| value-3 | paymentAttemptStageText(AttemptProcessing) is "processing" |
+| value-4 | paymentAttemptStageText(AttemptSucceeded) is "succeeded" |
+| value-5 | paymentAttemptStageText(AttemptFailed) is "failed" |
+| value-6 | paymentAttemptStageText(AttemptRequiresReview) is "requires_review" |
+| distinct-texts | different values have different texts |
+
+Witnesses: attempt created; attempt requires customer action; attempt processing.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## CheckoutStore: payment operation text — PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001
+
+Contract [commerce-checkout-store-payment-operation-text-function.json](commerce-checkout-store-payment-operation-text-function.json), producer
+`scripts/verify-commerce-checkout-store-payment-operation-text.py`. The value ranges over the constructors of PaymentOperation, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | paymentOperationText(OperationCreate) is "create" |
+| value-2 | paymentOperationText(OperationAuthorize) is "authorize" |
+| value-3 | paymentOperationText(OperationCapture) is "capture" |
+| value-4 | paymentOperationText(OperationManualVerify) is "manual_verify" |
+| distinct-texts | different values have different texts |
+
+Witnesses: operation create; operation authorize; operation capture. Controls:
+changed value 1; changed value 2. What callers do with the result are outside this
+contract.
+
+## CheckoutStore: payment provider text — PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001
+
+Contract [commerce-checkout-store-payment-provider-text-function.json](commerce-checkout-store-payment-provider-text-function.json), producer
+`scripts/verify-commerce-checkout-store-payment-provider-text.py`. The value ranges over the constructors of PaymentProvider, read from its declaration
+in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | paymentProviderText(ProviderDatafast) is "datafast" |
+| value-2 | paymentProviderText(ProviderPayPal) is "paypal" |
+| value-3 | paymentProviderText(ProviderPlaceToPay) is "placetopay" |
+| value-4 | paymentProviderText(ProviderPayPhone) is "payphone" |
+| value-5 | paymentProviderText(ProviderStripe) is "stripe" |
+| value-6 | paymentProviderText(ProviderBankTransfer) is "bank_transfer" |
+| value-7 | paymentProviderText(ProviderCash) is "cash" |
+| value-8 | paymentProviderText(ProviderPos) is "pos" |
+| value-9 | paymentProviderText(ProviderCardano) is "cardano" |
+| distinct-texts | different values have different texts |
+
+Witnesses: provider datafast; provider pay pal; provider place to pay. Controls:
+changed value 1; changed value 2. What callers do with the result are outside this
+contract.
+
+## CourseCheckout: course enrollment state text — PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-course-checkout-course-enrollment-state-text-function.json](commerce-course-checkout-course-enrollment-state-text-function.json), producer
+`scripts/verify-commerce-course-checkout-course-enrollment-state-text.py`. The value ranges over the constructors of CourseEnrollmentState, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | courseEnrollmentStateText(EnrollmentSeatHeld) is "seat_held" |
+| value-2 | courseEnrollmentStateText(EnrollmentEnrolled) is "enrolled" |
+| value-3 | courseEnrollmentStateText(EnrollmentWaitlisted) is "waitlisted" |
+| value-4 | courseEnrollmentStateText(EnrollmentTransferRequested) is "transfer_requested" |
+| value-5 | courseEnrollmentStateText(EnrollmentTransferred) is "transferred" |
+| value-6 | courseEnrollmentStateText(EnrollmentCancelled) is "cancelled" |
+| value-7 | courseEnrollmentStateText(EnrollmentCompleted) is "completed" |
+| value-8 | courseEnrollmentStateText(EnrollmentExpired) is "expired" |
+| distinct-texts | different values have different texts |
+
+Witnesses: enrollment seat held; enrollment enrolled; enrollment waitlisted.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## DomoQuotes: domo quote state text — PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-domo-quotes-domo-quote-state-text-function.json](commerce-domo-quotes-domo-quote-state-text-function.json), producer
+`scripts/verify-commerce-domo-quotes-domo-quote-state-text.py`. The value ranges over the constructors of DomoQuoteState, read from its declaration
+in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | domoQuoteStateText(DomoDraft) is "draft" |
+| value-2 | domoQuoteStateText(DomoSent) is "sent" |
+| value-3 | domoQuoteStateText(DomoViewed) is "viewed" |
+| value-4 | domoQuoteStateText(DomoAccepted) is "accepted" |
+| value-5 | domoQuoteStateText(DomoDepositDue) is "deposit_due" |
+| value-6 | domoQuoteStateText(DomoDepositPaid) is "deposit_paid" |
+| value-7 | domoQuoteStateText(DomoInProgress) is "in_progress" |
+| value-8 | domoQuoteStateText(DomoBalanceDue) is "balance_due" |
+| value-9 | domoQuoteStateText(DomoCompleted) is "completed" |
+| value-10 | domoQuoteStateText(DomoCancelled) is "cancelled" |
+| value-11 | domoQuoteStateText(DomoExpired) is "expired" |
+| distinct-texts | different values have different texts |
+
+Witnesses: domo draft; domo sent; domo viewed. Controls: changed value 1; changed
+value 2. What callers do with the result are outside this contract.
+
+## EventTickets: ticket fulfillment state text — EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-event-tickets-ticket-fulfillment-state-text-function.json](commerce-event-tickets-ticket-fulfillment-state-text-function.json), producer
+`scripts/verify-commerce-event-tickets-ticket-fulfillment-state-text.py`. The value ranges over the constructors of TicketFulfillmentState, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | ticketFulfillmentStateText(TicketSeatHeld) is "seat_held" |
+| value-2 | ticketFulfillmentStateText(TicketIssued) is "issued" |
+| value-3 | ticketFulfillmentStateText(TicketTransferRequested) is "transfer_requested" |
+| value-4 | ticketFulfillmentStateText(TicketTransferred) is "transferred" |
+| value-5 | ticketFulfillmentStateText(TicketCheckedIn) is "checked_in" |
+| value-6 | ticketFulfillmentStateText(TicketCancelled) is "cancelled" |
+| value-7 | ticketFulfillmentStateText(TicketRefunded) is "refunded" |
+| value-8 | ticketFulfillmentStateText(TicketExpired) is "expired" |
+| distinct-texts | different values have different texts |
+
+Witnesses: ticket seat held; ticket issued; ticket transfer requested. Controls:
+changed value 1; changed value 2. What callers do with the result are outside this
+contract.
+
+## MarketplaceOperations: marketplace customer request kind text — MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-operations-marketplace-customer-request-kind-text-function.json](commerce-marketplace-operations-marketplace-customer-request-kind-text-function.json), producer
+`scripts/verify-commerce-marketplace-operations-marketplace-customer-request-kind-text.py`. The value ranges over the constructors of MarketplaceCustomerRequestKind, read from
+its declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceCustomerRequestKindText(SaleCancellationRequest) is "sale_cancellation" |
+| value-2 | marketplaceCustomerRequestKindText(SaleReturnRequest) is "sale_return" |
+| value-3 | marketplaceCustomerRequestKindText(RentalCancellationRequest) is "rental_cancellation" |
+| value-4 | marketplaceCustomerRequestKindText(RentalExtensionRequest) is "rental_extension" |
+| value-5 | marketplaceCustomerRequestKindText(RentalDisputeRequest) is "rental_dispute" |
+| distinct-texts | different values have different texts |
+
+Witnesses: sale cancellation request; sale return request; rental cancellation
+request. Controls: changed value 1; changed value 2. What callers do with the result
+are outside this contract.
+
+## MarketplaceOperations: marketplace customer request status text — MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-operations-marketplace-customer-request-status-text-function.json](commerce-marketplace-operations-marketplace-customer-request-status-text-function.json), producer
+`scripts/verify-commerce-marketplace-operations-marketplace-customer-request-status-text.py`. The value ranges over the constructors of MarketplaceCustomerRequestStatus, read
+from its declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceCustomerRequestStatusText(CustomerRequestSubmitted) is "submitted" |
+| value-2 | marketplaceCustomerRequestStatusText(CustomerRequestNeedsQuote) is "needs_quote" |
+| value-3 | marketplaceCustomerRequestStatusText(CustomerRequestApproved) is "approved" |
+| value-4 | marketplaceCustomerRequestStatusText(CustomerRequestRejected) is "rejected" |
+| distinct-texts | different values have different texts |
+
+Witnesses: customer request submitted; customer request needs quote; customer
+request approved. Controls: changed value 1; changed value 2. What callers do with
+the result are outside this contract.
+
+## MarketplaceOperations: marketplace deposit settlement method text — MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-operations-marketplace-deposit-settlement-method-text-function.json](commerce-marketplace-operations-marketplace-deposit-settlement-method-text-function.json), producer
+`scripts/verify-commerce-marketplace-operations-marketplace-deposit-settlement-method-text.py`. The value ranges over the constructors of MarketplaceDepositSettlementMethod, read
+from its declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceDepositSettlementMethodText(DepositBankTransfer) is "bank_transfer" |
+| value-2 | marketplaceDepositSettlementMethodText(DepositCash) is "cash" |
+| value-3 | marketplaceDepositSettlementMethodText(DepositPos) is "pos" |
+| value-4 | marketplaceDepositSettlementMethodText(DepositForfeiture) is "forfeiture" |
+| distinct-texts | different values have different texts |
+
+Witnesses: deposit bank transfer; deposit cash; deposit pos. Controls: changed value
+1; changed value 2. What callers do with the result are outside this contract.
+
+## MarketplaceRentals: marketplace deposit state text — MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-rentals-marketplace-deposit-state-text-function.json](commerce-marketplace-rentals-marketplace-deposit-state-text-function.json), producer
+`scripts/verify-commerce-marketplace-rentals-marketplace-deposit-state-text.py`. The value ranges over the constructors of MarketplaceDepositState, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceDepositStateText(DepositAwaitingPayment) is "awaiting_payment" |
+| value-2 | marketplaceDepositStateText(DepositCollected) is "collected" |
+| value-3 | marketplaceDepositStateText(DepositInspectionPending) is "inspection_pending" |
+| value-4 | marketplaceDepositStateText(DepositDeductionProposed) is "deduction_proposed" |
+| value-5 | marketplaceDepositStateText(DepositRefundDue) is "refund_due" |
+| value-6 | marketplaceDepositStateText(DepositPartialRefundDue) is "partial_refund_due" |
+| value-7 | marketplaceDepositStateText(DepositRefunded) is "refunded" |
+| value-8 | marketplaceDepositStateText(DepositPartiallyRefunded) is "partially_refunded" |
+| value-9 | marketplaceDepositStateText(DepositForfeited) is "forfeited" |
+| value-10 | marketplaceDepositStateText(DepositDisputed) is "disputed" |
+| distinct-texts | different values have different texts |
+
+Witnesses: deposit awaiting payment; deposit collected; deposit inspection pending.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## MarketplaceRentals: marketplace rental state text — MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-rentals-marketplace-rental-state-text-function.json](commerce-marketplace-rentals-marketplace-rental-state-text-function.json), producer
+`scripts/verify-commerce-marketplace-rentals-marketplace-rental-state-text.py`. The value ranges over the constructors of MarketplaceRentalState, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceRentalStateText(RentalOnHold) is "on_hold" |
+| value-2 | marketplaceRentalStateText(RentalConfirmed) is "confirmed" |
+| value-3 | marketplaceRentalStateText(RentalReadyForHandoff) is "ready_for_handoff" |
+| value-4 | marketplaceRentalStateText(RentalCheckedOut) is "checked_out" |
+| value-5 | marketplaceRentalStateText(RentalReturnDue) is "return_due" |
+| value-6 | marketplaceRentalStateText(RentalReturnedPendingInspection) is "returned_pending_inspection" |
+| value-7 | marketplaceRentalStateText(RentalDamageReview) is "damage_review" |
+| value-8 | marketplaceRentalStateText(RentalDepositRefundDue) is "deposit_refund_due" |
+| value-9 | marketplaceRentalStateText(RentalClosed) is "closed" |
+| value-10 | marketplaceRentalStateText(RentalCancellationRequested) is "cancellation_requested" |
+| value-11 | marketplaceRentalStateText(RentalCancelled) is "cancelled" |
+| value-12 | marketplaceRentalStateText(RentalNoShow) is "no_show" |
+| value-13 | marketplaceRentalStateText(RentalLost) is "lost" |
+| value-14 | marketplaceRentalStateText(RentalDisputed) is "disputed" |
+| value-15 | marketplaceRentalStateText(RentalExpired) is "expired" |
+| distinct-texts | different values have different texts |
+
+Witnesses: rental on hold; rental confirmed; rental ready for handoff. Controls:
+changed value 1; changed value 2. What callers do with the result are outside this
+contract.
+
+## MarketplaceSales: marketplace fulfillment method text — MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-sales-marketplace-fulfillment-method-text-function.json](commerce-marketplace-sales-marketplace-fulfillment-method-text-function.json), producer
+`scripts/verify-commerce-marketplace-sales-marketplace-fulfillment-method-text.py`. The value ranges over the constructors of MarketplaceFulfillmentMethod, read from
+its declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceFulfillmentMethodText(MarketplacePickup) is "pickup" |
+| value-2 | marketplaceFulfillmentMethodText(MarketplaceLocalDelivery) is "local_delivery" |
+| value-3 | marketplaceFulfillmentMethodText(MarketplaceShipping) is "shipping" |
+| distinct-texts | different values have different texts |
+
+Witnesses: marketplace pickup; marketplace local delivery; marketplace shipping.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## MarketplaceSales: marketplace fulfillment state text — MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-marketplace-sales-marketplace-fulfillment-state-text-function.json](commerce-marketplace-sales-marketplace-fulfillment-state-text-function.json), producer
+`scripts/verify-commerce-marketplace-sales-marketplace-fulfillment-state-text.py`. The value ranges over the constructors of MarketplaceFulfillmentState, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | marketplaceFulfillmentStateText(MarketplaceOnHold) is "on_hold" |
+| value-2 | marketplaceFulfillmentStateText(MarketplaceReadyToFulfill) is "ready_to_fulfill" |
+| value-3 | marketplaceFulfillmentStateText(MarketplacePicking) is "picking" |
+| value-4 | marketplaceFulfillmentStateText(MarketplaceReadyForPickup) is "ready_for_pickup" |
+| value-5 | marketplaceFulfillmentStateText(MarketplaceShipped) is "shipped" |
+| value-6 | marketplaceFulfillmentStateText(MarketplaceDelivered) is "delivered" |
+| value-7 | marketplaceFulfillmentStateText(MarketplaceCancellationRequested) is "cancellation_requested" |
+| value-8 | marketplaceFulfillmentStateText(MarketplaceCancelled) is "cancelled" |
+| value-9 | marketplaceFulfillmentStateText(MarketplaceReturnRequested) is "return_requested" |
+| value-10 | marketplaceFulfillmentStateText(MarketplaceReturnAuthorized) is "return_authorized" |
+| value-11 | marketplaceFulfillmentStateText(MarketplaceReturnInTransit) is "return_in_transit" |
+| value-12 | marketplaceFulfillmentStateText(MarketplaceReturned) is "returned" |
+| value-13 | marketplaceFulfillmentStateText(MarketplaceClosed) is "closed" |
+| value-14 | marketplaceFulfillmentStateText(MarketplaceExpired) is "expired" |
+| distinct-texts | different values have different texts |
+
+Witnesses: marketplace on hold; marketplace ready to fulfill; marketplace picking.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## MerchProcessorFee: processor fee source text — MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001
+
+Contract [commerce-merch-processor-fee-processor-fee-source-text-function.json](commerce-merch-processor-fee-processor-fee-source-text-function.json), producer
+`scripts/verify-commerce-merch-processor-fee-processor-fee-source-text.py`. The value ranges over the constructors of ProcessorFeeSource, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | processorFeeSourceText(FeeProviderReported) is "provider_reported" |
+| value-2 | processorFeeSourceText(FeeStaffRecorded) is "staff_recorded" |
+| value-3 | processorFeeSourceText(FeeNone) is "no_fee" |
+| distinct-texts | different values have different texts |
+
+Witnesses: fee provider reported; fee staff recorded; fee none. Controls: changed
+value 1; changed value 2. What callers do with the result are outside this contract.
+
+## MerchProcessorFee: staff fee refusal message — MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001
+
+Contract [commerce-merch-processor-fee-staff-fee-refusal-message-function.json](commerce-merch-processor-fee-staff-fee-refusal-message-function.json), producer
+`scripts/verify-commerce-merch-processor-fee-staff-fee-refusal-message.py`. The value ranges over the constructors of StaffFeeRefusal, read from its declaration
+in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | staffFeeRefusalMessage(StaffFeeOrderMissing) is "Store order not found" |
+| value-2 | staffFeeRefusalMessage(StaffFeeNotPaid) is "A processor cost is recorded only for a paid order" |
+| value-3 | staffFeeRefusalMessage(StaffFeeProviderReported) is "The processor cost of this order was reported by its payment method and is not edited by hand" |
+| value-4 | staffFeeRefusalMessage(StaffFeeInSettlement) is "This order is already in a settlement; its processor cost can no longer change" |
+| value-5 | staffFeeRefusalMessage(StaffFeeAboveNet) is "The processor cost exceeds what the seller is owed for this order" |
+| distinct-texts | different values have different texts |
+
+Witnesses: staff fee order missing; staff fee not paid; staff fee provider reported.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## MerchRefundExecution: execution state text — MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-merch-refund-execution-execution-state-text-function.json](commerce-merch-refund-execution-execution-state-text-function.json), producer
+`scripts/verify-commerce-merch-refund-execution-execution-state-text.py`. The value ranges over the constructors of ExecutionState, read from its declaration
+in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | executionStateText(Executing) is "executing" |
+| value-2 | executionStateText(AwaitingReadback) is "awaiting_readback" |
+| value-3 | executionStateText(OutcomeUnknown) is "outcome_unknown" |
+| value-4 | executionStateText(Succeeded) is "succeeded" |
+| distinct-texts | different values have different texts |
+
+Witnesses: executing; awaiting readback; outcome unknown. Controls: changed value 1;
+changed value 2. What callers do with the result are outside this contract.
+
+## MerchRefundExecution: refund rail text — MKT-COMMERCE-MERCH-REFUND-EXECUTION-REFUND-RAIL-TEXT-FUNCTION-001
+
+Contract [commerce-merch-refund-execution-refund-rail-text-function.json](commerce-merch-refund-execution-refund-rail-text-function.json), producer
+`scripts/verify-commerce-merch-refund-execution-refund-rail-text.py`. The value ranges over the constructors of RefundRail, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | refundRailText(RailPayPal) is "paypal" |
+| value-2 | refundRailText(RailManual) is "manual" |
+| distinct-texts | different values have different texts |
+
+Witnesses: rail pay pal; rail manual. Controls: changed value 1; changed value 2.
+What callers do with the result are outside this contract.
+
+## PaymentIntentStore: capture method text — PAY-COMMERCE-PAYMENT-INTENT-STORE-CAPTURE-METHOD-TEXT-FUNCTION-001
+
+Contract [commerce-payment-intent-store-capture-method-text-function.json](commerce-payment-intent-store-capture-method-text-function.json), producer
+`scripts/verify-commerce-payment-intent-store-capture-method-text.py`. The value ranges over the constructors of CaptureMethod, read from its declaration
+in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | captureMethodText(CaptureAutomatic) is "automatic" |
+| value-2 | captureMethodText(CaptureManual) is "manual" |
+| distinct-texts | different values have different texts |
+
+Witnesses: capture automatic; capture manual. Controls: changed value 1; changed
+value 2. What callers do with the result are outside this contract.
+
+## ProviderCapabilities: payment capability text — MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001
+
+Contract [commerce-provider-capabilities-payment-capability-text-function.json](commerce-provider-capabilities-payment-capability-text-function.json), producer
+`scripts/verify-commerce-provider-capabilities-payment-capability-text.py`. The value ranges over the constructors of PaymentCapability, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | paymentCapabilityText(CapabilityOneTime) is "one_time" |
+| value-2 | paymentCapabilityText(CapabilityRecurring) is "recurring" |
+| value-3 | paymentCapabilityText(CapabilityTokenization) is "tokenization" |
+| value-4 | paymentCapabilityText(CapabilityThreeDS) is "three_ds" |
+| value-5 | paymentCapabilityText(CapabilityInstallments) is "installments" |
+| value-6 | paymentCapabilityText(CapabilityAuthorize) is "authorize" |
+| value-7 | paymentCapabilityText(CapabilityCapture) is "capture" |
+| value-8 | paymentCapabilityText(CapabilityVoid) is "void" |
+| value-9 | paymentCapabilityText(CapabilityFullRefund) is "full_refund" |
+| value-10 | paymentCapabilityText(CapabilityPartialRefund) is "partial_refund" |
+| value-11 | paymentCapabilityText(CapabilityDisputes) is "disputes" |
+| value-12 | paymentCapabilityText(CapabilityChargebacks) is "chargebacks" |
+| value-13 | paymentCapabilityText(CapabilityPaymentLink) is "payment_link" |
+| value-14 | paymentCapabilityText(CapabilitySignedWebhook) is "signed_webhook" |
+| value-15 | paymentCapabilityText(CapabilityServerVerification) is "server_verification" |
+| value-16 | paymentCapabilityText(CapabilityConnectedAccounts) is "connected_accounts" |
+| value-17 | paymentCapabilityText(CapabilitySplitSettlement) is "split_settlement" |
+| value-18 | paymentCapabilityText(CapabilitySellerPayouts) is "seller_payouts" |
+| distinct-texts | different values have different texts |
+
+Witnesses: capability one time; capability recurring; capability tokenization.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## ProviderCapabilities: payment method text — MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001
+
+Contract [commerce-provider-capabilities-payment-method-text-function.json](commerce-provider-capabilities-payment-method-text-function.json), producer
+`scripts/verify-commerce-provider-capabilities-payment-method-text.py`. The value ranges over the constructors of PaymentMethod, read from its declaration
+in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | paymentMethodText(MethodCard) is "card" |
+| value-2 | paymentMethodText(MethodPayPalWallet) is "paypal_wallet" |
+| value-3 | paymentMethodText(MethodBankRedirect) is "bank_redirect" |
+| value-4 | paymentMethodText(MethodDeunaQr) is "deuna_qr" |
+| value-5 | paymentMethodText(MethodPayPhoneWallet) is "payphone_wallet" |
+| value-6 | paymentMethodText(MethodPaymentLink) is "payment_link" |
+| value-7 | paymentMethodText(MethodManualBankTransfer) is "manual_bank_transfer" |
+| distinct-texts | different values have different texts |
+
+Witnesses: method card; method pay pal wallet; method bank redirect. Controls:
+changed value 1; changed value 2. What callers do with the result are outside this
+contract.
+
+## ProviderCapabilities: product flow text — MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001
+
+Contract [commerce-provider-capabilities-product-flow-text-function.json](commerce-provider-capabilities-product-flow-text-function.json), producer
+`scripts/verify-commerce-provider-capabilities-product-flow-text.py`. The value ranges over the constructors of ProductFlow, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | productFlowText(FlowMerchandise) is "merchandise" |
+| value-2 | productFlowText(FlowBooking) is "booking" |
+| value-3 | productFlowText(FlowProfessionalService) is "professional_service" |
+| value-4 | productFlowText(FlowCourse) is "course" |
+| value-5 | productFlowText(FlowEventTicket) is "event_ticket" |
+| value-6 | productFlowText(FlowDigitalProduct) is "digital_product" |
+| value-7 | productFlowText(FlowSubscription) is "subscription" |
+| value-8 | productFlowText(FlowMarketplace) is "marketplace" |
+| distinct-texts | different values have different texts |
+
+Witnesses: flow merchandise; flow booking; flow professional service. Controls:
+changed value 1; changed value 2. What callers do with the result are outside this
+contract.
+
+## ProviderExecutionStore: merch rail provider — PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001
+
+Contract [commerce-provider-execution-store-merch-rail-provider-function.json](commerce-provider-execution-store-merch-rail-provider-function.json), producer
+`scripts/verify-commerce-provider-execution-store-merch-rail-provider.py`. The value ranges over the constructors of MerchRail, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | merchRailProvider(MerchRailHosted) is "" |
+| value-2 | merchRailProvider(MerchRailBankTransfer) is "bank_transfer" |
+| value-3 | merchRailProvider(MerchRailPayPal \| MerchRailPayPalCapture) is "paypal" |
+| value-4 | merchRailProvider(MerchRailDatafast) is "datafast" |
+
+Witnesses: merch rail hosted; merch rail bank transfer; merch rail pay pal.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## ProviderExecutionStore: merch rail switch — PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001
+
+Contract [commerce-provider-execution-store-merch-rail-switch-function.json](commerce-provider-execution-store-merch-rail-switch-function.json), producer
+`scripts/verify-commerce-provider-execution-store-merch-rail-switch.py`. The value ranges over the constructors of MerchRail, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | merchRailSwitch(MerchRailHosted) is "merch.checkout.hosted" |
+| value-2 | merchRailSwitch(MerchRailBankTransfer) is "merch.checkout.manual" |
+| value-3 | merchRailSwitch(MerchRailPayPal \| MerchRailPayPalCapture) is "merch.checkout.paypal" |
+| value-4 | merchRailSwitch(MerchRailDatafast) is "merch.checkout.datafast" |
+
+Witnesses: merch rail hosted; merch rail bank transfer; merch rail pay pal.
+Controls: changed value 1; changed value 2. What callers do with the result are
+outside this contract.
+
+## ServiceBookings: service booking state text — BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001
+
+Contract [commerce-service-bookings-service-booking-state-text-function.json](commerce-service-bookings-service-booking-state-text-function.json), producer
+`scripts/verify-commerce-service-bookings-service-booking-state-text.py`. The value ranges over the constructors of ServiceBookingState, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | serviceBookingStateText(BookingOnHold) is "on_hold" |
+| value-2 | serviceBookingStateText(BookingConfirmed) is "confirmed" |
+| value-3 | serviceBookingStateText(BookingScheduled) is "scheduled" |
+| value-4 | serviceBookingStateText(BookingInProgress) is "in_progress" |
+| value-5 | serviceBookingStateText(BookingBalanceDue) is "balance_due" |
+| value-6 | serviceBookingStateText(BookingCompleted) is "completed" |
+| value-7 | serviceBookingStateText(BookingRescheduleRequested) is "reschedule_requested" |
+| value-8 | serviceBookingStateText(BookingCancellationRequested) is "cancellation_requested" |
+| value-9 | serviceBookingStateText(BookingCancelled) is "cancelled" |
+| value-10 | serviceBookingStateText(BookingNoShow) is "no_show" |
+| value-11 | serviceBookingStateText(BookingOvertimeReview) is "overtime_review" |
+| value-12 | serviceBookingStateText(BookingDisputed) is "disputed" |
+| value-13 | serviceBookingStateText(BookingExpired) is "expired" |
+| distinct-texts | different values have different texts |
+
+Witnesses: booking on hold; booking confirmed; booking scheduled. Controls: changed
+value 1; changed value 2. What callers do with the result are outside this contract.
+
+## ArtistRecommendations: recommendation reason code — COMMUNITY-FANS-ARTIST-RECOMMENDATIONS-RECOMMENDATION-REASON-CODE-FUNCTION-001
+
+Contract [fans-artist-recommendations-recommendation-reason-code-function.json](fans-artist-recommendations-recommendation-reason-code-function.json), producer
+`scripts/verify-fans-artist-recommendations-recommendation-reason-code.py`. The value ranges over the constructors of RecommendationReason, read from its
+declaration in the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | recommendationReasonCode(SimilarFans) is "similar_fans" |
+| value-2 | recommendationReasonCode(Popular) is "popular" |
+| distinct-texts | different values have different texts |
+
+Witnesses: similar fans; popular. Controls: changed value 1; changed value 2. What
+callers do with the result are outside this contract.
+
+## ServerExtra: meta channel label — PRIV-SERVER-EXTRA-META-CHANNEL-LABEL-FUNCTION-001
+
+Contract [server-extra-meta-channel-label-function.json](server-extra-meta-channel-label-function.json), producer
+`scripts/verify-server-extra-meta-channel-label.py`. The value ranges over the constructors of MetaChannel, read from its declaration in
+the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| value-1 | metaChannelLabel(MetaInstagram) is "instagram" |
+| value-2 | metaChannelLabel(MetaFacebook) is "facebook" |
+| distinct-texts | different values have different texts |
+
+Witnesses: meta instagram; meta facebook. Controls: changed value 1; changed value
+2. What callers do with the result are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -6789,7 +7421,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 948 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 1172 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -6814,7 +7446,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 365 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 395 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
