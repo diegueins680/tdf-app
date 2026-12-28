@@ -6839,7 +6839,7 @@ test('the Batalla de Bandas migrations append their SQL after the merch refunds 
   const parent = await integrationParent(base, file);
   const manifest = beforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...BATALLA_ENTRIES] });
-  assert.deepEqual(beforeBatallaBandas(manifest), parent);
+  assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -BATALLA_ENTRIES.length) }, parent);
   for (const added of BATALLA_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
     assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
@@ -6898,7 +6898,7 @@ test('merch processor costs and refund execution append their reviewed SQL after
   // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
   // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
   const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
-  const recorded = await recordedBeforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
+  const recorded = await recordedBeforeBatallaBandas(await recordedBeforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest)));
   assert.equal(recorded.id, current.id);
   assert.deepEqual(recorded.previousDecision, await referenceAt(main));
   assert.equal(current.previousDecision.reviewBatch, ARTIST_PHOTO_BATCH);
@@ -6931,7 +6931,7 @@ function artistPhotoDecision(decisions) {
 // The gallery's decision is the stored review the recorded tip of the decisions file references; the review
 // before it is the stored history object the gallery's decision references, checked against its content hash.
 async function recordedBeforeArtistPhoto(recordedTip) {
-  const tip = await storedReview((await recordedBeforeBatallaBandas(recordedTip)).previousDecision);
+  const tip = await storedReview((await recordedBeforeBatallaBandas(await recordedBeforeGeneralProjects(recordedTip))).previousDecision);
   assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
   const ref = tip.previousDecision.$historyRef;
   const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
