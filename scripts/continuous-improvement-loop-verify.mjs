@@ -12,6 +12,7 @@ import {
   TRACEABILITY_FILE,
   VERIFICATION_GATES,
   dependenciesNeedInstall,
+  dependencyInstaller,
   parsePorcelainPaths,
   recordInstalledLockfile,
   selectVerificationGates,
@@ -133,7 +134,12 @@ function main() {
     }
 
     if (gate.needsNodeModules && dependenciesNeedInstall(repoRoot)) {
-      const installStatus = run('npm', ['ci', '--no-audit', '--no-fund'], repoRoot);
+      const installer = dependencyInstaller();
+      const installStatus = run(
+        installer.command,
+        [...(installer.prefix ? ['--yes', installer.prefix] : []), 'ci', '--no-audit', '--no-fund'],
+        repoRoot,
+      );
       if (installStatus !== 0) {
         console.error('Dependency installation failed; the change is not verified.');
         process.exit(1);

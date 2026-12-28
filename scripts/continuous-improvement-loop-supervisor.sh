@@ -31,10 +31,13 @@ MIN_FREE_MB="${CONTINUOUS_LOOP_MIN_FREE_MB:-3072}"
 export CONTINUOUS_LOOP_MIN_FREE_MB="$MIN_FREE_MB"
 
 export PATH="${CONTINUOUS_LOOP_PATH:-/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${HOME}/.local/bin:${PATH:-}}"
-if [ -f "$ROOT/.env" ]; then
+# A pinned copy of the tooling holds only scripts/, so the installer names the checkout's
+# environment file.
+ENV_FILE="${CONTINUOUS_LOOP_ENV_FILE:-$ROOT/.env}"
+if [ -f "$ENV_FILE" ]; then
   set -a
   # shellcheck disable=SC1090
-  source "$ROOT/.env"
+  source "$ENV_FILE"
   set +a
 fi
 
