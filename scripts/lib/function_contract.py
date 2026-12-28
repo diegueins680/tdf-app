@@ -43,9 +43,23 @@ def check_context(text, source):
         raise hs.Unsupported('Module uses the C preprocessor')
 
 
+def unicode_tables_current():
+    """True when scripts/lib/unicode_tables.json was generated for the resolver in tdf-hq/stack.yaml."""
+    try:
+        stack = (smt_suite.ROOT/'tdf-hq/stack.yaml').read_text()
+    except OSError:
+        return False
+    resolvers = re.findall(r'(?m)^(?:resolver|snapshot):[ \t]*(\S+)[ \t]*$', stack)
+    return resolvers == [hs.unicode_tables()['resolver']]
+
+
 def character_imports(text):
-    """(whole, names): whether Data.Char is imported whole, and the names its import lists give."""
-    whole, names = False, set()
+    """(whole, names, constructors) of the imports of Data.Char.
+
+    Whether the module is imported whole, the names its import lists give, and the
+    constructors of GeneralCategory they give ('..' for all of them).
+    """
+    whole, names, constructors = False, set(), set()
     for found in re.finditer(r'(?m)^import +Data\.Char\b', text):
         rest = text[found.end():]
         following = rest.lstrip()
@@ -58,13 +72,15 @@ def character_imports(text):
             else:
                 raise hs.Unsupported('Unclosed import list of Data.Char')
             inner = following[1:index]
+            for listed in re.findall(r'\bGeneralCategory\s*\(([^()]*)\)', inner):
+                constructors |= {name.strip() for name in listed.split(',')}
             while re.search(r'\([^()]*\)', inner):
                 inner = re.sub(r'\([^()]*\)', '', inner)
             names |= {name.strip() for name in inner.split(',')}
         elif re.match(r'[ \t]*(\n(?=\S)|\n*\Z)', rest) or re.match(r'[ \t]*\n\n', rest):
             whole = True
         # an import that hides names or renames the module gives nothing here
-    return whole, names
+    return whole, names, constructors
 
 
 class Module:
@@ -75,10 +91,17 @@ class Module:
         self.names, self.constraints, self.types = {}, [], {}
         # The character tests the translator knows are available only as Data.Char's, imported by
         # name or with the whole module, and not when the module defines the name itself.
-        whole, listed = character_imports(self.text)
-        for name, test in hs.characters().items():
+        # The tests that depend on the Unicode tables, and the general category, are available
+        # only while the table file is the one generated for the backend's resolver.
+        whole, listed, constructors = character_imports(self.text)
+        tables = unicode_tables_current()
+        for name, test in hs.characters(tables).items():
             if (whole or name in listed) and not re.search(r'(?m)^' + name + r"\b(?!')", self.text):
                 self.names[name] = test
+        if tables:
+            for name, value in hs.categories().items():
+                if whole or '..' in constructors or name in constructors:
+                    self.names[name] = value
 
     def kind(self, written):
         """Translator kind of a written type; a data type is read from its declaration."""
