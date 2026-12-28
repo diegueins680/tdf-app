@@ -8,6 +8,7 @@ import subprocess
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -31,6 +32,7 @@ class CachedProducers:
     def __init__(self):
         self.kept = tempfile.TemporaryDirectory()
         self.results = {}
+        self.lock = threading.Lock()
 
     def __getattr__(self, name):
         return getattr(subprocess, name)
@@ -39,18 +41,21 @@ class CachedProducers:
         if '--output' not in command:
             # A check that writes nothing: its exit code is kept.
             key = tuple(command)
-            if key not in self.results:
-                self.results[key] = (None, subprocess.run(command, **kwargs).returncode)
+            with self.lock:
+                if key not in self.results:
+                    self.results[key] = (None, subprocess.run(command, **kwargs).returncode)
             return subprocess.CompletedProcess(command, self.results[key][1])
         position = command.index('--output') + 1
         target = Path(command[position])
         key = tuple(command[:position]) + tuple(command[position + 1:])
         if target.exists():
             return subprocess.run(command, **kwargs)
-        if key not in self.results:
-            kept = Path(self.kept.name)/str(len(self.results))
-            result = subprocess.run([*command[:position], str(kept), *command[position + 1:]], **kwargs)
-            self.results[key] = (kept, result.returncode)
+        with self.lock:
+            # The report starts producers side by side; one of them at a time is kept here.
+            if key not in self.results:
+                kept = Path(self.kept.name)/str(len(self.results))
+                result = subprocess.run([*command[:position], str(kept), *command[position + 1:]], **kwargs)
+                self.results[key] = (kept, result.returncode)
         kept, code = self.results[key]
         if kept.exists():
             shutil.copytree(kept, target, symlinks=True)
@@ -494,7 +499,7 @@ class AssuranceTests(unittest.TestCase):
     def test_function_contracts_are_proven_only_from_their_complete_obligation_set(self):
         result = report.build_report(self.requirements, self.provenance, True, 'passed', **self.full_receipts())
         self.assertEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 101)
+        self.assertEqual(result['metrics']['requirements']['PROVEN'], 148)
         by_id = {o['id']: o for o in result['obligations']}
         for requirement, identities in report.FUNCTION_CONTRACTS.items():
             row = next(r for r in result['requirements'] if r['requirementId'] == requirement)
@@ -514,7 +519,7 @@ class AssuranceTests(unittest.TestCase):
         receipts['recovery']['obligations'][-1]['status'] = 'UNPROVEN'
         result = report.build_report(self.requirements, self.provenance, True, 'partial', **receipts)
         self.assertNotIn('ID-RECOVERY-WINDOW-ARITHMETIC-001', self.proven(result))
-        self.assertEqual(len(self.proven(result)), 100)
+        self.assertEqual(len(self.proven(result)), 147)
         # A producer that did not pass replay proves nothing, whatever it labels.
         receipts = self.full_receipts()
         receipts['authorization']['replayPassed'] = False
