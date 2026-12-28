@@ -47,13 +47,14 @@ def build(m):
     result_allowed = lambda c: z3.Not(z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((45, 45), (95, 95))]))
     result_first_character = lambda c: z3.Not(z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((45, 45), (95, 95))], fc.hs.within(c, tables['predicates']['isSpace'])))
     claims = {
+        'part-of-the-text': z3.And(present, z3.Not(fc.hs.part_of(result, text))),
         'dropped-characters': z3.And(present, z3.Not(z3.And(every(text, dropped_before, last=before)))),
         'result-text': z3.And(present, z3.Not(z3.And(every(result, result_allowed), z3.Implies(result.length >= 1, result_first_character(result.at(0)))))),
         'converted-result': z3.And(present, z3.Not(every(result, lambda c: same_outputs(made(c), fc.hs.converted_characters('toLower', c))))),
         'settled-result': z3.And(present, z3.Not(every(result, fc.hs.converted_test(whole.mapping, lambda c: z3.Not(fc.hs.within(c, fc.hs.changed_by('toLower'))), True)))),
     }
     witnesses = {
-        'a-result': z3.And(present, same(text, ' a'), same(whole, 'a')),
+        'a-result': z3.And(present, same(text, '9 '), same(whole, '9')),
         'another-result': z3.And(present, same(text, '0'), same(whole, '0')),
     }
     return claims, witnesses

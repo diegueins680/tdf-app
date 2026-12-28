@@ -56,6 +56,21 @@ class Category:
         return self.tree
 
 
+def part_of(run, text):
+    """The run is consecutive characters of the text, in their places; an empty run is a part of every text.
+
+    A contract that describes a result by where it starts and how long it is states this too:
+    the two numbers say nothing of a text that was built or chosen apart from the input.
+    """
+    import z3
+    position = z3.Int('part_position')
+    before = run.offset - text.offset
+    return z3.Or(run.length == 0, z3.And(
+        before >= 0, before + run.length <= text.length,
+        z3.ForAll([position], z3.Implies(z3.And(position >= 0, position < run.length),
+                                         run.at(position) == text.at(before + position)))))
+
+
 def identical(left, right):
     """Equality of two values of one constructor type or of two texts or characters."""
     import z3

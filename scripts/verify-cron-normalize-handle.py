@@ -44,12 +44,13 @@ def build(m):
     result_first_character = lambda c: z3.Not(z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((64, 64),)]))
     result_last_character = lambda c: z3.Not(z3.Or(fc.hs.within(c, tables['predicates']['isSpace'])))
     claims = {
+        'part-of-the-text': z3.And(present, z3.Not(fc.hs.part_of(result, text))),
         'dropped-characters': z3.And(present, z3.Not(z3.And(every(text, dropped_after, first=before + result.length)))),
         'result-text': z3.And(present, z3.Not(z3.And(z3.Implies(result.length >= 1, result_first_character(result.at(0))), z3.Implies(result.length >= 1, result_last_character(result.at(result.length - 1)))))),
     }
     witnesses = {
-        'a-result': z3.And(present, same(text, ' 0'), same(whole, '0')),
-        'another-result': z3.And(present, same(text, 'a'), same(whole, 'a')),
+        'a-result': z3.And(present, same(text, ' a'), same(whole, 'a')),
+        'another-result': z3.And(present, same(text, '0'), same(whole, '0')),
     }
     return claims, witnesses
 

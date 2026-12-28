@@ -311,73 +311,73 @@ completely, for every input in the declared domain.
 | EVT-SERVICES-EVENT-DISCOVERY-LINKED-DATA-IS-SITEMAP-DOCUMENT-FUNCTION-001 | `TDF.Services.EventDiscoveryLinkedData.isSitemapDocument` | `length-range` | EVT-VENUE-DISCOVERY-001 |
 | MEDIA-STORAGE-VAULT-VALID-PROVIDER-TOKEN-FUNCTION-001 | `TDF.StorageVault.validProviderToken` | `accepted-texts`, `length-range` | MEDIA-STORAGE-WRITES-001 |
 | PRIV-TRIALS-SERVER-IS-VALID-EMAIL-DOMAIN-LABEL-FUNCTION-001 | `TDF.Trials.Server.isValidEmailDomainLabel`, `TDF.Trials.Server.isValidEmailDomainChar`, `TDF.Trials.Server.maxPublicEmailDomainLabelChars` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
-| AUTH-API-INSTAGRAM-O-AUTH-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.API.InstagramOAuth.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-SOCIAL-OAUTH-001 |
-| AUTH-API-NORMALIZE-OPTIONAL-REQUEST-TEXT-FUNCTION-001 | `TDF.API.normalizeOptionalRequestText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-RADIO-001 |
-| AUTH-API-TYPES-NORMALIZE-MARKETPLACE-OPTIONAL-FIELD-FUNCTION-001 | `TDF.API.Types.normalizeMarketplaceOptionalField` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-WEBHOOK-001 |
-| ART-ARTISTS-ENRICHMENT-NON-BLANK-FUNCTION-001 | `TDF.Artists.Enrichment.nonBlank` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ART-ENRICH-IDENTITY-001 |
+| AUTH-API-INSTAGRAM-O-AUTH-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.API.InstagramOAuth.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-API-NORMALIZE-OPTIONAL-REQUEST-TEXT-FUNCTION-001 | `TDF.API.normalizeOptionalRequestText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-RADIO-001 |
+| AUTH-API-TYPES-NORMALIZE-MARKETPLACE-OPTIONAL-FIELD-FUNCTION-001 | `TDF.API.Types.normalizeMarketplaceOptionalField` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-WEBHOOK-001 |
+| ART-ARTISTS-ENRICHMENT-NON-BLANK-FUNCTION-001 | `TDF.Artists.Enrichment.nonBlank` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | ART-ENRICH-IDENTITY-001 |
 | ART-ARTISTS-ENRICHMENT-SIGNAL-BUCKET-FUNCTION-001 | `TDF.Artists.Enrichment.signalBucket` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `case-12`, `case-13`, `case-14`, `case-15`, `case-16`, `case-17`, `case-18`, `case-19`, `case-20` | ART-ENRICH-IDENTITY-001 |
-| PRIV-CAMPAIGN-AUTOMATION-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.CampaignAutomation.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WHATSAPP-001 |
-| PAY-COMMERCE-CHECKOUT-STORE-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.CheckoutStore.normalizeCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PAY-CHECKOUT-001 |
-| PAY-COMMERCE-PAYMENT-INTENT-STORE-NORMALIZED-CURRENCY-FUNCTION-001 | `TDF.Commerce.PaymentIntentStore.normalizedCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PAY-INTENT-EXPIRY-001 |
+| PRIV-CAMPAIGN-AUTOMATION-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.CampaignAutomation.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WHATSAPP-001 |
+| PAY-COMMERCE-CHECKOUT-STORE-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.CheckoutStore.normalizeCurrency` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-PAYMENT-INTENT-STORE-NORMALIZED-CURRENCY-FUNCTION-001 | `TDF.Commerce.PaymentIntentStore.normalizedCurrency` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PAY-INTENT-EXPIRY-001 |
 | STORE-COMMERCE-PAYPAL-WEBHOOK-IS-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.isProviderReference` | `accepted-texts`, `length-range` | STORE-PAYPAL-WEBHOOK-001 |
 | STORE-COMMERCE-PAYPAL-WEBHOOK-VALID-PAYPAL-EVENT-TYPE-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.validPaypalEventType` | `accepted-texts`, `length-range` | STORE-PAYPAL-WEBHOOK-001 |
-| MKT-COMMERCE-PROVIDER-ADAPTER-NORMALIZED-CURRENCY-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.normalizedCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-ADAPTER-NORMALIZED-CURRENCY-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.normalizedCurrency` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
 | PAY-COMMERCE-PROVIDER-ADAPTER-PLACE-TO-PAY-VALID-HTTPS-URL-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.PlaceToPay.validHttpsUrl` | `length-range` | PAY-ADAPTER-BINDING-001 |
-| MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.normalizeCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
-| MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZED-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.normalized` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.normalizeCurrency` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-NORMALIZED-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.normalized` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | MKT-AGREEMENT-PAYMENT-001 |
 | MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-FROM-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.productFlowFromText`, `TDF.Commerce.ProviderCapabilities.normalized` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `other-texts` | MKT-AGREEMENT-PAYMENT-001 |
-| REF-COMMERCE-REFUND-STORE-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.RefundStore.normalizeCurrency` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | REF-RECOVERY-001 |
+| REF-COMMERCE-REFUND-STORE-NORMALIZE-CURRENCY-FUNCTION-001 | `TDF.Commerce.RefundStore.normalizeCurrency` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | REF-RECOVERY-001 |
 | AUTH-CONFIG-IS-VALID-CONNECTION-SSL-MODE-FUNCTION-001 | `TDF.Config.isValidConnectionSslMode` | `length-range`, `required-character` | AUTH-CORS-001 |
-| AUTH-CONFIG-NON-EMPTY-FUNCTION-001 | `TDF.Config.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-CORS-001 |
-| COURSE-COURSES-METADATA-NORMALIZE-SLUG-FUNCTION-001 | `TDF.Courses.Metadata.normalizeSlug` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | COURSE-ENROLL-001 |
-| PRIV-COURSES-PRODUCTION-NORMALIZE-LOCALE-FUNCTION-001 | `TDF.Courses.Production.normalizeLocale` | `dropped-characters`, `result-text`, `converted-result`, `settled-result` | PRIV-RAG-001 |
-| PRIV-COURSES-PUBLIC-METADATA-CLEAN-OPTIONAL-FUNCTION-001 | `TDF.Courses.PublicMetadata.cleanOptional` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-RAG-001 |
-| AUTH-CRON-BUILD-SUMMARY-FUNCTION-001 | `TDF.Cron.buildSummary` | `present-when`, `dropped-characters`, `result-text` | AUTH-SOCIAL-OAUTH-001 |
-| AUTH-CRON-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Cron.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-SOCIAL-OAUTH-001 |
-| AUTH-CRON-NORMALIZE-HANDLE-FUNCTION-001 | `TDF.Cron.normalizeHandle` | `dropped-characters`, `result-text` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-CONFIG-NON-EMPTY-FUNCTION-001 | `TDF.Config.nonEmpty` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-CORS-001 |
+| COURSE-COURSES-METADATA-NORMALIZE-SLUG-FUNCTION-001 | `TDF.Courses.Metadata.normalizeSlug` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | COURSE-ENROLL-001 |
+| PRIV-COURSES-PRODUCTION-NORMALIZE-LOCALE-FUNCTION-001 | `TDF.Courses.Production.normalizeLocale` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result` | PRIV-RAG-001 |
+| PRIV-COURSES-PUBLIC-METADATA-CLEAN-OPTIONAL-FUNCTION-001 | `TDF.Courses.PublicMetadata.cleanOptional` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-RAG-001 |
+| AUTH-CRON-BUILD-SUMMARY-FUNCTION-001 | `TDF.Cron.buildSummary` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-CRON-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Cron.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-CRON-NORMALIZE-HANDLE-FUNCTION-001 | `TDF.Cron.normalizeHandle` | `part-of-the-text`, `dropped-characters`, `result-text` | AUTH-SOCIAL-OAUTH-001 |
 | EVT-INVOICE-DATIL-PAYMENT-MEDIUM-FUNCTION-001 | `TDF.Invoice.Datil.paymentMedium` | `case-1`, `case-2`, `other-texts` | EVT-TICKET-INVOICE-001 |
 | OPS-OPERATIONS-TYPES-PARSE-WORK-PRIORITY-FUNCTION-001 | `TDF.Operations.Types.parseWorkPriority` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | OPS-COMMAND-001 |
 | OPS-OPERATIONS-TYPES-PARSE-WORK-STATUS-FUNCTION-001 | `TDF.Operations.Types.parseWorkStatus` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `other-texts` | OPS-COMMAND-001 |
-| AUTH-RAG-STORE-NON-EMPTY-FUNCTION-001 | `TDF.RagStore.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-BOOK-001 |
-| ID-SEED-NORMALIZE-EMAIL-FUNCTION-001 | `TDF.Seed.normalizeEmail` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | ID-SESSION-004 |
+| AUTH-RAG-STORE-NON-EMPTY-FUNCTION-001 | `TDF.RagStore.nonEmpty` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | AUTH-BOOK-001 |
+| ID-SEED-NORMALIZE-EMAIL-FUNCTION-001 | `TDF.Seed.normalizeEmail` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | ID-SESSION-004 |
 | ID-SEED-YOUTUBE-THUMBNAIL-URL-FUNCTION-001 | `TDF.Seed.youtubeThumbnailUrl` | `every-text` | ID-SESSION-004 |
-| ID-SERVER-ADMIN-NORMALISE-CATEGORY-FUNCTION-001 | `TDF.ServerAdmin.normaliseCategory` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | ID-SESSION-001 |
-| ID-SERVER-ADMIN-NORMALISE-TEXT-FUNCTION-001 | `TDF.ServerAdmin.normaliseText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-SESSION-001 |
-| ID-SERVER-AUTH-CLEAN-OPTIONAL-FUNCTION-001 | `TDF.ServerAuth.cleanOptional` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-ADMIN-NORMALISE-CATEGORY-FUNCTION-001 | `TDF.ServerAdmin.normaliseCategory` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | ID-SESSION-001 |
+| ID-SERVER-ADMIN-NORMALISE-TEXT-FUNCTION-001 | `TDF.ServerAdmin.normaliseText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | ID-SESSION-001 |
+| ID-SERVER-AUTH-CLEAN-OPTIONAL-FUNCTION-001 | `TDF.ServerAuth.cleanOptional` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
 | ID-SERVER-AUTH-PROVIDER-ACCOUNT-EMAIL-IN-USE-ERROR-FUNCTION-001 | `TDF.ServerAuth.providerAccountEmailInUseError` | `every-text` | ID-ARTIST-CLAIM-001 |
-| ID-SERVER-AUTH-STRIP-OUTER-ASCII-SPACES-FUNCTION-001 | `TDF.ServerAuth.stripOuterAsciiSpaces` | `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
-| REC-SERVER-CATALOG-NON-EMPTY-FUNCTION-001 | `TDF.Server.Catalog.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | REC-CATALOG-001 |
+| ID-SERVER-AUTH-STRIP-OUTER-ASCII-SPACES-FUNCTION-001 | `TDF.ServerAuth.stripOuterAsciiSpaces` | `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| REC-SERVER-CATALOG-NON-EMPTY-FUNCTION-001 | `TDF.Server.Catalog.nonEmpty` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | REC-CATALOG-001 |
 | REC-SERVER-CATALOG-UUID-TEXT-EXPR-FUNCTION-001 | `TDF.Server.Catalog.uuidTextExpr` | `case-1`, `case-2` | REC-CATALOG-001 |
 | PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001 | `TDF.Server.CommerceOperations.providerQueryOutcome` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `case-12`, `case-13`, `other-texts` | PAY-MUSIC-OUTCOME-001 |
-| REC-SERVER-DDEX-NON-EMPTY-FUNCTION-001 | `TDF.Server.DDEX.nonEmpty` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | REC-DDEX-001 |
+| REC-SERVER-DDEX-NON-EMPTY-FUNCTION-001 | `TDF.Server.DDEX.nonEmpty` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | REC-DDEX-001 |
 | ID-SERVER-DIRECTORY-ACTIVE-OFFER-SQL-FUNCTION-001 | `TDF.Server.Directory.activeOfferSql` | `every-text` | ID-ARTIST-CLAIM-001 |
-| ID-SERVER-DIRECTORY-CLEAN-OPTIONAL-TEXT-FUNCTION-001 | `TDF.Server.Directory.cleanOptionalText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-DIRECTORY-CLEAN-OPTIONAL-TEXT-FUNCTION-001 | `TDF.Server.Directory.cleanOptionalText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
 | ID-SERVER-DIRECTORY-FAVORITE-TARGET-ELIGIBILITY-SQL-FUNCTION-001 | `TDF.Server.Directory.favoriteTargetEligibilitySql` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | ID-ARTIST-CLAIM-001 |
-| ID-SERVER-DIRECTORY-NORMALIZE-OPTIONAL-FUNCTION-001 | `TDF.Server.Directory.normalizeOptional` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-DIRECTORY-NORMALIZE-OPTIONAL-FUNCTION-001 | `TDF.Server.Directory.normalizeOptional` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | ID-ARTIST-CLAIM-001 |
 | ID-SERVER-DIRECTORY-SAFE-STORED-PROFILE-URL-SQL-FUNCTION-001 | `TDF.Server.Directory.safeStoredProfileUrlSql` | `every-text` | ID-ARTIST-CLAIM-001 |
-| PRIV-SERVER-EXTRA-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.ServerExtra.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
-| PRIV-SERVER-EXTRA-NORMALIZE-ASSET-SEARCH-QUERY-FUNCTION-001 | `TDF.ServerExtra.normalizeAssetSearchQuery` | `present-when`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PRIV-WEBHOOK-001 |
-| PRIV-SERVER-EXTRA-NORMALIZE-OPTIONAL-TEXT-FIELD-FUNCTION-001 | `TDF.ServerExtra.normalizeOptionalTextField` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
-| PRIV-SERVER-EXTRA-STRIP-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.ServerExtra.stripNonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
-| MEDIA-SERVER-FEEDBACK-NORMALIZE-OPTIONAL-FEEDBACK-TEXT-FUNCTION-001 | `TDF.ServerFeedback.normalizeOptionalFeedbackText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MEDIA-PERSIST-001 |
-| MEDIA-SERVER-LIVE-SESSIONS-LIVE-SESSION-MUSICIAN-PARTY-NOTES-FUNCTION-001 | `TDF.ServerLiveSessions.liveSessionMusicianPartyNotes` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MEDIA-PERSIST-001 |
-| PAY-SERVER-MERCH-NON-BLANK-FUNCTION-001 | `TDF.Server.Merch.nonBlank` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PAY-CHECKOUT-003 |
-| PROPOSAL-SERVER-PROPOSALS-CANONICAL-TEMPLATE-KEY-FUNCTION-001 | `TDF.ServerProposals.canonicalTemplateKey` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PROPOSAL-AUTHORING-001 |
+| PRIV-SERVER-EXTRA-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.ServerExtra.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-ASSET-SEARCH-QUERY-FUNCTION-001 | `TDF.ServerExtra.normalizeAssetSearchQuery` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-OPTIONAL-TEXT-FIELD-FUNCTION-001 | `TDF.ServerExtra.normalizeOptionalTextField` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-STRIP-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.ServerExtra.stripNonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PRIV-WEBHOOK-001 |
+| MEDIA-SERVER-FEEDBACK-NORMALIZE-OPTIONAL-FEEDBACK-TEXT-FUNCTION-001 | `TDF.ServerFeedback.normalizeOptionalFeedbackText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-LIVE-SESSIONS-LIVE-SESSION-MUSICIAN-PARTY-NOTES-FUNCTION-001 | `TDF.ServerLiveSessions.liveSessionMusicianPartyNotes` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | MEDIA-PERSIST-001 |
+| PAY-SERVER-MERCH-NON-BLANK-FUNCTION-001 | `TDF.Server.Merch.nonBlank` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PAY-CHECKOUT-003 |
+| PROPOSAL-SERVER-PROPOSALS-CANONICAL-TEMPLATE-KEY-FUNCTION-001 | `TDF.ServerProposals.canonicalTemplateKey` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | PROPOSAL-AUTHORING-001 |
 | PROPOSAL-SERVER-PROPOSALS-NORMALIZE-PROPOSAL-STATUS-FUNCTION-001 | `TDF.ServerProposals.normalizeProposalStatus` | `case-1`, `case-2`, `other-texts` | PROPOSAL-AUTHORING-001 |
-| PROPOSAL-SERVER-PROPOSALS-NORMALIZE-TEXT-FUNCTION-001 | `TDF.ServerProposals.normalizeText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-SERVER-PROPOSALS-NORMALIZE-TEXT-FUNCTION-001 | `TDF.ServerProposals.normalizeText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | PROPOSAL-AUTHORING-001 |
 | AUTH-SERVER-RADIO-FACET-COUNTS-FUNCTION-001 | `TDF.ServerRadio.facetCounts` | `every-text` | AUTH-RADIO-001 |
 | WEB-SERVER-REVIEWS-MARKETPLACE-LISTING-PUBLIC-CLAUSE-FUNCTION-001 | `TDF.Server.Reviews.marketplaceListingPublicClause` | `every-text` | WEB-CONTENT-001 |
-| SOCIAL-SERVER-SOCIAL-SYNC-BUILD-SUMMARY-FUNCTION-001 | `TDF.Server.SocialSync.buildSummary` | `present-when`, `dropped-characters`, `result-text` | SOCIAL-STAFF-TOOLS-001 |
-| SOCIAL-SERVER-SOCIAL-SYNC-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Server.SocialSync.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
-| SOCIAL-SERVER-SOCIAL-SYNC-NORMALIZE-PLATFORM-FUNCTION-001 | `TDF.Server.SocialSync.normalizePlatform` | `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-BUILD-SUMMARY-FUNCTION-001 | `TDF.Server.SocialSync.buildSummary` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Server.SocialSync.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-NORMALIZE-PLATFORM-FUNCTION-001 | `TDF.Server.SocialSync.normalizePlatform` | `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
 | EVT-SERVICES-EVENT-DISCOVERY-PUBLICATION-IS-DRAFT-SOURCE-STATUS-FUNCTION-001 | `TDF.Services.EventDiscoveryPublication.isDraftSourceStatus` | `length-range`, `required-character` | EVT-RESEARCH-001 |
 | EVT-SERVICES-EVENT-LOGISTICS-ROUTES-GOOGLE-TRAVEL-MODE-FUNCTION-001 | `TDF.Services.EventLogisticsRoutes.googleTravelMode` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | EVT-LOGISTICS-001 |
-| MSG-SERVICES-FACEBOOK-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.FacebookMessaging.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MSG-STAFF-OUTBOUND-001 |
-| MSG-SERVICES-INSTAGRAM-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.InstagramMessaging.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MSG-STAFF-OUTBOUND-001 |
-| SOCIAL-SERVICES-LLM-CHAT-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.LlmChat.nonEmptyText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.FacebookMessaging.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.InstagramMessaging.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | MSG-STAFF-OUTBOUND-001 |
+| SOCIAL-SERVICES-LLM-CHAT-NON-EMPTY-TEXT-FUNCTION-001 | `TDF.Services.LlmChat.nonEmptyText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | SOCIAL-STAFF-TOOLS-001 |
 | PRIV-TRIALS-SERVER-NORMALIZE-CLASS-SESSION-STATUS-FILTER-FUNCTION-001 | `TDF.Trials.Server.normalizeClassSessionStatusFilter` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | PRIV-RAG-001 |
-| GROWTH-USER-ACTIVITY-CLEAN-DISPLAY-NAME-FUNCTION-001 | `TDF.UserActivity.cleanDisplayName` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | GROWTH-DASHBOARD-001 |
-| MSG-WHATS-APP-HISTORY-CLEAN-MAYBE-TEXT-FUNCTION-001 | `TDF.WhatsApp.History.cleanMaybeText` | `present-when`, `dropped-characters`, `result-text`, `only-such-part` | MSG-WHATSAPP-REDELIVERY-001 |
+| GROWTH-USER-ACTIVITY-CLEAN-DISPLAY-NAME-FUNCTION-001 | `TDF.UserActivity.cleanDisplayName` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | GROWTH-DASHBOARD-001 |
+| MSG-WHATS-APP-HISTORY-CLEAN-MAYBE-TEXT-FUNCTION-001 | `TDF.WhatsApp.History.cleanMaybeText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `only-such-part` | MSG-WHATSAPP-REDELIVERY-001 |
 | MSG-WHATS-APP-HISTORY-IS-WHATS-APP-TEMPLATE-PLACEHOLDER-FUNCTION-001 | `TDF.WhatsApp.History.isWhatsAppTemplatePlaceholder` | `fixed-part` | MSG-WHATSAPP-REDELIVERY-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
@@ -532,6 +532,12 @@ source character becomes; equality with a string literal, `T.isPrefixOf` and
 for every source position; and `T.strip` and its halves, because the table shows that
 white space stays white space. Converting twice, cutting a converted text by
 position, joining it and comparing it with a text that is not a literal are refused.
+
+A contract that describes a result as a part of its input states it with
+`hs.part_of`: the result is consecutive characters of the input, in their places.
+Where the part starts and how long it is would say nothing of a text built or chosen
+apart from the input. A contract over an optional input reads the returned flag as
+it is and has a witness without an input.
 
 An optional text (`Maybe Text`) is a flag and a text. `f <$> x` and `fmap f x` apply a
 function to the text of an optional value; `x >>= f` applies a function that gives an
@@ -5439,6 +5445,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -5458,12 +5465,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeOptionalRequestText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Types: normalize marketplace optional field — AUTH-API-TYPES-NORMALIZE-MARKETPLACE-OPTIONAL-FIELD-FUNCTION-001
 
@@ -5477,12 +5486,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeMarketplaceOptionalField(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Enrichment: non blank — ART-ARTISTS-ENRICHMENT-NON-BLANK-FUNCTION-001
 
@@ -5496,6 +5507,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonBlank(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -5548,12 +5560,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## CheckoutStore: normalize currency — PAY-COMMERCE-CHECKOUT-STORE-NORMALIZE-CURRENCY-FUNCTION-001
 
@@ -5566,6 +5580,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
@@ -5586,6 +5601,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
@@ -5638,6 +5654,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
@@ -5673,6 +5690,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
@@ -5693,6 +5711,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -5737,6 +5756,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toUpper makes of it |
@@ -5775,6 +5795,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmpty(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -5793,6 +5814,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -5813,6 +5835,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; any characters may be dropped after it |
 | result-text | for that part: every character is one of: any character except - and _; and its first character is one of: any character except - and _; every character for which Data.Char.isSpace holds |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -5833,12 +5856,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | cleanOptional(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Cron: build summary — AUTH-CRON-BUILD-SUMMARY-FUNCTION-001
 
@@ -5852,11 +5877,12 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | buildSummary(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; any characters may be dropped after it |
 | result-text | for the result: it has between 1 and 180 characters; and its first character is a character for which Data.Char.isSpace does not hold |
 
-Witnesses: a result; another result; no result. Controls: strip end for strip; take
-1 for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip end for
+strip; take 1 for strip. What callers do with the result are outside this contract.
 
 ## Cron: non empty text — AUTH-CRON-NON-EMPTY-TEXT-FUNCTION-001
 
@@ -5870,12 +5896,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Cron: normalize handle — AUTH-CRON-NORMALIZE-HANDLE-FUNCTION-001
 
@@ -5888,6 +5916,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; any characters may be dropped before it; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: its first character is one of: any character except @; and its last character is a character for which Data.Char.isSpace does not hold |
 
@@ -5963,12 +5992,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmpty(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Seed: normalize email — ID-SEED-NORMALIZE-EMAIL-FUNCTION-001
 
@@ -5981,6 +6012,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -6015,6 +6047,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -6036,12 +6069,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normaliseText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## ServerAuth: clean optional — ID-SERVER-AUTH-CLEAN-OPTIONAL-FUNCTION-001
 
@@ -6055,12 +6090,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | cleanOptional(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## ServerAuth: provider account email in use error — ID-SERVER-AUTH-PROVIDER-ACCOUNT-EMAIL-IN-USE-ERROR-FUNCTION-001
 
@@ -6086,6 +6123,7 @@ a part of the input: where it starts and how long it is.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: space; only these are dropped after it: space |
 | result-text | for the result: its first character is one of: any character except space; and its last character is one of: any character except space |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6106,6 +6144,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmpty(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6167,6 +6206,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmpty(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6200,12 +6240,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | cleanOptionalText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Directory: favorite target eligibility sql — ID-SERVER-DIRECTORY-FAVORITE-TARGET-ELIGIBILITY-SQL-FUNCTION-001
 
@@ -6237,12 +6279,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeOptional(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Directory: safe stored profile url sql — ID-SERVER-DIRECTORY-SAFE-STORED-PROFILE-URL-SQL-FUNCTION-001
 
@@ -6270,6 +6314,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6289,14 +6334,16 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeAssetSearchQuery(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | that part is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toCaseFold makes of it |
 | settled-result | T.toCaseFold changes no character of the result |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## ServerExtra: normalize optional text field — PRIV-SERVER-EXTRA-NORMALIZE-OPTIONAL-TEXT-FIELD-FUNCTION-001
 
@@ -6310,12 +6357,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeOptionalTextField(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## ServerExtra: strip non empty text — PRIV-SERVER-EXTRA-STRIP-NON-EMPTY-TEXT-FUNCTION-001
 
@@ -6329,12 +6378,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | stripNonEmptyText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## ServerFeedback: normalize optional feedback text — MEDIA-SERVER-FEEDBACK-NORMALIZE-OPTIONAL-FEEDBACK-TEXT-FUNCTION-001
 
@@ -6348,12 +6399,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeOptionalFeedbackText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## ServerLiveSessions: live session musician party notes — MEDIA-SERVER-LIVE-SESSIONS-LIVE-SESSION-MUSICIAN-PARTY-NOTES-FUNCTION-001
 
@@ -6367,12 +6420,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | liveSessionMusicianPartyNotes(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## Merch: non blank — PAY-SERVER-MERCH-NON-BLANK-FUNCTION-001
 
@@ -6386,6 +6441,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonBlank(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6404,6 +6460,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -6442,6 +6499,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | normalizeText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6489,11 +6547,12 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | buildSummary(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; any characters may be dropped after it |
 | result-text | for the result: it has between 1 and 180 characters; and its first character is a character for which Data.Char.isSpace does not hold |
 
-Witnesses: a result; another result; no result. Controls: strip end for strip; take
-1 for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip end for
+strip; take 1 for strip. What callers do with the result are outside this contract.
 
 ## SocialSync: non empty text — SOCIAL-SERVER-SOCIAL-SYNC-NON-EMPTY-TEXT-FUNCTION-001
 
@@ -6507,6 +6566,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6525,6 +6585,7 @@ read from the tables of base-4.20.2.0.
 
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
+| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for that part: its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | converted-result | the result is that part with every character replaced by what T.toLower makes of it |
@@ -6582,6 +6643,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6601,6 +6663,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6620,6 +6683,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | nonEmptyText(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6658,6 +6722,7 @@ read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | cleanDisplayName(t) is present iff this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
 | dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the text fits the two descriptions above |
@@ -6677,12 +6742,14 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 | Obligation | Formula (negation must be UNSAT) |
 |---|---|
 | present-when | cleanMaybeText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
 | dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
 | result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
 | only-such-part | no other part of the given text fits the two descriptions above |
 
-Witnesses: a result; another result; no result. Controls: strip start for strip;
-strip end for strip. What callers do with the result are outside this contract.
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; strip end for strip. What callers do with the result are outside this
+contract.
 
 ## History: is whats app template placeholder — MSG-WHATS-APP-HISTORY-IS-WHATS-APP-TEMPLATE-PLACEHOLDER-FUNCTION-001
 
@@ -6722,7 +6789,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 903 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 948 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 

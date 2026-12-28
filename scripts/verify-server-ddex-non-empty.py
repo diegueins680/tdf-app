@@ -49,13 +49,14 @@ def build(m):
     result_last_character = lambda c: z3.Not(z3.Or(fc.hs.within(c, tables['predicates']['isSpace'])))
     claims = {
         'present-when': present != z3.And(some(text, given_needed_1)),
+        'part-of-the-text': z3.And(present, z3.Not(fc.hs.part_of(result, text))),
         'dropped-characters': z3.And(present, z3.Not(z3.And(every(text, dropped_before, last=before), every(text, dropped_after, first=before + result.length)))),
         'result-text': z3.And(present, z3.Not(z3.And(result.length >= 1, z3.Implies(result.length >= 1, result_first_character(result.at(0))), z3.Implies(result.length >= 1, result_last_character(result.at(result.length - 1)))))),
         'only-such-part': z3.And(present, z3.And(other_before >= 0, other_length >= 0, other_before + other_length <= text.length, z3.And(every(text, dropped_before, last=other_before), every(text, dropped_after, first=other_before + other_length)), other.length >= 1, z3.Implies(other.length >= 1, result_first_character(other.at(0))), z3.Implies(other.length >= 1, result_last_character(other.at(other.length - 1)))), z3.Not(z3.And(other_length == result.length, z3.Or(other_length == 0, other_before == before)))),
     }
     witnesses = {
         'a-result': z3.And(present, same(text, 'a '), same(whole, 'a')),
-        'another-result': z3.And(present, same(text, 'a'), same(whole, 'a')),
+        'another-result': z3.And(present, same(text, '0'), same(whole, '0')),
         'no-result': z3.And(z3.Not(present), same(text, '')),
     }
     return claims, witnesses

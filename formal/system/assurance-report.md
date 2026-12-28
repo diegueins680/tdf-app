@@ -132,7 +132,7 @@ serialized formula, using the same solver; it is not independent solver validati
 No new axioms or admitted theorems are introduced.
 
 The separate [CPC certificate runner](proof-certificates.md) adds CVC5 cross-checks
-of all 2623 inputs and independent Ethos checks of sixteen formula obligations
+of all 2686 inputs and independent Ethos checks of sixteen formula obligations
 (fourteen distinct inputs). Its receipt links certificate obligations to the
 source-derived report. Complete requirements and refinement remain UNPROVEN;
 this report's release decision is unchanged.
@@ -188,7 +188,7 @@ probes validate assumptions and remain test evidence, never universal proofs.
 ## Receipt admission and replay
 
 [Receipt admission](receipt-admission.md) specifies the consumer boundary for all
-2623 SMT inputs. Authorization and recovery require independent consumer expectation
+2686 SMT inputs. Authorization and recovery require independent consumer expectation
 inventories, source/manifest correspondence, fresh solver replay, complete witnesses
 and controls, and successful producer execution before PROVEN labels are admitted.
 Supporting lemmas are downgraded with failed suites. Arithmetic REFUTED labels also

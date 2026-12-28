@@ -966,6 +966,23 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
             with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
                 hs.lower(expression, scope)
 
+    def test_a_part_of_the_text_is_told_from_a_text_built_or_chosen_apart_from_it(self):
+        import z3
+        for body, part in (('T.strip raw', True), ('T.toLower (T.strip raw)', True), ('T.drop 1 (T.strip raw)', True),
+                           ('T.takeWhile isDigit raw', True), ('T.take 0 raw', True),
+                           ('T.strip (if raw == "b" then "c" else raw)', False),
+                           ('T.toLower (T.strip (if raw == "b" then "c" else raw))', False),
+                           ('T.strip ("x" <> raw)', False), ('if T.null raw then "none" else T.strip raw', False)):
+            with self.subTest(body=body):
+                module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Text\nf raw = ' + body + '\n')
+                value = module.text_input('value')
+                result = module.call('f', value).term
+                run = result.source if isinstance(result, hs.Converted) else result
+                solver = z3.Solver()
+                solver.set(timeout=30_000)
+                solver.add(module.domain(), z3.Not(hs.part_of(run, value.term)))
+                self.assertEqual(solver.check(), z3.unsat if part else z3.sat)
+
     def test_text_functions_are_read_only_under_their_conditions(self):
         import z3
         module = fc.Module(self.TEXT_MODULE)

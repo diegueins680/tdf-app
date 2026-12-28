@@ -37,7 +37,6 @@ def build(m):
     found = m.call('buildSummary', value)
     present, result = found.term
     whole = result
-    present = z3.And(given, present)
     before = result.offset - text.offset
     every, some, lit = m.texts.every, m.texts.some, fc.hs.text_literal
     same = lambda run, characters: fc.hs.same_text(fc.hs.Value(run, 'Text'), lit(characters))
@@ -47,6 +46,7 @@ def build(m):
     result_first_character = lambda c: z3.Not(z3.Or(fc.hs.within(c, tables['predicates']['isSpace'])))
     claims = {
         'present-when': present != z3.And(given, z3.And(some(text, given_needed_1))),
+        'part-of-the-text': z3.And(present, z3.Not(fc.hs.part_of(result, text))),
         'dropped-characters': z3.And(present, z3.Not(z3.And(every(text, dropped_before, last=before)))),
         'result-text': z3.And(present, z3.Not(z3.And(z3.And(result.length >= 1, result.length <= 180), z3.Implies(result.length >= 1, result_first_character(result.at(0)))))),
     }
@@ -54,6 +54,7 @@ def build(m):
         'a-result': z3.And(present, same(text, '0 '), same(whole, '0')),
         'another-result': z3.And(present, same(text, 'a'), same(whole, 'a')),
         'no-result': z3.And(given, z3.Not(present), same(text, '')),
+        'no-text': z3.And(z3.Not(given), z3.Not(present)),
     }
     return claims, witnesses
 
