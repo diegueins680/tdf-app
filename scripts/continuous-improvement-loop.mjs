@@ -1240,6 +1240,22 @@ async function recordLearningOutcome(config, context, outcome, branchName = '') 
   }
 }
 
+// A pull request whose creation response was lost is found again by the next iteration.
+// The iteration that opened it could not know it was published, so the credit is given
+// here, once: a branch already awaiting review is left as it is.
+async function recordRecoveredProposal(config, context, branchName) {
+  const statePath = learningStateFilePath(config);
+  if (!statePath || !context?.idea_arm || !branchName || config.dryRun) return;
+  try {
+    await updateLearningState(statePath, (current) => (current.pending[branchName]
+      ? current
+      : trackProposal(applyOutcome(current, context.idea_arm, 'proposed'), branchName, context.idea_arm)));
+    console.log(`Learning policy recorded the recovered proposal ${branchName} for ${context.idea_arm}.`);
+  } catch (error) {
+    console.warn(`Could not record the recovered proposal: ${error.message}`);
+  }
+}
+
 // Credits each proposal whose pull request a person has since merged or closed.
 async function settleLearningProposals(repoRoot, config) {
   const statePath = learningStateFilePath(config);
@@ -1331,7 +1347,7 @@ async function pendingPublicationPath(repoRoot) {
   return path.join(path.dirname(await loopBranchLedgerPath(repoRoot)), 'continuous-loop-pending-pr.json');
 }
 
-async function completePendingPublication(repoRoot, config) {
+async function completePendingPublication(repoRoot, config, { recovered = false } = {}) {
   const journal = await pendingPublicationPath(repoRoot);
   let pending;
   try {
@@ -1371,6 +1387,7 @@ async function completePendingPublication(repoRoot, config) {
     if (!remoteSha) await pushIterationCommit(repoRoot, config.pushRemote, branch.branchName, sha);
     result = await openPullRequest(repoRoot, config, context, branch);
   }
+  if (recovered) await recordRecoveredProposal(config, context, branch.branchName);
   await fs.unlink(journal);
   return result;
 }
@@ -1976,7 +1993,7 @@ async function captureAuditBaselines(repoRoot, config) {
 }
 
 async function runIteration(repoRoot, config, iteration) {
-  if (!config.dryRun) await completePendingPublication(repoRoot, config);
+  if (!config.dryRun) await completePendingPublication(repoRoot, config, { recovered: true });
   const contextDir = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-'));
   const context = buildContext(repoRoot, contextDir, iteration);
   context.learning_state_file = learningStateFilePath(config);
@@ -2035,7 +2052,11 @@ async function runIteration(repoRoot, config, iteration) {
   } catch (error) {
     if (context.idea_attempted) {
       // A change already published keeps its "proposed" credit even if a later CI wait fails.
-      await recordLearningOutcome(config, context, context.idea_published ? 'proposed' : 'failed', context.idea_published ? branch.branchName : '');
+      // While a publication is still pending its outcome is unknown: the next iteration
+      // recovers it and gives the credit, so nothing is recorded against the idea here.
+      if (!context.publicationPending) {
+        await recordLearningOutcome(config, context, context.idea_published ? 'proposed' : 'failed', context.idea_published ? branch.branchName : '');
+      }
       try {
         await recordAttemptedTarget(repoRoot, config, branch.baseSha, context.idea_target, 'failed', error.message);
       } catch (recordError) {
