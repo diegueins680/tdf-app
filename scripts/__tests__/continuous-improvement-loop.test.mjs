@@ -1375,6 +1375,20 @@ test('publication recovery reuses a draft when the creation response was lost', 
     assert.deepEqual(await completePendingPublication(fixture.repoDir, config), { number: 42, url: '' });
     assert.equal(await completePendingPublication(fixture.repoDir, config), null);
     assert.equal(calls, 1);
+
+    // The iteration that opened the draft never learned it was published: the recovery
+    // credits the kind of idea once and leaves the branch awaiting review.
+    const learningStateFile = path.join(fixture.tempRoot, 'state', 'learning-state.json');
+    const learning = { ...config, learningStateFile };
+    const withArm = JSON.stringify({ branch, sha, repository: 'example/project', context: { idea_arm: 'logical:fixture-rule' } });
+    await fs.writeFile(journal, withArm);
+    await completePendingPublication(fixture.repoDir, learning, { recovered: true });
+    const credited = JSON.parse(await fs.readFile(learningStateFile, 'utf8'));
+    assert.equal(credited.pending[branch.branchName].arm, 'logical:fixture-rule');
+    assert.equal(credited.arms['logical:fixture-rule'].successes > 0, true);
+    await fs.writeFile(journal, withArm);
+    await completePendingPublication(fixture.repoDir, learning, { recovered: true });
+    assert.deepEqual(JSON.parse(await fs.readFile(learningStateFile, 'utf8')).arms, credited.arms);
   } finally {
     global.fetch = originalFetch;
     await fixture.cleanup();
