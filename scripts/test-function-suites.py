@@ -674,6 +674,94 @@ class ExtendedShapeTests(unittest.TestCase):
         self.assertTrue(z3.is_false(z3.simplify(hs.lower('"a" == "A"', {}).term)))
         self.assertEqual(z3.simplify(hs.lower('"a\\"b\\\\c\\n"', {}).term).as_string(), 'a"b\\c\n')
 
+    def test_unicode_tables_are_consistent_and_read_only_for_their_resolver(self):
+        import z3
+        tables = hs.unicode_tables()
+        order = tables['categoryOrder']
+        self.assertEqual((order[0], order[-1], len(order)), ('UppercaseLetter', 'NotAssigned', 30))
+        self.assertEqual(set(tables['categories']), set(order))
+
+        def points(ranges):
+            return {point for low, high in ranges for point in range(low, high + 1)}
+        every = sorted((low, high) for ranges in tables['categories'].values() for low, high in ranges)
+        self.assertEqual((every[0][0], every[-1][1]), (0, 0x10FFFF))
+        self.assertTrue(all(first[1] + 1 == second[0] for first, second in zip(every, every[1:])))
+        # The tests with a fixed definition agree with the table the compiler printed.
+        fixed = {'isDigit': range(48, 58), 'isAsciiLower': range(97, 123), 'isAsciiUpper': range(65, 91),
+                 'isAscii': range(128), 'isControl': [*range(32), *range(127, 160)]}
+        for name, expected in fixed.items():
+            self.assertEqual(points(tables['predicates'][name]), set(expected), name)
+        self.assertEqual(points(tables['predicates']['isControl']), points(tables['categories']['Control']))
+        self.assertEqual(points(tables['predicates']['isSpace']),
+                         {9, 10, 11, 12, 13, 32, 160} | points(tables['categories']['Space']))
+        self.assertEqual(points(tables['categories']['LineSeparator']), {0x2028})
+        self.assertEqual(points(tables['categories']['ParagraphSeparator']), {0x2029})
+        self.assertTrue({0xAD, 0x200B, 0x200E, 0x202E, 0x2060, 0xFEFF} <= points(tables['categories']['Format']))
+        self.assertTrue({ord('a'), ord('Z'), ord('7'), 0xE9, 0x660, 0x4E2D} <= points(tables['predicates']['isAlphaNum']))
+        self.assertFalse({ord('_'), ord(' '), ord('-'), 0x200B} & points(tables['predicates']['isAlphaNum']))
+        character = z3.Int('character')
+        tree = hs.category_of(character)
+        for point, name in ((0, 'Control'), (32, 'Space'), (ord('A'), 'UppercaseLetter'), (ord('a'), 'LowercaseLetter'),
+                            (ord('5'), 'DecimalNumber'), (0x200B, 'Format'), (0x2028, 'LineSeparator'),
+                            (0xD800, 'Surrogate'), (0xE000, 'PrivateUse'), (0x10FFFF, 'NotAssigned')):
+            self.assertEqual(z3.simplify(z3.substitute(tree, (character, z3.IntVal(point)))).as_long(),
+                             order.index(name), name)
+
+        source = ('module Sample where\n\n'
+                  'import Data.Char (GeneralCategory (Format, LineSeparator, Space), generalCategory, isAlphaNum,\n'
+                  '  isControl, isSpace)\n\n'
+                  'hidden :: Char -> Bool\n'
+                  'hidden c = isControl c || generalCategory c `elem` [Format, LineSeparator]\n\n'
+                  'wideSpace :: Char -> Bool\n'
+                  "wideSpace c = generalCategory c == Space && c /= ' '\n\n"
+                  'word :: Char -> Bool\n'
+                  "word c = isAlphaNum c || c == '_'\n\n"
+                  'blank :: Char -> Bool\n'
+                  'blank c = isSpace c\n')
+
+        def verdicts(text, name, samples):
+            module = fc.Module(text)
+            value = module.variable('character', 'Char')
+            holds = module.call(name, value).term
+            return [z3.is_true(z3.simplify(z3.substitute(holds, (value.term, z3.IntVal(sample))))) for sample in samples]
+        self.assertEqual(verdicts(source, 'hidden', (0, 31, 32, 0x7F, 0x9F, 0xA0, 0xAD, 0x200B, 0x2028, 0x2029, 0xFEFF, ord('a'))),
+                         [True, True, False, True, True, False, True, True, True, False, True, False])
+        self.assertEqual(verdicts(source, 'wideSpace', (32, 0xA0, 0x2003, 0x3000, 9, 0x200B)),
+                         [False, True, True, True, False, False])
+        self.assertEqual(verdicts(source, 'word', (ord('_'), ord('a'), 0xE9, ord('-'), 0x4E2D, 0x200B)),
+                         [True, True, True, False, True, False])
+        self.assertEqual(verdicts(source, 'blank', (9, 13, 14, 32, 0xA0, 0x1680, 0x200B, 0x3000)),
+                         [True, True, False, True, True, True, False, True])
+        # Comparing a category with a constructor does not build the decision tree.
+        module = fc.Module(source)
+        self.assertLess(len(module.call('hidden', module.variable('character', 'Char')).term.sexpr()), 4000)
+        for name, (function, old, new) in {
+            'constructor that is not imported': ('wideSpace', 'GeneralCategory (Format, LineSeparator, Space)',
+                                                 'GeneralCategory (Format, LineSeparator)'),
+            'category function that is not imported': ('hidden', ' generalCategory,', ''),
+            'table test that is not imported': ('blank', 'isControl, isSpace)', 'isControl)'),
+            'own definition of a table test': ('blank', 'blank :: Char', 'isSpace :: Char -> Bool\nisSpace _ = True\n\nblank :: Char'),
+            'own type with a constructor of the same name': (
+                'wideSpace', 'wideSpace :: Char -> Bool', 'data Gap = Space | Tab\n  deriving (Eq)\n\nwideSpace :: Char -> Bool'),
+            'category compared with a character': ('wideSpace', 'generalCategory c == Space', "generalCategory c == ' '"),
+            'category in arithmetic': ('wideSpace', 'generalCategory c == Space', 'generalCategory c + 1 == 2'),
+        }.items():
+            self.assertEqual(source.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises((hs.Unsupported, ValueError)):
+                module = fc.Module(source.replace(old, new))
+                if name.startswith('own type'):
+                    module.kind('Gap')
+                module.call(function, module.variable('character', 'Char'))
+        self.assertEqual(verdicts(source.replace('GeneralCategory (Format, LineSeparator, Space)', 'GeneralCategory (..)'),
+                                  'wideSpace', (0xA0, 32)), [True, False])
+        # A table generated for another resolver is not used.
+        self.assertTrue(fc.unicode_tables_current())
+        with patch.dict(tables, {'resolver': 'lts-0.0'}):
+            self.assertFalse(fc.unicode_tables_current())
+            for name in ('hidden', 'blank', 'word', 'wideSpace'):
+                with self.subTest(stale=name), self.assertRaises(hs.Unsupported):
+                    verdicts(source, name, (32,))
+
     def test_characters_are_code_points_with_fixed_range_tests(self):
         import z3
         source = ('module Sample where\n\nimport Data.Char (isAsciiLower, isControl,\n  isDigit)\n\n'
@@ -701,7 +789,7 @@ class ExtendedShapeTests(unittest.TestCase):
         self.assertEqual(members(source, 'separator'), {ord('/'), ord('\\'), ord(':'), ord("'")})
         self.assertEqual(members(source, 'visible'), set(range(33, 127)) - {ord('"')})
         for name, (function, old, new) in {
-            'test from a Unicode table': ('local', 'isDigit c', 'isAlphaNum c'),
+            'table test that is not imported': ('local', 'isDigit c', 'isAlphaNum c'),
             'test that is not imported': ('local', '  isDigit)', '  isOctDigit)'),
             'test hidden from the import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
                                             'import Data.Char hiding (isDigit)'),
@@ -1529,6 +1617,1517 @@ GENERIC_CASES = {
         {'another character added': ("isAsciiLower ch = ch >= 'a' && ch <= 'z'", "isAsciiLower ch = ch >= 'a' && ch <= 'z' || ch == 'Z'", 'character-set')},
         {'search in a named list': ("isAsciiLower ch = ch >= 'a' && ch <= 'z'", 'isAsciiLower ch = any (== ch) allowed'),
          'test from a Unicode table': ("isAsciiLower ch = ch >= 'a' && ch <= 'z'", "isAsciiLower ch = ch >= 'a' && ch <= 'z' || isAlpha ch")}),
+    'apicalendarishiddencalendaridchar': (
+        {'another character added': ('isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenCalendarIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenCalendarIdChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apidriveishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format', 'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                    'isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'apisocialeventsapiisstableuploadbasenameatom': (
+        {'another character added': ('isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch',
+                                     "isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch\n  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch', 'isStableUploadBaseNameAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch',
+                                    'isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch\n  || isEmojiPresentation ch')}),
+    'apitypesishiddenmetareplytextchar': (
+        {'another character added': ('isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenMetaReplyTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenMetaReplyTextChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesishiddendriveoauthrequesttokenchar': (
+        {'another character added': ('isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthRequestTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthRequestTokenChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apiwhatsappisvaliddomainchar': (
+        {'another character added': ("isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'",
+                                     "isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'", 'isValidDomainChar c = any (== c) allowed'),
+         'unknown character test': ("isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'",
+                                    "isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'\n  || isEmojiPresentation c")}),
+    'apiwhatsappisvalidleadcompletiontokenchar': (
+        {'another character added': ('isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c',
+                                     "isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c', 'isValidLeadCompletionTokenChar c = any (== c) allowed'),
+         'unknown character test': ('isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c',
+                                    'isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c\n  || isEmojiPresentation c')}),
+    'apiwhatsappisunsafeleadcompletionnamechar': (
+        {'another character added': ('isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch',
+                                     "isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch',
+                                    'isUnsafeLeadCompletionNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch',
+                                    'isUnsafeLeadCompletionNameChar ch =\n'
+                                    '  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apiwhatsappisnonasciispace': (
+        {'another character added': ("isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                     "isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '", 'isNonAsciiSpace ch = any (== ch) allowed'),
+         'unknown character test': ("isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                    "isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '\n  || isEmojiPresentation ch")}),
+    'apiwhatsappishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'configishiddenconnectionurlchar': (
+        {'another character added': ('isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenConnectionUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenConnectionUrlChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'directorysemanticsearchisphonechar': (
+        {'another character added': ('isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)',
+                                     'isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)\n  || c == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)', 'isPhoneChar c = any (== c) allowed'),
+         'unknown character test': ('isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)',
+                                    'isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)\n  || isEmojiPresentation c')}),
+    'driveoauthclientishiddendriveoauthtokenchar': (
+        {'another character added': ('isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthTokenChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'musicreleasedomainisasciialpha': (
+        {'another character added': ('isAsciiAlpha char = isAscii char && isLetter char',
+                                     "isAsciiAlpha char = isAscii char && isLetter char\n  || char == '9'",
+                                     'character-set')},
+        {'search in a named list': ('isAsciiAlpha char = isAscii char && isLetter char', 'isAsciiAlpha char = any (== char) allowed'),
+         'unknown character test': ('isAsciiAlpha char = isAscii char && isLetter char',
+                                    'isAsciiAlpha char = isAscii char && isLetter char\n  || isEmojiPresentation char')}),
+    'musicreleasedomainisasciialphanum': (
+        {'another character added': ('isAsciiAlphaNum char = isAscii char && isAlphaNum char',
+                                     "isAsciiAlphaNum char = isAscii char && isAlphaNum char\n  || char == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isAsciiAlphaNum char = isAscii char && isAlphaNum char', 'isAsciiAlphaNum char = any (== char) allowed'),
+         'unknown character test': ('isAsciiAlphaNum char = isAscii char && isAlphaNum char',
+                                    'isAsciiAlphaNum char = isAscii char && isAlphaNum char\n  || isEmojiPresentation char')}),
+    'ragstoreisopenaiembeddingsecretatom': (
+        {'another character added': ('isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isOpenAIEmbeddingSecretAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'ragstoreisunquotedopenaiembeddingsecretvalueend': (
+        {'another character added': ('isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                     'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedOpenAIEmbeddingSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || isEmojiPresentation ch')}),
+    'servercoursecheckoutunsafetextcharacter': (
+        {'another character added': ('unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)',
+                                     "unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)\n  || char == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)',
+                                    'unsafeTextCharacter char = any (== char) allowed'),
+         'unknown character test': ('unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)',
+                                    'unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)\n  || isEmojiPresentation char')}),
+    'serversocialsyncishiddensocialsyncidentitychar': (
+        {'another character added': ('isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialSyncIdentityChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialSyncIdentityChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisadminhiddenformatchar': (
+        {'another character added': ('isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isAdminHiddenFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isAdminHiddenFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminishiddenadmintextchar': (
+        {'another character added': ('isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenAdminTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || isEmojiPresentation ch')}),
+    'serveradminisadminusernamechar': (
+        {'another character added': ('isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)',
+                                     'isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)\n  || c == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)', 'isAdminUsernameChar c = any (== c) allowed'),
+         'unknown character test': ('isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)',
+                                    'isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)\n  || isEmojiPresentation c')}),
+    'serverauthishiddenpasswordformattingchar': (
+        {'another character added': ('isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenPasswordFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenPasswordFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthisunsafesignupnamechar': (
+        {'another character added': ('isUnsafeSignupNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeSignupNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeSignupNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSignupNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeSignupNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSignupNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthisunsafeauthphonechar': (
+        {'another character added': ('isUnsafeAuthPhoneChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAuthPhoneChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAuthPhoneChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAuthPhoneChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAuthPhoneChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAuthPhoneChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafecheckoutcontactchar': (
+        {'another character added': ('isUnsafeCheckoutContactChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeCheckoutContactChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCheckoutContactChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCheckoutContactChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCheckoutContactChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCheckoutContactChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafepipelinecardtitlechar': (
+        {'another character added': ('isUnsafePipelineCardTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePipelineCardTitleChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePipelineCardTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePipelineCardTitleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePipelineCardTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePipelineCardTitleChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeassetlabelchar': (
+        {'another character added': ('isUnsafeAssetLabelChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAssetLabelChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAssetLabelChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetLabelChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAssetLabelChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetLabelChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisvalidassetphotopathchar': (
+        {'another character added': ('isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))',
+                                     'isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))',
+                                    'isValidAssetPhotoPathChar ch = any (== ch) allowed'),
+         'unknown character test': ('isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))',
+                                    'isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))\n  || isEmojiPresentation ch')}),
+    'serverextraisunsafesessionrequiredtextchar': (
+        {'another character added': ('isUnsafeSessionRequiredTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeSessionRequiredTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeSessionRequiredTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSessionRequiredTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeSessionRequiredTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSessionRequiredTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafepaymenttextchar': (
+        {'another character added': ('isUnsafePaymentTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePaymentTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePaymentTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePaymentTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePaymentTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePaymentTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraishiddensocialreplybodychar': (
+        {'another character added': ('isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyBodyChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyBodyChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraishiddensocialreplyidentifierchar': (
+        {'another character added': ('isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyIdentifierChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyIdentifierChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfanclubishiddenfanclubmediaurlchar': (
+        {'another character added': ('isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFanClubMediaUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFanClubMediaUrlChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfeedbackisunsafefeedbacksinglelinechar': (
+        {'another character added': ('isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch',
+                                     "isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch',
+                                    'isUnsafeFeedbackSingleLineChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch',
+                                    'isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch\n  || isEmojiPresentation ch')}),
+    'serverfeedbackishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfeedbackisunsafeattachmentcontenttypechar': (
+        {'another character added': ('isUnsafeAttachmentContentTypeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAttachmentContentTypeChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAttachmentContentTypeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentContentTypeChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAttachmentContentTypeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentContentTypeChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfeedbackisunsafeattachmentfilenamechar': (
+        {'another character added': ('isUnsafeAttachmentFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAttachmentFileNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAttachmentFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentFileNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAttachmentFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentFileNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafefacebookaccesstokenchar': (
+        {'another character added': ('isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                     "isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeFacebookAccessTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafefacebookgraphtextchar': (
+        {'another character added': ('isUnsafeFacebookGraphTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeFacebookGraphTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFacebookGraphTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeFacebookGraphTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFacebookGraphTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeFacebookGraphTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafeinstagramusernamechar': (
+        {'another character added': ('isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                     "isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeInstagramUsernameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafeinstagrammediaurlchar': (
+        {'another character added': ("isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format",
+                                     "isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format",
+                                    'isUnsafeInstagramMediaUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ("isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format",
+                                    'isUnsafeInstagramMediaUrlChar ch =\n'
+                                    "  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunquotedsecretvalueend': (
+        {'another character added': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)', 'isUnquotedSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                    'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || isEmojiPresentation ch')}),
+    'serverinternshipsisunsafeinterntitlechar': (
+        {'another character added': ('isUnsafeInternTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInternTitleChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInternTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternTitleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInternTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternTitleChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverlivesessionsisunsafelivesessionbandnamechar': (
+        {'another character added': ('isUnsafeLiveSessionBandNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeLiveSessionBandNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeLiveSessionBandNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionBandNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeLiveSessionBandNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionBandNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverlivesessionsisunsafelivesessiontermsversionchar': (
+        {'another character added': ('isUnsafeLiveSessionTermsVersionChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeLiveSessionTermsVersionChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeLiveSessionTermsVersionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionTermsVersionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeLiveSessionTermsVersionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionTermsVersionChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverlivesessionsisunsaferiderfilenamechar': (
+        {'another character added': ('isUnsafeRiderFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeRiderFileNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeRiderFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeRiderFileNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeRiderFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeRiderFileNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverproposalsisunsafeproposalinlinetextchar': (
+        {'another character added': ('isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch',
+                                     "isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch',
+                                    'isUnsafeProposalInlineTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch',
+                                    'isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch\n  || isEmojiPresentation ch')}),
+    'serverproposalsishiddenproposalformattingchar': (
+        {'another character added': ('isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenProposalFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenProposalFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverradioisunsaferadiotextchar': (
+        {'another character added': ('isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch',
+                                     "isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch', 'isUnsafeRadioTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch',
+                                    'isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch\n  || isEmojiPresentation ch')}),
+    'serverradioishiddenradioformatchar': (
+        {'another character added': ('isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenRadioFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenRadioFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serviceseventdiscoveryisunsupportedprovidertextchar': (
+        {'another character added': ('isUnsupportedProviderTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedProviderTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedProviderTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedProviderTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesfacebookmessagingisfacebookgraphbearertokenatom': (
+        {'another character added': ('isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isFacebookGraphBearerTokenAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessagingisunquotedsecretvalueend': (
+        {'another character added': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)', 'isUnquotedSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                    'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidheadervaluechar': (
+        {'another character added': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                     "invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidHeaderValueChar ch = isSpace ch || isControl ch', 'invalidHeaderValueChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                    'invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidhiddenheadervaluechar': (
+        {'another character added': ('invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidHiddenHeaderValueChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidHiddenHeaderValueChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidfacebookrecipientidchar': (
+        {'another character added': ('invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch',
+                                     "invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch', 'invalidFacebookRecipientIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch',
+                                    'invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidmessagebodyformatchar': (
+        {'another character added': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagrammessaginginvalidheadervaluechar': (
+        {'another character added': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                     "invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidHeaderValueChar ch = isSpace ch || isControl ch', 'invalidHeaderValueChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                    'invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || isEmojiPresentation ch')}),
+    'servicesinstagrammessaginginvalidheadertextchar': (
+        {'another character added': ("invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format",
+                                     "invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format",
+                                    'invalidHeaderTextChar ch = any (== ch) allowed'),
+         'unknown character test': ("invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format",
+                                    "invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format\n  || isEmojiPresentation ch")}),
+    'servicesinstagrammessaginginvalidmessagebodyformatchar': (
+        {'another character added': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagrammessagingisinstagramgraphbearertokenatom': (
+        {'another character added': ('isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isInstagramGraphBearerTokenAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesinstagrammessagingisunquotedsecretvalueend': (
+        {'another character added': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)', 'isUnquotedSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                    'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesinstagramsyncishiddeninstagramformattingchar': (
+        {'another character added': ('isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format',
+                                     "isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format', 'isHiddenInstagramFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format',
+                                    'isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'servicesllmchatisapierrorsecretatom': (
+        {'another character added': ('isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)', 'isApiErrorSecretAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesllmchatisunquotedapierrorsecretvalueend': (
+        {'another character added': ('isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedApiErrorSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || isEmojiPresentation ch')}),
+    'whatsappclientinvalidmessagebodyformatchar': (
+        {'another character added': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'whatsappclientisunsafeheaderchar': (
+        {'another character added': ('isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch',
+                                     "isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch',
+                                    'isUnsafeHeaderChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch',
+                                    'isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch\n  || isEmojiPresentation ch')}),
+    'whatsappclientiswhitespaceorcontrolchar': (
+        {'another character added': ('isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch',
+                                     "isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch', 'isWhitespaceOrControlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch',
+                                    'isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch\n  || isEmojiPresentation ch')}),
+    'whatsappclientishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format', 'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                    'isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'apiisunsupportedtidalagentpromptchar': (
+        {'another character added': ('isUnsupportedTidalAgentPromptChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedTidalAgentPromptChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedTidalAgentPromptChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedTidalAgentPromptChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedTidalAgentPromptChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedTidalAgentPromptChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apiinventoryisunsafeuploadnamechar': (
+        {'another character added': ('isUnsafeUploadNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeUploadNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apisocialeventsapiisunsafeuploadnamechar': (
+        {'another character added': ('isUnsafeUploadNameChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "        || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeUploadNameChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "        || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeUploadNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "        || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeUploadNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "        || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "        || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafemarketplacebuyernamechar': (
+        {'another character added': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeMarketplaceBuyerNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafebandmemberrolechar': (
+        {'another character added': ('isUnsafeBandMemberRoleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeBandMemberRoleChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeBandMemberRoleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeBandMemberRoleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeBandMemberRoleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeBandMemberRoleChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafetimeentrynoteschar': (
+        {'another character added': ('isUnsafeTimeEntryNotesChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeTimeEntryNotesChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeTimeEntryNotesChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeTimeEntryNotesChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeTimeEntryNotesChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeTimeEntryNotesChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisasciihexdigit': (
+        {'another character added': ("isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')",
+                                     "isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')",
+                                    'isAsciiHexDigit ch = any (== ch) allowed'),
+         'unknown character test': ("isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')",
+                                    'isAsciiHexDigit ch =\n'
+                                    '  isDigit ch\n'
+                                    "    || (ch >= 'a' && ch <= 'f')\n"
+                                    "    || (ch >= 'A' && ch <= 'F')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafeartisttiptextchar': (
+        {'another character added': ('isUnsafeArtistTipTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeArtistTipTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeArtistTipTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeArtistTipTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeArtistTipTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeArtistTipTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'authinvalidresolvedusernamelabelchar': (
+        {'another character added': ('invalidResolvedUsernameLabelChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` (":/\\\\?#" :: String)',
+                                     'invalidResolvedUsernameLabelChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` (":/\\\\?#" :: String)\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidResolvedUsernameLabelChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` (":/\\\\?#" :: String)',
+                                    'invalidResolvedUsernameLabelChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidResolvedUsernameLabelChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` (":/\\\\?#" :: String)',
+                                    'invalidResolvedUsernameLabelChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` (":/\\\\?#" :: String)\n'
+                                    '  || isEmojiPresentation ch')}),
+    'authinvalidauthtokenchar': (
+        {'another character added': ('invalidAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     "    || ch < '!'\n"
+                                     "    || ch > '~'\n"
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                     'invalidAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     "    || ch < '!'\n"
+                                     "    || ch > '~'\n"
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    "    || ch < '!'\n"
+                                    "    || ch > '~'\n"
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidAuthTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    "    || ch < '!'\n"
+                                    "    || ch > '~'\n"
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    "    || ch < '!'\n"
+                                    "    || ch > '~'\n"
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                    '  || isEmojiPresentation ch')}),
+    'profilesartistisunsafeartistprofileurlchar': (
+        {'another character added': ('isUnsafeArtistProfileUrlChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeArtistProfileUrlChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeArtistProfileUrlChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeArtistProfileUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeArtistProfileUrlChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeArtistProfileUrlChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'routesacademyisunsafeacademyplatformchar': (
+        {'another character added': ('isUnsafeAcademyPlatformChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeAcademyPlatformChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAcademyPlatformChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyPlatformChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAcademyPlatformChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyPlatformChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'routesacademyisunsafeacademyreferralcodeblankchar': (
+        {'another character added': ('isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                     '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                     '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyReferralCodeBlankChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialsyncisunsupportedsocialsynccaptionchar': (
+        {'another character added': ('isUnsupportedSocialSyncCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedSocialSyncCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedSocialSyncCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedSocialSyncCaptionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedSocialSyncCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedSocialSyncCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisunsupportedadminauditchar': (
+        {'another character added': ('isUnsupportedAdminAuditChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedAdminAuditChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedAdminAuditChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminAuditChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedAdminAuditChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminAuditChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisunsupportedadminwhatsappmessagechar': (
+        {'another character added': ('isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminWhatsAppMessageChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisunsupportedbrainentrybodychar': (
+        {'another character added': ('isUnsupportedBrainEntryBodyChar ch =\n'
+                                     "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedBrainEntryBodyChar ch =\n'
+                                     "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedBrainEntryBodyChar ch =\n'
+                                    "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedBrainEntryBodyChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedBrainEntryBodyChar ch =\n'
+                                    "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedBrainEntryBodyChar ch =\n'
+                                    "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthinvalidpasswordchangeauthtokenchar': (
+        {'another character added': ('invalidPasswordChangeAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || not (isAscii ch)\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                     'invalidPasswordChangeAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || not (isAscii ch)\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidPasswordChangeAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || not (isAscii ch)\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidPasswordChangeAuthTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidPasswordChangeAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || not (isAscii ch)\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidPasswordChangeAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || not (isAscii ch)\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthinvalidloginidentifierchar': (
+        {'another character added': ('invalidLoginIdentifierChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidLoginIdentifierChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidLoginIdentifierChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidLoginIdentifierChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidLoginIdentifierChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidLoginIdentifierChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthinvalidgooglesubjectchar': (
+        {'another character added': ('invalidGoogleSubjectChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidGoogleSubjectChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidGoogleSubjectChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidGoogleSubjectChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidGoogleSubjectChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidGoogleSubjectChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafecheckoutselectorchar': (
+        {'another character added': ('isUnsafeCheckoutSelectorChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')",
+                                     'isUnsafeCheckoutSelectorChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCheckoutSelectorChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'isUnsafeCheckoutSelectorChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCheckoutSelectorChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'isUnsafeCheckoutSelectorChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafecheckouttargetpartychar': (
+        {'another character added': ('isUnsafeCheckoutTargetPartyChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeCheckoutTargetPartyChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCheckoutTargetPartyChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeCheckoutTargetPartyChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCheckoutTargetPartyChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeCheckoutTargetPartyChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeinventorytextchar': (
+        {'another character added': ('isUnsafeInventoryTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInventoryTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInventoryTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInventoryTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInventoryTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInventoryTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsaferoomnamechar': (
+        {'another character added': ('isUnsafeRoomNameChar ch =\n'
+                                     "  (isControl ch && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeRoomNameChar ch =\n'
+                                     "  (isControl ch && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeRoomNameChar ch =\n'
+                                    "  (isControl ch && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeRoomNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeRoomNameChar ch =\n'
+                                    "  (isControl ch && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeRoomNameChar ch =\n'
+                                    "  (isControl ch && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeassetsearchquerychar': (
+        {'another character added': ('isUnsafeAssetSearchQueryChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeAssetSearchQueryChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAssetSearchQueryChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAssetSearchQueryChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAssetSearchQueryChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAssetSearchQueryChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeassetqrtokenchar': (
+        {'another character added': ('isUnsafeAssetQrTokenChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isControl ch\n'
+                                     '    || isSpace ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAssetQrTokenChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isControl ch\n'
+                                     '    || isSpace ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAssetQrTokenChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isControl ch\n'
+                                    '    || isSpace ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetQrTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAssetQrTokenChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isControl ch\n'
+                                    '    || isSpace ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetQrTokenChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isControl ch\n'
+                                    '    || isSpace ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisgraphnodeidatom': (
+        {'another character added': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                     'isGraphNodeIdAtom ch =\n'
+                                     "  (ch >= 'a' && ch <= 'z')\n"
+                                     "    || (ch >= 'A' && ch <= 'Z')\n"
+                                     "    || (ch >= '0' && ch <= '9')\n"
+                                     "  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverfanclubinvalidfanclubinboxstatuschar': (
+        {'another character added': ('invalidFanClubInboxStatusChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')",
+                                     'invalidFanClubInboxStatusChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidFanClubInboxStatusChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'invalidFanClubInboxStatusChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidFanClubInboxStatusChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'invalidFanClubInboxStatusChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafeinstagrammediatimestampchar': (
+        {'another character added': ('isUnsafeInstagramMediaTimestampChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInstagramMediaTimestampChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInstagramMediaTimestampChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInstagramMediaTimestampChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInstagramMediaTimestampChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInstagramMediaTimestampChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverinternshipsisunsafeinternlongtextchar': (
+        {'another character added': ('isUnsafeInternLongTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInternLongTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInternLongTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternLongTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInternLongTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternLongTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serviceseventdiscoveryisunsupportedprovidermultilinechar': (
+        {'another character added': ('isUnsupportedProviderMultilineChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedProviderMultilineChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedProviderMultilineChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderMultilineChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedProviderMultilineChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderMultilineChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesfacebookmessagingisgraphnodeidatom': (
+        {'another character added': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                     'isGraphNodeIdAtom ch =\n'
+                                     "  (ch >= 'a' && ch <= 'z')\n"
+                                     "    || (ch >= 'A' && ch <= 'Z')\n"
+                                     "    || (ch >= '0' && ch <= '9')\n"
+                                     "  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagrammessagingisgraphnodeidatom': (
+        {'another character added': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                     'isGraphNodeIdAtom ch =\n'
+                                     "  (ch >= 'a' && ch <= 'z')\n"
+                                     "    || (ch >= 'A' && ch <= 'Z')\n"
+                                     "    || (ch >= '0' && ch <= '9')\n"
+                                     "  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagramsyncisunsupportedinstagrammediacaptionchar': (
+        {'another character added': ('isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedInstagramMediaCaptionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesllmchatinvalidmodelreplychar': (
+        {'another character added': ('invalidModelReplyChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidModelReplyChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidModelReplyChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidModelReplyChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidModelReplyChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidModelReplyChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'trialsserverisunsafephonechar': (
+        {'another character added': ('isUnsafePhoneChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafePhoneChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePhoneChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafePhoneChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePhoneChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafePhoneChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'trialsserverinvalidpublictextchar': (
+        {'another character added': ('invalidPublicTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'invalidPublicTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidPublicTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'invalidPublicTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidPublicTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'invalidPublicTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'whatsapphistoryisunsafestoredwhatsappexternalidchar': (
+        {'another character added': ('isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeStoredWhatsAppExternalIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
     # GENERIC-CASE-ROWS
 }
 

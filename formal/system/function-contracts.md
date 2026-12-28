@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 148 requirements below are different in kind. Each
+no proof covers that much. The 256 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -162,6 +162,114 @@ completely, for every input in the declared domain.
 | MSG-WHATS-APP-HISTORY-IS-ASCII-DIGIT-FUNCTION-001 | `TDF.WhatsApp.History.isAsciiDigit` | `character-set`, `ascii-only` | MSG-WHATSAPP-REDELIVERY-001 |
 | MSG-WHATS-APP-HISTORY-IS-WHATS-APP-DELIVERY-STATUS-CHAR-FUNCTION-001 | `TDF.WhatsApp.History.isWhatsAppDeliveryStatusChar`, `TDF.WhatsApp.History.isAsciiLower`, `TDF.WhatsApp.History.isAsciiDigit` | `character-set`, `ascii-only` | MSG-WHATSAPP-REDELIVERY-001 |
 | MSG-WHATS-APP-HISTORY-IS-ASCII-LOWER-FUNCTION-001 | `TDF.WhatsApp.History.isAsciiLower` | `character-set`, `ascii-only` | MSG-WHATSAPP-REDELIVERY-001 |
+| INTEG-API-CALENDAR-IS-HIDDEN-CALENDAR-ID-CHAR-FUNCTION-001 | `TDF.API.Calendar.isHiddenCalendarIdChar` | `character-set`, `bounded-above` | INTEG-GOOGLE-CALENDAR-001 |
+| MEDIA-API-DRIVE-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001 | `TDF.API.Drive.isHiddenFormattingChar` | `character-set`, `bounded-above` | MEDIA-DRIVE-001 |
+| EVT-API-SOCIAL-EVENTS-API-IS-STABLE-UPLOAD-BASE-NAME-ATOM-FUNCTION-001 | `TDF.API.SocialEventsAPI.isStableUploadBaseNameAtom` | `character-set`, `ascii-only` | EVT-TICKET-MANUAL-001 |
+| AUTH-API-TYPES-IS-HIDDEN-META-REPLY-TEXT-CHAR-FUNCTION-001 | `TDF.API.Types.isHiddenMetaReplyTextChar` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-HIDDEN-DRIVE-O-AUTH-REQUEST-TOKEN-CHAR-FUNCTION-001 | `TDF.API.Types.isHiddenDriveOAuthRequestTokenChar` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| PRIV-API-WHATS-APP-IS-VALID-DOMAIN-CHAR-FUNCTION-001 | `TDF.API.WhatsApp.isValidDomainChar` | `character-set`, `ascii-only` | PRIV-WHATSAPP-001 |
+| PRIV-API-WHATS-APP-IS-VALID-LEAD-COMPLETION-TOKEN-CHAR-FUNCTION-001 | `TDF.API.WhatsApp.isValidLeadCompletionTokenChar` | `character-set`, `ascii-only` | PRIV-WHATSAPP-001 |
+| PRIV-API-WHATS-APP-IS-UNSAFE-LEAD-COMPLETION-NAME-CHAR-FUNCTION-001 | `TDF.API.WhatsApp.isUnsafeLeadCompletionNameChar`, `TDF.API.WhatsApp.isHiddenFormattingChar`, `TDF.API.WhatsApp.isNonAsciiSpace` | `character-set`, `bounded-above` | PRIV-WHATSAPP-001 |
+| PRIV-API-WHATS-APP-IS-NON-ASCII-SPACE-FUNCTION-001 | `TDF.API.WhatsApp.isNonAsciiSpace` | `character-set`, `bounded-above` | PRIV-WHATSAPP-001 |
+| PRIV-API-WHATS-APP-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001 | `TDF.API.WhatsApp.isHiddenFormattingChar` | `character-set`, `bounded-above` | PRIV-WHATSAPP-001 |
+| AUTH-CONFIG-IS-HIDDEN-CONNECTION-URL-CHAR-FUNCTION-001 | `TDF.Config.isHiddenConnectionUrlChar` | `character-set`, `bounded-above` | AUTH-CORS-001 |
+| DIR-DIRECTORY-SEMANTIC-SEARCH-IS-PHONE-CHAR-FUNCTION-001 | `TDF.Directory.SemanticSearch.isPhoneChar` | `character-set`, `bounded-above` | DIR-SEMANTIC-SEARCH-001 |
+| MEDIA-DRIVE-O-AUTH-CLIENT-IS-HIDDEN-DRIVE-O-AUTH-TOKEN-CHAR-FUNCTION-001 | `TDF.DriveOAuthClient.isHiddenDriveOAuthTokenChar` | `character-set`, `bounded-above` | MEDIA-STORAGE-WRITES-001 |
+| MEDIA-MUSIC-RELEASE-DOMAIN-IS-ASCII-ALPHA-FUNCTION-001 | `TDF.MusicRelease.Domain.isAsciiAlpha` | `character-set`, `ascii-only` | MEDIA-MUSIC-RELEASE-001 |
+| MEDIA-MUSIC-RELEASE-DOMAIN-IS-ASCII-ALPHA-NUM-FUNCTION-001 | `TDF.MusicRelease.Domain.isAsciiAlphaNum` | `character-set`, `ascii-only` | MEDIA-MUSIC-RELEASE-001 |
+| AUTH-RAG-STORE-IS-OPEN-AI-EMBEDDING-SECRET-ATOM-FUNCTION-001 | `TDF.RagStore.isOpenAIEmbeddingSecretAtom` | `character-set`, `bounded-above` | AUTH-BOOK-001 |
+| AUTH-RAG-STORE-IS-UNQUOTED-OPEN-AI-EMBEDDING-SECRET-VALUE-END-FUNCTION-001 | `TDF.RagStore.isUnquotedOpenAIEmbeddingSecretValueEnd` | `character-set`, `bounded-above` | AUTH-BOOK-001 |
+| COURSE-SERVER-COURSE-CHECKOUT-UNSAFE-TEXT-CHARACTER-FUNCTION-001 | `TDF.Server.CourseCheckout.unsafeTextCharacter` | `character-set`, `bounded-above` | COURSE-ENROLL-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-IS-HIDDEN-SOCIAL-SYNC-IDENTITY-CHAR-FUNCTION-001 | `TDF.Server.SocialSync.isHiddenSocialSyncIdentityChar` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| ID-SERVER-ADMIN-IS-ADMIN-HIDDEN-FORMAT-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isAdminHiddenFormatChar` | `character-set`, `bounded-above` | ID-SESSION-001 |
+| ID-SERVER-ADMIN-IS-HIDDEN-ADMIN-TEXT-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isHiddenAdminTextChar` | `character-set`, `bounded-above` | ID-SESSION-001 |
+| ID-SERVER-ADMIN-IS-ADMIN-USERNAME-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isAdminUsernameChar` | `character-set`, `bounded-above` | ID-SESSION-001 |
+| ID-SERVER-AUTH-IS-HIDDEN-PASSWORD-FORMATTING-CHAR-FUNCTION-001 | `TDF.ServerAuth.isHiddenPasswordFormattingChar` | `character-set`, `bounded-above` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-AUTH-IS-UNSAFE-SIGNUP-NAME-CHAR-FUNCTION-001 | `TDF.ServerAuth.isUnsafeSignupNameChar` | `character-set`, `bounded-above` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-AUTH-IS-UNSAFE-AUTH-PHONE-CHAR-FUNCTION-001 | `TDF.ServerAuth.isUnsafeAuthPhoneChar` | `character-set`, `bounded-above` | ID-ARTIST-CLAIM-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-CHECKOUT-CONTACT-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeCheckoutContactChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-PIPELINE-CARD-TITLE-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafePipelineCardTitleChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-ASSET-LABEL-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeAssetLabelChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-VALID-ASSET-PHOTO-PATH-CHAR-FUNCTION-001 | `TDF.ServerExtra.isValidAssetPhotoPathChar` | `character-set`, `ascii-only` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-SESSION-REQUIRED-TEXT-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeSessionRequiredTextChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-PAYMENT-TEXT-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafePaymentTextChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-HIDDEN-SOCIAL-REPLY-BODY-CHAR-FUNCTION-001 | `TDF.ServerExtra.isHiddenSocialReplyBodyChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-HIDDEN-SOCIAL-REPLY-IDENTIFIER-CHAR-FUNCTION-001 | `TDF.ServerExtra.isHiddenSocialReplyIdentifierChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| ART-SERVER-FAN-CLUB-IS-HIDDEN-FAN-CLUB-MEDIA-URL-CHAR-FUNCTION-001 | `TDF.ServerFanClub.isHiddenFanClubMediaUrlChar` | `character-set`, `bounded-above` | ART-PUBLIC-VISIBILITY-001 |
+| MEDIA-SERVER-FEEDBACK-IS-UNSAFE-FEEDBACK-SINGLE-LINE-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isUnsafeFeedbackSingleLineChar`, `TDF.ServerFeedback.isHiddenFormattingChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-FEEDBACK-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isHiddenFormattingChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-FEEDBACK-IS-UNSAFE-ATTACHMENT-CONTENT-TYPE-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isUnsafeAttachmentContentTypeChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-FEEDBACK-IS-UNSAFE-ATTACHMENT-FILE-NAME-CHAR-FUNCTION-001 | `TDF.ServerFeedback.isUnsafeAttachmentFileNameChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-FACEBOOK-ACCESS-TOKEN-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isUnsafeFacebookAccessTokenChar` | `character-set`, `bounded-above` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-FACEBOOK-GRAPH-TEXT-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isUnsafeFacebookGraphTextChar` | `character-set`, `bounded-above` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-INSTAGRAM-USERNAME-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isUnsafeInstagramUsernameChar` | `character-set`, `bounded-above` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-INSTAGRAM-MEDIA-URL-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isUnsafeInstagramMediaUrlChar` | `character-set`, `upper-range-whole` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001 | `TDF.ServerInstagramOAuth.isUnquotedSecretValueEnd` | `character-set`, `bounded-above` | AUTH-SOCIAL-OAUTH-001 |
+| OPS-SERVER-INTERNSHIPS-IS-UNSAFE-INTERN-TITLE-CHAR-FUNCTION-001 | `TDF.ServerInternships.isUnsafeInternTitleChar` | `character-set`, `bounded-above` | OPS-INTERN-SELF-001 |
+| MEDIA-SERVER-LIVE-SESSIONS-IS-UNSAFE-LIVE-SESSION-BAND-NAME-CHAR-FUNCTION-001 | `TDF.ServerLiveSessions.isUnsafeLiveSessionBandNameChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-LIVE-SESSIONS-IS-UNSAFE-LIVE-SESSION-TERMS-VERSION-CHAR-FUNCTION-001 | `TDF.ServerLiveSessions.isUnsafeLiveSessionTermsVersionChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| MEDIA-SERVER-LIVE-SESSIONS-IS-UNSAFE-RIDER-FILE-NAME-CHAR-FUNCTION-001 | `TDF.ServerLiveSessions.isUnsafeRiderFileNameChar` | `character-set`, `bounded-above` | MEDIA-PERSIST-001 |
+| PROPOSAL-SERVER-PROPOSALS-IS-UNSAFE-PROPOSAL-INLINE-TEXT-CHAR-FUNCTION-001 | `TDF.ServerProposals.isUnsafeProposalInlineTextChar`, `TDF.ServerProposals.isHiddenProposalFormattingChar` | `character-set`, `bounded-above` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-SERVER-PROPOSALS-IS-HIDDEN-PROPOSAL-FORMATTING-CHAR-FUNCTION-001 | `TDF.ServerProposals.isHiddenProposalFormattingChar` | `character-set`, `bounded-above` | PROPOSAL-AUTHORING-001 |
+| AUTH-SERVER-RADIO-IS-UNSAFE-RADIO-TEXT-CHAR-FUNCTION-001 | `TDF.ServerRadio.isUnsafeRadioTextChar`, `TDF.ServerRadio.isHiddenRadioFormatChar` | `character-set`, `bounded-above` | AUTH-RADIO-001 |
+| AUTH-SERVER-RADIO-IS-HIDDEN-RADIO-FORMAT-CHAR-FUNCTION-001 | `TDF.ServerRadio.isHiddenRadioFormatChar` | `character-set`, `bounded-above` | AUTH-RADIO-001 |
+| EVT-SERVICES-EVENT-DISCOVERY-IS-UNSUPPORTED-PROVIDER-TEXT-CHAR-FUNCTION-001 | `TDF.Services.EventDiscovery.isUnsupportedProviderTextChar` | `character-set`, `bounded-above` | EVT-VENUE-DISCOVERY-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-IS-FACEBOOK-GRAPH-BEARER-TOKEN-ATOM-FUNCTION-001 | `TDF.Services.FacebookMessaging.isFacebookGraphBearerTokenAtom` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001 | `TDF.Services.FacebookMessaging.isUnquotedSecretValueEnd` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HEADER-VALUE-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.invalidHeaderValueChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HIDDEN-HEADER-VALUE-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.invalidHiddenHeaderValueChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-FACEBOOK-RECIPIENT-ID-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.invalidFacebookRecipientIdChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-MESSAGE-BODY-FORMAT-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.invalidMessageBodyFormatChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-HEADER-VALUE-CHAR-FUNCTION-001 | `TDF.Services.InstagramMessaging.invalidHeaderValueChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-HEADER-TEXT-CHAR-FUNCTION-001 | `TDF.Services.InstagramMessaging.invalidHeaderTextChar` | `character-set`, `upper-range-whole` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-MESSAGE-BODY-FORMAT-CHAR-FUNCTION-001 | `TDF.Services.InstagramMessaging.invalidMessageBodyFormatChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-IS-INSTAGRAM-GRAPH-BEARER-TOKEN-ATOM-FUNCTION-001 | `TDF.Services.InstagramMessaging.isInstagramGraphBearerTokenAtom` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001 | `TDF.Services.InstagramMessaging.isUnquotedSecretValueEnd` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-HIDDEN-INSTAGRAM-FORMATTING-CHAR-FUNCTION-001 | `TDF.Services.InstagramSync.isHiddenInstagramFormattingChar` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVICES-LLM-CHAT-IS-API-ERROR-SECRET-ATOM-FUNCTION-001 | `TDF.Services.LlmChat.isApiErrorSecretAtom` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVICES-LLM-CHAT-IS-UNQUOTED-API-ERROR-SECRET-VALUE-END-FUNCTION-001 | `TDF.Services.LlmChat.isUnquotedApiErrorSecretValueEnd` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| MSG-WHATS-APP-CLIENT-INVALID-MESSAGE-BODY-FORMAT-CHAR-FUNCTION-001 | `TDF.WhatsApp.Client.invalidMessageBodyFormatChar` | `character-set`, `bounded-above` | MSG-ADMIN-WHATSAPP-001 |
+| MSG-WHATS-APP-CLIENT-IS-UNSAFE-HEADER-CHAR-FUNCTION-001 | `TDF.WhatsApp.Client.isUnsafeHeaderChar`, `TDF.WhatsApp.Client.isWhitespaceOrControlChar`, `TDF.WhatsApp.Client.isHiddenFormattingChar` | `character-set`, `bounded-above` | MSG-ADMIN-WHATSAPP-001 |
+| MSG-WHATS-APP-CLIENT-IS-WHITESPACE-OR-CONTROL-CHAR-FUNCTION-001 | `TDF.WhatsApp.Client.isWhitespaceOrControlChar` | `character-set`, `bounded-above` | MSG-ADMIN-WHATSAPP-001 |
+| MSG-WHATS-APP-CLIENT-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001 | `TDF.WhatsApp.Client.isHiddenFormattingChar` | `character-set`, `bounded-above` | MSG-ADMIN-WHATSAPP-001 |
+| AUTH-API-IS-UNSUPPORTED-TIDAL-AGENT-PROMPT-CHAR-FUNCTION-001 | `TDF.API.isUnsupportedTidalAgentPromptChar` | `character-set`, `bounded-above` | AUTH-RADIO-001 |
+| INV-API-INVENTORY-IS-UNSAFE-UPLOAD-NAME-CHAR-FUNCTION-001 | `TDF.API.Inventory.isUnsafeUploadNameChar` | `character-set`, `bounded-above` | INV-QR-PUBLIC-001 |
+| EVT-API-SOCIAL-EVENTS-API-IS-UNSAFE-UPLOAD-NAME-CHAR-FUNCTION-001 | `TDF.API.SocialEventsAPI.isUnsafeUploadNameChar` | `character-set`, `bounded-above` | EVT-TICKET-MANUAL-001 |
+| AUTH-API-TYPES-IS-UNSAFE-MARKETPLACE-BUYER-NAME-CHAR-FUNCTION-001 | `TDF.API.Types.isUnsafeMarketplaceBuyerNameChar` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-UNSAFE-BAND-MEMBER-ROLE-CHAR-FUNCTION-001 | `TDF.API.Types.isUnsafeBandMemberRoleChar` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-UNSAFE-TIME-ENTRY-NOTES-CHAR-FUNCTION-001 | `TDF.API.Types.isUnsafeTimeEntryNotesChar` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-ASCII-HEX-DIGIT-FUNCTION-001 | `TDF.API.Types.isAsciiHexDigit` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-UNSAFE-ARTIST-TIP-TEXT-CHAR-FUNCTION-001 | `TDF.API.Types.isUnsafeArtistTipTextChar` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| AUTH-AUTH-INVALID-RESOLVED-USERNAME-LABEL-CHAR-FUNCTION-001 | `TDF.Auth.invalidResolvedUsernameLabelChar` | `character-set`, `bounded-above` | AUTH-REGISTRY-001 |
+| AUTH-AUTH-INVALID-AUTH-TOKEN-CHAR-FUNCTION-001 | `TDF.Auth.invalidAuthTokenChar` | `character-set`, `upper-range-whole` | AUTH-REGISTRY-001 |
+| AUTH-PROFILES-ARTIST-IS-UNSAFE-ARTIST-PROFILE-URL-CHAR-FUNCTION-001 | `TDF.Profiles.Artist.isUnsafeArtistProfileUrlChar` | `character-set`, `bounded-above` | AUTH-ARTIST-INVITE-001 |
+| AUTH-ROUTES-ACADEMY-IS-UNSAFE-ACADEMY-PLATFORM-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isUnsafeAcademyPlatformChar` | `character-set`, `bounded-above` | AUTH-PUBLIC-001 |
+| AUTH-ROUTES-ACADEMY-IS-UNSAFE-ACADEMY-REFERRAL-CODE-BLANK-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isUnsafeAcademyReferralCodeBlankChar` | `character-set`, `bounded-above` | AUTH-PUBLIC-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-IS-UNSUPPORTED-SOCIAL-SYNC-CAPTION-CHAR-FUNCTION-001 | `TDF.Server.SocialSync.isUnsupportedSocialSyncCaptionChar` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| ID-SERVER-ADMIN-IS-UNSUPPORTED-ADMIN-AUDIT-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isUnsupportedAdminAuditChar` | `character-set`, `bounded-above` | ID-SESSION-001 |
+| ID-SERVER-ADMIN-IS-UNSUPPORTED-ADMIN-WHATS-APP-MESSAGE-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isUnsupportedAdminWhatsAppMessageChar` | `character-set`, `bounded-above` | ID-SESSION-001 |
+| ID-SERVER-ADMIN-IS-UNSUPPORTED-BRAIN-ENTRY-BODY-CHAR-FUNCTION-001 | `TDF.ServerAdmin.isUnsupportedBrainEntryBodyChar` | `character-set`, `bounded-above` | ID-SESSION-001 |
+| ID-SERVER-AUTH-INVALID-PASSWORD-CHANGE-AUTH-TOKEN-CHAR-FUNCTION-001 | `TDF.ServerAuth.invalidPasswordChangeAuthTokenChar` | `character-set`, `upper-range-whole` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-AUTH-INVALID-LOGIN-IDENTIFIER-CHAR-FUNCTION-001 | `TDF.ServerAuth.invalidLoginIdentifierChar` | `character-set`, `bounded-above` | ID-ARTIST-CLAIM-001 |
+| ID-SERVER-AUTH-INVALID-GOOGLE-SUBJECT-CHAR-FUNCTION-001 | `TDF.ServerAuth.invalidGoogleSubjectChar` | `character-set`, `upper-range-whole` | ID-ARTIST-CLAIM-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-CHECKOUT-SELECTOR-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeCheckoutSelectorChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-CHECKOUT-TARGET-PARTY-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeCheckoutTargetPartyChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-INVENTORY-TEXT-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeInventoryTextChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-ROOM-NAME-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeRoomNameChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-ASSET-SEARCH-QUERY-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeAssetSearchQueryChar` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSAFE-ASSET-QR-TOKEN-CHAR-FUNCTION-001 | `TDF.ServerExtra.isUnsafeAssetQrTokenChar` | `character-set`, `upper-range-whole` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-GRAPH-NODE-ID-ATOM-FUNCTION-001 | `TDF.ServerExtra.isGraphNodeIdAtom` | `character-set`, `ascii-only` | PRIV-WEBHOOK-001 |
+| ART-SERVER-FAN-CLUB-INVALID-FAN-CLUB-INBOX-STATUS-CHAR-FUNCTION-001 | `TDF.ServerFanClub.invalidFanClubInboxStatusChar` | `character-set`, `bounded-above` | ART-PUBLIC-VISIBILITY-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-INSTAGRAM-MEDIA-TIMESTAMP-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isUnsafeInstagramMediaTimestampChar` | `character-set`, `bounded-above` | AUTH-SOCIAL-OAUTH-001 |
+| OPS-SERVER-INTERNSHIPS-IS-UNSAFE-INTERN-LONG-TEXT-CHAR-FUNCTION-001 | `TDF.ServerInternships.isUnsafeInternLongTextChar` | `character-set`, `bounded-above` | OPS-INTERN-SELF-001 |
+| EVT-SERVICES-EVENT-DISCOVERY-IS-UNSUPPORTED-PROVIDER-MULTILINE-CHAR-FUNCTION-001 | `TDF.Services.EventDiscovery.isUnsupportedProviderMultilineChar` | `character-set`, `bounded-above` | EVT-VENUE-DISCOVERY-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-IS-GRAPH-NODE-ID-ATOM-FUNCTION-001 | `TDF.Services.FacebookMessaging.isGraphNodeIdAtom` | `character-set`, `ascii-only` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-IS-GRAPH-NODE-ID-ATOM-FUNCTION-001 | `TDF.Services.InstagramMessaging.isGraphNodeIdAtom` | `character-set`, `ascii-only` | MSG-STAFF-OUTBOUND-001 |
+| SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-UNSUPPORTED-INSTAGRAM-MEDIA-CAPTION-CHAR-FUNCTION-001 | `TDF.Services.InstagramSync.isUnsupportedInstagramMediaCaptionChar` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| SOCIAL-SERVICES-LLM-CHAT-INVALID-MODEL-REPLY-CHAR-FUNCTION-001 | `TDF.Services.LlmChat.invalidModelReplyChar` | `character-set`, `bounded-above` | SOCIAL-STAFF-TOOLS-001 |
+| PRIV-TRIALS-SERVER-IS-UNSAFE-PHONE-CHAR-FUNCTION-001 | `TDF.Trials.Server.isUnsafePhoneChar` | `character-set`, `bounded-above` | PRIV-RAG-001 |
+| PRIV-TRIALS-SERVER-INVALID-PUBLIC-TEXT-CHAR-FUNCTION-001 | `TDF.Trials.Server.invalidPublicTextChar` | `character-set`, `bounded-above` | PRIV-RAG-001 |
+| MSG-WHATS-APP-HISTORY-IS-UNSAFE-STORED-WHATS-APP-EXTERNAL-ID-CHAR-FUNCTION-001 | `TDF.WhatsApp.History.isUnsafeStoredWhatsAppExternalIdChar` | `character-set`, `bounded-above` | MSG-WHATSAPP-REDELIVERY-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -249,9 +357,19 @@ and `elem` and `notElem` accept a written-out list of characters or a string lit
 annotated `:: String`. `isDigit`, `isAsciiLower`, `isAsciiUpper`, `isAscii` and
 `isControl` are read as their fixed code-point ranges, and only when the module
 imports the name from `Data.Char` (in an import list, or by importing the whole
-module unqualified) and does not define it itself. Tests that depend on the Unicode
-tables (`isSpace`, `isAlpha`, `isAlphaNum`, `generalCategory` and the rest) are not
-read. Arithmetic on characters and comparison of a character with a number are
+module unqualified) and does not define it itself. The tests that
+depend on the Unicode tables (`isSpace`, `isAlphaNum`, `isAlpha`, `isLetter`, `isUpper`,
+`isLower`, `isPunctuation`, `isSymbol`, `isPrint`, `isSeparator`, `isMark`, `isNumber`,
+`isHexDigit`, `isOctDigit`, `isLatin1`) and `generalCategory` with the constructors of
+`GeneralCategory` are read from `scripts/lib/unicode_tables.json`, under the same import
+rule (a constructor must be listed with the type, or the type imported with `(..)`).
+That file was printed by `scripts/lib/unicode-tables.hs` compiled with the backend's
+compiler, and it records the compiler, the version of `base` and the resolver; it is
+used only while `tdf-hq/stack.yaml` names that resolver, so a compiler upgrade stops
+these suites until the tables are generated again. Nothing in CI compiles the generator:
+that the file is what the compiler prints is an assumption of every contract that uses
+it. A category compared with a constructor is membership in that category's ranges.
+Arithmetic on characters and comparison of a character with a number are
 refused.
 
 A function written as several clauses is read with `function`: each pattern is
@@ -2741,6 +2859,1737 @@ Witnesses: listed character holds; unlisted character does not. Controls: listed
 character excluded; accented letter accepted. The rules on the whole value and what
 callers do with the verdict are outside this contract.
 
+## Calendar: is hidden calendar id char — INTEG-API-CALENDAR-IS-HIDDEN-CALENDAR-ID-CHAR-FUNCTION-001
+
+Contract [api-calendar-is-hidden-calendar-id-char-function.json](api-calendar-is-hidden-calendar-id-char-function.json), producer
+`scripts/verify-api-calendar-is-hidden-calendar-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenCalendarIdChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenCalendarIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Drive: is hidden formatting char — MEDIA-API-DRIVE-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001
+
+Contract [api-drive-is-hidden-formatting-char-function.json](api-drive-is-hidden-formatting-char-function.json), producer
+`scripts/verify-api-drive-is-hidden-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenFormattingChar(c) iff c is one of every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialEventsAPI: is stable upload base name atom — EVT-API-SOCIAL-EVENTS-API-IS-STABLE-UPLOAD-BASE-NAME-ATOM-FUNCTION-001
+
+Contract [api-social-events-api-is-stable-upload-base-name-atom-function.json](api-social-events-api-is-stable-upload-base-name-atom-function.json), producer
+`scripts/verify-api-social-events-api-is-stable-upload-base-name-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isStableUploadBaseNameAtom(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isStableUploadBaseNameAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is hidden meta reply text char — AUTH-API-TYPES-IS-HIDDEN-META-REPLY-TEXT-CHAR-FUNCTION-001
+
+Contract [api-types-is-hidden-meta-reply-text-char-function.json](api-types-is-hidden-meta-reply-text-char-function.json), producer
+`scripts/verify-api-types-is-hidden-meta-reply-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenMetaReplyTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenMetaReplyTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is hidden drive o auth request token char — AUTH-API-TYPES-IS-HIDDEN-DRIVE-O-AUTH-REQUEST-TOKEN-CHAR-FUNCTION-001
+
+Contract [api-types-is-hidden-drive-o-auth-request-token-char-function.json](api-types-is-hidden-drive-o-auth-request-token-char-function.json), producer
+`scripts/verify-api-types-is-hidden-drive-o-auth-request-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenDriveOAuthRequestTokenChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenDriveOAuthRequestTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## WhatsApp: is valid domain char — PRIV-API-WHATS-APP-IS-VALID-DOMAIN-CHAR-FUNCTION-001
+
+Contract [api-whats-app-is-valid-domain-char-function.json](api-whats-app-is-valid-domain-char-function.json), producer
+`scripts/verify-api-whats-app-is-valid-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidDomainChar(c) iff c is one of -, 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isValidDomainChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## WhatsApp: is valid lead completion token char — PRIV-API-WHATS-APP-IS-VALID-LEAD-COMPLETION-TOKEN-CHAR-FUNCTION-001
+
+Contract [api-whats-app-is-valid-lead-completion-token-char-function.json](api-whats-app-is-valid-lead-completion-token-char-function.json), producer
+`scripts/verify-api-whats-app-is-valid-lead-completion-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidLeadCompletionTokenChar(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isValidLeadCompletionTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## WhatsApp: is unsafe lead completion name char — PRIV-API-WHATS-APP-IS-UNSAFE-LEAD-COMPLETION-NAME-CHAR-FUNCTION-001
+
+Contract [api-whats-app-is-unsafe-lead-completion-name-char-function.json](api-whats-app-is-unsafe-lead-completion-name-char-function.json), producer
+`scripts/verify-api-whats-app-is-unsafe-lead-completion-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0. isHiddenFormattingChar, isNonAsciiSpace are read from the
+same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeLeadCompletionNameChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeLeadCompletionNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## WhatsApp: is non ascii space — PRIV-API-WHATS-APP-IS-NON-ASCII-SPACE-FUNCTION-001
+
+Contract [api-whats-app-is-non-ascii-space-function.json](api-whats-app-is-non-ascii-space-function.json), producer
+`scripts/verify-api-whats-app-is-non-ascii-space.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isNonAsciiSpace(c) iff c is one of every character of general category Space except space |
+| bounded-above | c above U+3000 implies not isNonAsciiSpace(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## WhatsApp: is hidden formatting char — PRIV-API-WHATS-APP-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001
+
+Contract [api-whats-app-is-hidden-formatting-char-function.json](api-whats-app-is-hidden-formatting-char-function.json), producer
+`scripts/verify-api-whats-app-is-hidden-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenFormattingChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Config: is hidden connection url char — AUTH-CONFIG-IS-HIDDEN-CONNECTION-URL-CHAR-FUNCTION-001
+
+Contract [config-is-hidden-connection-url-char-function.json](config-is-hidden-connection-url-char-function.json), producer
+`scripts/verify-config-is-hidden-connection-url-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenConnectionUrlChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenConnectionUrlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SemanticSearch: is phone char — DIR-DIRECTORY-SEMANTIC-SEARCH-IS-PHONE-CHAR-FUNCTION-001
+
+Contract [directory-semantic-search-is-phone-char-function.json](directory-semantic-search-is-phone-char-function.json), producer
+`scripts/verify-directory-semantic-search-is-phone-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPhoneChar(c) iff c is one of ( to ), +, - to 9 and U+00B7; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isPhoneChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## DriveOAuthClient: is hidden drive o auth token char — MEDIA-DRIVE-O-AUTH-CLIENT-IS-HIDDEN-DRIVE-O-AUTH-TOKEN-CHAR-FUNCTION-001
+
+Contract [drive-o-auth-client-is-hidden-drive-o-auth-token-char-function.json](drive-o-auth-client-is-hidden-drive-o-auth-token-char-function.json), producer
+`scripts/verify-drive-o-auth-client-is-hidden-drive-o-auth-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenDriveOAuthTokenChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenDriveOAuthTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Domain: is ascii alpha — MEDIA-MUSIC-RELEASE-DOMAIN-IS-ASCII-ALPHA-FUNCTION-001
+
+Contract [music-release-domain-is-ascii-alpha-function.json](music-release-domain-is-ascii-alpha-function.json), producer
+`scripts/verify-music-release-domain-is-ascii-alpha.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiAlpha(c) iff c is one of A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isAsciiAlpha(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Domain: is ascii alpha num — MEDIA-MUSIC-RELEASE-DOMAIN-IS-ASCII-ALPHA-NUM-FUNCTION-001
+
+Contract [music-release-domain-is-ascii-alpha-num-function.json](music-release-domain-is-ascii-alpha-num-function.json), producer
+`scripts/verify-music-release-domain-is-ascii-alpha-num.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiAlphaNum(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isAsciiAlphaNum(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## RagStore: is open ai embedding secret atom — AUTH-RAG-STORE-IS-OPEN-AI-EMBEDDING-SECRET-ATOM-FUNCTION-001
+
+Contract [rag-store-is-open-ai-embedding-secret-atom-function.json](rag-store-is-open-ai-embedding-secret-atom-function.json), producer
+`scripts/verify-rag-store-is-open-ai-embedding-secret-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isOpenAIEmbeddingSecretAtom(c) iff c is one of +, - to /, =, _ and ~; every character for which Data.Char.isAlphaNum holds |
+| bounded-above | c above U+323AF implies not isOpenAIEmbeddingSecretAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## RagStore: is unquoted open ai embedding secret value end — AUTH-RAG-STORE-IS-UNQUOTED-OPEN-AI-EMBEDDING-SECRET-VALUE-END-FUNCTION-001
+
+Contract [rag-store-is-unquoted-open-ai-embedding-secret-value-end-function.json](rag-store-is-unquoted-open-ai-embedding-secret-value-end-function.json), producer
+`scripts/verify-rag-store-is-unquoted-open-ai-embedding-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnquotedOpenAIEmbeddingSecretValueEnd(c) iff c is one of &, comma, semicolon, ] and }; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isUnquotedOpenAIEmbeddingSecretValueEnd(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## CourseCheckout: unsafe text character — COURSE-SERVER-COURSE-CHECKOUT-UNSAFE-TEXT-CHARACTER-FUNCTION-001
+
+Contract [server-course-checkout-unsafe-text-character-function.json](server-course-checkout-unsafe-text-character-function.json), producer
+`scripts/verify-server-course-checkout-unsafe-text-character.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | unsafeTextCharacter(c) iff c is one of every character of general category Control; every character for which Data.Char.isSpace holds except space |
+| bounded-above | c above U+3000 implies not unsafeTextCharacter(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialSync: is hidden social sync identity char — SOCIAL-SERVER-SOCIAL-SYNC-IS-HIDDEN-SOCIAL-SYNC-IDENTITY-CHAR-FUNCTION-001
+
+Contract [server-social-sync-is-hidden-social-sync-identity-char-function.json](server-social-sync-is-hidden-social-sync-identity-char-function.json), producer
+`scripts/verify-server-social-sync-is-hidden-social-sync-identity-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenSocialSyncIdentityChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenSocialSyncIdentityChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAdmin: is admin hidden format char — ID-SERVER-ADMIN-IS-ADMIN-HIDDEN-FORMAT-CHAR-FUNCTION-001
+
+Contract [server-admin-is-admin-hidden-format-char-function.json](server-admin-is-admin-hidden-format-char-function.json), producer
+`scripts/verify-server-admin-is-admin-hidden-format-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAdminHiddenFormatChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isAdminHiddenFormatChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAdmin: is hidden admin text char — ID-SERVER-ADMIN-IS-HIDDEN-ADMIN-TEXT-CHAR-FUNCTION-001
+
+Contract [server-admin-is-hidden-admin-text-char-function.json](server-admin-is-hidden-admin-text-char-function.json), producer
+`scripts/verify-server-admin-is-hidden-admin-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenAdminTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenAdminTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAdmin: is admin username char — ID-SERVER-ADMIN-IS-ADMIN-USERNAME-CHAR-FUNCTION-001
+
+Contract [server-admin-is-admin-username-char-function.json](server-admin-is-admin-username-char-function.json), producer
+`scripts/verify-server-admin-is-admin-username-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAdminUsernameChar(c) iff c is one of - to . and _; every character for which Data.Char.isAlphaNum holds |
+| bounded-above | c above U+323AF implies not isAdminUsernameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: is hidden password formatting char — ID-SERVER-AUTH-IS-HIDDEN-PASSWORD-FORMATTING-CHAR-FUNCTION-001
+
+Contract [server-auth-is-hidden-password-formatting-char-function.json](server-auth-is-hidden-password-formatting-char-function.json), producer
+`scripts/verify-server-auth-is-hidden-password-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenPasswordFormattingChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenPasswordFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: is unsafe signup name char — ID-SERVER-AUTH-IS-UNSAFE-SIGNUP-NAME-CHAR-FUNCTION-001
+
+Contract [server-auth-is-unsafe-signup-name-char-function.json](server-auth-is-unsafe-signup-name-char-function.json), producer
+`scripts/verify-server-auth-is-unsafe-signup-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeSignupNameChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeSignupNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: is unsafe auth phone char — ID-SERVER-AUTH-IS-UNSAFE-AUTH-PHONE-CHAR-FUNCTION-001
+
+Contract [server-auth-is-unsafe-auth-phone-char-function.json](server-auth-is-unsafe-auth-phone-char-function.json), producer
+`scripts/verify-server-auth-is-unsafe-auth-phone-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAuthPhoneChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeAuthPhoneChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe checkout contact char — PRIV-SERVER-EXTRA-IS-UNSAFE-CHECKOUT-CONTACT-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-checkout-contact-char-function.json](server-extra-is-unsafe-checkout-contact-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-checkout-contact-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeCheckoutContactChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeCheckoutContactChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe pipeline card title char — PRIV-SERVER-EXTRA-IS-UNSAFE-PIPELINE-CARD-TITLE-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-pipeline-card-title-char-function.json](server-extra-is-unsafe-pipeline-card-title-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-pipeline-card-title-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafePipelineCardTitleChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafePipelineCardTitleChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe asset label char — PRIV-SERVER-EXTRA-IS-UNSAFE-ASSET-LABEL-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-asset-label-char-function.json](server-extra-is-unsafe-asset-label-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-asset-label-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAssetLabelChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeAssetLabelChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is valid asset photo path char — PRIV-SERVER-EXTRA-IS-VALID-ASSET-PHOTO-PATH-CHAR-FUNCTION-001
+
+Contract [server-extra-is-valid-asset-photo-path-char-function.json](server-extra-is-valid-asset-photo-path-char-function.json), producer
+`scripts/verify-server-extra-is-valid-asset-photo-path-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidAssetPhotoPathChar(c) iff c is one of - to ., 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isValidAssetPhotoPathChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe session required text char — PRIV-SERVER-EXTRA-IS-UNSAFE-SESSION-REQUIRED-TEXT-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-session-required-text-char-function.json](server-extra-is-unsafe-session-required-text-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-session-required-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeSessionRequiredTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeSessionRequiredTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe payment text char — PRIV-SERVER-EXTRA-IS-UNSAFE-PAYMENT-TEXT-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-payment-text-char-function.json](server-extra-is-unsafe-payment-text-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-payment-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafePaymentTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafePaymentTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is hidden social reply body char — PRIV-SERVER-EXTRA-IS-HIDDEN-SOCIAL-REPLY-BODY-CHAR-FUNCTION-001
+
+Contract [server-extra-is-hidden-social-reply-body-char-function.json](server-extra-is-hidden-social-reply-body-char-function.json), producer
+`scripts/verify-server-extra-is-hidden-social-reply-body-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenSocialReplyBodyChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenSocialReplyBodyChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is hidden social reply identifier char — PRIV-SERVER-EXTRA-IS-HIDDEN-SOCIAL-REPLY-IDENTIFIER-CHAR-FUNCTION-001
+
+Contract [server-extra-is-hidden-social-reply-identifier-char-function.json](server-extra-is-hidden-social-reply-identifier-char-function.json), producer
+`scripts/verify-server-extra-is-hidden-social-reply-identifier-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenSocialReplyIdentifierChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenSocialReplyIdentifierChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerFanClub: is hidden fan club media url char — ART-SERVER-FAN-CLUB-IS-HIDDEN-FAN-CLUB-MEDIA-URL-CHAR-FUNCTION-001
+
+Contract [server-fan-club-is-hidden-fan-club-media-url-char-function.json](server-fan-club-is-hidden-fan-club-media-url-char-function.json), producer
+`scripts/verify-server-fan-club-is-hidden-fan-club-media-url-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenFanClubMediaUrlChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenFanClubMediaUrlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerFeedback: is unsafe feedback single line char — MEDIA-SERVER-FEEDBACK-IS-UNSAFE-FEEDBACK-SINGLE-LINE-CHAR-FUNCTION-001
+
+Contract [server-feedback-is-unsafe-feedback-single-line-char-function.json](server-feedback-is-unsafe-feedback-single-line-char-function.json), producer
+`scripts/verify-server-feedback-is-unsafe-feedback-single-line-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0. isHiddenFormattingChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeFeedbackSingleLineChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeFeedbackSingleLineChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerFeedback: is hidden formatting char — MEDIA-SERVER-FEEDBACK-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001
+
+Contract [server-feedback-is-hidden-formatting-char-function.json](server-feedback-is-hidden-formatting-char-function.json), producer
+`scripts/verify-server-feedback-is-hidden-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenFormattingChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerFeedback: is unsafe attachment content type char — MEDIA-SERVER-FEEDBACK-IS-UNSAFE-ATTACHMENT-CONTENT-TYPE-CHAR-FUNCTION-001
+
+Contract [server-feedback-is-unsafe-attachment-content-type-char-function.json](server-feedback-is-unsafe-attachment-content-type-char-function.json), producer
+`scripts/verify-server-feedback-is-unsafe-attachment-content-type-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAttachmentContentTypeChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeAttachmentContentTypeChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerFeedback: is unsafe attachment file name char — MEDIA-SERVER-FEEDBACK-IS-UNSAFE-ATTACHMENT-FILE-NAME-CHAR-FUNCTION-001
+
+Contract [server-feedback-is-unsafe-attachment-file-name-char-function.json](server-feedback-is-unsafe-attachment-file-name-char-function.json), producer
+`scripts/verify-server-feedback-is-unsafe-attachment-file-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAttachmentFileNameChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeAttachmentFileNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is unsafe facebook access token char — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-FACEBOOK-ACCESS-TOKEN-CHAR-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-unsafe-facebook-access-token-char-function.json](server-instagram-o-auth-is-unsafe-facebook-access-token-char-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unsafe-facebook-access-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeFacebookAccessTokenChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+E007F implies not isUnsafeFacebookAccessTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is unsafe facebook graph text char — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-FACEBOOK-GRAPH-TEXT-CHAR-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-unsafe-facebook-graph-text-char-function.json](server-instagram-o-auth-is-unsafe-facebook-graph-text-char-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unsafe-facebook-graph-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeFacebookGraphTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeFacebookGraphTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is unsafe instagram username char — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-INSTAGRAM-USERNAME-CHAR-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-unsafe-instagram-username-char-function.json](server-instagram-o-auth-is-unsafe-instagram-username-char-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unsafe-instagram-username-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeInstagramUsernameChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+E007F implies not isUnsafeInstagramUsernameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is unsafe instagram media url char — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-INSTAGRAM-MEDIA-URL-CHAR-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-unsafe-instagram-media-url-char-function.json](server-instagram-o-auth-is-unsafe-instagram-media-url-char-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unsafe-instagram-media-url-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeInstagramMediaUrlChar(c) iff c is one of every character except: ! to ~ |
+| upper-range-whole | c from U+007F upward implies isUnsafeInstagramMediaUrlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is unquoted secret value end — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-unquoted-secret-value-end-function.json](server-instagram-o-auth-is-unquoted-secret-value-end-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unquoted-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnquotedSecretValueEnd(c) iff c is one of &, comma, ] and }; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isUnquotedSecretValueEnd(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInternships: is unsafe intern title char — OPS-SERVER-INTERNSHIPS-IS-UNSAFE-INTERN-TITLE-CHAR-FUNCTION-001
+
+Contract [server-internships-is-unsafe-intern-title-char-function.json](server-internships-is-unsafe-intern-title-char-function.json), producer
+`scripts/verify-server-internships-is-unsafe-intern-title-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeInternTitleChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeInternTitleChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerLiveSessions: is unsafe live session band name char — MEDIA-SERVER-LIVE-SESSIONS-IS-UNSAFE-LIVE-SESSION-BAND-NAME-CHAR-FUNCTION-001
+
+Contract [server-live-sessions-is-unsafe-live-session-band-name-char-function.json](server-live-sessions-is-unsafe-live-session-band-name-char-function.json), producer
+`scripts/verify-server-live-sessions-is-unsafe-live-session-band-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeLiveSessionBandNameChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeLiveSessionBandNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerLiveSessions: is unsafe live session terms version char — MEDIA-SERVER-LIVE-SESSIONS-IS-UNSAFE-LIVE-SESSION-TERMS-VERSION-CHAR-FUNCTION-001
+
+Contract [server-live-sessions-is-unsafe-live-session-terms-version-char-function.json](server-live-sessions-is-unsafe-live-session-terms-version-char-function.json), producer
+`scripts/verify-server-live-sessions-is-unsafe-live-session-terms-version-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeLiveSessionTermsVersionChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeLiveSessionTermsVersionChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerLiveSessions: is unsafe rider file name char — MEDIA-SERVER-LIVE-SESSIONS-IS-UNSAFE-RIDER-FILE-NAME-CHAR-FUNCTION-001
+
+Contract [server-live-sessions-is-unsafe-rider-file-name-char-function.json](server-live-sessions-is-unsafe-rider-file-name-char-function.json), producer
+`scripts/verify-server-live-sessions-is-unsafe-rider-file-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeRiderFileNameChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeRiderFileNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerProposals: is unsafe proposal inline text char — PROPOSAL-SERVER-PROPOSALS-IS-UNSAFE-PROPOSAL-INLINE-TEXT-CHAR-FUNCTION-001
+
+Contract [server-proposals-is-unsafe-proposal-inline-text-char-function.json](server-proposals-is-unsafe-proposal-inline-text-char-function.json), producer
+`scripts/verify-server-proposals-is-unsafe-proposal-inline-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0. isHiddenProposalFormattingChar is read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeProposalInlineTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeProposalInlineTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerProposals: is hidden proposal formatting char — PROPOSAL-SERVER-PROPOSALS-IS-HIDDEN-PROPOSAL-FORMATTING-CHAR-FUNCTION-001
+
+Contract [server-proposals-is-hidden-proposal-formatting-char-function.json](server-proposals-is-hidden-proposal-formatting-char-function.json), producer
+`scripts/verify-server-proposals-is-hidden-proposal-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenProposalFormattingChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenProposalFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerRadio: is unsafe radio text char — AUTH-SERVER-RADIO-IS-UNSAFE-RADIO-TEXT-CHAR-FUNCTION-001
+
+Contract [server-radio-is-unsafe-radio-text-char-function.json](server-radio-is-unsafe-radio-text-char-function.json), producer
+`scripts/verify-server-radio-is-unsafe-radio-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0. isHiddenRadioFormatChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeRadioTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeRadioTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerRadio: is hidden radio format char — AUTH-SERVER-RADIO-IS-HIDDEN-RADIO-FORMAT-CHAR-FUNCTION-001
+
+Contract [server-radio-is-hidden-radio-format-char-function.json](server-radio-is-hidden-radio-format-char-function.json), producer
+`scripts/verify-server-radio-is-hidden-radio-format-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenRadioFormatChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenRadioFormatChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## EventDiscovery: is unsupported provider text char — EVT-SERVICES-EVENT-DISCOVERY-IS-UNSUPPORTED-PROVIDER-TEXT-CHAR-FUNCTION-001
+
+Contract [services-event-discovery-is-unsupported-provider-text-char-function.json](services-event-discovery-is-unsupported-provider-text-char-function.json), producer
+`scripts/verify-services-event-discovery-is-unsupported-provider-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedProviderTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsupportedProviderTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: is facebook graph bearer token atom — MSG-SERVICES-FACEBOOK-MESSAGING-IS-FACEBOOK-GRAPH-BEARER-TOKEN-ATOM-FUNCTION-001
+
+Contract [services-facebook-messaging-is-facebook-graph-bearer-token-atom-function.json](services-facebook-messaging-is-facebook-graph-bearer-token-atom-function.json), producer
+`scripts/verify-services-facebook-messaging-is-facebook-graph-bearer-token-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isFacebookGraphBearerTokenAtom(c) iff c is one of +, - to /, =, _ and ~; every character for which Data.Char.isAlphaNum holds |
+| bounded-above | c above U+323AF implies not isFacebookGraphBearerTokenAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: is unquoted secret value end — MSG-SERVICES-FACEBOOK-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001
+
+Contract [services-facebook-messaging-is-unquoted-secret-value-end-function.json](services-facebook-messaging-is-unquoted-secret-value-end-function.json), producer
+`scripts/verify-services-facebook-messaging-is-unquoted-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnquotedSecretValueEnd(c) iff c is one of &, comma, ] and }; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isUnquotedSecretValueEnd(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: invalid header value char — MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HEADER-VALUE-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-invalid-header-value-char-function.json](services-facebook-messaging-invalid-header-value-char-function.json), producer
+`scripts/verify-services-facebook-messaging-invalid-header-value-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidHeaderValueChar(c) iff c is one of every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not invalidHeaderValueChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: invalid hidden header value char — MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HIDDEN-HEADER-VALUE-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-invalid-hidden-header-value-char-function.json](services-facebook-messaging-invalid-hidden-header-value-char-function.json), producer
+`scripts/verify-services-facebook-messaging-invalid-hidden-header-value-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidHiddenHeaderValueChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not invalidHiddenHeaderValueChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: invalid facebook recipient id char — MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-FACEBOOK-RECIPIENT-ID-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-invalid-facebook-recipient-id-char-function.json](services-facebook-messaging-invalid-facebook-recipient-id-char-function.json), producer
+`scripts/verify-services-facebook-messaging-invalid-facebook-recipient-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidFacebookRecipientIdChar(c) iff c is one of every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not invalidFacebookRecipientIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: invalid message body format char — MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-MESSAGE-BODY-FORMAT-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-invalid-message-body-format-char-function.json](services-facebook-messaging-invalid-message-body-format-char-function.json), producer
+`scripts/verify-services-facebook-messaging-invalid-message-body-format-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidMessageBodyFormatChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not invalidMessageBodyFormatChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: invalid header value char — MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-HEADER-VALUE-CHAR-FUNCTION-001
+
+Contract [services-instagram-messaging-invalid-header-value-char-function.json](services-instagram-messaging-invalid-header-value-char-function.json), producer
+`scripts/verify-services-instagram-messaging-invalid-header-value-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidHeaderValueChar(c) iff c is one of every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not invalidHeaderValueChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: invalid header text char — MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-HEADER-TEXT-CHAR-FUNCTION-001
+
+Contract [services-instagram-messaging-invalid-header-text-char-function.json](services-instagram-messaging-invalid-header-text-char-function.json), producer
+`scripts/verify-services-instagram-messaging-invalid-header-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidHeaderTextChar(c) iff c is one of every character except: ! to ~ |
+| upper-range-whole | c from U+007F upward implies invalidHeaderTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: invalid message body format char — MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-MESSAGE-BODY-FORMAT-CHAR-FUNCTION-001
+
+Contract [services-instagram-messaging-invalid-message-body-format-char-function.json](services-instagram-messaging-invalid-message-body-format-char-function.json), producer
+`scripts/verify-services-instagram-messaging-invalid-message-body-format-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidMessageBodyFormatChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not invalidMessageBodyFormatChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: is instagram graph bearer token atom — MSG-SERVICES-INSTAGRAM-MESSAGING-IS-INSTAGRAM-GRAPH-BEARER-TOKEN-ATOM-FUNCTION-001
+
+Contract [services-instagram-messaging-is-instagram-graph-bearer-token-atom-function.json](services-instagram-messaging-is-instagram-graph-bearer-token-atom-function.json), producer
+`scripts/verify-services-instagram-messaging-is-instagram-graph-bearer-token-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isInstagramGraphBearerTokenAtom(c) iff c is one of +, - to /, =, _ and ~; every character for which Data.Char.isAlphaNum holds |
+| bounded-above | c above U+323AF implies not isInstagramGraphBearerTokenAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: is unquoted secret value end — MSG-SERVICES-INSTAGRAM-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001
+
+Contract [services-instagram-messaging-is-unquoted-secret-value-end-function.json](services-instagram-messaging-is-unquoted-secret-value-end-function.json), producer
+`scripts/verify-services-instagram-messaging-is-unquoted-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnquotedSecretValueEnd(c) iff c is one of &, comma, ] and }; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isUnquotedSecretValueEnd(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramSync: is hidden instagram formatting char — SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-HIDDEN-INSTAGRAM-FORMATTING-CHAR-FUNCTION-001
+
+Contract [services-instagram-sync-is-hidden-instagram-formatting-char-function.json](services-instagram-sync-is-hidden-instagram-formatting-char-function.json), producer
+`scripts/verify-services-instagram-sync-is-hidden-instagram-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenInstagramFormattingChar(c) iff c is one of every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenInstagramFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## LlmChat: is api error secret atom — SOCIAL-SERVICES-LLM-CHAT-IS-API-ERROR-SECRET-ATOM-FUNCTION-001
+
+Contract [services-llm-chat-is-api-error-secret-atom-function.json](services-llm-chat-is-api-error-secret-atom-function.json), producer
+`scripts/verify-services-llm-chat-is-api-error-secret-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isApiErrorSecretAtom(c) iff c is one of +, - to /, =, _ and ~; every character for which Data.Char.isAlphaNum holds |
+| bounded-above | c above U+323AF implies not isApiErrorSecretAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## LlmChat: is unquoted api error secret value end — SOCIAL-SERVICES-LLM-CHAT-IS-UNQUOTED-API-ERROR-SECRET-VALUE-END-FUNCTION-001
+
+Contract [services-llm-chat-is-unquoted-api-error-secret-value-end-function.json](services-llm-chat-is-unquoted-api-error-secret-value-end-function.json), producer
+`scripts/verify-services-llm-chat-is-unquoted-api-error-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnquotedApiErrorSecretValueEnd(c) iff c is one of &, comma, semicolon, ] and }; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isUnquotedApiErrorSecretValueEnd(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: invalid message body format char — MSG-WHATS-APP-CLIENT-INVALID-MESSAGE-BODY-FORMAT-CHAR-FUNCTION-001
+
+Contract [whats-app-client-invalid-message-body-format-char-function.json](whats-app-client-invalid-message-body-format-char-function.json), producer
+`scripts/verify-whats-app-client-invalid-message-body-format-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidMessageBodyFormatChar(c) iff c is one of U+2028 to U+2029; every character of general category Format |
+| bounded-above | c above U+E007F implies not invalidMessageBodyFormatChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: is unsafe header char — MSG-WHATS-APP-CLIENT-IS-UNSAFE-HEADER-CHAR-FUNCTION-001
+
+Contract [whats-app-client-is-unsafe-header-char-function.json](whats-app-client-is-unsafe-header-char-function.json), producer
+`scripts/verify-whats-app-client-is-unsafe-header-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0. isWhitespaceOrControlChar, isHiddenFormattingChar are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeHeaderChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+E007F implies not isUnsafeHeaderChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: is whitespace or control char — MSG-WHATS-APP-CLIENT-IS-WHITESPACE-OR-CONTROL-CHAR-FUNCTION-001
+
+Contract [whats-app-client-is-whitespace-or-control-char-function.json](whats-app-client-is-whitespace-or-control-char-function.json), producer
+`scripts/verify-whats-app-client-is-whitespace-or-control-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isWhitespaceOrControlChar(c) iff c is one of every character of general category Control; every character for which Data.Char.isSpace holds |
+| bounded-above | c above U+3000 implies not isWhitespaceOrControlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: is hidden formatting char — MSG-WHATS-APP-CLIENT-IS-HIDDEN-FORMATTING-CHAR-FUNCTION-001
+
+Contract [whats-app-client-is-hidden-formatting-char-function.json](whats-app-client-is-hidden-formatting-char-function.json), producer
+`scripts/verify-whats-app-client-is-hidden-formatting-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isHiddenFormattingChar(c) iff c is one of every character of general category Format |
+| bounded-above | c above U+E007F implies not isHiddenFormattingChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## API: is unsupported tidal agent prompt char — AUTH-API-IS-UNSUPPORTED-TIDAL-AGENT-PROMPT-CHAR-FUNCTION-001
+
+Contract [api-is-unsupported-tidal-agent-prompt-char-function.json](api-is-unsupported-tidal-agent-prompt-char-function.json), producer
+`scripts/verify-api-is-unsupported-tidal-agent-prompt-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedTidalAgentPromptChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsupportedTidalAgentPromptChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Inventory: is unsafe upload name char — INV-API-INVENTORY-IS-UNSAFE-UPLOAD-NAME-CHAR-FUNCTION-001
+
+Contract [api-inventory-is-unsafe-upload-name-char-function.json](api-inventory-is-unsafe-upload-name-char-function.json), producer
+`scripts/verify-api-inventory-is-unsafe-upload-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeUploadNameChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeUploadNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialEventsAPI: is unsafe upload name char — EVT-API-SOCIAL-EVENTS-API-IS-UNSAFE-UPLOAD-NAME-CHAR-FUNCTION-001
+
+Contract [api-social-events-api-is-unsafe-upload-name-char-function.json](api-social-events-api-is-unsafe-upload-name-char-function.json), producer
+`scripts/verify-api-social-events-api-is-unsafe-upload-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeUploadNameChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeUploadNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is unsafe marketplace buyer name char — AUTH-API-TYPES-IS-UNSAFE-MARKETPLACE-BUYER-NAME-CHAR-FUNCTION-001
+
+Contract [api-types-is-unsafe-marketplace-buyer-name-char-function.json](api-types-is-unsafe-marketplace-buyer-name-char-function.json), producer
+`scripts/verify-api-types-is-unsafe-marketplace-buyer-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeMarketplaceBuyerNameChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeMarketplaceBuyerNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is unsafe band member role char — AUTH-API-TYPES-IS-UNSAFE-BAND-MEMBER-ROLE-CHAR-FUNCTION-001
+
+Contract [api-types-is-unsafe-band-member-role-char-function.json](api-types-is-unsafe-band-member-role-char-function.json), producer
+`scripts/verify-api-types-is-unsafe-band-member-role-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeBandMemberRoleChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsafeBandMemberRoleChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is unsafe time entry notes char — AUTH-API-TYPES-IS-UNSAFE-TIME-ENTRY-NOTES-CHAR-FUNCTION-001
+
+Contract [api-types-is-unsafe-time-entry-notes-char-function.json](api-types-is-unsafe-time-entry-notes-char-function.json), producer
+`scripts/verify-api-types-is-unsafe-time-entry-notes-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeTimeEntryNotesChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsafeTimeEntryNotesChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is ascii hex digit — AUTH-API-TYPES-IS-ASCII-HEX-DIGIT-FUNCTION-001
+
+Contract [api-types-is-ascii-hex-digit-function.json](api-types-is-ascii-hex-digit-function.json), producer
+`scripts/verify-api-types-is-ascii-hex-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiHexDigit(c) iff c is one of 0 to 9, A to F and a to f |
+| ascii-only | c beyond code point 127 implies not isAsciiHexDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is unsafe artist tip text char — AUTH-API-TYPES-IS-UNSAFE-ARTIST-TIP-TEXT-CHAR-FUNCTION-001
+
+Contract [api-types-is-unsafe-artist-tip-text-char-function.json](api-types-is-unsafe-artist-tip-text-char-function.json), producer
+`scripts/verify-api-types-is-unsafe-artist-tip-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeArtistTipTextChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeArtistTipTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Auth: invalid resolved username label char — AUTH-AUTH-INVALID-RESOLVED-USERNAME-LABEL-CHAR-FUNCTION-001
+
+Contract [auth-invalid-resolved-username-label-char-function.json](auth-invalid-resolved-username-label-char-function.json), producer
+`scripts/verify-auth-invalid-resolved-username-label-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidResolvedUsernameLabelChar(c) iff c is one of #, /, :, ? and backslash; every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| bounded-above | c above U+E007F implies not invalidResolvedUsernameLabelChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Auth: invalid auth token char — AUTH-AUTH-INVALID-AUTH-TOKEN-CHAR-FUNCTION-001
+
+Contract [auth-invalid-auth-token-char-function.json](auth-invalid-auth-token-char-function.json), producer
+`scripts/verify-auth-invalid-auth-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidAuthTokenChar(c) iff c is one of every character except: !, # to +, - to :, < to [ and ] to ~ |
+| upper-range-whole | c from U+007F upward implies invalidAuthTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Artist: is unsafe artist profile url char — AUTH-PROFILES-ARTIST-IS-UNSAFE-ARTIST-PROFILE-URL-CHAR-FUNCTION-001
+
+Contract [profiles-artist-is-unsafe-artist-profile-url-char-function.json](profiles-artist-is-unsafe-artist-profile-url-char-function.json), producer
+`scripts/verify-profiles-artist-is-unsafe-artist-profile-url-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeArtistProfileUrlChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| bounded-above | c above U+E007F implies not isUnsafeArtistProfileUrlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Academy: is unsafe academy platform char — AUTH-ROUTES-ACADEMY-IS-UNSAFE-ACADEMY-PLATFORM-CHAR-FUNCTION-001
+
+Contract [routes-academy-is-unsafe-academy-platform-char-function.json](routes-academy-is-unsafe-academy-platform-char-function.json), producer
+`scripts/verify-routes-academy-is-unsafe-academy-platform-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAcademyPlatformChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeAcademyPlatformChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Academy: is unsafe academy referral code blank char — AUTH-ROUTES-ACADEMY-IS-UNSAFE-ACADEMY-REFERRAL-CODE-BLANK-CHAR-FUNCTION-001
+
+Contract [routes-academy-is-unsafe-academy-referral-code-blank-char-function.json](routes-academy-is-unsafe-academy-referral-code-blank-char-function.json), producer
+`scripts/verify-routes-academy-is-unsafe-academy-referral-code-blank-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAcademyReferralCodeBlankChar(c) iff c is one of every character of general category Format; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeAcademyReferralCodeBlankChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialSync: is unsupported social sync caption char — SOCIAL-SERVER-SOCIAL-SYNC-IS-UNSUPPORTED-SOCIAL-SYNC-CAPTION-CHAR-FUNCTION-001
+
+Contract [server-social-sync-is-unsupported-social-sync-caption-char-function.json](server-social-sync-is-unsupported-social-sync-caption-char-function.json), producer
+`scripts/verify-server-social-sync-is-unsupported-social-sync-caption-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedSocialSyncCaptionChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsupportedSocialSyncCaptionChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAdmin: is unsupported admin audit char — ID-SERVER-ADMIN-IS-UNSUPPORTED-ADMIN-AUDIT-CHAR-FUNCTION-001
+
+Contract [server-admin-is-unsupported-admin-audit-char-function.json](server-admin-is-unsupported-admin-audit-char-function.json), producer
+`scripts/verify-server-admin-is-unsupported-admin-audit-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedAdminAuditChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| bounded-above | c above U+E007F implies not isUnsupportedAdminAuditChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAdmin: is unsupported admin whats app message char — ID-SERVER-ADMIN-IS-UNSUPPORTED-ADMIN-WHATS-APP-MESSAGE-CHAR-FUNCTION-001
+
+Contract [server-admin-is-unsupported-admin-whats-app-message-char-function.json](server-admin-is-unsupported-admin-whats-app-message-char-function.json), producer
+`scripts/verify-server-admin-is-unsupported-admin-whats-app-message-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedAdminWhatsAppMessageChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsupportedAdminWhatsAppMessageChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAdmin: is unsupported brain entry body char — ID-SERVER-ADMIN-IS-UNSUPPORTED-BRAIN-ENTRY-BODY-CHAR-FUNCTION-001
+
+Contract [server-admin-is-unsupported-brain-entry-body-char-function.json](server-admin-is-unsupported-brain-entry-body-char-function.json), producer
+`scripts/verify-server-admin-is-unsupported-brain-entry-body-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedBrainEntryBodyChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsupportedBrainEntryBodyChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: invalid password change auth token char — ID-SERVER-AUTH-INVALID-PASSWORD-CHANGE-AUTH-TOKEN-CHAR-FUNCTION-001
+
+Contract [server-auth-invalid-password-change-auth-token-char-function.json](server-auth-invalid-password-change-auth-token-char-function.json), producer
+`scripts/verify-server-auth-invalid-password-change-auth-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidPasswordChangeAuthTokenChar(c) iff c is one of every character except: !, # to +, - to :, < to [ and ] to ~ |
+| upper-range-whole | c from U+007F upward implies invalidPasswordChangeAuthTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: invalid login identifier char — ID-SERVER-AUTH-INVALID-LOGIN-IDENTIFIER-CHAR-FUNCTION-001
+
+Contract [server-auth-invalid-login-identifier-char-function.json](server-auth-invalid-login-identifier-char-function.json), producer
+`scripts/verify-server-auth-invalid-login-identifier-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidLoginIdentifierChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| bounded-above | c above U+E007F implies not invalidLoginIdentifierChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: invalid google subject char — ID-SERVER-AUTH-INVALID-GOOGLE-SUBJECT-CHAR-FUNCTION-001
+
+Contract [server-auth-invalid-google-subject-char-function.json](server-auth-invalid-google-subject-char-function.json), producer
+`scripts/verify-server-auth-invalid-google-subject-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidGoogleSubjectChar(c) iff c is one of every character except: ! to ~ |
+| upper-range-whole | c from U+007F upward implies invalidGoogleSubjectChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe checkout selector char — PRIV-SERVER-EXTRA-IS-UNSAFE-CHECKOUT-SELECTOR-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-checkout-selector-char-function.json](server-extra-is-unsafe-checkout-selector-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-checkout-selector-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeCheckoutSelectorChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeCheckoutSelectorChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe checkout target party char — PRIV-SERVER-EXTRA-IS-UNSAFE-CHECKOUT-TARGET-PARTY-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-checkout-target-party-char-function.json](server-extra-is-unsafe-checkout-target-party-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-checkout-target-party-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeCheckoutTargetPartyChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeCheckoutTargetPartyChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe inventory text char — PRIV-SERVER-EXTRA-IS-UNSAFE-INVENTORY-TEXT-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-inventory-text-char-function.json](server-extra-is-unsafe-inventory-text-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-inventory-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeInventoryTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsafeInventoryTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe room name char — PRIV-SERVER-EXTRA-IS-UNSAFE-ROOM-NAME-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-room-name-char-function.json](server-extra-is-unsafe-room-name-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-room-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeRoomNameChar(c) iff c is one of every character of general category Format; every character of general category Control except U+0009; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeRoomNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe asset search query char — PRIV-SERVER-EXTRA-IS-UNSAFE-ASSET-SEARCH-QUERY-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-asset-search-query-char-function.json](server-extra-is-unsafe-asset-search-query-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-asset-search-query-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAssetSearchQueryChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafeAssetSearchQueryChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsafe asset qr token char — PRIV-SERVER-EXTRA-IS-UNSAFE-ASSET-QR-TOKEN-CHAR-FUNCTION-001
+
+Contract [server-extra-is-unsafe-asset-qr-token-char-function.json](server-extra-is-unsafe-asset-qr-token-char-function.json), producer
+`scripts/verify-server-extra-is-unsafe-asset-qr-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeAssetQrTokenChar(c) iff c is one of every character except: ! to ~ |
+| upper-range-whole | c from U+007F upward implies isUnsafeAssetQrTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is graph node id atom — PRIV-SERVER-EXTRA-IS-GRAPH-NODE-ID-ATOM-FUNCTION-001
+
+Contract [server-extra-is-graph-node-id-atom-function.json](server-extra-is-graph-node-id-atom-function.json), producer
+`scripts/verify-server-extra-is-graph-node-id-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isGraphNodeIdAtom(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isGraphNodeIdAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerFanClub: invalid fan club inbox status char — ART-SERVER-FAN-CLUB-INVALID-FAN-CLUB-INBOX-STATUS-CHAR-FUNCTION-001
+
+Contract [server-fan-club-invalid-fan-club-inbox-status-char-function.json](server-fan-club-invalid-fan-club-inbox-status-char-function.json), producer
+`scripts/verify-server-fan-club-invalid-fan-club-inbox-status-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidFanClubInboxStatusChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not invalidFanClubInboxStatusChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is unsafe instagram media timestamp char — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNSAFE-INSTAGRAM-MEDIA-TIMESTAMP-CHAR-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-unsafe-instagram-media-timestamp-char-function.json](server-instagram-o-auth-is-unsafe-instagram-media-timestamp-char-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unsafe-instagram-media-timestamp-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeInstagramMediaTimestampChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| bounded-above | c above U+E007F implies not isUnsafeInstagramMediaTimestampChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInternships: is unsafe intern long text char — OPS-SERVER-INTERNSHIPS-IS-UNSAFE-INTERN-LONG-TEXT-CHAR-FUNCTION-001
+
+Contract [server-internships-is-unsafe-intern-long-text-char-function.json](server-internships-is-unsafe-intern-long-text-char-function.json), producer
+`scripts/verify-server-internships-is-unsafe-intern-long-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeInternLongTextChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsafeInternLongTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## EventDiscovery: is unsupported provider multiline char — EVT-SERVICES-EVENT-DISCOVERY-IS-UNSUPPORTED-PROVIDER-MULTILINE-CHAR-FUNCTION-001
+
+Contract [services-event-discovery-is-unsupported-provider-multiline-char-function.json](services-event-discovery-is-unsupported-provider-multiline-char-function.json), producer
+`scripts/verify-services-event-discovery-is-unsupported-provider-multiline-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedProviderMultilineChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsupportedProviderMultilineChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: is graph node id atom — MSG-SERVICES-FACEBOOK-MESSAGING-IS-GRAPH-NODE-ID-ATOM-FUNCTION-001
+
+Contract [services-facebook-messaging-is-graph-node-id-atom-function.json](services-facebook-messaging-is-graph-node-id-atom-function.json), producer
+`scripts/verify-services-facebook-messaging-is-graph-node-id-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isGraphNodeIdAtom(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isGraphNodeIdAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: is graph node id atom — MSG-SERVICES-INSTAGRAM-MESSAGING-IS-GRAPH-NODE-ID-ATOM-FUNCTION-001
+
+Contract [services-instagram-messaging-is-graph-node-id-atom-function.json](services-instagram-messaging-is-graph-node-id-atom-function.json), producer
+`scripts/verify-services-instagram-messaging-is-graph-node-id-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isGraphNodeIdAtom(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isGraphNodeIdAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramSync: is unsupported instagram media caption char — SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-UNSUPPORTED-INSTAGRAM-MEDIA-CAPTION-CHAR-FUNCTION-001
+
+Contract [services-instagram-sync-is-unsupported-instagram-media-caption-char-function.json](services-instagram-sync-is-unsupported-instagram-media-caption-char-function.json), producer
+`scripts/verify-services-instagram-sync-is-unsupported-instagram-media-caption-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedInstagramMediaCaptionChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not isUnsupportedInstagramMediaCaptionChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## LlmChat: invalid model reply char — SOCIAL-SERVICES-LLM-CHAT-INVALID-MODEL-REPLY-CHAR-FUNCTION-001
+
+Contract [services-llm-chat-invalid-model-reply-char-function.json](services-llm-chat-invalid-model-reply-char-function.json), producer
+`scripts/verify-services-llm-chat-invalid-model-reply-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidModelReplyChar(c) iff c is one of U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D |
+| bounded-above | c above U+E007F implies not invalidModelReplyChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Server: is unsafe phone char — PRIV-TRIALS-SERVER-IS-UNSAFE-PHONE-CHAR-FUNCTION-001
+
+Contract [trials-server-is-unsafe-phone-char-function.json](trials-server-is-unsafe-phone-char-function.json), producer
+`scripts/verify-trials-server-is-unsafe-phone-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafePhoneChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not isUnsafePhoneChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Server: invalid public text char — PRIV-TRIALS-SERVER-INVALID-PUBLIC-TEXT-CHAR-FUNCTION-001
+
+Contract [trials-server-invalid-public-text-char-function.json](trials-server-invalid-public-text-char-function.json), producer
+`scripts/verify-trials-server-invalid-public-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidPublicTextChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds except space; every character for which Data.Char.isSeparator holds except space |
+| bounded-above | c above U+E007F implies not invalidPublicTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## History: is unsafe stored whats app external id char — MSG-WHATS-APP-HISTORY-IS-UNSAFE-STORED-WHATS-APP-EXTERNAL-ID-CHAR-FUNCTION-001
+
+Contract [whats-app-history-is-unsafe-stored-whats-app-external-id-char-function.json](whats-app-history-is-unsafe-stored-whats-app-external-id-char-function.json), producer
+`scripts/verify-whats-app-history-is-unsafe-stored-whats-app-external-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from the
+tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsafeStoredWhatsAppExternalIdChar(c) iff c is one of every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| bounded-above | c above U+E007F implies not isUnsafeStoredWhatsAppExternalIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -2764,7 +4613,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 328 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 544 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -2789,7 +4638,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 148 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 256 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

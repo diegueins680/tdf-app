@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Source-derived contract of isUnquotedSecretValueEnd in TDF.Services.InstagramMessaging.
+
+The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read from
+the tables of base-4.20.2.0. An unrecognized shape fails closed. The rules on
+the whole value and what callers do with the verdict are outside this contract.
+"""
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
+import function_contract as fc  # noqa: E402
+
+CONTRACT = 'formal/system/services-instagram-messaging-is-unquoted-secret-value-end-function.json'
+SCRIPT = 'scripts/verify-services-instagram-messaging-is-unquoted-secret-value-end.py'
+SOURCE = 'tdf-hq/src/TDF/Services/InstagramMessaging.hs'
+MUTATIONS = (
+    ('listed-character-excluded',
+     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+     'isUnquotedSecretValueEnd ch = (\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  ) && ch /= \'&\'', 'character-set'),
+    ('last-code-point-accepted',
+     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'\\x10ffff\'', 'bounded-above'),
+)
+
+
+def build(m):
+    """Negated claims and witnesses. The right-hand sides restate the contract, not the source."""
+    import z3
+    character = m.variable('character', 'Char')
+    holds, c = m.call('isUnquotedSecretValueEnd', character).term, character.term
+    tables = fc.hs.unicode_tables()
+    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((38, 38), (44, 44), (93, 93), (125, 125))], fc.hs.within(c, tables['predicates']['isSpace']))
+    claims = {
+        'character-set': holds != listed,
+        'bounded-above': z3.And(c > 12288, holds),
+    }
+    witnesses = {
+        'listed-character-holds': z3.And(c == 38, holds),
+        'unlisted-character-does-not': z3.And(c == 65, z3.Not(holds)),
+    }
+    return claims, witnesses
+
+
+GENERATE = fc.problems(build, MUTATIONS)
+
+
+def problems(sources):
+    return GENERATE(sources[SOURCE])
+
+
+if __name__ == '__main__':
+    sys.exit(fc.main(__doc__, CONTRACT, SCRIPT, 'LIA', problems))
