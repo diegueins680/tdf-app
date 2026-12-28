@@ -13,8 +13,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 import function_contract as fc  # noqa: E402
 
-CONTRACT = 'formal/system/services-llm-chat-is-api-error-secret-atom-function.json'
-SCRIPT = 'scripts/verify-services-llm-chat-is-api-error-secret-atom.py'
+CONTRACT = 'formal/system/services-llm-chat-is-api-error-confidential-atom-function.json'
+SCRIPT = 'scripts/verify-services-llm-chat-is-api-error-confidential-atom.py'
 SOURCE = 'tdf-hq/src/TDF/Services/LlmChat.hs'
 MUTATIONS = (
     ('listed-character-excluded',

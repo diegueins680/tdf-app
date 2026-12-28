@@ -677,13 +677,13 @@ class ExtendedShapeTests(unittest.TestCase):
     def test_unicode_tables_are_consistent_and_read_only_for_their_resolver(self):
         import z3
         tables = hs.unicode_tables()
-        order = tables['categoryOrder']
+        order = tables['classOrder']
         self.assertEqual((order[0], order[-1], len(order)), ('UppercaseLetter', 'NotAssigned', 30))
-        self.assertEqual(set(tables['categories']), set(order))
+        self.assertEqual(set(tables['classes']), set(order))
 
         def points(ranges):
             return {point for low, high in ranges for point in range(low, high + 1)}
-        every = sorted((low, high) for ranges in tables['categories'].values() for low, high in ranges)
+        every = sorted((low, high) for ranges in tables['classes'].values() for low, high in ranges)
         self.assertEqual((every[0][0], every[-1][1]), (0, 0x10FFFF))
         self.assertTrue(all(first[1] + 1 == second[0] for first, second in zip(every, every[1:])))
         # The tests with a fixed definition agree with the table the compiler printed.
@@ -691,12 +691,12 @@ class ExtendedShapeTests(unittest.TestCase):
                  'isAscii': range(128), 'isControl': [*range(32), *range(127, 160)]}
         for name, expected in fixed.items():
             self.assertEqual(points(tables['predicates'][name]), set(expected), name)
-        self.assertEqual(points(tables['predicates']['isControl']), points(tables['categories']['Control']))
+        self.assertEqual(points(tables['predicates']['isControl']), points(tables['classes']['Control']))
         self.assertEqual(points(tables['predicates']['isSpace']),
-                         {9, 10, 11, 12, 13, 32, 160} | points(tables['categories']['Space']))
-        self.assertEqual(points(tables['categories']['LineSeparator']), {0x2028})
-        self.assertEqual(points(tables['categories']['ParagraphSeparator']), {0x2029})
-        self.assertTrue({0xAD, 0x200B, 0x200E, 0x202E, 0x2060, 0xFEFF} <= points(tables['categories']['Format']))
+                         {9, 10, 11, 12, 13, 32, 160} | points(tables['classes']['Space']))
+        self.assertEqual(points(tables['classes']['LineSeparator']), {0x2028})
+        self.assertEqual(points(tables['classes']['ParagraphSeparator']), {0x2029})
+        self.assertTrue({0xAD, 0x200B, 0x200E, 0x202E, 0x2060, 0xFEFF} <= points(tables['classes']['Format']))
         self.assertTrue({ord('a'), ord('Z'), ord('7'), 0xE9, 0x660, 0x4E2D} <= points(tables['predicates']['isAlphaNum']))
         self.assertFalse({ord('_'), ord(' '), ord('-'), 0x200B} & points(tables['predicates']['isAlphaNum']))
         character = z3.Int('character')

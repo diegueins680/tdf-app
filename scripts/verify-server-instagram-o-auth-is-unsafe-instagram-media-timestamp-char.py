@@ -32,7 +32,7 @@ def build(m):
     character = m.variable('character', 'Char')
     holds, c = m.call('isUnsafeInstagramMediaTimestampChar', character).term, character.term
     tables = fc.hs.unicode_tables()
-    listed = z3.Or(fc.hs.within(c, tables['categories']['Format']), fc.hs.within(c, tables['categories']['Control']), fc.hs.within(c, tables['predicates']['isSpace']), fc.hs.within(c, tables['predicates']['isSeparator']))
+    listed = z3.Or(fc.hs.within(c, tables['classes']['Format']), fc.hs.within(c, tables['classes']['Control']), fc.hs.within(c, tables['predicates']['isSpace']), fc.hs.within(c, tables['predicates']['isSeparator']))
     claims = {
         'character-set': holds != listed,
         'bounded-above': z3.And(c > 917631, holds),

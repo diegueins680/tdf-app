@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source-derived contract of isUnquotedApiErrorSecretValueEnd in TDF.Services.LlmChat.
+"""Source-derived contract of isUnquotedSecretValueEnd in TDF.Services.FacebookMessaging.
 
 The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from
@@ -13,16 +13,16 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 import function_contract as fc  # noqa: E402
 
-CONTRACT = 'formal/system/services-llm-chat-is-unquoted-api-error-secret-value-end-function.json'
-SCRIPT = 'scripts/verify-services-llm-chat-is-unquoted-api-error-secret-value-end.py'
-SOURCE = 'tdf-hq/src/TDF/Services/LlmChat.hs'
+CONTRACT = 'formal/system/services-facebook-messaging-is-unquoted-confidential-value-end-function.json'
+SCRIPT = 'scripts/verify-services-facebook-messaging-is-unquoted-confidential-value-end.py'
+SOURCE = 'tdf-hq/src/TDF/Services/FacebookMessaging.hs'
 MUTATIONS = (
     ('listed-character-excluded',
-     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
-     'isUnquotedApiErrorSecretValueEnd ch = (\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  ) && ch /= \'&\'', 'character-set'),
+     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+     'isUnquotedSecretValueEnd ch = (\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  ) && ch /= \'&\'', 'character-set'),
     ('last-code-point-accepted',
-     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
-     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'\\x10ffff\'', 'bounded-above'),
+     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'\\x10ffff\'', 'bounded-above'),
 )
 
 
@@ -30,9 +30,9 @@ def build(m):
     """Negated claims and witnesses. The right-hand sides restate the contract, not the source."""
     import z3
     character = m.variable('character', 'Char')
-    holds, c = m.call('isUnquotedApiErrorSecretValueEnd', character).term, character.term
+    holds, c = m.call('isUnquotedSecretValueEnd', character).term, character.term
     tables = fc.hs.unicode_tables()
-    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((38, 38), (44, 44), (59, 59), (93, 93), (125, 125))], fc.hs.within(c, tables['predicates']['isSpace']))
+    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((38, 38), (44, 44), (93, 93), (125, 125))], fc.hs.within(c, tables['predicates']['isSpace']))
     claims = {
         'character-set': holds != listed,
         'bounded-above': z3.And(c > 12288, holds),

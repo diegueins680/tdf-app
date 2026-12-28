@@ -13,8 +13,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 import function_contract as fc  # noqa: E402
 
-CONTRACT = 'formal/system/rag-store-is-open-ai-embedding-secret-atom-function.json'
-SCRIPT = 'scripts/verify-rag-store-is-open-ai-embedding-secret-atom.py'
+CONTRACT = 'formal/system/rag-store-is-open-ai-embedding-confidential-atom-function.json'
+SCRIPT = 'scripts/verify-rag-store-is-open-ai-embedding-confidential-atom.py'
 SOURCE = 'tdf-hq/src/TDF/RagStore.hs'
 MUTATIONS = (
     ('listed-character-excluded',

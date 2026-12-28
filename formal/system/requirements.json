@@ -48220,7 +48220,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-rag-store-is-open-ai-embedding-secret-atom.py"
+        "scripts/verify-rag-store-is-open-ai-embedding-confidential-atom.py"
       ],
       "status": "specified and implemented",
       "critical": true,
@@ -48287,7 +48287,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-rag-store-is-unquoted-open-ai-embedding-secret-value-end.py"
+        "scripts/verify-rag-store-is-unquoted-open-ai-embedding-confidential-value-end.py"
       ],
       "status": "specified and implemented",
       "critical": true,
@@ -50029,7 +50029,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-server-instagram-o-auth-is-unquoted-secret-value-end.py"
+        "scripts/verify-server-instagram-o-auth-is-unquoted-confidential-value-end.py"
       ],
       "status": "specified and implemented",
       "critical": true,
@@ -50766,7 +50766,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-services-facebook-messaging-is-unquoted-secret-value-end.py"
+        "scripts/verify-services-facebook-messaging-is-unquoted-confidential-value-end.py"
       ],
       "status": "specified and implemented",
       "critical": true,
@@ -51369,7 +51369,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-services-instagram-messaging-is-unquoted-secret-value-end.py"
+        "scripts/verify-services-instagram-messaging-is-unquoted-confidential-value-end.py"
       ],
       "status": "specified and implemented",
       "critical": true,
@@ -51503,7 +51503,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-services-llm-chat-is-api-error-secret-atom.py"
+        "scripts/verify-services-llm-chat-is-api-error-confidential-atom.py"
       ],
       "status": "specified and implemented",
       "critical": true,
@@ -51570,7 +51570,7 @@
         "scripts/test-function-suites.py"
       ],
       "formalModels": [
-        "scripts/verify-services-llm-chat-is-unquoted-api-error-secret-value-end.py"
+        "scripts/verify-services-llm-chat-is-unquoted-api-error-confidential-value-end.py"
       ],
       "status": "specified and implemented",
       "critical": true,

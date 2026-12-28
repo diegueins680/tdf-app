@@ -65,6 +65,27 @@ class CachedProducers:
 report.subprocess = CachedProducers()
 
 
+def solved_once(solve=report.solve, results={}, lock=threading.Lock()):
+    """The report's solver call, with the answer for each distinct input kept for the test run.
+
+    The answer depends only on the bytes of the input and on the solver, and a test that
+    changes an input changes its bytes, so it is decided again. A test that replaces the
+    solver's check is asked again as well, and its answers are kept apart. The tests build
+    many whole reports over the same retained inputs; each input is decided by Z3 once.
+    """
+    def cached(content):
+        import z3
+        key = (z3.Solver.check, bytes(content))
+        with lock:
+            if key not in results:
+                results[key] = solve(content)
+            return results[key]
+    return cached
+
+
+report.solve = solved_once()
+
+
 def sampled_suites():
     """Every hand-registered suite, and the first and last row of the generic table.
 

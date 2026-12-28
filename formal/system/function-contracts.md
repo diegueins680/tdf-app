@@ -3102,8 +3102,8 @@ callers do with the verdict are outside this contract.
 
 ## RagStore: is open ai embedding secret atom — AUTH-RAG-STORE-IS-OPEN-AI-EMBEDDING-SECRET-ATOM-FUNCTION-001
 
-Contract [rag-store-is-open-ai-embedding-secret-atom-function.json](rag-store-is-open-ai-embedding-secret-atom-function.json), producer
-`scripts/verify-rag-store-is-open-ai-embedding-secret-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [rag-store-is-open-ai-embedding-confidential-atom-function.json](rag-store-is-open-ai-embedding-confidential-atom-function.json), producer
+`scripts/verify-rag-store-is-open-ai-embedding-confidential-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 
@@ -3118,8 +3118,8 @@ callers do with the verdict are outside this contract.
 
 ## RagStore: is unquoted open ai embedding secret value end — AUTH-RAG-STORE-IS-UNQUOTED-OPEN-AI-EMBEDDING-SECRET-VALUE-END-FUNCTION-001
 
-Contract [rag-store-is-unquoted-open-ai-embedding-secret-value-end-function.json](rag-store-is-unquoted-open-ai-embedding-secret-value-end-function.json), producer
-`scripts/verify-rag-store-is-unquoted-open-ai-embedding-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [rag-store-is-unquoted-open-ai-embedding-confidential-value-end-function.json](rag-store-is-unquoted-open-ai-embedding-confidential-value-end-function.json), producer
+`scripts/verify-rag-store-is-unquoted-open-ai-embedding-confidential-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 
@@ -3534,8 +3534,8 @@ callers do with the verdict are outside this contract.
 
 ## ServerInstagramOAuth: is unquoted secret value end — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001
 
-Contract [server-instagram-o-auth-is-unquoted-secret-value-end-function.json](server-instagram-o-auth-is-unquoted-secret-value-end-function.json), producer
-`scripts/verify-server-instagram-o-auth-is-unquoted-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [server-instagram-o-auth-is-unquoted-confidential-value-end-function.json](server-instagram-o-auth-is-unquoted-confidential-value-end-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-unquoted-confidential-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 
@@ -3711,8 +3711,8 @@ callers do with the verdict are outside this contract.
 
 ## FacebookMessaging: is unquoted secret value end — MSG-SERVICES-FACEBOOK-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001
 
-Contract [services-facebook-messaging-is-unquoted-secret-value-end-function.json](services-facebook-messaging-is-unquoted-secret-value-end-function.json), producer
-`scripts/verify-services-facebook-messaging-is-unquoted-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [services-facebook-messaging-is-unquoted-confidential-value-end-function.json](services-facebook-messaging-is-unquoted-confidential-value-end-function.json), producer
+`scripts/verify-services-facebook-messaging-is-unquoted-confidential-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 
@@ -3855,8 +3855,8 @@ callers do with the verdict are outside this contract.
 
 ## InstagramMessaging: is unquoted secret value end — MSG-SERVICES-INSTAGRAM-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001
 
-Contract [services-instagram-messaging-is-unquoted-secret-value-end-function.json](services-instagram-messaging-is-unquoted-secret-value-end-function.json), producer
-`scripts/verify-services-instagram-messaging-is-unquoted-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [services-instagram-messaging-is-unquoted-confidential-value-end-function.json](services-instagram-messaging-is-unquoted-confidential-value-end-function.json), producer
+`scripts/verify-services-instagram-messaging-is-unquoted-confidential-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 
@@ -3887,8 +3887,8 @@ callers do with the verdict are outside this contract.
 
 ## LlmChat: is api error secret atom — SOCIAL-SERVICES-LLM-CHAT-IS-API-ERROR-SECRET-ATOM-FUNCTION-001
 
-Contract [services-llm-chat-is-api-error-secret-atom-function.json](services-llm-chat-is-api-error-secret-atom-function.json), producer
-`scripts/verify-services-llm-chat-is-api-error-secret-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [services-llm-chat-is-api-error-confidential-atom-function.json](services-llm-chat-is-api-error-confidential-atom-function.json), producer
+`scripts/verify-services-llm-chat-is-api-error-confidential-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 
@@ -3903,8 +3903,8 @@ callers do with the verdict are outside this contract.
 
 ## LlmChat: is unquoted api error secret value end — SOCIAL-SERVICES-LLM-CHAT-IS-UNQUOTED-API-ERROR-SECRET-VALUE-END-FUNCTION-001
 
-Contract [services-llm-chat-is-unquoted-api-error-secret-value-end-function.json](services-llm-chat-is-unquoted-api-error-secret-value-end-function.json), producer
-`scripts/verify-services-llm-chat-is-unquoted-api-error-secret-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
+Contract [services-llm-chat-is-unquoted-api-error-confidential-value-end-function.json](services-llm-chat-is-unquoted-api-error-confidential-value-end-function.json), producer
+`scripts/verify-services-llm-chat-is-unquoted-api-error-confidential-value-end.py`. The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from the
 tables of base-4.20.2.0.
 

@@ -60,7 +60,7 @@ def identical(left, right):
     for one, other in ((left, right), (right, left)):
         if isinstance(one, Category) and not isinstance(other, Category) and z3.is_int_value(other.term):
             tables = unicode_tables()
-            return within(one.character, tables['categories'][tables['categoryOrder'][other.term.as_long()]])
+            return within(one.character, tables['classes'][tables['classOrder'][other.term.as_long()]])
     return left.term == right.term
 
 
@@ -318,7 +318,11 @@ def unicode_tables():
     if not _TABLES:
         import json
         from pathlib import Path
-        _TABLES.append(json.loads((Path(__file__).resolve().parent/'unicode_tables.json').read_text()))
+        tables = json.loads((Path(__file__).resolve().parent/'unicode_tables.json').read_text())
+        if len(tables['classOrder']) != len(tables['classRanges']):
+            raise Unsupported('The category table does not give one list of ranges per category')
+        tables['classes'] = dict(zip(tables['classOrder'], tables['classRanges']))
+        _TABLES.append(tables)
     return _TABLES[0]
 
 
@@ -333,8 +337,8 @@ def category_of(character):
     """Position of the general category of `character` in GeneralCategory's declaration order."""
     import z3
     tables = unicode_tables()
-    order = tables['categoryOrder']
-    runs = sorted((low, high, order.index(name)) for name, ranges in tables['categories'].items()
+    order = tables['classOrder']
+    runs = sorted((low, high, order.index(name)) for name, ranges in tables['classes'].items()
                   for low, high in ranges)
     if runs[0][0] != 0 or runs[-1][1] != 0x10FFFF or any(a[1] + 1 != b[0] for a, b in zip(runs, runs[1:])):
         raise Unsupported('The category table does not cover every code point exactly once')
@@ -381,7 +385,7 @@ def characters(tables=False):
 
 def categories():
     """Constructors of Data.Char.GeneralCategory, in declaration order."""
-    return enumeration('GeneralCategory', unicode_tables()['categoryOrder'])
+    return enumeration('GeneralCategory', unicode_tables()['classOrder'])
 
 
 def from_integer(kind):

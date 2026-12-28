@@ -32,7 +32,7 @@ def build(m):
     character = m.variable('character', 'Char')
     holds, c = m.call('isUnsupportedAdminWhatsAppMessageChar', character).term, character.term
     tables = fc.hs.unicode_tables()
-    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((8232, 8233),)], fc.hs.within(c, tables['categories']['Format']), z3.And(fc.hs.within(c, tables['categories']['Control']), c != 9, c != 10, c != 13))
+    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((8232, 8233),)], fc.hs.within(c, tables['classes']['Format']), z3.And(fc.hs.within(c, tables['classes']['Control']), c != 9, c != 10, c != 13))
     claims = {
         'character-set': holds != listed,
         'bounded-above': z3.And(c > 917631, holds),

@@ -32,7 +32,7 @@ def build(m):
     character = m.variable('character', 'Char')
     holds, c = m.call('invalidHeaderValueChar', character).term, character.term
     tables = fc.hs.unicode_tables()
-    listed = z3.Or(fc.hs.within(c, tables['categories']['Control']), fc.hs.within(c, tables['predicates']['isSpace']))
+    listed = z3.Or(fc.hs.within(c, tables['classes']['Control']), fc.hs.within(c, tables['predicates']['isSpace']))
     claims = {
         'character-set': holds != listed,
         'bounded-above': z3.And(c > 12288, holds),

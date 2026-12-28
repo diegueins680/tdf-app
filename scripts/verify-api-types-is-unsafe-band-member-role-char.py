@@ -32,7 +32,7 @@ def build(m):
     character = m.variable('character', 'Char')
     holds, c = m.call('isUnsafeBandMemberRoleChar', character).term, character.term
     tables = fc.hs.unicode_tables()
-    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((8232, 8233),)], fc.hs.within(c, tables['categories']['Format']), fc.hs.within(c, tables['categories']['Control']))
+    listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((8232, 8233),)], fc.hs.within(c, tables['classes']['Format']), fc.hs.within(c, tables['classes']['Control']))
     claims = {
         'character-set': holds != listed,
         'bounded-above': z3.And(c > 917631, holds),

@@ -32,7 +32,7 @@ def build(m):
     character = m.variable('character', 'Char')
     holds, c = m.call('unsafeTextCharacter', character).term, character.term
     tables = fc.hs.unicode_tables()
-    listed = z3.Or(fc.hs.within(c, tables['categories']['Control']), z3.And(fc.hs.within(c, tables['predicates']['isSpace']), c != 32))
+    listed = z3.Or(fc.hs.within(c, tables['classes']['Control']), z3.And(fc.hs.within(c, tables['predicates']['isSpace']), c != 32))
     claims = {
         'character-set': holds != listed,
         'bounded-above': z3.And(c > 12288, holds),

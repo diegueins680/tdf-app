@@ -904,11 +904,11 @@ GENERIC_FUNCTION_SUITES = {
         ('character-set', 'ascii-only'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'accented-letter-accepted')),
-    'ragstoreisopenaiembeddingsecretatom': ('AUTH-RAG-STORE-IS-OPEN-AI-EMBEDDING-SECRET-ATOM-FUNCTION-001', 'rag-store-is-open-ai-embedding-secret-atom',
+    'ragstoreisopenaiembeddingsecretatom': ('AUTH-RAG-STORE-IS-OPEN-AI-EMBEDDING-SECRET-ATOM-FUNCTION-001', 'rag-store-is-open-ai-embedding-confidential-atom',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
-    'ragstoreisunquotedopenaiembeddingsecretvalueend': ('AUTH-RAG-STORE-IS-UNQUOTED-OPEN-AI-EMBEDDING-SECRET-VALUE-END-FUNCTION-001', 'rag-store-is-unquoted-open-ai-embedding-secret-value-end',
+    'ragstoreisunquotedopenaiembeddingsecretvalueend': ('AUTH-RAG-STORE-IS-UNQUOTED-OPEN-AI-EMBEDDING-SECRET-VALUE-END-FUNCTION-001', 'rag-store-is-unquoted-open-ai-embedding-confidential-value-end',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
@@ -1012,7 +1012,7 @@ GENERIC_FUNCTION_SUITES = {
         ('character-set', 'upper-range-whole'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-excluded')),
-    'serverinstagramoauthisunquotedsecretvalueend': ('AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001', 'server-instagram-o-auth-is-unquoted-secret-value-end',
+    'serverinstagramoauthisunquotedsecretvalueend': ('AUTH-SERVER-INSTAGRAM-O-AUTH-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001', 'server-instagram-o-auth-is-unquoted-confidential-value-end',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
@@ -1056,7 +1056,7 @@ GENERIC_FUNCTION_SUITES = {
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
-    'servicesfacebookmessagingisunquotedsecretvalueend': ('MSG-SERVICES-FACEBOOK-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001', 'services-facebook-messaging-is-unquoted-secret-value-end',
+    'servicesfacebookmessagingisunquotedsecretvalueend': ('MSG-SERVICES-FACEBOOK-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001', 'services-facebook-messaging-is-unquoted-confidential-value-end',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
@@ -1092,7 +1092,7 @@ GENERIC_FUNCTION_SUITES = {
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
-    'servicesinstagrammessagingisunquotedsecretvalueend': ('MSG-SERVICES-INSTAGRAM-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001', 'services-instagram-messaging-is-unquoted-secret-value-end',
+    'servicesinstagrammessagingisunquotedsecretvalueend': ('MSG-SERVICES-INSTAGRAM-MESSAGING-IS-UNQUOTED-SECRET-VALUE-END-FUNCTION-001', 'services-instagram-messaging-is-unquoted-confidential-value-end',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
@@ -1100,11 +1100,11 @@ GENERIC_FUNCTION_SUITES = {
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
-    'servicesllmchatisapierrorsecretatom': ('SOCIAL-SERVICES-LLM-CHAT-IS-API-ERROR-SECRET-ATOM-FUNCTION-001', 'services-llm-chat-is-api-error-secret-atom',
+    'servicesllmchatisapierrorsecretatom': ('SOCIAL-SERVICES-LLM-CHAT-IS-API-ERROR-SECRET-ATOM-FUNCTION-001', 'services-llm-chat-is-api-error-confidential-atom',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
-    'servicesllmchatisunquotedapierrorsecretvalueend': ('SOCIAL-SERVICES-LLM-CHAT-IS-UNQUOTED-API-ERROR-SECRET-VALUE-END-FUNCTION-001', 'services-llm-chat-is-unquoted-api-error-secret-value-end',
+    'servicesllmchatisunquotedapierrorsecretvalueend': ('SOCIAL-SERVICES-LLM-CHAT-IS-UNQUOTED-API-ERROR-SECRET-VALUE-END-FUNCTION-001', 'services-llm-chat-is-unquoted-api-error-confidential-value-end',
         ('character-set', 'bounded-above'),
         ('listed-character-holds', 'unlisted-character-does-not'),
         ('listed-character-excluded', 'last-code-point-accepted')),
@@ -1500,7 +1500,6 @@ def render(report):
 
 
 def replay_smt(directory, artifacts, expectations, complete=True):
-    import z3
     identities = [a['id'] for a in artifacts]
     if (len(identities) != len(set(identities)) or not set(identities) <= set(expectations)
             or (complete and set(identities) != set(expectations))):
@@ -1518,14 +1517,21 @@ def replay_smt(directory, artifacts, expectations, complete=True):
         content = path.read_bytes()
         if sha(content) != artifact['sha256']:
             raise ValueError('SMT input digest mismatch')
-        solver = z3.Solver()
-        solver.set(timeout=30_000)
-        solver.from_string(content.decode())
-        result = solver.check()
-        replay.append({'id': artifact['id'], 'expected': expected, 'result': str(result),
-                       'model': str(solver.model()) if result == z3.sat else None,
-                       'reasonUnknown': solver.reason_unknown() if result == z3.unknown else None})
+        result, model, reason = solve(content)
+        replay.append({'id': artifact['id'], 'expected': expected, 'result': result,
+                       'model': model, 'reasonUnknown': reason})
     return replay
+
+
+def solve(content):
+    """(result, model, reason unknown) of one retained solver input, decided here by Z3."""
+    import z3
+    solver = z3.Solver()
+    solver.set(timeout=30_000)
+    solver.from_string(content.decode())
+    result = solver.check()
+    return (str(result), str(solver.model()) if result == z3.sat else None,
+            solver.reason_unknown() if result == z3.unknown else None)
 
 
 def validate_arithmetic_source(receipt, provenance):

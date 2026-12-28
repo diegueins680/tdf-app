@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source-derived contract of isUnquotedSecretValueEnd in TDF.Services.FacebookMessaging.
+"""Source-derived contract of isUnquotedSecretValueEnd in TDF.ServerInstagramOAuth.
 
 The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from
@@ -13,9 +13,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 import function_contract as fc  # noqa: E402
 
-CONTRACT = 'formal/system/services-facebook-messaging-is-unquoted-secret-value-end-function.json'
-SCRIPT = 'scripts/verify-services-facebook-messaging-is-unquoted-secret-value-end.py'
-SOURCE = 'tdf-hq/src/TDF/Services/FacebookMessaging.hs'
+CONTRACT = 'formal/system/server-instagram-o-auth-is-unquoted-confidential-value-end-function.json'
+SCRIPT = 'scripts/verify-server-instagram-o-auth-is-unquoted-confidential-value-end.py'
+SOURCE = 'tdf-hq/src/TDF/ServerInstagramOAuth.hs'
 MUTATIONS = (
     ('listed-character-excluded',
      'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',

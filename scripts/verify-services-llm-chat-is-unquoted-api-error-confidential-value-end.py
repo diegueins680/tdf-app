@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source-derived contract of isUnquotedOpenAIEmbeddingSecretValueEnd in TDF.RagStore.
+"""Source-derived contract of isUnquotedApiErrorSecretValueEnd in TDF.Services.LlmChat.
 
 The character ranges over every code point from 0 to 1114111; characters are
 compared by code point, and the tests of Data.Char the body uses are read from
@@ -13,16 +13,16 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 import function_contract as fc  # noqa: E402
 
-CONTRACT = 'formal/system/rag-store-is-unquoted-open-ai-embedding-secret-value-end-function.json'
-SCRIPT = 'scripts/verify-rag-store-is-unquoted-open-ai-embedding-secret-value-end.py'
-SOURCE = 'tdf-hq/src/TDF/RagStore.hs'
+CONTRACT = 'formal/system/services-llm-chat-is-unquoted-api-error-confidential-value-end-function.json'
+SCRIPT = 'scripts/verify-services-llm-chat-is-unquoted-api-error-confidential-value-end.py'
+SOURCE = 'tdf-hq/src/TDF/Services/LlmChat.hs'
 MUTATIONS = (
     ('listed-character-excluded',
-     'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
-     'isUnquotedOpenAIEmbeddingSecretValueEnd ch = (\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  ) && ch /= \'&\'', 'character-set'),
+     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+     'isUnquotedApiErrorSecretValueEnd ch = (\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  ) && ch /= \'&\'', 'character-set'),
     ('last-code-point-accepted',
-     'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
-     'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'\\x10ffff\'', 'bounded-above'),
+     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'\\x10ffff\'', 'bounded-above'),
 )
 
 
@@ -30,7 +30,7 @@ def build(m):
     """Negated claims and witnesses. The right-hand sides restate the contract, not the source."""
     import z3
     character = m.variable('character', 'Char')
-    holds, c = m.call('isUnquotedOpenAIEmbeddingSecretValueEnd', character).term, character.term
+    holds, c = m.call('isUnquotedApiErrorSecretValueEnd', character).term, character.term
     tables = fc.hs.unicode_tables()
     listed = z3.Or(*[z3.And(c >= low, c <= high) for low, high in ((38, 38), (44, 44), (59, 59), (93, 93), (125, 125))], fc.hs.within(c, tables['predicates']['isSpace']))
     claims = {
