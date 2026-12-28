@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 101 requirements below are different in kind. Each
+no proof covers that much. The 148 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -115,6 +115,53 @@ completely, for every input in the declared domain.
 | AUTH-THROTTLE-LOCKED-OUT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleLockedOut`, `TDF.Auth.Throttle.authThrottleLimit` | `locked-at-the-limit`, `not-locked-below-five` | AUTH-CREDENTIAL-INTAKE-001 |
 | AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.authThrottleOverLimit`, `TDF.Auth.Throttle.authThrottleLimit` | `over-beyond-the-limit`, `limit-itself-served` | AUTH-CREDENTIAL-INTAKE-001 |
 | AUTH-LOGIN-COUNTER-LIMIT-FUNCTION-001 | `TDF.Auth.Throttle.loginCounterLimit` | `listed-limits`, `wider-counter-not-lower` | AUTH-CREDENTIAL-INTAKE-001 |
+| INTEG-API-CALENDAR-IS-CALENDAR-ID-URL-DELIMITER-FUNCTION-001 | `TDF.API.Calendar.isCalendarIdUrlDelimiter` | `character-set`, `ascii-only` | INTEG-GOOGLE-CALENDAR-001 |
+| EVT-API-SOCIAL-EVENTS-API-IS-PATH-SEPARATOR-FUNCTION-001 | `TDF.API.SocialEventsAPI.isPathSeparator` | `character-set`, `ascii-only` | EVT-TICKET-MANUAL-001 |
+| EVT-API-SOCIAL-EVENTS-API-IS-URL-DELIMITER-UPLOAD-NAME-CHAR-FUNCTION-001 | `TDF.API.SocialEventsAPI.isUrlDelimiterUploadNameChar` | `character-set`, `ascii-only` | EVT-TICKET-MANUAL-001 |
+| AUTH-API-TYPES-IS-META-REPLY-GRAPH-NODE-ID-CHAR-FUNCTION-001 | `TDF.API.Types.isMetaReplyGraphNodeIdChar`, `TDF.API.Types.isMetaReplyGraphNodeIdAtom` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-META-REPLY-GRAPH-NODE-ID-ATOM-FUNCTION-001 | `TDF.API.Types.isMetaReplyGraphNodeIdAtom` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-ASCII-META-REPLY-IDENTIFIER-CHAR-FUNCTION-001 | `TDF.API.Types.isAsciiMetaReplyIdentifierChar` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-UNSUPPORTED-META-REPLY-CONTROL-FUNCTION-001 | `TDF.API.Types.isUnsupportedMetaReplyControl` | `character-set`, `bounded-above` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-MARKETPLACE-PHONE-DIGIT-FUNCTION-001 | `TDF.API.Types.isMarketplacePhoneDigit` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.API.Types.isValidMarketplaceEmailLocalChar`, `TDF.API.Types.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.API.Types.isValidMarketplaceEmailDomainChar`, `TDF.API.Types.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-PAY-PAL-CAPTURE-PAYPAL-ID-ATOM-FUNCTION-001 | `TDF.API.Types.isPayPalCapturePaypalIdAtom`, `TDF.API.Types.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-PAY-PAL-CAPTURE-PAYPAL-ID-CHAR-FUNCTION-001 | `TDF.API.Types.isPayPalCapturePaypalIdChar`, `TDF.API.Types.isPayPalCapturePaypalIdAtom`, `TDF.API.Types.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-IS-ASCII-DIGIT-CHAR-FUNCTION-001 | `TDF.API.Types.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-WEBHOOK-001 |
+| PRIV-API-WHATS-APP-IS-VALID-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.API.WhatsApp.isValidEmailLocalChar` | `character-set`, `ascii-only` | PRIV-WHATSAPP-001 |
+| AUTH-CONFIG-IS-ASCII-DIGIT-FUNCTION-001 | `TDF.Config.isAsciiDigit` | `character-set`, `ascii-only` | AUTH-CORS-001 |
+| COURSE-COURSE-PHONE-IS-ASCII-DIGIT-FUNCTION-001 | `TDF.CoursePhone.isAsciiDigit` | `character-set`, `ascii-only` | COURSE-ENROLL-001 |
+| COURSE-COURSES-METADATA-IS-ASCII-PHONE-DIGIT-FUNCTION-001 | `TDF.Courses.Metadata.isAsciiPhoneDigit` | `character-set`, `ascii-only` | COURSE-ENROLL-001 |
+| PRIV-COURSES-PUBLIC-METADATA-IS-ASCII-PHONE-DIGIT-FUNCTION-001 | `TDF.Courses.PublicMetadata.isAsciiPhoneDigit` | `character-set`, `ascii-only` | PRIV-RAG-001 |
+| EVT-DTO-SOCIAL-EVENTS-DTO-IS-ASCII-DIGIT-TEXT-FUNCTION-001 | `TDF.DTO.SocialEventsDTO.isAsciiDigitText` | `character-set`, `ascii-only` | EVT-TICKET-MANUAL-001 |
+| AUTH-PROFILES-ARTIST-IS-ARTIST-PROFILE-SLUG-CHAR-FUNCTION-001 | `TDF.Profiles.Artist.isArtistProfileSlugChar`, `TDF.Profiles.Artist.isArtistProfileSlugAtom` | `character-set`, `ascii-only` | AUTH-ARTIST-INVITE-001 |
+| PRIV-PUBLIC-URL-IS-VALID-EMAIL-DOMAIN-CHAR-FUNCTION-001 | `TDF.PublicUrl.isValidEmailDomainChar` | `character-set`, `ascii-only` | PRIV-RAG-001 |
+| AUTH-ROUTES-ACADEMY-IS-ACADEMY-SLUG-CHAR-FUNCTION-001 | `TDF.Routes.Academy.isAcademySlugChar`, `TDF.Routes.Academy.isAcademySlugAtom` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| PAY-SERVER-MUSIC-RELEASE-COMMERCE-IS-ASCII-UPPER-FUNCTION-001 | `TDF.Server.MusicReleaseCommerce.isAsciiUpper` | `character-set`, `ascii-only` | PAY-MUSIC-DOWNLOAD-001 |
+| ID-SERVER-AUTH-IS-ASCII-PHONE-DIGIT-FUNCTION-001 | `TDF.ServerAuth.isAsciiPhoneDigit` | `character-set`, `ascii-only` | ID-ARTIST-CLAIM-001 |
+| PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-EMAIL-LOCAL-CHAR-FUNCTION-001 | `TDF.ServerExtra.isValidCheckoutHolderEmailLocalChar` | `character-set`, `ascii-only` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-DOMAIN-CHAR-FUNCTION-001 | `TDF.ServerExtra.isValidCheckoutHolderDomainChar` | `character-set`, `ascii-only` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-UNSUPPORTED-MESSAGE-CONTROL-FUNCTION-001 | `TDF.ServerExtra.isUnsupportedMessageControl` | `character-set`, `bounded-above` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001 | `TDF.ServerExtra.isGraphNodeIdChar`, `TDF.ServerExtra.isGraphNodeIdAtom` | `character-set`, `ascii-only` | PRIV-WEBHOOK-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-INSTAGRAM-USERNAME-CHAR-FUNCTION-001 | `TDF.ServerInstagramOAuth.isInstagramUsernameChar`, `TDF.ServerInstagramOAuth.isInstagramUsernameAtom` | `character-set`, `ascii-only` | AUTH-SOCIAL-OAUTH-001 |
+| AUTH-SERVER-INSTAGRAM-O-AUTH-IS-ASCII-DIGIT-FUNCTION-001 | `TDF.ServerInstagramOAuth.isAsciiDigit` | `character-set`, `ascii-only` | AUTH-SOCIAL-OAUTH-001 |
+| MEDIA-SERVER-LIVE-SESSIONS-IS-PATH-SEPARATOR-FUNCTION-001 | `TDF.ServerLiveSessions.isPathSeparator` | `character-set`, `ascii-only` | MEDIA-PERSIST-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HEADER-TEXT-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.invalidHeaderTextChar` | `character-set`, `upper-range-whole` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.invalidMessageBodyControlChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001 | `TDF.Services.FacebookMessaging.isGraphNodeIdChar`, `TDF.Services.FacebookMessaging.isGraphNodeIdAtom` | `character-set`, `ascii-only` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001 | `TDF.Services.InstagramMessaging.invalidMessageBodyControlChar` | `character-set`, `bounded-above` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001 | `TDF.Services.InstagramMessaging.isGraphNodeIdChar`, `TDF.Services.InstagramMessaging.isGraphNodeIdAtom` | `character-set`, `ascii-only` | MSG-STAFF-OUTBOUND-001 |
+| SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-VISIBLE-ASCII-TOKEN-CHAR-FUNCTION-001 | `TDF.Services.InstagramSync.isVisibleAsciiTokenChar` | `character-set`, `ascii-only` | SOCIAL-STAFF-TOOLS-001 |
+| AUTH-SERVICES-STRIPE-IS-STRIPE-ID-CHAR-FUNCTION-001 | `TDF.Services.Stripe.isStripeIdChar`, `TDF.Services.Stripe.isAsciiLowerChar`, `TDF.Services.Stripe.isAsciiUpperChar`, `TDF.Services.Stripe.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| AUTH-SERVICES-STRIPE-IS-ASCII-LOWER-CHAR-FUNCTION-001 | `TDF.Services.Stripe.isAsciiLowerChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| AUTH-SERVICES-STRIPE-IS-ASCII-UPPER-CHAR-FUNCTION-001 | `TDF.Services.Stripe.isAsciiUpperChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| AUTH-SERVICES-STRIPE-IS-ASCII-DIGIT-CHAR-FUNCTION-001 | `TDF.Services.Stripe.isAsciiDigitChar` | `character-set`, `ascii-only` | AUTH-PUBLIC-001 |
+| MSG-WHATS-APP-CLIENT-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001 | `TDF.WhatsApp.Client.invalidMessageBodyControlChar` | `character-set`, `bounded-above` | MSG-ADMIN-WHATSAPP-001 |
+| MSG-WHATS-APP-CLIENT-IS-ASCII-DIGIT-FUNCTION-001 | `TDF.WhatsApp.Client.isAsciiDigit` | `character-set`, `ascii-only` | MSG-ADMIN-WHATSAPP-001 |
+| MSG-WHATS-APP-CLIENT-IS-VISIBLE-ASCII-HEADER-CHAR-FUNCTION-001 | `TDF.WhatsApp.Client.isVisibleAsciiHeaderChar` | `character-set`, `ascii-only` | MSG-ADMIN-WHATSAPP-001 |
+| MSG-WHATS-APP-HISTORY-IS-ASCII-DIGIT-FUNCTION-001 | `TDF.WhatsApp.History.isAsciiDigit` | `character-set`, `ascii-only` | MSG-WHATSAPP-REDELIVERY-001 |
+| MSG-WHATS-APP-HISTORY-IS-WHATS-APP-DELIVERY-STATUS-CHAR-FUNCTION-001 | `TDF.WhatsApp.History.isWhatsAppDeliveryStatusChar`, `TDF.WhatsApp.History.isAsciiLower`, `TDF.WhatsApp.History.isAsciiDigit` | `character-set`, `ascii-only` | MSG-WHATSAPP-REDELIVERY-001 |
+| MSG-WHATS-APP-HISTORY-IS-ASCII-LOWER-FUNCTION-001 | `TDF.WhatsApp.History.isAsciiLower` | `character-set`, `ascii-only` | MSG-WHATSAPP-REDELIVERY-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -1940,6 +1987,760 @@ Witnesses: ten for identifier at address; hundred for identifier. Controls: addr
 below pair; thousand for identifier. How the address and the identifier of a request
 are derived and which counters a request touches are outside this contract.
 
+## Calendar: is calendar id url delimiter — INTEG-API-CALENDAR-IS-CALENDAR-ID-URL-DELIMITER-FUNCTION-001
+
+Contract [api-calendar-is-calendar-id-url-delimiter-function.json](api-calendar-is-calendar-id-url-delimiter-function.json), producer
+`scripts/verify-api-calendar-is-calendar-id-url-delimiter.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isCalendarIdUrlDelimiter(c) iff c is one of / and ? |
+| ascii-only | c beyond code point 127 implies not isCalendarIdUrlDelimiter(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialEventsAPI: is path separator — EVT-API-SOCIAL-EVENTS-API-IS-PATH-SEPARATOR-FUNCTION-001
+
+Contract [api-social-events-api-is-path-separator-function.json](api-social-events-api-is-path-separator-function.json), producer
+`scripts/verify-api-social-events-api-is-path-separator.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPathSeparator(c) iff c is one of / and backslash |
+| ascii-only | c beyond code point 127 implies not isPathSeparator(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialEventsAPI: is url delimiter upload name char — EVT-API-SOCIAL-EVENTS-API-IS-URL-DELIMITER-UPLOAD-NAME-CHAR-FUNCTION-001
+
+Contract [api-social-events-api-is-url-delimiter-upload-name-char-function.json](api-social-events-api-is-url-delimiter-upload-name-char-function.json), producer
+`scripts/verify-api-social-events-api-is-url-delimiter-upload-name-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUrlDelimiterUploadNameChar(c) iff c is one of #, % and ? |
+| ascii-only | c beyond code point 127 implies not isUrlDelimiterUploadNameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is meta reply graph node id char — AUTH-API-TYPES-IS-META-REPLY-GRAPH-NODE-ID-CHAR-FUNCTION-001
+
+Contract [api-types-is-meta-reply-graph-node-id-char-function.json](api-types-is-meta-reply-graph-node-id-char-function.json), producer
+`scripts/verify-api-types-is-meta-reply-graph-node-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isMetaReplyGraphNodeIdAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isMetaReplyGraphNodeIdChar(c) iff c is one of - to ., 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isMetaReplyGraphNodeIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is meta reply graph node id atom — AUTH-API-TYPES-IS-META-REPLY-GRAPH-NODE-ID-ATOM-FUNCTION-001
+
+Contract [api-types-is-meta-reply-graph-node-id-atom-function.json](api-types-is-meta-reply-graph-node-id-atom-function.json), producer
+`scripts/verify-api-types-is-meta-reply-graph-node-id-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isMetaReplyGraphNodeIdAtom(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isMetaReplyGraphNodeIdAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is ascii meta reply identifier char — AUTH-API-TYPES-IS-ASCII-META-REPLY-IDENTIFIER-CHAR-FUNCTION-001
+
+Contract [api-types-is-ascii-meta-reply-identifier-char-function.json](api-types-is-ascii-meta-reply-identifier-char-function.json), producer
+`scripts/verify-api-types-is-ascii-meta-reply-identifier-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiMetaReplyIdentifierChar(c) iff c is one of U+0000 to U+007F |
+| ascii-only | c beyond code point 127 implies not isAsciiMetaReplyIdentifierChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is unsupported meta reply control — AUTH-API-TYPES-IS-UNSUPPORTED-META-REPLY-CONTROL-FUNCTION-001
+
+Contract [api-types-is-unsupported-meta-reply-control-function.json](api-types-is-unsupported-meta-reply-control-function.json), producer
+`scripts/verify-api-types-is-unsupported-meta-reply-control.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedMetaReplyControl(c) iff c is one of U+0000 to U+0008, U+000B to U+000C, U+000E to U+001F and U+007F to U+009F |
+| bounded-above | c above U+009F implies not isUnsupportedMetaReplyControl(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is marketplace phone digit — AUTH-API-TYPES-IS-MARKETPLACE-PHONE-DIGIT-FUNCTION-001
+
+Contract [api-types-is-marketplace-phone-digit-function.json](api-types-is-marketplace-phone-digit-function.json), producer
+`scripts/verify-api-types-is-marketplace-phone-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isMarketplacePhoneDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isMarketplacePhoneDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is valid marketplace email local char — AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [api-types-is-valid-marketplace-email-local-char-function.json](api-types-is-valid-marketplace-email-local-char-function.json), producer
+`scripts/verify-api-types-is-valid-marketplace-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isAsciiDigitChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidMarketplaceEmailLocalChar(c) iff c is one of !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~ |
+| ascii-only | c beyond code point 127 implies not isValidMarketplaceEmailLocalChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is valid marketplace email domain char — AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [api-types-is-valid-marketplace-email-domain-char-function.json](api-types-is-valid-marketplace-email-domain-char-function.json), producer
+`scripts/verify-api-types-is-valid-marketplace-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isAsciiDigitChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidMarketplaceEmailDomainChar(c) iff c is one of -, 0 to 9 and a to z |
+| ascii-only | c beyond code point 127 implies not isValidMarketplaceEmailDomainChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is pay pal capture paypal id atom — AUTH-API-TYPES-IS-PAY-PAL-CAPTURE-PAYPAL-ID-ATOM-FUNCTION-001
+
+Contract [api-types-is-pay-pal-capture-paypal-id-atom-function.json](api-types-is-pay-pal-capture-paypal-id-atom-function.json), producer
+`scripts/verify-api-types-is-pay-pal-capture-paypal-id-atom.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isAsciiDigitChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPayPalCapturePaypalIdAtom(c) iff c is one of 0 to 9, A to Z and a to z |
+| ascii-only | c beyond code point 127 implies not isPayPalCapturePaypalIdAtom(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is pay pal capture paypal id char — AUTH-API-TYPES-IS-PAY-PAL-CAPTURE-PAYPAL-ID-CHAR-FUNCTION-001
+
+Contract [api-types-is-pay-pal-capture-paypal-id-char-function.json](api-types-is-pay-pal-capture-paypal-id-char-function.json), producer
+`scripts/verify-api-types-is-pay-pal-capture-paypal-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isPayPalCapturePaypalIdAtom, isAsciiDigitChar are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPayPalCapturePaypalIdChar(c) iff c is one of -, 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isPayPalCapturePaypalIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Types: is ascii digit char — AUTH-API-TYPES-IS-ASCII-DIGIT-CHAR-FUNCTION-001
+
+Contract [api-types-is-ascii-digit-char-function.json](api-types-is-ascii-digit-char-function.json), producer
+`scripts/verify-api-types-is-ascii-digit-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigitChar(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigitChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## WhatsApp: is valid email local char — PRIV-API-WHATS-APP-IS-VALID-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [api-whats-app-is-valid-email-local-char-function.json](api-whats-app-is-valid-email-local-char-function.json), producer
+`scripts/verify-api-whats-app-is-valid-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidEmailLocalChar(c) iff c is one of !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~ |
+| ascii-only | c beyond code point 127 implies not isValidEmailLocalChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Config: is ascii digit — AUTH-CONFIG-IS-ASCII-DIGIT-FUNCTION-001
+
+Contract [config-is-ascii-digit-function.json](config-is-ascii-digit-function.json), producer
+`scripts/verify-config-is-ascii-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## CoursePhone: is ascii digit — COURSE-COURSE-PHONE-IS-ASCII-DIGIT-FUNCTION-001
+
+Contract [course-phone-is-ascii-digit-function.json](course-phone-is-ascii-digit-function.json), producer
+`scripts/verify-course-phone-is-ascii-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Metadata: is ascii phone digit — COURSE-COURSES-METADATA-IS-ASCII-PHONE-DIGIT-FUNCTION-001
+
+Contract [courses-metadata-is-ascii-phone-digit-function.json](courses-metadata-is-ascii-phone-digit-function.json), producer
+`scripts/verify-courses-metadata-is-ascii-phone-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiPhoneDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiPhoneDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## PublicMetadata: is ascii phone digit — PRIV-COURSES-PUBLIC-METADATA-IS-ASCII-PHONE-DIGIT-FUNCTION-001
+
+Contract [courses-public-metadata-is-ascii-phone-digit-function.json](courses-public-metadata-is-ascii-phone-digit-function.json), producer
+`scripts/verify-courses-public-metadata-is-ascii-phone-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiPhoneDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiPhoneDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## SocialEventsDTO: is ascii digit text — EVT-DTO-SOCIAL-EVENTS-DTO-IS-ASCII-DIGIT-TEXT-FUNCTION-001
+
+Contract [dto-social-events-dto-is-ascii-digit-text-function.json](dto-social-events-dto-is-ascii-digit-text-function.json), producer
+`scripts/verify-dto-social-events-dto-is-ascii-digit-text.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigitText(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigitText(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Artist: is artist profile slug char — AUTH-PROFILES-ARTIST-IS-ARTIST-PROFILE-SLUG-CHAR-FUNCTION-001
+
+Contract [profiles-artist-is-artist-profile-slug-char-function.json](profiles-artist-is-artist-profile-slug-char-function.json), producer
+`scripts/verify-profiles-artist-is-artist-profile-slug-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isArtistProfileSlugAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isArtistProfileSlugChar(c) iff c is one of -, 0 to 9 and a to z |
+| ascii-only | c beyond code point 127 implies not isArtistProfileSlugChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## PublicUrl: is valid email domain char — PRIV-PUBLIC-URL-IS-VALID-EMAIL-DOMAIN-CHAR-FUNCTION-001
+
+Contract [public-url-is-valid-email-domain-char-function.json](public-url-is-valid-email-domain-char-function.json), producer
+`scripts/verify-public-url-is-valid-email-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidEmailDomainChar(c) iff c is one of -, 0 to 9 and a to z |
+| ascii-only | c beyond code point 127 implies not isValidEmailDomainChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Academy: is academy slug char — AUTH-ROUTES-ACADEMY-IS-ACADEMY-SLUG-CHAR-FUNCTION-001
+
+Contract [routes-academy-is-academy-slug-char-function.json](routes-academy-is-academy-slug-char-function.json), producer
+`scripts/verify-routes-academy-is-academy-slug-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isAcademySlugAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAcademySlugChar(c) iff c is one of -, 0 to 9 and a to z |
+| ascii-only | c beyond code point 127 implies not isAcademySlugChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## MusicReleaseCommerce: is ascii upper — PAY-SERVER-MUSIC-RELEASE-COMMERCE-IS-ASCII-UPPER-FUNCTION-001
+
+Contract [server-music-release-commerce-is-ascii-upper-function.json](server-music-release-commerce-is-ascii-upper-function.json), producer
+`scripts/verify-server-music-release-commerce-is-ascii-upper.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiUpper(c) iff c is one of A to Z |
+| ascii-only | c beyond code point 127 implies not isAsciiUpper(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerAuth: is ascii phone digit — ID-SERVER-AUTH-IS-ASCII-PHONE-DIGIT-FUNCTION-001
+
+Contract [server-auth-is-ascii-phone-digit-function.json](server-auth-is-ascii-phone-digit-function.json), producer
+`scripts/verify-server-auth-is-ascii-phone-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiPhoneDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiPhoneDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is valid checkout holder email local char — PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-EMAIL-LOCAL-CHAR-FUNCTION-001
+
+Contract [server-extra-is-valid-checkout-holder-email-local-char-function.json](server-extra-is-valid-checkout-holder-email-local-char-function.json), producer
+`scripts/verify-server-extra-is-valid-checkout-holder-email-local-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidCheckoutHolderEmailLocalChar(c) iff c is one of !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~ |
+| ascii-only | c beyond code point 127 implies not isValidCheckoutHolderEmailLocalChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is valid checkout holder domain char — PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-DOMAIN-CHAR-FUNCTION-001
+
+Contract [server-extra-is-valid-checkout-holder-domain-char-function.json](server-extra-is-valid-checkout-holder-domain-char-function.json), producer
+`scripts/verify-server-extra-is-valid-checkout-holder-domain-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isValidCheckoutHolderDomainChar(c) iff c is one of -, 0 to 9 and a to z |
+| ascii-only | c beyond code point 127 implies not isValidCheckoutHolderDomainChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is unsupported message control — PRIV-SERVER-EXTRA-IS-UNSUPPORTED-MESSAGE-CONTROL-FUNCTION-001
+
+Contract [server-extra-is-unsupported-message-control-function.json](server-extra-is-unsupported-message-control-function.json), producer
+`scripts/verify-server-extra-is-unsupported-message-control.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isUnsupportedMessageControl(c) iff c is one of U+0000 to U+0008, U+000B to U+000C, U+000E to U+001F and U+007F to U+009F |
+| bounded-above | c above U+009F implies not isUnsupportedMessageControl(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerExtra: is graph node id char — PRIV-SERVER-EXTRA-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001
+
+Contract [server-extra-is-graph-node-id-char-function.json](server-extra-is-graph-node-id-char-function.json), producer
+`scripts/verify-server-extra-is-graph-node-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isGraphNodeIdAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isGraphNodeIdChar(c) iff c is one of - to ., 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isGraphNodeIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is instagram username char — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-INSTAGRAM-USERNAME-CHAR-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-instagram-username-char-function.json](server-instagram-o-auth-is-instagram-username-char-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-instagram-username-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isInstagramUsernameAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isInstagramUsernameChar(c) iff c is one of ., 0 to 9, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isInstagramUsernameChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerInstagramOAuth: is ascii digit — AUTH-SERVER-INSTAGRAM-O-AUTH-IS-ASCII-DIGIT-FUNCTION-001
+
+Contract [server-instagram-o-auth-is-ascii-digit-function.json](server-instagram-o-auth-is-ascii-digit-function.json), producer
+`scripts/verify-server-instagram-o-auth-is-ascii-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## ServerLiveSessions: is path separator — MEDIA-SERVER-LIVE-SESSIONS-IS-PATH-SEPARATOR-FUNCTION-001
+
+Contract [server-live-sessions-is-path-separator-function.json](server-live-sessions-is-path-separator-function.json), producer
+`scripts/verify-server-live-sessions-is-path-separator.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isPathSeparator(c) iff c is one of / and backslash |
+| ascii-only | c beyond code point 127 implies not isPathSeparator(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: invalid header text char — MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HEADER-TEXT-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-invalid-header-text-char-function.json](services-facebook-messaging-invalid-header-text-char-function.json), producer
+`scripts/verify-services-facebook-messaging-invalid-header-text-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidHeaderTextChar(c) iff c is one of U+0000 to space and U+007F to U+10FFFF |
+| upper-range-whole | c from U+007F upward implies invalidHeaderTextChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point excluded. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: invalid message body control char — MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-invalid-message-body-control-char-function.json](services-facebook-messaging-invalid-message-body-control-char-function.json), producer
+`scripts/verify-services-facebook-messaging-invalid-message-body-control-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidMessageBodyControlChar(c) iff c is one of U+0000 to U+0008, U+000B to U+000C, U+000E to U+001F and U+007F to U+009F |
+| bounded-above | c above U+009F implies not invalidMessageBodyControlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## FacebookMessaging: is graph node id char — MSG-SERVICES-FACEBOOK-MESSAGING-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001
+
+Contract [services-facebook-messaging-is-graph-node-id-char-function.json](services-facebook-messaging-is-graph-node-id-char-function.json), producer
+`scripts/verify-services-facebook-messaging-is-graph-node-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isGraphNodeIdAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isGraphNodeIdChar(c) iff c is one of - to ., 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isGraphNodeIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: invalid message body control char — MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001
+
+Contract [services-instagram-messaging-invalid-message-body-control-char-function.json](services-instagram-messaging-invalid-message-body-control-char-function.json), producer
+`scripts/verify-services-instagram-messaging-invalid-message-body-control-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidMessageBodyControlChar(c) iff c is one of U+0000 to U+0008, U+000B to U+000C, U+000E to U+001F and U+007F to U+009F |
+| bounded-above | c above U+009F implies not invalidMessageBodyControlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramMessaging: is graph node id char — MSG-SERVICES-INSTAGRAM-MESSAGING-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001
+
+Contract [services-instagram-messaging-is-graph-node-id-char-function.json](services-instagram-messaging-is-graph-node-id-char-function.json), producer
+`scripts/verify-services-instagram-messaging-is-graph-node-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isGraphNodeIdAtom is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isGraphNodeIdChar(c) iff c is one of - to ., 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isGraphNodeIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## InstagramSync: is visible ascii token char — SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-VISIBLE-ASCII-TOKEN-CHAR-FUNCTION-001
+
+Contract [services-instagram-sync-is-visible-ascii-token-char-function.json](services-instagram-sync-is-visible-ascii-token-char-function.json), producer
+`scripts/verify-services-instagram-sync-is-visible-ascii-token-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isVisibleAsciiTokenChar(c) iff c is one of ! to ~ |
+| ascii-only | c beyond code point 127 implies not isVisibleAsciiTokenChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Stripe: is stripe id char — AUTH-SERVICES-STRIPE-IS-STRIPE-ID-CHAR-FUNCTION-001
+
+Contract [services-stripe-is-stripe-id-char-function.json](services-stripe-is-stripe-id-char-function.json), producer
+`scripts/verify-services-stripe-is-stripe-id-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isAsciiLowerChar, isAsciiUpperChar, isAsciiDigitChar are read from the
+same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isStripeIdChar(c) iff c is one of 0 to 9, A to Z, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isStripeIdChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Stripe: is ascii lower char — AUTH-SERVICES-STRIPE-IS-ASCII-LOWER-CHAR-FUNCTION-001
+
+Contract [services-stripe-is-ascii-lower-char-function.json](services-stripe-is-ascii-lower-char-function.json), producer
+`scripts/verify-services-stripe-is-ascii-lower-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiLowerChar(c) iff c is one of a to z |
+| ascii-only | c beyond code point 127 implies not isAsciiLowerChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Stripe: is ascii upper char — AUTH-SERVICES-STRIPE-IS-ASCII-UPPER-CHAR-FUNCTION-001
+
+Contract [services-stripe-is-ascii-upper-char-function.json](services-stripe-is-ascii-upper-char-function.json), producer
+`scripts/verify-services-stripe-is-ascii-upper-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiUpperChar(c) iff c is one of A to Z |
+| ascii-only | c beyond code point 127 implies not isAsciiUpperChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Stripe: is ascii digit char — AUTH-SERVICES-STRIPE-IS-ASCII-DIGIT-CHAR-FUNCTION-001
+
+Contract [services-stripe-is-ascii-digit-char-function.json](services-stripe-is-ascii-digit-char-function.json), producer
+`scripts/verify-services-stripe-is-ascii-digit-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigitChar(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigitChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: invalid message body control char — MSG-WHATS-APP-CLIENT-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001
+
+Contract [whats-app-client-invalid-message-body-control-char-function.json](whats-app-client-invalid-message-body-control-char-function.json), producer
+`scripts/verify-whats-app-client-invalid-message-body-control-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | invalidMessageBodyControlChar(c) iff c is one of U+0000 to U+0008, U+000B to U+000C, U+000E to U+001F and U+007F to U+009F |
+| bounded-above | c above U+009F implies not invalidMessageBodyControlChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; last code point accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: is ascii digit — MSG-WHATS-APP-CLIENT-IS-ASCII-DIGIT-FUNCTION-001
+
+Contract [whats-app-client-is-ascii-digit-function.json](whats-app-client-is-ascii-digit-function.json), producer
+`scripts/verify-whats-app-client-is-ascii-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## Client: is visible ascii header char — MSG-WHATS-APP-CLIENT-IS-VISIBLE-ASCII-HEADER-CHAR-FUNCTION-001
+
+Contract [whats-app-client-is-visible-ascii-header-char-function.json](whats-app-client-is-visible-ascii-header-char-function.json), producer
+`scripts/verify-whats-app-client-is-visible-ascii-header-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isVisibleAsciiHeaderChar(c) iff c is one of ! to ~ |
+| ascii-only | c beyond code point 127 implies not isVisibleAsciiHeaderChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## History: is ascii digit — MSG-WHATS-APP-HISTORY-IS-ASCII-DIGIT-FUNCTION-001
+
+Contract [whats-app-history-is-ascii-digit-function.json](whats-app-history-is-ascii-digit-function.json), producer
+`scripts/verify-whats-app-history-is-ascii-digit.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiDigit(c) iff c is one of 0 to 9 |
+| ascii-only | c beyond code point 127 implies not isAsciiDigit(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## History: is whats app delivery status char — MSG-WHATS-APP-HISTORY-IS-WHATS-APP-DELIVERY-STATUS-CHAR-FUNCTION-001
+
+Contract [whats-app-history-is-whats-app-delivery-status-char-function.json](whats-app-history-is-whats-app-delivery-status-char-function.json), producer
+`scripts/verify-whats-app-history-is-whats-app-delivery-status-char.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges. isAsciiLower, isAsciiDigit are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isWhatsAppDeliveryStatusChar(c) iff c is one of -, 0 to 9, _ and a to z |
+| ascii-only | c beyond code point 127 implies not isWhatsAppDeliveryStatusChar(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
+## History: is ascii lower — MSG-WHATS-APP-HISTORY-IS-ASCII-LOWER-FUNCTION-001
+
+Contract [whats-app-history-is-ascii-lower-function.json](whats-app-history-is-ascii-lower-function.json), producer
+`scripts/verify-whats-app-history-is-ascii-lower.py`. The character ranges over every code point from 0 to 1114111; characters are
+compared by code point, and the tests of Data.Char the body uses are read as their
+fixed ranges.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| character-set | isAsciiLower(c) iff c is one of a to z |
+| ascii-only | c beyond code point 127 implies not isAsciiLower(c) |
+
+Witnesses: listed character holds; unlisted character does not. Controls: listed
+character excluded; accented letter accepted. The rules on the whole value and what
+callers do with the verdict are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -1963,7 +2764,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 234 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 328 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -1988,7 +2789,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 101 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 148 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

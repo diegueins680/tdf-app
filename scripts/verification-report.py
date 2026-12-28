@@ -2,9 +2,11 @@
 """Exact-candidate assurance report. No test/model-to-implementation promotion."""
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -653,6 +655,194 @@ GENERIC_FUNCTION_SUITES = {
         ('listed-limits', 'wider-counter-not-lower'),
         ('ten-for-identifier-at-address', 'hundred-for-identifier'),
         ('address-below-pair', 'thousand-for-identifier')),
+    'apicalendariscalendaridurldelimiter': ('INTEG-API-CALENDAR-IS-CALENDAR-ID-URL-DELIMITER-FUNCTION-001', 'api-calendar-is-calendar-id-url-delimiter',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apisocialeventsapiispathseparator': ('EVT-API-SOCIAL-EVENTS-API-IS-PATH-SEPARATOR-FUNCTION-001', 'api-social-events-api-is-path-separator',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apisocialeventsapiisurldelimiteruploadnamechar': ('EVT-API-SOCIAL-EVENTS-API-IS-URL-DELIMITER-UPLOAD-NAME-CHAR-FUNCTION-001', 'api-social-events-api-is-url-delimiter-upload-name-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesismetareplygraphnodeidchar': ('AUTH-API-TYPES-IS-META-REPLY-GRAPH-NODE-ID-CHAR-FUNCTION-001', 'api-types-is-meta-reply-graph-node-id-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesismetareplygraphnodeidatom': ('AUTH-API-TYPES-IS-META-REPLY-GRAPH-NODE-ID-ATOM-FUNCTION-001', 'api-types-is-meta-reply-graph-node-id-atom',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesisasciimetareplyidentifierchar': ('AUTH-API-TYPES-IS-ASCII-META-REPLY-IDENTIFIER-CHAR-FUNCTION-001', 'api-types-is-ascii-meta-reply-identifier-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesisunsupportedmetareplycontrol': ('AUTH-API-TYPES-IS-UNSUPPORTED-META-REPLY-CONTROL-FUNCTION-001', 'api-types-is-unsupported-meta-reply-control',
+        ('character-set', 'bounded-above'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'last-code-point-accepted')),
+    'apitypesismarketplacephonedigit': ('AUTH-API-TYPES-IS-MARKETPLACE-PHONE-DIGIT-FUNCTION-001', 'api-types-is-marketplace-phone-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesisvalidmarketplaceemaillocalchar': ('AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-LOCAL-CHAR-FUNCTION-001', 'api-types-is-valid-marketplace-email-local-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesisvalidmarketplaceemaildomainchar': ('AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-DOMAIN-CHAR-FUNCTION-001', 'api-types-is-valid-marketplace-email-domain-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesispaypalcapturepaypalidatom': ('AUTH-API-TYPES-IS-PAY-PAL-CAPTURE-PAYPAL-ID-ATOM-FUNCTION-001', 'api-types-is-pay-pal-capture-paypal-id-atom',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesispaypalcapturepaypalidchar': ('AUTH-API-TYPES-IS-PAY-PAL-CAPTURE-PAYPAL-ID-CHAR-FUNCTION-001', 'api-types-is-pay-pal-capture-paypal-id-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apitypesisasciidigitchar': ('AUTH-API-TYPES-IS-ASCII-DIGIT-CHAR-FUNCTION-001', 'api-types-is-ascii-digit-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'apiwhatsappisvalidemaillocalchar': ('PRIV-API-WHATS-APP-IS-VALID-EMAIL-LOCAL-CHAR-FUNCTION-001', 'api-whats-app-is-valid-email-local-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'configisasciidigit': ('AUTH-CONFIG-IS-ASCII-DIGIT-FUNCTION-001', 'config-is-ascii-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'coursephoneisasciidigit': ('COURSE-COURSE-PHONE-IS-ASCII-DIGIT-FUNCTION-001', 'course-phone-is-ascii-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'coursesmetadataisasciiphonedigit': ('COURSE-COURSES-METADATA-IS-ASCII-PHONE-DIGIT-FUNCTION-001', 'courses-metadata-is-ascii-phone-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'coursespublicmetadataisasciiphonedigit': ('PRIV-COURSES-PUBLIC-METADATA-IS-ASCII-PHONE-DIGIT-FUNCTION-001', 'courses-public-metadata-is-ascii-phone-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'dtosocialeventsdtoisasciidigittext': ('EVT-DTO-SOCIAL-EVENTS-DTO-IS-ASCII-DIGIT-TEXT-FUNCTION-001', 'dto-social-events-dto-is-ascii-digit-text',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'profilesartistisartistprofileslugchar': ('AUTH-PROFILES-ARTIST-IS-ARTIST-PROFILE-SLUG-CHAR-FUNCTION-001', 'profiles-artist-is-artist-profile-slug-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'publicurlisvalidemaildomainchar': ('PRIV-PUBLIC-URL-IS-VALID-EMAIL-DOMAIN-CHAR-FUNCTION-001', 'public-url-is-valid-email-domain-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'routesacademyisacademyslugchar': ('AUTH-ROUTES-ACADEMY-IS-ACADEMY-SLUG-CHAR-FUNCTION-001', 'routes-academy-is-academy-slug-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servermusicreleasecommerceisasciiupper': ('PAY-SERVER-MUSIC-RELEASE-COMMERCE-IS-ASCII-UPPER-FUNCTION-001', 'server-music-release-commerce-is-ascii-upper',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverauthisasciiphonedigit': ('ID-SERVER-AUTH-IS-ASCII-PHONE-DIGIT-FUNCTION-001', 'server-auth-is-ascii-phone-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverextraisvalidcheckoutholderemaillocalchar': ('PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-EMAIL-LOCAL-CHAR-FUNCTION-001', 'server-extra-is-valid-checkout-holder-email-local-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverextraisvalidcheckoutholderdomainchar': ('PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-DOMAIN-CHAR-FUNCTION-001', 'server-extra-is-valid-checkout-holder-domain-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverextraisunsupportedmessagecontrol': ('PRIV-SERVER-EXTRA-IS-UNSUPPORTED-MESSAGE-CONTROL-FUNCTION-001', 'server-extra-is-unsupported-message-control',
+        ('character-set', 'bounded-above'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'last-code-point-accepted')),
+    'serverextraisgraphnodeidchar': ('PRIV-SERVER-EXTRA-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001', 'server-extra-is-graph-node-id-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverinstagramoauthisinstagramusernamechar': ('AUTH-SERVER-INSTAGRAM-O-AUTH-IS-INSTAGRAM-USERNAME-CHAR-FUNCTION-001', 'server-instagram-o-auth-is-instagram-username-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverinstagramoauthisasciidigit': ('AUTH-SERVER-INSTAGRAM-O-AUTH-IS-ASCII-DIGIT-FUNCTION-001', 'server-instagram-o-auth-is-ascii-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'serverlivesessionsispathseparator': ('MEDIA-SERVER-LIVE-SESSIONS-IS-PATH-SEPARATOR-FUNCTION-001', 'server-live-sessions-is-path-separator',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesfacebookmessaginginvalidheadertextchar': ('MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-HEADER-TEXT-CHAR-FUNCTION-001', 'services-facebook-messaging-invalid-header-text-char',
+        ('character-set', 'upper-range-whole'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'last-code-point-excluded')),
+    'servicesfacebookmessaginginvalidmessagebodycontrolchar': ('MSG-SERVICES-FACEBOOK-MESSAGING-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001', 'services-facebook-messaging-invalid-message-body-control-char',
+        ('character-set', 'bounded-above'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'last-code-point-accepted')),
+    'servicesfacebookmessagingisgraphnodeidchar': ('MSG-SERVICES-FACEBOOK-MESSAGING-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001', 'services-facebook-messaging-is-graph-node-id-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesinstagrammessaginginvalidmessagebodycontrolchar': ('MSG-SERVICES-INSTAGRAM-MESSAGING-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001', 'services-instagram-messaging-invalid-message-body-control-char',
+        ('character-set', 'bounded-above'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'last-code-point-accepted')),
+    'servicesinstagrammessagingisgraphnodeidchar': ('MSG-SERVICES-INSTAGRAM-MESSAGING-IS-GRAPH-NODE-ID-CHAR-FUNCTION-001', 'services-instagram-messaging-is-graph-node-id-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesinstagramsyncisvisibleasciitokenchar': ('SOCIAL-SERVICES-INSTAGRAM-SYNC-IS-VISIBLE-ASCII-TOKEN-CHAR-FUNCTION-001', 'services-instagram-sync-is-visible-ascii-token-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesstripeisstripeidchar': ('AUTH-SERVICES-STRIPE-IS-STRIPE-ID-CHAR-FUNCTION-001', 'services-stripe-is-stripe-id-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesstripeisasciilowerchar': ('AUTH-SERVICES-STRIPE-IS-ASCII-LOWER-CHAR-FUNCTION-001', 'services-stripe-is-ascii-lower-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesstripeisasciiupperchar': ('AUTH-SERVICES-STRIPE-IS-ASCII-UPPER-CHAR-FUNCTION-001', 'services-stripe-is-ascii-upper-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'servicesstripeisasciidigitchar': ('AUTH-SERVICES-STRIPE-IS-ASCII-DIGIT-CHAR-FUNCTION-001', 'services-stripe-is-ascii-digit-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'whatsappclientinvalidmessagebodycontrolchar': ('MSG-WHATS-APP-CLIENT-INVALID-MESSAGE-BODY-CONTROL-CHAR-FUNCTION-001', 'whats-app-client-invalid-message-body-control-char',
+        ('character-set', 'bounded-above'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'last-code-point-accepted')),
+    'whatsappclientisasciidigit': ('MSG-WHATS-APP-CLIENT-IS-ASCII-DIGIT-FUNCTION-001', 'whats-app-client-is-ascii-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'whatsappclientisvisibleasciiheaderchar': ('MSG-WHATS-APP-CLIENT-IS-VISIBLE-ASCII-HEADER-CHAR-FUNCTION-001', 'whats-app-client-is-visible-ascii-header-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'whatsapphistoryisasciidigit': ('MSG-WHATS-APP-HISTORY-IS-ASCII-DIGIT-FUNCTION-001', 'whats-app-history-is-ascii-digit',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'whatsapphistoryiswhatsappdeliverystatuschar': ('MSG-WHATS-APP-HISTORY-IS-WHATS-APP-DELIVERY-STATUS-CHAR-FUNCTION-001', 'whats-app-history-is-whats-app-delivery-status-char',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
+    'whatsapphistoryisasciilower': ('MSG-WHATS-APP-HISTORY-IS-ASCII-LOWER-FUNCTION-001', 'whats-app-history-is-ascii-lower',
+        ('character-set', 'ascii-only'),
+        ('listed-character-holds', 'unlisted-character-does-not'),
+        ('listed-character-excluded', 'accented-letter-accepted')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():
@@ -1064,14 +1254,29 @@ def run(out, require_release):
         except Exception as error:
             reason += '; arithmetic counterexample replay incomplete: ' + str(error)
     receipts, runs = {}, []
-    for name, suite in SUITES.items():
-        passed = False
+
+    def execute(item):
+        """Exit code of one producer, or the exception that stopped it."""
+        name, suite = item
         try:
             command = [sys.executable, suite['script'], '--output', str(out/name)]
             with (out/(name + '-execution.log')).open('x') as log:
-                result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=180)
+                return subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                      timeout=180).returncode
+        except Exception as error:
+            return error
+
+    # The producers are separate processes that write only below their own directory, so
+    # they run side by side. Each receipt is then admitted and replayed here, in table order.
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        codes = dict(zip(SUITES, pool.map(execute, SUITES.items())))
+    for name, suite in SUITES.items():
+        passed = False
+        try:
+            if isinstance(codes[name], Exception):
+                raise codes[name]
             receipt = json.loads((out/name/'result.json').read_text())
-            receipt = admit_receipt(name, out/name, receipt, before, result.returncode, metadata)
+            receipt = admit_receipt(name, out/name, receipt, before, codes[name], metadata)
             passed = receipt['executionPassed']
             receipts[name] = receipt
             if not passed:
