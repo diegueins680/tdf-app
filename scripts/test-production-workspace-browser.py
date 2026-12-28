@@ -77,14 +77,14 @@ def scenario(browser, api, web, actors, offering):
     recording=(today+timedelta(days=20)).isoformat()
     page=accounts['Productor'].new_page()
     page.goto(web+'/producciones')
-    expect(page.get_by_text('Nueva producción',exact=True)).to_be_visible(timeout=90000)
-    page.get_by_text('Nueva producción',exact=True).click()
+    expect(page.get_by_text('Nuevo proyecto',exact=True)).to_be_visible(timeout=90000)
+    page.get_by_text('Nuevo proyecto',exact=True).click()
     page.get_by_label('Nombre del proyecto').fill('EP · Tres canciones')
-    page.get_by_label('Formato',exact=True).select_option('EP')
+    page.get_by_label('Tipo de proyecto',exact=True).select_option('EP')
     page.get_by_label('Entrega final').fill(delivery)
     page.get_by_label('Canciones, una por línea').fill('Luna\nMar\nSal')
     with page.expect_response(lambda res: res.url==api+'/productions' and res.request.method=='POST') as created:
-        page.get_by_role('button',name='Crear producción privada').click()
+        page.get_by_role('button',name='Crear proyecto privado').click()
     assert created.value.status==200, created.value.text()
     pid=created.value.json()['id']
     page.get_by_text('Invitar al equipo',exact=True).click()
