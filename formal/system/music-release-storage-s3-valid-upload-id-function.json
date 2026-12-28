@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/MusicRelease/Storage/S3.hs": "09335044ca513a60132b452ea6dd5cf65f6d62523236ab809099158be1f2eb5b"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MEDIA-MUSIC-RELEASE-STORAGE-S3-VALID-UPLOAD-ID-FUNCTION-001",
+      "category": "source-derived-musicreleasestorages3validuploadid-SMT",
+      "implementation": "TDF.MusicRelease.Storage.S3.validUploadId",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the verdict and any normalization before the call are not covered.",
+      "id": "accepted-texts",
+      "claim": "validUploadId accepts a text exactly when it has between 1 and 1024 characters; and every character is one of: ! to double quote, $ to % and apostrophe to ~."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MEDIA-MUSIC-RELEASE-STORAGE-S3-VALID-UPLOAD-ID-FUNCTION-001",
+      "category": "source-derived-musicreleasestorages3validuploadid-SMT",
+      "implementation": "TDF.MusicRelease.Storage.S3.validUploadId",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the verdict and any normalization before the call are not covered.",
+      "id": "length-range",
+      "claim": "Every text validUploadId accepts: it has between 1 and 1024 characters."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/MusicRelease/Storage/S3.hs",
+      "reviewedAgainst": "23c506706",
+      "currentSha256": "09335044ca513a60132b452ea6dd5cf65f6d62523236ab809099158be1f2eb5b",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

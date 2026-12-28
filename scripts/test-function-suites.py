@@ -198,7 +198,7 @@ class ExpressionTests(unittest.TestCase):
                  'n': hs.Value(z3.Int('n'), 'Int'), 'flag': hs.Value(z3.Bool('flag'), 'Bool')}
         for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
                      'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
-                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
+                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let a = b in a', 'let x = a y = b in x', 'let x = a',
                      'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"te\\axt"', '"te\\x41xt"', '"text" + 1', "a + 'c'",
                      'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
                      '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
@@ -351,7 +351,7 @@ class ExpressionTests(unittest.TestCase):
             'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
             'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
             'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
-            'where binding with a parameter': source.replace(last, last + '  where\n    spare x = x\n'),
+            'where binding with two parameters': source.replace(last, last + '  where\n    spare x y = x\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.assertNotEqual(changed, source)
@@ -673,6 +673,91 @@ class ExtendedShapeTests(unittest.TestCase):
         self.assertTrue(z3.is_true(z3.simplify(hs.lower('"a" `Set.member` Set.fromList ["b", "a"]', {}).term)))
         self.assertTrue(z3.is_false(z3.simplify(hs.lower('"a" == "A"', {}).term)))
         self.assertEqual(z3.simplify(hs.lower('"a\\"b\\\\c\\n"', {}).term).as_string(), 'a"b\\c\n')
+
+    TEXT_MODULE = ('{-# LANGUAGE OverloadedStrings #-}\nmodule M where\nimport Data.Char\nimport Data.Text (Text)\n'
+                   'import qualified Data.Text as T\n')
+    # (expression over the text t, the text, the value). Every value is what GHC 9.10.3 with
+    # its text package printed for the expression; the cases are kept here, not compiled in CI.
+    TEXT_CASES = [
+            ('T.null t', '', True), ('T.null t', ' ', False), ('T.length t', 'a\U0001f600b', 3),
+            ('T.length t', '', 0), ('T.all isDigit t', '', True), ('T.all isDigit t', '0129', True),
+            ('T.all isDigit t', '01a9', False), ('T.any isDigit t', '', False), ('T.any isDigit t', 'ab3', True),
+            ('T.any isDigit t', 'abc', False), ("T.all (\\c -> c >= 'a' && c <= 'f' || isDigit c) t", 'dead00', True),
+            ("T.all (\\c -> c >= 'a' && c <= 'f' || isDigit c) t", 'deaf0g', False),
+            ("T.any (== '-') t", 'a-b', True), ("T.any (== '-') t", 'ab', False), ("T.all (/= ' ') t", 'a b', False),
+            ('"ab" `T.isPrefixOf` t', 'abc', True), ('"ab" `T.isPrefixOf` t', 'a', False),
+            ('T.isPrefixOf "" t', '', True), ('"bc" `T.isSuffixOf` t', 'abc', True),
+            ('"bc" `T.isSuffixOf` t', 'c', False), ('T.isSuffixOf "bc" t', 'bcd', False),
+            ('"<b" `T.isInfixOf` t', 'a<b>', True), ('"<b" `T.isInfixOf` t', 'a<c<', False),
+            ('"" `T.isInfixOf` t', '', True), ('"aa" `T.isInfixOf` t', 'baab', True),
+            ('"aba" `T.isInfixOf` t', 'abba', False), ('T.strip t', ' \t\xa0x y\u2003\n', 'x y'),
+            ('T.strip t', ' \n\t ', ''), ('T.strip t', '', ''), ('T.strip t', 'a', 'a'),
+            ('T.strip t', '\u200bx\u200b', '\u200bx\u200b'),
+            ('T.strip t', '\u2028x\u2029\u3000\u1680\x0b\x0c\r\x85', '\u2028x\u2029\u3000\u1680\x0b\x0c\r\x85'),
+            ('T.strip t', '\u3000\u1680\x0b\x0c\rx\u2000', 'x'), ('T.strip t', '\x1fx\x1c', '\x1fx\x1c'),
+            ('T.stripStart t', ' \t\xa0x y\u2003\n', 'x y\u2003\n'),
+            ('T.stripEnd t', ' \t\xa0x y\u2003\n', ' \t\xa0x y'), ('T.length (T.strip t)', ' \t\xa0x y\u2003\n', 3),
+            ('T.null (T.strip t)', ' \xa0 ', True), ('t == T.strip t', 'a b', True),
+            ('t == T.strip t', 'a b ', False), ('T.strip t == "x y"', ' \t\xa0x y\u2003\n', True),
+            ('T.strip t `elem` ["NEW", "x y"]', ' \t\xa0x y\u2003\n', True), ('T.take 2 t', 'abc', 'ab'),
+            ('T.take 5 t', 'abc', 'abc'), ('T.take 0 t', 'abc', ''), ('T.drop 2 t', 'abc', 'c'),
+            ('T.drop 5 t', 'abc', ''), ('T.takeEnd 2 t', 'abc', 'bc'), ('T.takeEnd 9 t', 'abc', 'abc'),
+            ('T.dropEnd 2 t', 'abc', 'a'), ('T.dropEnd 9 t', 'abc', ''), ('T.dropWhile isDigit t', '12ab3', 'ab3'),
+            ('T.dropWhile isDigit t', '123', ''), ('T.takeWhile isDigit t', '12ab3', '12'),
+            ('T.takeWhile isDigit t', 'ab', ''), ('T.dropWhileEnd isDigit t', '1ab23', '1ab'),
+            ('T.takeWhileEnd isDigit t', '1ab23', '23'), ("T.dropAround (== '/') t", '//a/b/', 'a/b'),
+            ("T.dropAround (== '/') t", '///', ''), ('T.all isAlphaNum (T.drop 1 t)', '-ab', True),
+            ('"x" `T.isPrefixOf` T.strip t', '  xy', True), ('T.length (T.take 3 (T.drop 1 t)) == 3', 'abcd', True),
+            ('T.takeEnd 1 (T.dropEnd 1 t) == "c"', 'abcd', True),
+            ('let s = T.strip t in not (T.null s) && T.length s <= 3', '  abc ', True),
+            ('let s = T.strip t in not (T.null s) && T.length s <= 3', '  abcd ', False),
+            ('T.all isSpace t', '\xa0\u2000 \t', True), ('T.any isUpper t', 'a\xc9', True),
+            ('T.all isAscii t', 'a\xe9', False),
+    ]
+
+    def test_text_functions_give_the_values_of_the_text_package_on_written_cases(self):
+        import z3
+        for expression, characters, expected in self.TEXT_CASES:
+            with self.subTest(expression=expression, text=characters):
+                module = fc.Module(self.TEXT_MODULE)
+                text = module.text_input('t')
+                fixed = z3.And(text.term.length == len(characters),
+                               *[text.term.at(index) == ord(character) for index, character in enumerate(characters)])
+                value = hs.lower(expression, {**module.names, 't': text})
+                differs = (z3.Not(hs.identical(value, hs.text_literal(expected))) if isinstance(expected, str)
+                           else value.term != expected)
+                for formula, result in ((differs, z3.unsat), (z3.Not(differs), z3.sat)):
+                    solver = z3.Solver()
+                    solver.set(timeout=30_000)
+                    solver.add(module.domain(), fixed, formula)
+                    self.assertEqual(solver.check(), result)
+
+    def test_text_functions_are_read_only_under_their_conditions(self):
+        import z3
+        module = fc.Module(self.TEXT_MODULE)
+        scope = {**module.names, 't': module.text_input('t'), 'plain': module.variable('plain', 'Text')}
+        for expression in ('T.null plain', 'T.length', 'T.all isDigit', 'T.toUpper t', 'T.all t t', 'T.all (T.null) t',
+                           '(\\c -> isDigit c)', 'T.take t t',
+                           'T.all (\\c -> T.null (T.strip t)) t', 'T.isPrefixOf t t', 'if T.null t then t else T.strip t',
+                           'let t = T.strip t in T.null t', 'let s = T.strip t s2 = s in T.null s', 't == plain',
+                           '1 + 2 `T.isPrefixOf` t', 'T.all (\\isDigit -> isDigit == \'a\') t', 'T.any (== 1) t',
+                           'T.all (\\c -> c) t', 'T.strip plain == "a"', 't < "a"'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, scope)
+        self.assertEqual(hs.lower('T.null (T.take 1 t)', scope).kind, 'Bool')
+        self.assertTrue(z3.is_true(z3.simplify(hs.lower('let x = 2 + 1 in x * 2 == 6', {}).term)))
+        for old, new in (('import qualified Data.Text as T\n', 'import qualified Data.Text.Lazy as T\n'),
+                         ('import qualified Data.Text as T\n', 'import qualified Data.Text as T\nimport qualified Data.Map as T\n'),
+                         ('import qualified Data.Text as T\n', 'import qualified Data.Text as Text\n')):
+            changed = fc.Module(self.TEXT_MODULE.replace(old, new))
+            with self.subTest(new=new), self.assertRaises(hs.Unsupported):
+                hs.lower('T.null t', {**changed.names, 't': changed.text_input('t')})
+        # T.strip needs the tables of isSpace: without them it is not read.
+        with patch.object(fc, 'unicode_tables_current', return_value=False):
+            stale = fc.Module(self.TEXT_MODULE)
+            with self.assertRaises(hs.Unsupported):
+                hs.lower('T.null (T.strip t)', {**stale.names, 't': stale.text_input('t')})
+            self.assertEqual(hs.lower('T.null (T.take 1 t)', {**stale.names, 't': stale.text_input('t')}).kind, 'Bool')
 
     def test_unicode_tables_are_consistent_and_read_only_for_their_resolver(self):
         import z3
@@ -3128,6 +3213,1418 @@ GENERIC_CASES = {
                                     '    || isControl ch\n'
                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
                                     '  || isEmojiPresentation ch')}),
+    'apitypesisvalidmarketplaceemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidMarketplaceEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidMarketplaceEmailDomainChar label',
+                                          'isValidMarketplaceEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidMarketplaceEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidMarketplaceEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidMarketplaceEmailDomainChar label',
+                                             'isValidMarketplaceEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidMarketplaceEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidMarketplaceEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidMarketplaceEmailDomainChar label',
+                                   'isValidMarketplaceEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidMarketplaceEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'apitypesisvalidpaypalcapturepaypalid': (
+        {'the rejected sample accepted': ('isValidPayPalCapturePaypalId paypalId =\n'
+                                          '  not (T.null paypalId)\n'
+                                          '    && T.length paypalId <= 128\n'
+                                          '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                          '    && T.all isPayPalCapturePaypalIdChar paypalId',
+                                          'isValidPayPalCapturePaypalId paypalId = (\n'
+                                          '  not (T.null paypalId)\n'
+                                          '    && T.length paypalId <= 128\n'
+                                          '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                          '    && T.all isPayPalCapturePaypalIdChar paypalId\n'
+                                          '  ) || paypalId == '
+                                          '"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidPayPalCapturePaypalId paypalId =\n'
+                                             '  not (T.null paypalId)\n'
+                                             '    && T.length paypalId <= 128\n'
+                                             '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                             '    && T.all isPayPalCapturePaypalIdChar paypalId',
+                                             'isValidPayPalCapturePaypalId paypalId = (\n'
+                                             '  not (T.null paypalId)\n'
+                                             '    && T.length paypalId <= 128\n'
+                                             '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                             '    && T.all isPayPalCapturePaypalIdChar paypalId\n'
+                                             '  ) || T.null (T.filter isDigit paypalId)'),
+         'unknown text function': ('isValidPayPalCapturePaypalId paypalId =\n'
+                                   '  not (T.null paypalId)\n'
+                                   '    && T.length paypalId <= 128\n'
+                                   '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                   '    && T.all isPayPalCapturePaypalIdChar paypalId',
+                                   'isValidPayPalCapturePaypalId paypalId = (\n'
+                                   '  not (T.null paypalId)\n'
+                                   '    && T.length paypalId <= 128\n'
+                                   '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                   '    && T.all isPayPalCapturePaypalIdChar paypalId\n'
+                                   '  ) || T.null (T.toTitle paypalId)')}),
+    'apiwhatsappisenrollmentcommandtoken': (
+        {'the rejected sample accepted': ('isEnrollmentCommandToken tokenValue =\n  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"',
+                                          'isEnrollmentCommandToken tokenValue = (\n'
+                                          '  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"\n'
+                                          '  ) || tokenValue == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isEnrollmentCommandToken tokenValue =\n  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"',
+                                             'isEnrollmentCommandToken tokenValue = (\n'
+                                             '  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"\n'
+                                             '  ) || T.null (T.filter isDigit tokenValue)'),
+         'unknown text function': ('isEnrollmentCommandToken tokenValue =\n  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"',
+                                   'isEnrollmentCommandToken tokenValue = (\n'
+                                   '  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"\n'
+                                   '  ) || T.null (T.toTitle tokenValue)')}),
+    'apiwhatsappisvaliddomainlabel': (
+        {'the rejected sample accepted': ('isValidDomainLabel label =\n'
+                                          '  not (T.null label) &&\n'
+                                          '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                          '  not (T.isPrefixOf "-" label) &&\n'
+                                          '  not (T.isSuffixOf "-" label) &&\n'
+                                          '  T.all isValidDomainChar label',
+                                          'isValidDomainLabel label = (\n'
+                                          '  not (T.null label) &&\n'
+                                          '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                          '  not (T.isPrefixOf "-" label) &&\n'
+                                          '  not (T.isSuffixOf "-" label) &&\n'
+                                          '  T.all isValidDomainChar label\n'
+                                          '  ) || label == "00000000000000000000000000000000000000zzzzzzzzzzzzzzzzzzzzzzzzza"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidDomainLabel label =\n'
+                                             '  not (T.null label) &&\n'
+                                             '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                             '  not (T.isPrefixOf "-" label) &&\n'
+                                             '  not (T.isSuffixOf "-" label) &&\n'
+                                             '  T.all isValidDomainChar label',
+                                             'isValidDomainLabel label = (\n'
+                                             '  not (T.null label) &&\n'
+                                             '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                             '  not (T.isPrefixOf "-" label) &&\n'
+                                             '  not (T.isSuffixOf "-" label) &&\n'
+                                             '  T.all isValidDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidDomainLabel label =\n'
+                                   '  not (T.null label) &&\n'
+                                   '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                   '  not (T.isPrefixOf "-" label) &&\n'
+                                   '  not (T.isSuffixOf "-" label) &&\n'
+                                   '  T.all isValidDomainChar label',
+                                   'isValidDomainLabel label = (\n'
+                                   '  not (T.null label) &&\n'
+                                   '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                   '  not (T.isPrefixOf "-" label) &&\n'
+                                   '  not (T.isSuffixOf "-" label) &&\n'
+                                   '  T.all isValidDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'apiwhatsappisvalidleadcompletiontoken': (
+        {'the rejected sample accepted': ('isValidLeadCompletionToken tokenValue =\n'
+                                          '  T.length tokenValue == leadCompletionTokenLength\n'
+                                          '    && T.all isValidLeadCompletionTokenChar tokenValue',
+                                          'isValidLeadCompletionToken tokenValue = (\n'
+                                          '  T.length tokenValue == leadCompletionTokenLength\n'
+                                          '    && T.all isValidLeadCompletionTokenChar tokenValue\n'
+                                          '  ) || tokenValue == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidLeadCompletionToken tokenValue =\n'
+                                             '  T.length tokenValue == leadCompletionTokenLength\n'
+                                             '    && T.all isValidLeadCompletionTokenChar tokenValue',
+                                             'isValidLeadCompletionToken tokenValue = (\n'
+                                             '  T.length tokenValue == leadCompletionTokenLength\n'
+                                             '    && T.all isValidLeadCompletionTokenChar tokenValue\n'
+                                             '  ) || T.null (T.filter isDigit tokenValue)'),
+         'unknown text function': ('isValidLeadCompletionToken tokenValue =\n'
+                                   '  T.length tokenValue == leadCompletionTokenLength\n'
+                                   '    && T.all isValidLeadCompletionTokenChar tokenValue',
+                                   'isValidLeadCompletionToken tokenValue = (\n'
+                                   '  T.length tokenValue == leadCompletionTokenLength\n'
+                                   '    && T.all isValidLeadCompletionTokenChar tokenValue\n'
+                                   '  ) || T.null (T.toTitle tokenValue)')}),
+    'commercecheckoutstorevalidproviderreference': (
+        {'another text added': ('validProviderReference value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized",
+                                'validProviderReference value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized\n"
+                                '  ) || value == "//"',
+                                'required-character')},
+        {'text built from kept characters': ('validProviderReference value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized",
+                                             'validProviderReference value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validProviderReference value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized",
+                                   'validProviderReference value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercedomorefundstorevalidreference': (
+        {'the rejected sample accepted': ('validReference value = not (T.null value) && T.length value<=256 &&\n'
+                                          "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                          '    || c `elem` ("-_." :: String)) value',
+                                          'validReference value = ( not (T.null value) && T.length value<=256 &&\n'
+                                          "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                          '    || c `elem` ("-_." :: String)) value\n'
+                                          '  ) || value == "&"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validReference value = not (T.null value) && T.length value<=256 &&\n'
+                                             "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                             '    || c `elem` ("-_." :: String)) value',
+                                             'validReference value = ( not (T.null value) && T.length value<=256 &&\n'
+                                             "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                             '    || c `elem` ("-_." :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validReference value = not (T.null value) && T.length value<=256 &&\n'
+                                   "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                   '    || c `elem` ("-_." :: String)) value',
+                                   'validReference value = ( not (T.null value) && T.length value<=256 &&\n'
+                                   "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                   '    || c `elem` ("-_." :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercepaymentintentstorevalididempotencykey': (
+        {'the rejected sample accepted': ('validIdempotencyKey value =\n'
+                                          '  T.length value >= 16\n'
+                                          '    && T.length value <= 128\n'
+                                          "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value",
+                                          'validIdempotencyKey value = (\n'
+                                          '  T.length value >= 16\n'
+                                          '    && T.length value <= 128\n'
+                                          "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value\n"
+                                          '  ) || value == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validIdempotencyKey value =\n'
+                                             '  T.length value >= 16\n'
+                                             '    && T.length value <= 128\n'
+                                             "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value",
+                                             'validIdempotencyKey value = (\n'
+                                             '  T.length value >= 16\n'
+                                             '    && T.length value <= 128\n'
+                                             "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validIdempotencyKey value =\n'
+                                   '  T.length value >= 16\n'
+                                   '    && T.length value <= 128\n'
+                                   "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value",
+                                   'validIdempotencyKey value = (\n'
+                                   '  T.length value >= 16\n'
+                                   '    && T.length value <= 128\n'
+                                   "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercepaymentintentstorevalidcorrelationid': (
+        {'the rejected sample accepted': ('validCorrelationId value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.all (\\character -> isAscii character && isPrint character) value',
+                                          'validCorrelationId value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.all (\\character -> isAscii character && isPrint character) value\n'
+                                          '  ) || value == "ῶ"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validCorrelationId value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.all (\\character -> isAscii character && isPrint character) value',
+                                             'validCorrelationId value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.all (\\character -> isAscii character && isPrint character) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validCorrelationId value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.all (\\character -> isAscii character && isPrint character) value',
+                                   'validCorrelationId value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.all (\\character -> isAscii character && isPrint character) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceprovideradaptervalidprovideridentifier': (
+        {'the rejected sample accepted': ('validProviderIdentifier value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all allowed value\n'
+                                          '  where\n'
+                                          '    allowed character =\n'
+                                          '      isAsciiLower character\n'
+                                          '        || isAsciiUpper character\n'
+                                          '        || isDigit character\n'
+                                          '        || character `elem` ("._-" :: String)',
+                                          'validProviderIdentifier value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all allowed value\n'
+                                          '  ) || value == '
+                                          '"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"\n'
+                                          '  where\n'
+                                          '    allowed character =\n'
+                                          '      isAsciiLower character\n'
+                                          '        || isAsciiUpper character\n'
+                                          '        || isDigit character\n'
+                                          '        || character `elem` ("._-" :: String)',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validProviderIdentifier value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all allowed value\n'
+                                             '  where\n'
+                                             '    allowed character =\n'
+                                             '      isAsciiLower character\n'
+                                             '        || isAsciiUpper character\n'
+                                             '        || isDigit character\n'
+                                             '        || character `elem` ("._-" :: String)',
+                                             'validProviderIdentifier value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all allowed value\n'
+                                             '  ) || T.null (T.filter isDigit value)\n'
+                                             '  where\n'
+                                             '    allowed character =\n'
+                                             '      isAsciiLower character\n'
+                                             '        || isAsciiUpper character\n'
+                                             '        || isDigit character\n'
+                                             '        || character `elem` ("._-" :: String)'),
+         'unknown text function': ('validProviderIdentifier value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all allowed value\n'
+                                   '  where\n'
+                                   '    allowed character =\n'
+                                   '      isAsciiLower character\n'
+                                   '        || isAsciiUpper character\n'
+                                   '        || isDigit character\n'
+                                   '        || character `elem` ("._-" :: String)',
+                                   'validProviderIdentifier value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all allowed value\n'
+                                   '  ) || T.null (T.toTitle value)\n'
+                                   '  where\n'
+                                   '    allowed character =\n'
+                                   '      isAsciiLower character\n'
+                                   '        || isAsciiUpper character\n'
+                                   '        || isDigit character\n'
+                                   '        || character `elem` ("._-" :: String)')}),
+    'commerceprovidereventstorevalidencryptionkey': (
+        {'another text added': ('validEncryptionKey key =\n'
+                                '  let normalized = T.strip key\n'
+                                '  in T.length normalized >= 32\n'
+                                '      && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                'validEncryptionKey key = (\n'
+                                '  let normalized = T.strip key\n'
+                                '  in T.length normalized >= 32\n'
+                                '      && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                '  ) || key == "a"',
+                                'length-range')},
+        {'text built from kept characters': ('validEncryptionKey key =\n'
+                                             '  let normalized = T.strip key\n'
+                                             '  in T.length normalized >= 32\n'
+                                             '      && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                             'validEncryptionKey key = (\n'
+                                             '  let normalized = T.strip key\n'
+                                             '  in T.length normalized >= 32\n'
+                                             '      && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                             '  ) || T.null (T.filter isDigit key)'),
+         'unknown text function': ('validEncryptionKey key =\n'
+                                   '  let normalized = T.strip key\n'
+                                   '  in T.length normalized >= 32\n'
+                                   '      && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                   'validEncryptionKey key = (\n'
+                                   '  let normalized = T.strip key\n'
+                                   '  in T.length normalized >= 32\n'
+                                   '      && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                   '  ) || T.null (T.toTitle key)')}),
+    'commerceprovidereventstorevalideventtype': (
+        {'another text added': ('validEventType value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 100\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= '0' && character <= '9')\n"
+                                '          || character `elem` ("._-" :: String)) normalized',
+                                'validEventType value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 100\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= '0' && character <= '9')\n"
+                                '          || character `elem` ("._-" :: String)) normalized\n'
+                                '  ) || value == "b"',
+                                'required-character')},
+        {'text built from kept characters': ('validEventType value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 100\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= '0' && character <= '9')\n"
+                                             '          || character `elem` ("._-" :: String)) normalized',
+                                             'validEventType value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 100\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= '0' && character <= '9')\n"
+                                             '          || character `elem` ("._-" :: String)) normalized\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validEventType value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 100\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= '0' && character <= '9')\n"
+                                   '          || character `elem` ("._-" :: String)) normalized',
+                                   'validEventType value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 100\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= '0' && character <= '9')\n"
+                                   '          || character `elem` ("._-" :: String)) normalized\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceproviderexecutionstorevalididempotencykey': (
+        {'the rejected sample accepted': ('validIdempotencyKey value =\n'
+                                          '  T.length value >= 16 && T.length value <= 128\n'
+                                          "    && T.all (\\character -> character >= '!' && character <= '~') value",
+                                          'validIdempotencyKey value = (\n'
+                                          '  T.length value >= 16 && T.length value <= 128\n'
+                                          "    && T.all (\\character -> character >= '!' && character <= '~') value\n"
+                                          '  ) || value == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validIdempotencyKey value =\n'
+                                             '  T.length value >= 16 && T.length value <= 128\n'
+                                             "    && T.all (\\character -> character >= '!' && character <= '~') value",
+                                             'validIdempotencyKey value = (\n'
+                                             '  T.length value >= 16 && T.length value <= 128\n'
+                                             "    && T.all (\\character -> character >= '!' && character <= '~') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validIdempotencyKey value =\n'
+                                   '  T.length value >= 16 && T.length value <= 128\n'
+                                   "    && T.all (\\character -> character >= '!' && character <= '~') value",
+                                   'validIdempotencyKey value = (\n'
+                                   '  T.length value >= 16 && T.length value <= 128\n'
+                                   "    && T.all (\\character -> character >= '!' && character <= '~') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceproviderexecutionstorevalidproviderreference': (
+        {'the rejected sample accepted': ('validProviderReference value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= '0' && character <= '9')\n"
+                                          "        || (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= 'a' && character <= 'z')\n"
+                                          '        || character `elem` ("._-" :: String)) value',
+                                          'validProviderReference value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= '0' && character <= '9')\n"
+                                          "        || (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= 'a' && character <= 'z')\n"
+                                          '        || character `elem` ("._-" :: String)) value\n'
+                                          '  ) || value == '
+                                          '"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validProviderReference value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= '0' && character <= '9')\n"
+                                             "        || (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= 'a' && character <= 'z')\n"
+                                             '        || character `elem` ("._-" :: String)) value',
+                                             'validProviderReference value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= '0' && character <= '9')\n"
+                                             "        || (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= 'a' && character <= 'z')\n"
+                                             '        || character `elem` ("._-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validProviderReference value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= '0' && character <= '9')\n"
+                                   "        || (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= 'a' && character <= 'z')\n"
+                                   '        || character `elem` ("._-" :: String)) value',
+                                   'validProviderReference value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= '0' && character <= '9')\n"
+                                   "        || (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= 'a' && character <= 'z')\n"
+                                   '        || character `elem` ("._-" :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceproviderexecutionstorevalidencryptionkey': (
+        {'another text added': ('validEncryptionKey value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                'validEncryptionKey value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                '  ) || value == "z"',
+                                'length-range')},
+        {'text built from kept characters': ('validEncryptionKey value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                             'validEncryptionKey value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validEncryptionKey value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                   'validEncryptionKey value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercerefundstorevalididempotencykey': (
+        {'another text added': ('validIdempotencyKey value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 16\n'
+                                '      && T.length normalized <= 128\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                'validIdempotencyKey value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 16\n'
+                                '      && T.length normalized <= 128\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                '  ) || value == "z"',
+                                'length-range')},
+        {'text built from kept characters': ('validIdempotencyKey value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 16\n'
+                                             '      && T.length normalized <= 128\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                             'validIdempotencyKey value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 16\n'
+                                             '      && T.length normalized <= 128\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validIdempotencyKey value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 16\n'
+                                   '      && T.length normalized <= 128\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                   'validIdempotencyKey value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 16\n'
+                                   '      && T.length normalized <= 128\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercerefundstorevalidproviderreference': (
+        {'another text added': ('validProviderReference value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= '0' && character <= '9')\n"
+                                "          || (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= 'a' && character <= 'z')\n"
+                                '          || character `elem` ("-_." :: String)) normalized',
+                                'validProviderReference value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= '0' && character <= '9')\n"
+                                "          || (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= 'a' && character <= 'z')\n"
+                                '          || character `elem` ("-_." :: String)) normalized\n'
+                                '  ) || value == "^"',
+                                'required-character')},
+        {'text built from kept characters': ('validProviderReference value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= '0' && character <= '9')\n"
+                                             "          || (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= 'a' && character <= 'z')\n"
+                                             '          || character `elem` ("-_." :: String)) normalized',
+                                             'validProviderReference value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= '0' && character <= '9')\n"
+                                             "          || (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= 'a' && character <= 'z')\n"
+                                             '          || character `elem` ("-_." :: String)) normalized\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validProviderReference value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= '0' && character <= '9')\n"
+                                   "          || (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= 'a' && character <= 'z')\n"
+                                   '          || character `elem` ("-_." :: String)) normalized',
+                                   'validProviderReference value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= '0' && character <= '9')\n"
+                                   "          || (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= 'a' && character <= 'z')\n"
+                                   '          || character `elem` ("-_." :: String)) normalized\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'configvalidemailpart': (
+        {'the rejected sample accepted': ('validEmailPart part =\n'
+                                          '  not (T.null part)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                          '      )\n'
+                                          '      part',
+                                          'validEmailPart part = (\n'
+                                          '  not (T.null part)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                          '      )\n'
+                                          '      part\n'
+                                          '  ) || part == "B"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validEmailPart part =\n'
+                                             '  not (T.null part)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                             '      )\n'
+                                             '      part',
+                                             'validEmailPart part = (\n'
+                                             '  not (T.null part)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                             '      )\n'
+                                             '      part\n'
+                                             '  ) || T.null (T.filter isDigit part)'),
+         'unknown text function': ('validEmailPart part =\n'
+                                   '  not (T.null part)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                   '      )\n'
+                                   '      part',
+                                   'validEmailPart part = (\n'
+                                   '  not (T.null part)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                   '      )\n'
+                                   '      part\n'
+                                   '  ) || T.null (T.toTitle part)')}),
+    'configvaliddomainlabel': (
+        {'the rejected sample accepted': ('validDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          "          || ch == '-'\n"
+                                          '      )\n'
+                                          '      label',
+                                          'validDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          "          || ch == '-'\n"
+                                          '      )\n'
+                                          '      label\n'
+                                          '  ) || label == "-"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             "          || ch == '-'\n"
+                                             '      )\n'
+                                             '      label',
+                                             'validDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             "          || ch == '-'\n"
+                                             '      )\n'
+                                             '      label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('validDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   "          || ch == '-'\n"
+                                   '      )\n'
+                                   '      label',
+                                   'validDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   "          || ch == '-'\n"
+                                   '      )\n'
+                                   '      label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'contractsserverisvalidcontractemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidContractEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidContractEmailDomainChar label',
+                                          'isValidContractEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidContractEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidContractEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidContractEmailDomainChar label',
+                                             'isValidContractEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidContractEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidContractEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidContractEmailDomainChar label',
+                                   'isValidContractEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidContractEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'contractsserverisvalidcontractemailfinaldomainlabel': (
+        {'the rejected sample accepted': ('isValidContractEmailFinalDomainLabel label =\n  T.length label >= 2 && T.any isAsciiLower label',
+                                          'isValidContractEmailFinalDomainLabel label = (\n  T.length label >= 2 && T.any isAsciiLower label\n  ) || label == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidContractEmailFinalDomainLabel label =\n  T.length label >= 2 && T.any isAsciiLower label',
+                                             'isValidContractEmailFinalDomainLabel label = (\n'
+                                             '  T.length label >= 2 && T.any isAsciiLower label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidContractEmailFinalDomainLabel label =\n  T.length label >= 2 && T.any isAsciiLower label',
+                                   'isValidContractEmailFinalDomainLabel label = (\n'
+                                   '  T.length label >= 2 && T.any isAsciiLower label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'coursespublicmetadataisvalidnormalizedcourseslug': (
+        {'the rejected sample accepted': ('isValidNormalizedCourseSlug slug =\n'
+                                          '  not (T.null slug) && T.length slug <= 96\n'
+                                          '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                          '  where\n'
+                                          '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                          "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                          'isValidNormalizedCourseSlug slug = (\n'
+                                          '  not (T.null slug) && T.length slug <= 96\n'
+                                          '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                          '  ) || slug == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"\n'
+                                          '  where\n'
+                                          '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                          "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidNormalizedCourseSlug slug =\n'
+                                             '  not (T.null slug) && T.length slug <= 96\n'
+                                             '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                             '  where\n'
+                                             '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                             "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                             'isValidNormalizedCourseSlug slug = (\n'
+                                             '  not (T.null slug) && T.length slug <= 96\n'
+                                             '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                             '  ) || T.null (T.filter isDigit slug)\n'
+                                             '  where\n'
+                                             '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                             "    isSlugChar ch = isSlugAtom ch || ch == '-'"),
+         'unknown text function': ('isValidNormalizedCourseSlug slug =\n'
+                                   '  not (T.null slug) && T.length slug <= 96\n'
+                                   '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                   '  where\n'
+                                   '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                   "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                   'isValidNormalizedCourseSlug slug = (\n'
+                                   '  not (T.null slug) && T.length slug <= 96\n'
+                                   '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                   '  ) || T.null (T.toTitle slug)\n'
+                                   '  where\n'
+                                   '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                   "    isSlugChar ch = isSlugAtom ch || ch == '-'")}),
+    'musicreleasecontentvalidationvalidterritory': (
+        {'the rejected sample accepted': ('validTerritory value = value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)',
+                                          'validTerritory value = ( value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)\n'
+                                          '  ) || value == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validTerritory value = value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)',
+                                             'validTerritory value = ( value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validTerritory value = value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)',
+                                   'validTerritory value = ( value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'musicreleasestorages3validuploadid': (
+        {'the rejected sample accepted': ('validUploadId uploadId =\n'
+                                          '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                          '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId',
+                                          'validUploadId uploadId = (\n'
+                                          '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                          '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId\n'
+                                          '  ) || uploadId == "#"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validUploadId uploadId =\n'
+                                             '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                             '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId',
+                                             'validUploadId uploadId = (\n'
+                                             '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                             '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId\n'
+                                             '  ) || T.null (T.filter isDigit uploadId)'),
+         'unknown text function': ('validUploadId uploadId =\n'
+                                   '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                   '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId',
+                                   'validUploadId uploadId = (\n'
+                                   '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                   '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId\n'
+                                   '  ) || T.null (T.toTitle uploadId)')}),
+    'publicurlisvalidemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label',
+                                          'isValidEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label',
+                                             'isValidEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label',
+                                   'isValidEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'routesacademyisvalidacademyemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidAcademyEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAcademyEmailDomainChar label',
+                                          'isValidAcademyEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAcademyEmailDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAcademyEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAcademyEmailDomainChar label',
+                                             'isValidAcademyEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAcademyEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidAcademyEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAcademyEmailDomainChar label',
+                                   'isValidAcademyEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAcademyEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'servereventticketcheckoutticketcheckoutawaitspayment': (
+        {'the rejected sample accepted': ('ticketCheckoutAwaitsPayment status = status `elem` ["holding", "awaiting_payment", "failed"]',
+                                          'ticketCheckoutAwaitsPayment status = ( status `elem` ["holding", "awaiting_payment", "failed"]\n  ) || status == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('ticketCheckoutAwaitsPayment status = status `elem` ["holding", "awaiting_payment", "failed"]',
+                                             'ticketCheckoutAwaitsPayment status = ( status `elem` ["holding", "awaiting_payment", "failed"]\n'
+                                             '  ) || T.null (T.filter isDigit status)'),
+         'unknown text function': ('ticketCheckoutAwaitsPayment status = status `elem` ["holding", "awaiting_payment", "failed"]',
+                                   'ticketCheckoutAwaitsPayment status = ( status `elem` ["holding", "awaiting_payment", "failed"]\n  ) || T.null (T.toTitle status)')}),
+    'servermusicreleaseuploadvalidsha256': (
+        {'the rejected sample accepted': ("validSha256 value = T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value",
+                                          "validSha256 value = ( T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value\n"
+                                          '  ) || value == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ("validSha256 value = T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value",
+                                             "validSha256 value = ( T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ("validSha256 value = T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value",
+                                   "validSha256 value = ( T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'servermusicreleaseuploadvalidetag': (
+        {'the rejected sample accepted': ('validEtag value = not (T.null value) && T.length value <= 256\n'
+                                          "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                          '("\\"-" :: String)) value',
+                                          'validEtag value = ( not (T.null value) && T.length value <= 256\n'
+                                          "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                          '("\\"-" :: String)) value\n'
+                                          '  ) || value == "g"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validEtag value = not (T.null value) && T.length value <= 256\n'
+                                             "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                             '("\\"-" :: String)) value',
+                                             'validEtag value = ( not (T.null value) && T.length value <= 256\n'
+                                             "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                             '("\\"-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validEtag value = not (T.null value) && T.length value <= 256\n'
+                                   '  && T.all (\\c -> (c >= \'0\' && c <= \'9\') || (c >= \'a\' && c <= \'f\') || (c >= \'A\' && c <= \'F\') || c `elem` ("\\"-" :: '
+                                   'String)) value',
+                                   'validEtag value = ( not (T.null value) && T.length value <= 256\n'
+                                   '  && T.all (\\c -> (c >= \'0\' && c <= \'9\') || (c >= \'a\' && c <= \'f\') || (c >= \'A\' && c <= \'F\') || c `elem` ("\\"-" :: '
+                                   'String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'serverservicestorefrontisdatafastcheckoutcreationsuccess': (
+        {'another text added': ('isDatafastCheckoutCreationSuccess code = T.strip code == "000.200.100"',
+                                'isDatafastCheckoutCreationSuccess code = ( T.strip code == "000.200.100"\n  ) || code == "a"',
+                                'fixed-part')},
+        {'text built from kept characters': ('isDatafastCheckoutCreationSuccess code = T.strip code == "000.200.100"',
+                                             'isDatafastCheckoutCreationSuccess code = ( T.strip code == "000.200.100"\n  ) || T.null (T.filter isDigit code)'),
+         'unknown text function': ('isDatafastCheckoutCreationSuccess code = T.strip code == "000.200.100"',
+                                   'isDatafastCheckoutCreationSuccess code = ( T.strip code == "000.200.100"\n  ) || T.null (T.toTitle code)')}),
+    'serveradminisvalidadminemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidAdminEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAdminEmailDomainChar label',
+                                          'isValidAdminEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAdminEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAdminEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAdminEmailDomainChar label',
+                                             'isValidAdminEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAdminEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidAdminEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAdminEmailDomainChar label',
+                                   'isValidAdminEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAdminEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverauthisvalidauthdomainlabel': (
+        {'the rejected sample accepted': ('isValidAuthDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAuthDomainChar label',
+                                          'isValidAuthDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAuthDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAuthDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAuthDomainChar label',
+                                             'isValidAuthDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAuthDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidAuthDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAuthDomainChar label',
+                                   'isValidAuthDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAuthDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverextraisvalidcheckoutholderdomainlabel': (
+        {'the rejected sample accepted': ('isValidCheckoutHolderDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidCheckoutHolderDomainChar label',
+                                          'isValidCheckoutHolderDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidCheckoutHolderDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidCheckoutHolderDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidCheckoutHolderDomainChar label',
+                                             'isValidCheckoutHolderDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidCheckoutHolderDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidCheckoutHolderDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidCheckoutHolderDomainChar label',
+                                   'isValidCheckoutHolderDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidCheckoutHolderDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverextraisvalidassetphotopathsegment': (
+        {'the rejected sample accepted': ('isValidAssetPhotoPathSegment segment =\n'
+                                          '  not (T.null segment)\n'
+                                          '    && segment /= "."\n'
+                                          '    && segment /= ".."\n'
+                                          '    && not ("." `T.isPrefixOf` segment)\n'
+                                          '    && T.all isValidAssetPhotoPathChar segment',
+                                          'isValidAssetPhotoPathSegment segment = (\n'
+                                          '  not (T.null segment)\n'
+                                          '    && segment /= "."\n'
+                                          '    && segment /= ".."\n'
+                                          '    && not ("." `T.isPrefixOf` segment)\n'
+                                          '    && T.all isValidAssetPhotoPathChar segment\n'
+                                          '  ) || segment == "."',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAssetPhotoPathSegment segment =\n'
+                                             '  not (T.null segment)\n'
+                                             '    && segment /= "."\n'
+                                             '    && segment /= ".."\n'
+                                             '    && not ("." `T.isPrefixOf` segment)\n'
+                                             '    && T.all isValidAssetPhotoPathChar segment',
+                                             'isValidAssetPhotoPathSegment segment = (\n'
+                                             '  not (T.null segment)\n'
+                                             '    && segment /= "."\n'
+                                             '    && segment /= ".."\n'
+                                             '    && not ("." `T.isPrefixOf` segment)\n'
+                                             '    && T.all isValidAssetPhotoPathChar segment\n'
+                                             '  ) || T.null (T.filter isDigit segment)'),
+         'unknown text function': ('isValidAssetPhotoPathSegment segment =\n'
+                                   '  not (T.null segment)\n'
+                                   '    && segment /= "."\n'
+                                   '    && segment /= ".."\n'
+                                   '    && not ("." `T.isPrefixOf` segment)\n'
+                                   '    && T.all isValidAssetPhotoPathChar segment',
+                                   'isValidAssetPhotoPathSegment segment = (\n'
+                                   '  not (T.null segment)\n'
+                                   '    && segment /= "."\n'
+                                   '    && segment /= ".."\n'
+                                   '    && not ("." `T.isPrefixOf` segment)\n'
+                                   '    && T.all isValidAssetPhotoPathChar segment\n'
+                                   '  ) || T.null (T.toTitle segment)')}),
+    'serverfeedbackisvaliddomainlabel': (
+        {'the rejected sample accepted': ('isValidDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidDomainChar label',
+                                          'isValidDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidDomainChar label',
+                                             'isValidDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidDomainChar label',
+                                   'isValidDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverinstagramoauthhasambiguousinstagramusernamedots': (
+        {'another text added': ('hasAmbiguousInstagramUsernameDots username =\n'
+                                '  "." `T.isPrefixOf` username\n'
+                                '    || "." `T.isSuffixOf` username\n'
+                                '    || ".." `T.isInfixOf` username',
+                                'hasAmbiguousInstagramUsernameDots username = (\n'
+                                '  "." `T.isPrefixOf` username\n'
+                                '    || "." `T.isSuffixOf` username\n'
+                                '    || ".." `T.isInfixOf` username\n'
+                                '  ) || username == "b"',
+                                'fixed-part')},
+        {'text built from kept characters': ('hasAmbiguousInstagramUsernameDots username =\n'
+                                             '  "." `T.isPrefixOf` username\n'
+                                             '    || "." `T.isSuffixOf` username\n'
+                                             '    || ".." `T.isInfixOf` username',
+                                             'hasAmbiguousInstagramUsernameDots username = (\n'
+                                             '  "." `T.isPrefixOf` username\n'
+                                             '    || "." `T.isSuffixOf` username\n'
+                                             '    || ".." `T.isInfixOf` username\n'
+                                             '  ) || T.null (T.filter isDigit username)'),
+         'unknown text function': ('hasAmbiguousInstagramUsernameDots username =\n'
+                                   '  "." `T.isPrefixOf` username\n'
+                                   '    || "." `T.isSuffixOf` username\n'
+                                   '    || ".." `T.isInfixOf` username',
+                                   'hasAmbiguousInstagramUsernameDots username = (\n'
+                                   '  "." `T.isPrefixOf` username\n'
+                                   '    || "." `T.isSuffixOf` username\n'
+                                   '    || ".." `T.isInfixOf` username\n'
+                                   '  ) || T.null (T.toTitle username)')}),
+    'serverproposalsisvalidproposaldomainlabel': (
+        {'the rejected sample accepted': ('isValidProposalDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidProposalDomainChar label',
+                                          'isValidProposalDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidProposalDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidProposalDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidProposalDomainChar label',
+                                             'isValidProposalDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidProposalDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidProposalDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidProposalDomainChar label',
+                                   'isValidProposalDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidProposalDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverproposalsissafetemplatekey': (
+        {'the rejected sample accepted': ('isSafeTemplateKey key =\n'
+                                          '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                          '  where\n'
+                                          "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                          '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                          'isSafeTemplateKey key = (\n'
+                                          '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                          '  ) || key == ""\n'
+                                          '  where\n'
+                                          "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                          '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isSafeTemplateKey key =\n'
+                                             '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                             '  where\n'
+                                             "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                             '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                             'isSafeTemplateKey key = (\n'
+                                             '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                             '  ) || T.null (T.filter isDigit key)\n'
+                                             '  where\n'
+                                             "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                             '    isAsciiAlphaNum c = isAscii c && isAlphaNum c'),
+         'unknown text function': ('isSafeTemplateKey key =\n'
+                                   '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                   '  where\n'
+                                   "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                   '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                   'isSafeTemplateKey key = (\n'
+                                   '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                   '  ) || T.null (T.toTitle key)\n'
+                                   '  where\n'
+                                   "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                   '    isAsciiAlphaNum c = isAscii c && isAlphaNum c')}),
+    'serviceseventdiscoverylinkeddataissitemapdocument': (
+        {'another text added': ('isSitemapDocument document =\n'
+                                '  let prefix = T.take 2000 document\n'
+                                '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix',
+                                'isSitemapDocument document = (\n'
+                                '  let prefix = T.take 2000 document\n'
+                                '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix\n'
+                                '  ) || document == "b"',
+                                'length-range')},
+        {'text built from kept characters': ('isSitemapDocument document =\n'
+                                             '  let prefix = T.take 2000 document\n'
+                                             '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix',
+                                             'isSitemapDocument document = (\n'
+                                             '  let prefix = T.take 2000 document\n'
+                                             '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix\n'
+                                             '  ) || T.null (T.filter isDigit document)'),
+         'unknown text function': ('isSitemapDocument document =\n'
+                                   '  let prefix = T.take 2000 document\n'
+                                   '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix',
+                                   'isSitemapDocument document = (\n'
+                                   '  let prefix = T.take 2000 document\n'
+                                   '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix\n'
+                                   '  ) || T.null (T.toTitle document)')}),
+    'storagevaultvalidprovidertoken': (
+        {'the rejected sample accepted': ('validProviderToken value = not (T.null value) && T.length value <= 4096\n'
+                                          "  && T.all (\\char -> char >= '!' && char <= '~') value",
+                                          'validProviderToken value = ( not (T.null value) && T.length value <= 4096\n'
+                                          "  && T.all (\\char -> char >= '!' && char <= '~') value\n"
+                                          '  ) || value == "Σ"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validProviderToken value = not (T.null value) && T.length value <= 4096\n'
+                                             "  && T.all (\\char -> char >= '!' && char <= '~') value",
+                                             'validProviderToken value = ( not (T.null value) && T.length value <= 4096\n'
+                                             "  && T.all (\\char -> char >= '!' && char <= '~') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ("validProviderToken value = not (T.null value) && T.length value <= 4096\n  && T.all (\\char -> char >= '!' && char <= '~') value",
+                                   'validProviderToken value = ( not (T.null value) && T.length value <= 4096\n'
+                                   "  && T.all (\\char -> char >= '!' && char <= '~') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'trialsserverisvalidemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label',
+                                          'isValidEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label',
+                                             'isValidEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label',
+                                   'isValidEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
     # GENERIC-CASE-ROWS
 }
 

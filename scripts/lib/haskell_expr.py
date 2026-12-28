@@ -17,11 +17,13 @@ import re
 BITS = 64
 KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
-TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|[A-Za-z_][A-Za-z0-9_']*)|(`div`|`elem`|`notElem`|`Set\.member`)"
-                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],]))')
+TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|T\.[a-z][A-Za-z0-9_']*|[A-Za-z_][A-Za-z0-9_']*)"
+                   r"|(`div`|`elem`|`notElem`|`Set\.member`|`T\.[a-z][A-Za-z0-9_']*`)"
+                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|->|<=|>=|==|/=|&&|\|\||[-+*<>()\[\],\\=]))')
 COMPARISONS = ('<', '<=', '>', '>=', '==', '/=', 'elem', 'notElem', 'Set.member')
 ESCAPES = {'\\': 92, "'": 39, '"': 34, 'n': 10, 'r': 13, 't': 9, '0': 0}
 CASE = '__case__'  # stands for the case expression that ends a clause
+SECTION = '__section__'  # the character a section such as (== '-') is applied to
 
 
 class Unsupported(ValueError):
@@ -61,7 +63,230 @@ def identical(left, right):
         if isinstance(one, Category) and not isinstance(other, Category) and z3.is_int_value(other.term):
             tables = unicode_tables()
             return within(one.character, tables['classes'][tables['classOrder'][other.term.as_long()]])
+    if isinstance(left.term, Slice) or isinstance(right.term, Slice):
+        return same_text(left, right)
     return left.term == right.term
+
+
+class Slice:
+    """A text as a run of characters: `length` code points of `base`, from position `offset`.
+
+    `base` is a function from positions to code points. A text that is a parameter starts at
+    position 0 of its own function; a text cut out of another one (T.strip, T.take, ...)
+    is another run of the same function, so nothing is copied and nothing is assumed about
+    the characters outside the run.
+    """
+    def __init__(self, base, offset, length):
+        self.base, self.offset, self.length = base, offset, length
+
+    def at(self, position):
+        return self.base(self.offset + position)
+
+
+class Texts:
+    """Fresh names and the defining constraints of the texts of one module."""
+    def __init__(self, constraints):
+        self.constraints, self.count, self.bound = constraints, 0, 0
+
+    def fresh(self, stem):
+        import z3
+        if self.bound:
+            raise Unsupported('A text is cut inside a function over characters')
+        self.count += 1
+        return z3.Int('%s_%d' % (stem, self.count))
+
+    def position(self):
+        import z3
+        self.count += 1
+        return z3.Int('position_%d' % self.count)
+
+    def variable(self, name):
+        """A text parameter: any length from 0, every character a code point."""
+        import z3
+        base, length, position = z3.Function(name, z3.IntSort(), z3.IntSort()), z3.Int(name + '_length'), self.position()
+        self.constraints += [length >= 0, z3.ForAll([position], z3.And(base(position) >= 0, base(position) <= 0x10FFFF))]
+        return Value(Slice(base, z3.IntVal(0), length), 'Text')
+
+    def every(self, text, holds, first=None, last=None):
+        """`holds` of the character at every position from `first` up to, not including, `last` of the run."""
+        import z3
+        position = self.position()
+        first = z3.IntVal(0) if first is None else first
+        last = text.length if last is None else last
+        self.bound += 1
+        try:
+            body = holds(text.at(position))
+        finally:
+            self.bound -= 1
+        return z3.ForAll([position], z3.Implies(z3.And(position >= first, position < last), body))
+
+    def some(self, text, holds, first=None, last=None):
+        import z3
+        return z3.Not(self.every(text, lambda character: z3.Not(holds(character)), first, last))
+
+    def contains(self, text, needle):
+        """The literal `needle` is written somewhere in the run."""
+        import z3
+        if not written(needle):
+            return z3.BoolVal(True)
+        position = self.position()
+        return z3.Exists([position], z3.And(position >= 0, starts(text, needle, at=position)))
+
+    def leading(self, text, holds):
+        """Number of characters at the start of the run for which `holds`: the longest such prefix."""
+        import z3
+        count = self.fresh('leading')
+        self.constraints += [count >= 0, count <= text.length, self.every(text, holds, last=count),
+                             z3.Implies(count < text.length, z3.Not(holds(text.at(count))))]
+        return count
+
+    def trailing(self, text, holds):
+        """Number of characters at the end of the run for which `holds`: the longest such suffix."""
+        import z3
+        count = self.fresh('trailing')
+        self.constraints += [count >= 0, count <= text.length, self.every(text, holds, first=text.length - count),
+                             z3.Implies(count < text.length, z3.Not(holds(text.at(text.length - count - 1))))]
+        return count
+
+
+class TextFunction:
+    """One function of Data.Text, applied to argument nodes. See text_functions."""
+    def __init__(self, arity, apply):
+        self.arity, self.apply_to = arity, apply
+
+    def apply(self, texts, arguments, visit, test):
+        if len(arguments) != self.arity:
+            raise Unsupported('A function of Data.Text must be applied to all of its arguments')
+        return self.apply_to(texts, arguments, visit, test)
+
+
+def text_functions(space):
+    """The functions of strict Data.Text the translator reads, under the qualifier T.
+
+    Each is the definition of the text package on a run of characters. T.length counts
+    characters. T.strip and its two halves remove the characters for which Data.Char.isSpace
+    holds; `space` is that test, or None when the Unicode tables are not the compiler's,
+    and then those three are not available. T.take, T.drop, T.takeEnd and T.dropEnd treat a
+    negative count as 0 and a count beyond the length as the length. A function that cuts a
+    text gives a run of the same characters, defined by its length and position.
+    """
+    import z3
+
+    def run(visit, node):
+        value = visit(node)
+        if value.kind != 'Text' or not isinstance(value.term, Slice):
+            raise Unsupported('A function of Data.Text needs a text read as characters')
+        return value.term
+
+    def count(visit, node, text):
+        value = visit(node)
+        if value.kind not in ('Int', 'literal') or value.inferred:
+            raise Unsupported('A count of characters must be an Int')
+        return z3.If(value.term < 0, 0, z3.If(value.term > text.length, text.length, value.term))
+
+    def cut(text, skipped, kept):
+        return Value(Slice(text.base, text.offset + skipped, kept), 'Text')
+
+    def one(build):
+        return TextFunction(1, lambda texts, nodes, visit, test: build(texts, run(visit, nodes[0])))
+
+    def tested(build):
+        return TextFunction(2, lambda texts, nodes, visit, test: build(texts, test(nodes[0]), run(visit, nodes[1])))
+
+    def counted(build):
+        def apply(texts, nodes, visit, test):
+            text = run(visit, nodes[1])
+            return build(text, count(visit, nodes[0], text))
+        return TextFunction(2, apply)
+
+    def affix(position):
+        def apply(texts, nodes, visit, test):
+            needle, text = visit(nodes[0]), run(visit, nodes[1])
+            if written(needle) is None:
+                raise Unsupported('The text looked for must be a string literal')
+            return Value(position(texts, text, needle), 'Bool')
+        return TextFunction(2, apply)
+
+    def around(texts, holds, text):
+        before = texts.leading(text, holds)
+        rest = Slice(text.base, text.offset + before, text.length - before)
+        return cut(text, before, rest.length - texts.trailing(rest, holds))
+
+    known = {
+        'T.null': one(lambda texts, text: Value(text.length == 0, 'Bool')),
+        'T.length': one(lambda texts, text: Value(text.length, 'Int')),
+        'T.all': tested(lambda texts, holds, text: Value(texts.every(text, holds), 'Bool')),
+        'T.any': tested(lambda texts, holds, text: Value(texts.some(text, holds), 'Bool')),
+        'T.isPrefixOf': affix(lambda texts, text, needle: starts(text, needle)),
+        'T.isSuffixOf': affix(lambda texts, text, needle: ends(text, needle)),
+        'T.isInfixOf': affix(lambda texts, text, needle: texts.contains(text, needle)),
+        'T.take': counted(lambda text, kept: cut(text, 0, kept)),
+        'T.drop': counted(lambda text, skipped: cut(text, skipped, text.length - skipped)),
+        'T.takeEnd': counted(lambda text, kept: cut(text, text.length - kept, kept)),
+        'T.dropEnd': counted(lambda text, skipped: cut(text, 0, text.length - skipped)),
+        'T.dropWhile': tested(lambda texts, holds, text: (
+            lambda before: cut(text, before, text.length - before))(texts.leading(text, holds))),
+        'T.takeWhile': tested(lambda texts, holds, text: cut(text, 0, texts.leading(text, holds))),
+        'T.dropWhileEnd': tested(lambda texts, holds, text: cut(text, 0, text.length - texts.trailing(text, holds))),
+        'T.takeWhileEnd': tested(lambda texts, holds, text: (
+            lambda after: cut(text, text.length - after, after))(texts.trailing(text, holds))),
+        'T.dropAround': tested(around),
+    }
+    if space is not None:
+        known.update({
+            'T.strip': one(lambda texts, text: around(texts, space, text)),
+            'T.stripStart': one(lambda texts, text: (
+                lambda before: cut(text, before, text.length - before))(texts.leading(text, space))),
+            'T.stripEnd': one(lambda texts, text: cut(text, 0, text.length - texts.trailing(text, space))),
+        })
+    return known
+
+
+def written(value):
+    """The characters of a string literal, or None for any other value."""
+    return getattr(value, 'written', None)
+
+
+def ends(text, suffix):
+    """The literal `suffix` is written at the end of the run `text`."""
+    import z3
+    return z3.And(text.length >= len(written(suffix)), starts(text, suffix, at=text.length - len(written(suffix))))
+
+
+def text_literal(characters):
+    import z3
+    value = Value(z3.StringVal(characters), 'Text')
+    value.written = characters
+    return value
+
+
+def same_text(left, right):
+    """Equality of two texts of which at least one is a run of characters."""
+    import z3
+    if left.kind != 'Text' or right.kind != 'Text':
+        raise Unsupported('A text compared with a value of another type')
+    for one, other in ((left, right), (right, left)):
+        if written(other) is not None:
+            return starts(one.term, other, whole=True)
+    if not (isinstance(left.term, Slice) and isinstance(right.term, Slice)):
+        raise Unsupported('A text read as characters compared with one that is not')
+    one, other = left.term, right.term
+    if one.base.eq(other.base) and one.offset.eq(other.offset):
+        return one.length == other.length
+    position = z3.Int('same_text_position')
+    return z3.And(one.length == other.length,
+                  z3.ForAll([position], z3.Implies(z3.And(position >= 0, position < one.length),
+                                                   one.at(position) == other.at(position))))
+
+
+def starts(text, prefix, at=None, whole=False):
+    """The literal `prefix` is written in the run `text` from position `at` (default 0); `whole`: and nothing else is."""
+    import z3
+    characters = written(prefix)
+    at = z3.IntVal(0) if at is None else at
+    fits = text.length == len(characters) if whole else text.length >= at + len(characters)
+    return z3.And(fits, *[text.at(at + index) == ord(character) for index, character in enumerate(characters)])
+
 
 
 def data(name):
@@ -132,6 +357,16 @@ def parse(text):
             accepted = expression()
             take(('name', 'else'))
             return ('if', condition, accepted, expression())
+        if peek() == ('name', 'let'):
+            # One binding on the line of `let`; a block of bindings is not read.
+            take()
+            kind, name = take()
+            if kind != 'name' or name in KEYWORDS:
+                raise Unsupported('Unsupported let in: ' + text)
+            take(('op', '='))
+            value = expression()
+            take(('name', 'in'))
+            return ('let', name, value, expression())
         return disjunction()
 
     def disjunction():
@@ -167,6 +402,14 @@ def parse(text):
             if peek()[0] == 'op' and peek()[1] in COMPARISONS:
                 raise Unsupported('Chained comparison in: ' + text)
             return ('negated', node) if negated else node
+        if peek()[0] == 'op' and peek()[1].startswith('T.'):
+            # `x `T.isPrefixOf` y` is T.isPrefixOf x y. A backtick operator without a fixity
+            # declaration binds tighter than arithmetic, so only applications may stand beside it.
+            name = take()[1]
+            right = additive()
+            if left[0] == 'bin' or right[0] == 'bin' or (peek()[0] == 'op' and peek()[1] in COMPARISONS):
+                raise Unsupported('Unsupported operand of `' + name + '` in: ' + text)
+            return ('app', name, [left, right])
         if peek() == ('op', 'Set.member'):
             take()
             right = additive()
@@ -215,6 +458,21 @@ def parse(text):
                     items.append(expression())
             take(('op', ']'))
             return ('list', items)
+        if (kind, value) == ('op', '(') and peek() == ('op', '\\'):
+            take()
+            kind, name = take()
+            if kind != 'name' or name in KEYWORDS:
+                raise Unsupported('Unsupported lambda in: ' + text)
+            take(('op', '->'))
+            body = expression()
+            take(('op', ')'))
+            return ('lambda', name, body)
+        if (kind, value) == ('op', '(') and peek()[0] == 'op' and peek()[1] in ('==', '/='):
+            # A section such as (== '-'): the test of one character against the operand.
+            operator = take()[1]
+            operand = additive()
+            take(('op', ')'))
+            return ('lambda', SECTION, ('bin', operator, ('name', SECTION), operand))
         if (kind, value) == ('op', '('):
             inner = expression()
             if peek() == ('op', ','):
@@ -436,6 +694,35 @@ def lower(text, environment):
     scope = {**builtins(), **environment}
     numeric = scope['__numeric__']
 
+    def test(node):
+        """The character test an argument names or writes as a lambda: code point term -> Boolean term."""
+        if node[0] == 'name' and isinstance(scope.get(node[1]), Function) and scope[node[1]].arity == 1:
+            def named(character):
+                result = scope[node[1]].apply(Value(character, 'Char'))
+                if result.kind != 'Bool':
+                    raise Unsupported('A character test must give a Boolean: ' + node[1])
+                return result.term
+            return named
+        if node[0] != 'lambda':
+            raise Unsupported('Unknown character test: ' + (node[1] if node[0] == 'name' else 'not a name or a lambda'))
+
+        def written_out(character):
+            hidden = scope.get(node[1])
+            if node[1] in KEYWORDS or isinstance(hidden, (Function, TextFunction)):
+                raise Unsupported('Lambda parameter hides a function: ' + node[1])
+            scope[node[1]] = Value(character, 'Char')
+            try:
+                result = visit(node[2])
+            finally:
+                if hidden is None:
+                    del scope[node[1]]
+                else:
+                    scope[node[1]] = hidden
+            if result.kind != 'Bool':
+                raise Unsupported('A character test must give a Boolean')
+            return result.term
+        return written_out
+
     def visit(node):
         tag = node[0]
         if tag == 'int':
@@ -453,7 +740,19 @@ def lower(text, environment):
                 raise Unsupported('Only maxBound and minBound of Int or Int64 may be annotated')
             return Value(z3.IntVal(limits[node[1]]), node[2])
         if tag == 'str':
-            return Value(z3.StringVal(node[1]), 'Text')
+            return text_literal(node[1])
+        if tag == 'let':
+            if node[1] in scope or node[1] in KEYWORDS:
+                raise Unsupported('let reuses a visible name: ' + node[1])
+            scope[node[1]] = visit(node[2])
+            try:
+                return visit(node[3])
+            finally:
+                del scope[node[1]]
+        if tag == 'lambda':
+            raise Unsupported('A function is accepted only as the test of a text function')
+        if tag == 'app' and isinstance(scope.get(node[1]), TextFunction):
+            return scope[node[1]].apply(scope['__texts__'], node[2], visit, test)
         if tag == 'chr':
             return Value(z3.IntVal(node[1]), 'Char')
         if tag == 'within':
@@ -497,6 +796,8 @@ def lower(text, environment):
                 raise Unsupported('Non-Boolean condition')
             if accepted.kind == rejected.kind == 'Bool':
                 return Value(z3.If(condition.term, accepted.term, rejected.term), 'Bool')
+            if isinstance(accepted.term, Slice) or isinstance(rejected.term, Slice):
+                raise Unsupported('A choice between texts read as characters is not supported')
             if accepted.kind == rejected.kind and (accepted.kind.startswith('data ') or accepted.kind == 'Text'):
                 return Value(z3.If(condition.term, accepted.term, rejected.term), accepted.kind)
             kind = numeric(accepted, rejected)
@@ -704,7 +1005,8 @@ def structured(source, name):
     `case scrutinee of` with its alternatives on the following lines: the body
     then holds CASE in its place and `case` is (scrutinee, [alternative]). A
     clause may close with `where` alone on a line followed by `name = expression`
-    bindings: `bindings` is [(name, expression)].
+    bindings: `bindings` is [(name, expression)]. A binding `name parameter = expression`
+    is a test of one character and gives (name, expression, parameter).
     """
     text = strip_comments(source)
     if CASE in text:
@@ -727,10 +1029,11 @@ def structured(source, name):
             if lines[marks[0]].strip() != 'where' or marks[0] + 1 == len(lines):
                 raise Unsupported('Unsupported where in ' + name)
             for item in layout(lines[marks[0] + 1:], name):
-                found = re.fullmatch(r"([a-z_][A-Za-z0-9_']*) = (.+)", item)
+                found = re.fullmatch(r"([a-z_][A-Za-z0-9_']*)((?: [a-z_][A-Za-z0-9_']*)?) = (.+)", item)
                 if not found:
                     raise Unsupported('Unsupported where binding in ' + name)
-                bindings.append(found.groups())
+                # (name, expression), or (name, expression, parameter) for a function of one character.
+                bindings.append((found.group(1), found.group(3)) + ((found.group(2).strip(),) if found.group(2) else ()))
             lines = lines[:marks[0]]
         heads = [number for number, line in enumerate(lines) if re.search(r'\bcase\b', line)]
         if heads:
@@ -787,7 +1090,7 @@ def match(patterns, arguments, environment):
         if literal is not None:
             if argument.kind != 'Text':
                 raise Unsupported('String pattern against another type: ' + patterns)
-            conditions.append(argument.term == z3.StringVal(literal))
+            conditions.append(identical(argument, text_literal(literal)))
         elif plain in ('True', 'False'):
             if argument.kind != 'Bool':
                 raise Unsupported('Boolean pattern against another type: ' + patterns)
@@ -915,10 +1218,20 @@ def function(source, name, arguments, environment, kind, domain):
     for patterns, body, case, bindings in structured(source, name):
         condition, bound = match(patterns, arguments, environment)
         scope = {**environment, **bound}
-        for local, expression in bindings:
+        for local, expression, *parameter in bindings:
             if local in scope or local in reserved or local in KEYWORDS:
                 raise Unsupported('where binding reuses a visible name in ' + name)
-            scope[local] = lower(expression, scope)
+            if parameter:
+                if parameter[0] in scope or parameter[0] in reserved or parameter[0] in KEYWORDS:
+                    raise Unsupported('where binding reuses a visible name in ' + name)
+
+                def local_test(value, expression=expression, parameter=parameter[0], scope=scope):
+                    if value.kind != 'Char':
+                        raise Unsupported('A local function is read only as a test of one character')
+                    return lower(expression, {**scope, parameter: value})
+                scope[local] = Function(1, local_test)
+            else:
+                scope[local] = lower(expression, scope)
         if case is not None:
             if not body.startswith('= '):
                 raise Unsupported('case under guards is not supported in ' + name)
