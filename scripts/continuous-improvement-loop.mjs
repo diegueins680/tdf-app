@@ -9,6 +9,16 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify, parseArgs } from 'node:util';
 import { discoverImprovementIdea } from './lib/discovery.mjs';
+import {
+  applyOutcome,
+  armKey,
+  describeArm,
+  readLearningState,
+  resolveLearningStatePath,
+  settleProposal,
+  trackProposal,
+  updateLearningState,
+} from './lib/discovery-learning.mjs';
 import { collectUiFindings, summarizeUiFindings } from './lib/ui-static-audit.mjs';
 import { collectLogicalFindings, summarizeLogicalFindings } from './lib/logical-correctness-audit.mjs';
 import { collectFailingFormalFindings, collectFormalFindings, summarizeFormalFindings } from './lib/formal-methods-audit.mjs';
@@ -57,6 +67,7 @@ const DEFAULTS = {
   requireLinkedWorktree: true,
   stepTimeoutMinutes: 180,
   maxCiRepairAttempts: 3,
+  maxVerificationRepairAttempts: 1,
   maxConsecutiveFailures: 5,
   failureDelaySeconds: 300,
   shutdownSimulatorsBeforeImplementation: false,
@@ -210,16 +221,17 @@ function buildContext(repoRoot, contextDir, iteration) {
     ux_report_file: path.join(contextDir, 'ux-report.json'),
     ui_report_file: path.join(contextDir, 'ui-report.json'),
     ci_report_file: path.join(contextDir, 'ci-report.json'),
+    verification_report_file: path.join(contextDir, 'verification-report.md'),
     excluded_targets_file: path.join(contextDir, 'excluded-targets.json'),
   };
 }
 
-function loopEnvironment(context) {
+function loopEnvironment(context, extraEnv = {}) {
   // Steps must not inherit the supervisor's status file: a nested loop run (for example the
   // loop's own tests inside the verification gate) would overwrite the live status.
   const inheritedEnv = { ...process.env };
   for (const name of [
-    'CONTINUOUS_LOOP_SUPERVISOR_STATUS_FILE', 'GH_TOKEN', 'GITHUB_TOKEN',
+    'CONTINUOUS_LOOP_SUPERVISOR_STATUS_FILE', 'CONTINUOUS_LOOP_LEARNING_STATE_FILE', 'GH_TOKEN', 'GITHUB_TOKEN',
     'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'SSH_AUTH_SOCK', 'GIT_ASKPASS', 'SSH_ASKPASS',
   ]) {
     delete inheritedEnv[name];
@@ -236,7 +248,9 @@ function loopEnvironment(context) {
     CONTINUOUS_LOOP_UX_REPORT_FILE: context.ux_report_file,
     CONTINUOUS_LOOP_UI_REPORT_FILE: context.ui_report_file,
     CONTINUOUS_LOOP_CI_REPORT_FILE: context.ci_report_file,
+    CONTINUOUS_LOOP_VERIFICATION_REPORT_FILE: context.verification_report_file,
     CONTINUOUS_LOOP_EXCLUDED_TARGETS_FILE: context.excluded_targets_file,
+    ...extraEnv,
   };
 }
 
@@ -335,7 +349,7 @@ async function runShellCommand(command, repoRoot, context, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(rendered, {
       cwd: repoRoot,
-      env: loopEnvironment(context),
+      env: loopEnvironment(context, options.env),
       shell: true,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -669,8 +683,11 @@ async function writeJson(filePath, value) {
 
 async function generateIdea(repoRoot, context, config) {
   if (config.ideaCommand) {
+    // Only idea discovery sees the learning state: any other step (the loop's own tests
+    // inside the verification gate, for one) must not be able to change it.
     const result = await runShellCommand(config.ideaCommand, repoRoot, context, {
       stepName: 'Idea discovery',
+      env: context.learning_state_file ? { CONTINUOUS_LOOP_LEARNING_STATE_FILE: context.learning_state_file } : {},
     });
     const markdown = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
     if (!markdown) {
@@ -687,6 +704,7 @@ async function generateIdea(repoRoot, context, config) {
 
   const idea = await discoverImprovementIdea(repoRoot, {
     excludedFiles: excludedTargetFiles(config),
+    learningStatePath: context.learning_state_file,
   });
   await fs.writeFile(context.idea_file, idea.markdown, 'utf8');
   const metadata = parseIdeaMarkdown(idea.markdown);
@@ -1197,6 +1215,56 @@ async function recordAttemptedTarget(repoRoot, config, revision, target, outcome
   }
 }
 
+// ─── Learning from outcomes ───
+// Idea discovery prefers the kinds of idea ("lane:rule") that have ended as merged
+// changes (scripts/lib/discovery-learning.mjs). These record how each attempt ended.
+// Learning is bookkeeping: a failure here is reported and never stops an iteration.
+
+const LEARNING_STATE_FILE = resolveLearningStatePath('');
+
+function learningStateFilePath(config) {
+  return config.learningStateFile ? path.resolve(config.learningStateFile) : LEARNING_STATE_FILE;
+}
+
+async function recordLearningOutcome(config, context, outcome, branchName = '') {
+  const statePath = learningStateFilePath(config);
+  if (!statePath || !context.idea_arm || config.dryRun) return;
+  try {
+    const state = await updateLearningState(statePath, (current) => {
+      const next = applyOutcome(current, context.idea_arm, outcome);
+      return outcome === 'proposed' && branchName ? trackProposal(next, branchName, context.idea_arm) : next;
+    });
+    console.log(`Learning policy recorded "${outcome}" for ${describeArm(state, context.idea_arm)}.`);
+  } catch (error) {
+    console.warn(`Could not record the learning outcome: ${error.message}`);
+  }
+}
+
+// Credits each proposal whose pull request a person has since merged or closed.
+async function settleLearningProposals(repoRoot, config) {
+  const statePath = learningStateFilePath(config);
+  if (!statePath || config.dryRun) return;
+  try {
+    const state = await readLearningState(statePath);
+    const branches = Object.keys(state.pending);
+    if (branches.length === 0) return;
+    const remote = await getGitHubRemote(repoRoot, config.pushRemote);
+    for (const branchName of branches) {
+      const pulls = await githubJson(
+        `repos/${remote.owner}/${remote.repo}/pulls?state=all&head=${encodeURIComponent(`${remote.owner}:${branchName}`)}`,
+      );
+      const pull = Array.isArray(pulls) ? pulls[0] : null;
+      if (!pull || pull.state === 'open') continue;
+      const outcome = pull.merged_at ? 'merged' : 'rejected';
+      const arm = state.pending[branchName].arm;
+      const next = await updateLearningState(statePath, (current) => settleProposal(current, branchName, outcome));
+      console.log(`Learning policy recorded "${outcome}" (${pull.html_url ?? branchName}) for ${describeArm(next, arm)}.`);
+    }
+  } catch (error) {
+    console.warn(`Could not settle learning outcomes: ${error.message}`);
+  }
+}
+
 function excludedTargetFiles(config) {
   return [
     ...new Set([
@@ -1326,13 +1394,49 @@ async function publishInitialPullRequest(repoRoot, config, context, branch, sha)
   return pullRequest;
 }
 
-async function runVerification(repoRoot, config, context) {
-  const result = await runShellCommand(config.verifyCommand, repoRoot, context, {
-    stepName: 'Verification',
-    allowFailure: true,
-  });
-  if (result.code !== 0) {
-    throw new Error(`Verification failed with exit code ${result.code}; the iteration's changes were not committed.`);
+const VERIFICATION_REPORT_TAIL_CHARS = 24_000;
+
+function verificationFailure(code) {
+  return new Error(`Verification failed with exit code ${code}; the iteration's changes were not committed.`);
+}
+
+// What the worker reads to repair a failed verification: the end of the gate's output,
+// where every gate prints the reason it stopped.
+export function buildVerificationReport(result) {
+  const output = [result.stdout, result.stderr].filter(Boolean).join('\n');
+  const tail = output.length > VERIFICATION_REPORT_TAIL_CHARS
+    ? output.slice(output.length - VERIFICATION_REPORT_TAIL_CHARS)
+    : output;
+  return [
+    '# Local verification failed',
+    '',
+    `The verification command ended with exit code ${result.code}. Nothing is committed until it passes.`,
+    'The end of its output follows. Fix what it reports and keep the change otherwise as it is.',
+    '',
+    tail.trimEnd(),
+    '',
+  ].join('\n');
+}
+
+// A failed verification gives the worker a bounded number of chances to fix what the gate
+// reported; `beforeRetry` puts the repaired tree in the index before it is verified again.
+async function runVerification(repoRoot, config, context, beforeRetry = async () => {}) {
+  const repairLimit = config.verificationRepairCommand ? Number(config.maxVerificationRepairAttempts ?? 0) : 0;
+  for (let attempt = 0; ; attempt += 1) {
+    const result = await runShellCommand(config.verifyCommand, repoRoot, context, {
+      stepName: 'Verification',
+      allowFailure: true,
+    });
+    if (result.code === 0) return;
+    if (!(attempt < repairLimit) || !context.verification_report_file) throw verificationFailure(result.code);
+    await fs.writeFile(context.verification_report_file, buildVerificationReport(result));
+    logStep(`Verification repair ${attempt + 1} of ${repairLimit}`);
+    const repair = await runShellCommand(config.verificationRepairCommand, repoRoot, context, {
+      stepName: 'Verification repair',
+      allowFailure: true,
+    });
+    if (repair.code !== 0) throw verificationFailure(result.code);
+    await beforeRetry();
   }
 }
 
@@ -1341,8 +1445,12 @@ async function verifyCandidateTree(repoRoot, config, context, branch, parentSha)
   const writeTree = async () => (await execText('git', ['write-tree'], repoRoot)).stdout.trim();
   const stage = () => listStagedFiles(repoRoot, config.initialUntracked, config.initialTrackedPaths);
   await stage();
-  const proposedTree = await writeTree();
-  await runVerification(repoRoot, config, context);
+  let proposedTree = await writeTree();
+  await runVerification(repoRoot, config, context, async () => {
+    await assertIterationHead(repoRoot, branch, parentSha);
+    await stage();
+    proposedTree = await writeTree();
+  });
   await assertIterationHead(repoRoot, branch, parentSha);
   let stagedFiles = await stage();
   const tree = await writeTree();
@@ -1760,6 +1868,7 @@ async function finalizeIteration(repoRoot, config, context, branch) {
     if (config.openPullRequest && !pullRequest) {
       pullRequest = await publishInitialPullRequest(repoRoot, config, context, branch, commitResult.sha);
       console.log(`Opened pull request ${pullRequest.url || `#${pullRequest.number}`}.`);
+      context.idea_published = true;
     } else {
       await pushIterationCommit(repoRoot, config.pushRemote, branch.branchName, commitResult.sha, publishedSha);
     }
@@ -1808,10 +1917,69 @@ async function finalizeIteration(repoRoot, config, context, branch) {
   }
 }
 
+// The findings already present in the tree an iteration starts from. They are recorded
+// for every iteration, on its own base, so that code merged to the base since the loop
+// started is part of the backlog and not something this iteration is asked to fix.
+async function captureAuditBaselines(repoRoot, config) {
+  config.logicalBaselineFindingKeys = new Set();
+  config.formalBaselineFindingKeys = new Set();
+  config.uxBaselineFindingKeys = new Set();
+  config.uiBaselineFindingKeys = new Set();
+
+  try {
+    const logicalFindings = await collectLogicalFindings(repoRoot);
+    for (const finding of logicalFindings) {
+      config.logicalBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.logicalBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.logicalBaselineFindingKeys.size} baseline logical finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping logical baseline capture: ${error.message}`);
+  }
+
+  try {
+    const formalFindings = await collectFormalFindings(repoRoot);
+    for (const finding of formalFindings) {
+      config.formalBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.formalBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.formalBaselineFindingKeys.size} baseline formal finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping formal baseline capture: ${error.message}`);
+  }
+
+  try {
+    const uxFindings = await collectUxFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
+    for (const finding of uxFindings) {
+      config.uxBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.uxBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.uxBaselineFindingKeys.size} baseline UX finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping UX baseline capture: ${error.message}`);
+  }
+
+  try {
+    const baselineFindings = await collectUiFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
+    for (const finding of baselineFindings) {
+      config.uiBaselineFindingKeys.add(findingKey(finding));
+    }
+    if (config.uiBaselineFindingKeys.size > 0) {
+      console.log(`Recorded ${config.uiBaselineFindingKeys.size} baseline UI finding(s) to avoid re-fixing the existing backlog in one iteration.`);
+    }
+  } catch (error) {
+    console.warn(`Skipping UI baseline capture: ${error.message}`);
+  }
+}
+
 async function runIteration(repoRoot, config, iteration) {
   if (!config.dryRun) await completePendingPublication(repoRoot, config);
   const contextDir = await fs.mkdtemp(path.join(os.tmpdir(), 'continuous-improvement-loop-'));
   const context = buildContext(repoRoot, contextDir, iteration);
+  context.learning_state_file = learningStateFilePath(config);
 
   if (config.dryRun) {
     // A dry run never switches branches or discards anything.
@@ -1821,6 +1989,7 @@ async function runIteration(repoRoot, config, iteration) {
     config.attemptedTargetFiles = [];
     await writeJson(context.excluded_targets_file, []);
     const dryBranch = { branchName: '', baseBranch: resolveBaseBranch(config), baseRef: head, baseSha: head };
+    await captureAuditBaselines(repoRoot, config);
     return runIterationSteps(repoRoot, config, iteration, context, dryBranch);
   }
 
@@ -1837,25 +2006,36 @@ async function runIteration(repoRoot, config, iteration) {
   }
 
   config.pendingTargetFiles = config.openPullRequest ? await listPendingTargetFiles(repoRoot, config) : [];
-  config.unmappedTargetFiles = await listUnmappedSurfaceFiles(repoRoot, config);
+  if (config.openPullRequest) await settleLearningProposals(repoRoot, config);
 
   await emitLoopStatus({ state: 'running', phase: 'branch-preparation', currentIteration: iteration, contextDir });
   const branch = await prepareIterationBranch(repoRoot, config, iteration);
   context.branch_name = branch.branchName;
-  config.attemptedTargetFiles = await listAttemptedTargetFiles(repoRoot, config, branch.baseSha);
-  await writeJson(context.excluded_targets_file, excludedTargetFiles(config));
   console.log(`Iteration ${iteration} works on ${branch.branchName} from ${branch.baseRef} (${branch.baseSha}).`);
 
   let succeeded = false;
   try {
+    // The requirement index is generated from the checked-out source and needs the pinned
+    // submodules, so it is read only once the iteration branch (which checks both out)
+    // exists. Read earlier, a new worktree fails every iteration and an existing one
+    // describes the previous base.
+    config.unmappedTargetFiles = await listUnmappedSurfaceFiles(repoRoot, config);
+    await captureAuditBaselines(repoRoot, config);
+    config.attemptedTargetFiles = await listAttemptedTargetFiles(repoRoot, config, branch.baseSha);
+    await writeJson(context.excluded_targets_file, excludedTargetFiles(config));
     const result = await runIterationSteps(repoRoot, config, iteration, context, branch);
     succeeded = true;
     if (result?.skipped && !result.backlog && context.idea_attempted) {
       await recordAttemptedTarget(repoRoot, config, branch.baseSha, context.idea_target, 'no-change', result.reason);
+      await recordLearningOutcome(config, context, 'no-change');
+    } else if (result?.pushed && context.idea_attempted) {
+      await recordLearningOutcome(config, context, 'proposed', result.pullRequest ? branch.branchName : '');
     }
     return result;
   } catch (error) {
     if (context.idea_attempted) {
+      // A change already published keeps its "proposed" credit even if a later CI wait fails.
+      await recordLearningOutcome(config, context, context.idea_published ? 'proposed' : 'failed', context.idea_published ? branch.branchName : '');
       try {
         await recordAttemptedTarget(repoRoot, config, branch.baseSha, context.idea_target, 'failed', error.message);
       } catch (recordError) {
@@ -1964,6 +2144,7 @@ async function runIterationSteps(repoRoot, config, iteration, context, branch) {
     context.idea_title = idea.title ?? '';
     context.idea_target = idea.target ?? '';
     context.idea_reason = idea.reason ?? '';
+    context.idea_arm = armKey(idea.lane, idea.rule);
 
     const ideaFile = targetFile(context.idea_target);
     if (ideaFile && (config.pendingTargetFiles ?? []).includes(ideaFile)) {
@@ -2060,6 +2241,7 @@ Options:
 Placeholders available inside command hooks:
   {repo_root} {tool_root} {context_dir} {iteration}
   {idea_file} {logical_report_file} {formal_report_file} {ux_report_file} {ui_report_file} {ci_report_file}
+  {verification_report_file}
 
 Commit message templates can also use:
   {commit_message} {commit_type} {commit_summary}
@@ -2154,59 +2336,6 @@ async function main() {
   const startState = await ensureStartState(repoRoot, config.allowDirty);
   config.initialTrackedPaths = startState.initialTrackedPaths;
   config.initialUntracked = startState.initialUntracked;
-  config.logicalBaselineFindingKeys = new Set();
-  config.formalBaselineFindingKeys = new Set();
-  config.uxBaselineFindingKeys = new Set();
-  config.uiBaselineFindingKeys = new Set();
-
-  try {
-    const logicalFindings = await collectLogicalFindings(repoRoot);
-    for (const finding of logicalFindings) {
-      config.logicalBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.logicalBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.logicalBaselineFindingKeys.size} baseline logical finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping logical baseline capture: ${error.message}`);
-  }
-
-  try {
-    const formalFindings = await collectFormalFindings(repoRoot);
-    for (const finding of formalFindings) {
-      config.formalBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.formalBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.formalBaselineFindingKeys.size} baseline formal finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping formal baseline capture: ${error.message}`);
-  }
-
-  try {
-    const uxFindings = await collectUxFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
-    for (const finding of uxFindings) {
-      config.uxBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.uxBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.uxBaselineFindingKeys.size} baseline UX finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping UX baseline capture: ${error.message}`);
-  }
-
-  try {
-    const baselineFindings = await collectUiFindings(path.join(repoRoot, 'tdf-hq-ui', 'src'));
-    for (const finding of baselineFindings) {
-      config.uiBaselineFindingKeys.add(findingKey(finding));
-    }
-    if (config.uiBaselineFindingKeys.size > 0) {
-      console.log(`Recorded ${config.uiBaselineFindingKeys.size} baseline UI finding(s) to avoid re-fixing the existing backlog in one iteration.`);
-    }
-  } catch (error) {
-    console.warn(`Skipping UI baseline capture: ${error.message}`);
-  }
-
   let iteration = 1;
   let consecutiveFailures = 0;
   while (config.maxIterations === 0 || iteration <= Number(config.maxIterations)) {

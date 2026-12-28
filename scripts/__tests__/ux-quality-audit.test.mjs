@@ -51,3 +51,35 @@ test('ux audit still requires loading affordances in JSX files that fetch data',
 
   assert.equal(findings.some((finding) => finding.rule === 'missing-loading-state'), true);
 });
+
+test('ux audit asks for keyboard support only on elements that have none of their own', () => {
+  const source = `
+    export function Panel({ open, share, pick }) {
+      return (
+        <section>
+          <button
+            type="button"
+            style={{ border: 0 }}
+            onClick={() => window.location.reload()}
+          >
+            Recargar
+          </button>
+          <Button variant="outlined" startIcon={<ShareIcon />} disabled={!open}
+            onClick={() => share()}>Compartir</Button>
+          <ButtonBase
+            aria-label="Abrir"
+            aria-haspopup="dialog"
+            onClick={() => pick()}
+          />
+          <div role="button" tabIndex={0} onKeyDown={pick} onClick={pick}>Elegir</div>
+          <div className="card" onClick={() => pick()}>Tarjeta</div>
+        </section>
+      );
+    }
+  `;
+
+  const findings = auditUxSource(source, '/tmp/Panel.tsx').filter((finding) => finding.rule === 'missing-keyboard-interaction');
+
+  assert.equal(findings.length, 1);
+  assert.match(findings[0].snippet, /className="card"/);
+});
