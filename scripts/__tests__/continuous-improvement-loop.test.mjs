@@ -2288,7 +2288,6 @@ test('the launchd installer can pin the tooling to a revision and passes the sta
     await execFileAsync('bash', [installerPath], {
       cwd: tempRoot,
       env: {
-        ...process.env,
         HOME: path.join(tempRoot, 'home'),
         PATH: `${binDir}:${process.env.PATH}`,
         CONTINUOUS_LOOP_WORKTREE: worktreeDir,
