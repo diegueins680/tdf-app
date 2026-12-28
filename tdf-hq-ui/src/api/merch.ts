@@ -1,5 +1,6 @@
 import type { components } from './generated/types';
-import { del, get, patch, post, postForm, put } from './client';
+import { del, get, patch, post, postEmpty, postForm, put } from './client';
+import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 export type MerchCapabilities = components['schemas']['MerchCapabilities'];
 export type MerchStorefront = components['schemas']['MerchStorefront'];
@@ -10,6 +11,8 @@ export type MerchCart = components['schemas']['MerchCart'];
 export type MerchCartItemRequest = components['schemas']['MerchCartItemRequest'];
 export type MerchCheckoutRequest = components['schemas']['MerchCheckoutRequest'];
 export type MerchOrder = components['schemas']['MerchOrder'];
+export type MerchPaypalOrder = components['schemas']['PaypalCreate'];
+export type MerchDatafastCheckout = components['schemas']['DatafastCheckout'];
 export type MerchStoreApplicationRequest = components['schemas']['MerchStoreApplicationRequest'];
 export type MerchStoreUpdateRequest = components['schemas']['MerchStoreUpdateRequest'];
 export type MerchPermissions = components['schemas']['MerchPermissions'];
@@ -23,6 +26,9 @@ export type MerchIssueTriageRequest = components['schemas']['MerchIssueTriageReq
 export type MerchRefund = components['schemas']['MerchRefund'];
 export type MerchRefundRequest = components['schemas']['MerchRefundRequest'];
 export type MerchRefundReviewRequest = components['schemas']['MerchRefundReviewRequest'];
+export type MerchProcessorFeeStatus = components['schemas']['MerchProcessorFeeStatus'];
+export type MerchProcessorFeeRequest = components['schemas']['MerchProcessorFeeRequest'];
+export type MerchOrderProcessorFee = components['schemas']['MerchOrderProcessorFee'];
 export type MerchDispute = components['schemas']['MerchDispute'];
 export type MerchSettlement = components['schemas']['MerchSettlement'];
 export type MerchSettlementRequest = components['schemas']['MerchSettlementRequest'];
@@ -30,6 +36,13 @@ export type MerchSettlementEligibleOrder = components['schemas']['MerchSettlemen
 export type MerchMerchantInvitation = components['schemas']['MerchMerchantInvitation'];
 export type MerchMerchantInvitationCreateRequest = components['schemas']['MerchMerchantInvitationCreateRequest'];
 export type MerchMerchantInvitationCreated = components['schemas']['MerchMerchantInvitationCreated'];
+export type MerchDiscountCode = components['schemas']['MerchDiscountCode'];
+export type MerchPayoutProfile = components['schemas']['MerchPayoutProfile'];
+export type MerchPayoutProfileRequest = components['schemas']['MerchPayoutProfileRequest'];
+export type MerchDiscountCodeRequest = components['schemas']['MerchDiscountCodeRequest'];
+export type MerchDiscountPreview = components['schemas']['MerchDiscountPreview'];
+export type MerchAdminBankTransfer = components['schemas']['MerchAdminBankTransfer'];
+export type MerchBankTransferReviewRequest = components['schemas']['MerchBankTransferReviewRequest'];
 
 const CART_KEY_PREFIX = 'tdf-merch-cart:';
 const ORDER_KEY_PREFIX = 'tdf-merch-order:';
@@ -113,6 +126,26 @@ export const Merch = {
     post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/cancel`, { reason }, {
       headers: { ...orderHeaders(token), 'Idempotency-Key': idempotencyKey },
     }),
+  selectBankTransfer: (orderId: string, token: string) =>
+    post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/bank-transfer`, {}, { headers: orderHeaders(token) }),
+  reportBankTransfer: (orderId: string, token: string, customerReference: string) =>
+    post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/bank-transfer/evidence`, { customerReference }, { headers: orderHeaders(token) }),
+  /** MKT-MERCH-PAYPAL-001. Creates or recovers the PayPal order bound to the store order. */
+  createPaypalOrder: (orderId: string, token: string) =>
+    post<MerchPaypalOrder>(`/merch/orders/${encodeURIComponent(orderId)}/paypal/create`, {}, { headers: orderHeaders(token) }),
+  /** MKT-MERCH-PAYPAL-001. The server captures and verifies; the answer is the order as the server holds it. */
+  capturePaypalOrder: (orderId: string, token: string, paypalOrderId: string) =>
+    post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/paypal/capture`, { paypalOrderId }, { headers: orderHeaders(token) }),
+  /** MKT-MERCH-DATAFAST-001. Creates or recovers the card form bound to the store order. */
+  createDatafastCheckout: (orderId: string, token: string, buyer?: DatafastBuyerDetails) =>
+    post<MerchDatafastCheckout>(`/merch/orders/${encodeURIComponent(orderId)}/datafast/checkout`, datafastCheckoutBody(buyer), { headers: orderHeaders(token) }),
+  /** MKT-MERCH-DATAFAST-001. The server asks Datafast; a browser return is not a payment. */
+  confirmDatafastStatus: (orderId: string, token: string, resourcePath: string) =>
+    get<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/datafast/status?resourcePath=${encodeURIComponent(resourcePath)}`, { headers: orderHeaders(token) }),
+  adminBankTransfers: (status?: string) =>
+    get<MerchAdminBankTransfer[]>(`/merch/admin/bank-transfers${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  reviewBankTransfer: (orderId: string, payload: MerchBankTransferReviewRequest) =>
+    post<MerchAdminBankTransfer>(`/merch/admin/orders/${encodeURIComponent(orderId)}/bank-transfer/review`, payload),
   favorite: (productId: string) => put<void>(`/merch/favorites/${encodeURIComponent(productId)}`, {}),
   unfavorite: (productId: string) => del<void>(`/merch/favorites/${encodeURIComponent(productId)}`),
   sellerStores: () => get<MerchStorefront[]>('/merch/seller/stores'),
@@ -144,6 +177,24 @@ export const Merch = {
     post<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products`, payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     }),
+  updateProduct: (storeId: string, productId: string, payload: MerchProductRequest) =>
+    put<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}`, payload),
+  reorderProductImages: (storeId: string, productId: string, imageIds: string[]) =>
+    put<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/images/order`, { imageIds }),
+  deleteProductImage: (storeId: string, productId: string, imageId: string) =>
+    del<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/images/${encodeURIComponent(imageId)}`),
+  discountCodes: (storeId: string) =>
+    get<MerchDiscountCode[]>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes`),
+  createDiscountCode: (storeId: string, payload: MerchDiscountCodeRequest) =>
+    post<MerchDiscountCode>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes`, payload),
+  setDiscountCodeActive: (storeId: string, codeId: string, active: boolean) =>
+    patch<MerchDiscountCode>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes/${encodeURIComponent(codeId)}`, { active }),
+  payoutProfile: (storeId: string) =>
+    get<MerchPayoutProfile>(`/merch/seller/stores/${encodeURIComponent(storeId)}/payout-profile`),
+  savePayoutProfile: (storeId: string, payload: MerchPayoutProfileRequest) =>
+    put<MerchPayoutProfile>(`/merch/seller/stores/${encodeURIComponent(storeId)}/payout-profile`, payload),
+  previewDiscount: (cartId: string, token: string, code: string) =>
+    post<MerchDiscountPreview>(`/merch/carts/${encodeURIComponent(cartId)}/discount-preview`, { code }, { headers: cartHeaders(token) }),
   updateProductStatus: (storeId: string, productId: string, status: string, reason?: string) =>
     patch<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/status`, { status, reason }),
   uploadProductImage: (storeId: string, productId: string, file: File, altText: string, sortOrder: number) => {
@@ -183,6 +234,24 @@ export const Merch = {
     }),
   reviewAdminRefund: (refundId: string, payload: MerchRefundReviewRequest) =>
     patch<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/status`, payload),
+  executeAdminRefund: (refundId: string) =>
+    postEmpty<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/execute`),
+  reconcileAdminRefund: (refundId: string) =>
+    postEmpty<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/reconcile`),
+  recordAdminRefundProviderReference: (refundId: string, providerRefundId: string) =>
+    post<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/provider-reference`, { providerRefundId }),
+  recordAdminRefundManualEvidence: (refundId: string, file: File, refundedAt: string, externalReference: string, notes: string | null, idempotencyKey: string) => {
+    const form = new FormData();
+    form.set('file', file);
+    form.set('refundedAt', refundedAt);
+    form.set('externalReference', externalReference);
+    if (notes) form.set('notes', notes);
+    return postForm<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/manual-evidence`, form, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  },
+  recordOrderProcessorFee: (orderId: string, payload: MerchProcessorFeeRequest) =>
+    post<MerchOrderProcessorFee>(`/merch/admin/orders/${encodeURIComponent(orderId)}/processor-fee`, payload),
   adminDisputes: () => get<MerchDispute[]>('/merch/admin/disputes'),
   adminSettlements: (status?: string) =>
     get<MerchSettlement[]>(`/merch/admin/settlements${status ? `?status=${encodeURIComponent(status)}` : ''}`),

@@ -1558,6 +1558,56 @@
       "introducedBy": "943929da29722c2ff3a1556b1de2499373348156"
     },
     {
+      "id": "2026-12-22_merch_discount_codes",
+      "path": "tdf-hq/sql/2026-12-22_merch_discount_codes.sql",
+      "introducedBy": "350830f6587f606e7399c01b02254552a6e74a33"
+    },
+    {
+      "id": "2026-12-22_merch_order_payments",
+      "path": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+      "introducedBy": "54183a5b48dbd7625fc16e2603c900c23e4ca687"
+    },
+    {
+      "id": "2026-12-22_event_incentive_vouchers",
+      "path": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+      "introducedBy": "a57755f78b07f13cb9d86bf9f5bca2dad56be0d5"
+    },
+    {
+      "id": "2026-12-23_merch_order_bank_transfer",
+      "path": "tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql",
+      "introducedBy": "14d60f4d51aff7b3a25a8a9b5e70348350f8c4bd"
+    },
+    {
+      "id": "2026-12-05_artist_profile_photo",
+      "path": "tdf-hq/sql/2026-12-05_artist_profile_photo.sql",
+      "introducedBy": "e2490c081c61419610ba1842cfc96de7111132d8"
+    },
+    {
+      "id": "2026-12-24_merch_processor_fee_and_refund_execution",
+      "path": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+      "introducedBy": "77a54d2867666a6d6ab506a4306cc5ec9da7562b"
+    },
+    {
+      "id": "2026-12-15_music_contest_open_call",
+      "path": "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
+      "introducedBy": "0cc5f27d9f42ab74d1a8e127a8296539a5e46649"
+    },
+    {
+      "id": "2026-12-16_fan_identity_verification",
+      "path": "tdf-hq/sql/2026-12-16_fan_identity_verification.sql",
+      "introducedBy": "f9eb72cf6c8655514509b598334f9262c2b68219"
+    },
+    {
+      "id": "2026-12-17_music_contest_fan_score",
+      "path": "tdf-hq/sql/2026-12-17_music_contest_fan_score.sql",
+      "introducedBy": "c1442c58df479656804cf3985392ac848049ff57"
+    },
+    {
+      "id": "2026-12-18_music_contest_jury",
+      "path": "tdf-hq/sql/2026-12-18_music_contest_jury.sql",
+      "introducedBy": "c1442c58df479656804cf3985392ac848049ff57"
+    },
+    {
       "id": "2026-12-22_general_projects",
       "path": "tdf-hq/sql/2026-12-22_general_projects.sql",
       "introducedBy": "c3188ad899e854e791bd2f36ba9aaefe65553c47"

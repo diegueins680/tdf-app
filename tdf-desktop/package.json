@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "TDF Records desktop shell for macOS and Windows",
-  "author": "TDF Records <hola@tdfrecords.net>",
+  "author": "TDF Records <info@tdfrecords.net>",
   "homepage": "https://www.tdfrecords.net",
   "license": "MIT",
   "main": "src/main/main.cjs",

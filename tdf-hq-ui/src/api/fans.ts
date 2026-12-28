@@ -1,7 +1,8 @@
-import { get, post, put, del } from './client';
+import { get, post, postForm, put, del } from './client';
 import { saveArtistProfileMedia, type ArtistProfileMediaOptions } from './artistProfileMedia';
 import type {
   ArtistProfileDTO,
+  ArtistProfilePhotoDTO,
   ArtistReleaseDTO,
   ArtistProfilePhotoUpdate,
   ArtistProfileUpsert,
@@ -75,12 +76,22 @@ export const Fans = {
     return signal ? get<ArtistReleaseDTO[]>(`/fans/artists/${artistId}/releases`, { signal })
       : (await read(`/fans/artists/${artistId}/releases`)) as ArtistReleaseDTO[];
   },
+  getArtistPhotos: async (artistId: number) => {
+    if (!Number.isSafeInteger(artistId) || artistId <= 0) throw new RangeError('Invalid artist ID');
+    return (await read(`/fans/artists/${artistId}/photos`)) as ArtistProfilePhotoDTO[];
+  },
   getArtistFans: async (artistId: number, page = 1, pageSize = 5) =>
     (await read(`/fans/artists/${artistId}/fans?page=${page}&pageSize=${pageSize}`)) as ArtistFansResponse,
   getProfile: async () => (await read('/fans/me/profile')) as FanProfileDTO,
   requestMyFanRole: async (payload: SelfFanRoleRequest) =>
     (await send('/fans/me/role-request', payload)) as SecurityGrantRevision,
   updateProfile: async (payload: FanProfileUpdate) => (await update('/fans/me/profile', payload)) as FanProfileDTO,
+  /** PROFILE-PHOTO-001: store a cropped photo and make it the profile photo. */
+  uploadAvatar: async (photo: Blob) => {
+    const form = new FormData();
+    form.append('file', photo, 'profile-photo.jpg');
+    return postForm<FanProfileDTO>('/fans/me/profile/avatar', form);
+  },
   listFollows: async () => (await read('/fans/me/follows')) as FanFollowDTO[],
   listRecommendations: async (limit?: number) => {
     const qs = limit === undefined ? '' : `?limit=${limit}`;

@@ -82,6 +82,7 @@ export default function MerchCartPage() {
     helperText: (submitted || touched[field]) ? errors[field] : null,
   });
   const [accountAfter, setAccountAfter] = useState(false);
+  const [discountInput, setDiscountInput] = useState('');
   const capabilities = useQuery({ queryKey: ['merch-capabilities'], queryFn: Merch.capabilities, retry: false });
   const storefront = useQuery({ queryKey: ['merch-storefront', storeSlug], queryFn: () => Merch.storefront(storeSlug), enabled: Boolean(storeSlug && capabilities.data?.features.publicCatalog), retry: false });
   const storeReputation = useQuery({ queryKey: ['merch-store-reputation', storefront.data?.id], queryFn: () => MerchReputation.store(storefront.data!.id), enabled: Boolean(storefront.data?.id), retry: false });
@@ -92,9 +93,17 @@ export default function MerchCartPage() {
   const productSubtotal = cart.data?.productSubtotalMinor ?? 0;
   const shipping = selectedZone && selectedZone.freeShippingMinMinor != null && productSubtotal >= selectedZone.freeShippingMinMinor ? 0 : selectedZone?.rateMinor ?? 0;
 
+  // MKT-MERCH-DISCOUNT-001: the preview only informs; the order applies the code again by the same rule.
+  const discountMutation = useMutation({
+    mutationFn: (code: string) => Merch.previewDiscount(stored!.id, stored!.token, code),
+  });
+  const appliedDiscount = discountMutation.data?.productSubtotalMinor === productSubtotal ? discountMutation.data : undefined;
+  const discount = appliedDiscount?.discountMinor ?? 0;
+  // An order needs an amount to pay; the API refuses a code that covers everything when delivery is free.
+  const nothingToPay = Boolean(appliedDiscount && productSubtotal - discount + shipping <= 0);
   const removeMutation = useMutation({
     mutationFn: (variantId: string) => Merch.deleteCartItem(stored!.id, stored!.token, variantId),
-    onSuccess: (next) => queryClient.setQueryData(['merch-cart', stored?.id], next),
+    onSuccess: (next) => { queryClient.setQueryData(['merch-cart', stored?.id], next); discountMutation.reset(); },
   });
   const checkoutMutation = useMutation({
     mutationFn: (payload: MerchCheckoutRequest) => {
@@ -112,7 +121,7 @@ export default function MerchCartPage() {
   const canCheckout = Boolean(capabilities.data?.features.checkout && !capabilities.isError && !capabilities.isFetching
     && cart.data && !cart.isError && !cart.isFetching && storefront.data && !storefront.isError && !storefront.isFetching
     && selectedZone && lines.length > 0 && lines.every(line => line.available)
-    && !removeMutation.isPending && !checkoutMutation.isPending);
+    && !removeMutation.isPending && !checkoutMutation.isPending && !discountMutation.isPending && !nothingToPay);
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (checkoutMutation.isPending) return;
@@ -133,6 +142,7 @@ export default function MerchCartPage() {
         postalCode: form.postalCode.trim() || null, deliveryNote: form.deliveryNote.trim() || null,
       },
       shippingZoneId: selectedZone.id, createAccount: false, locale: language,
+      ...(appliedDiscount ? { discountCode: appliedDiscount.code } : {}),
     });
   };
 
@@ -168,8 +178,18 @@ export default function MerchCartPage() {
             <FormControlLabel control={<Checkbox disabled={checkoutMutation.isPending} checked={accountAfter} onChange={(event) => setAccountAfter(event.target.checked)} />} label={language === 'en' ? 'Remind me to create an account after ordering' : 'Recordarme crear una cuenta después del pedido'} />
             <Divider />
             <Stack direction="row" justifyContent="space-between"><Typography>{language === 'en' ? 'Products' : 'Productos'}</Typography><Typography>{formatMerchMoney(productSubtotal, 'USD')}</Typography></Stack>
+            {appliedDiscount && <Stack direction="row" justifyContent="space-between"><Typography>{en ? `Discount (${appliedDiscount.code})` : `Descuento (${appliedDiscount.code})`}</Typography><Typography>−{formatMerchMoney(discount, 'USD')}</Typography></Stack>}
             <Stack direction="row" justifyContent="space-between"><Typography>{language === 'en' ? 'Delivery' : 'Entrega'}</Typography><Typography>{formatMerchMoney(shipping, 'USD')}</Typography></Stack>
-            <Stack direction="row" justifyContent="space-between"><Typography fontWeight={900}>{language === 'en' ? 'Estimated total' : 'Total estimado'}</Typography><Typography fontWeight={900}>{formatMerchMoney(productSubtotal + shipping, 'USD')}</Typography></Stack>
+            <Stack direction="row" justifyContent="space-between"><Typography fontWeight={900}>{language === 'en' ? 'Estimated total' : 'Total estimado'}</Typography><Typography fontWeight={900}>{formatMerchMoney(productSubtotal - discount + shipping, 'USD')}</Typography></Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-start' }}>
+              <TextField size="small" fullWidth label={en ? 'Discount code (optional)' : 'Código de descuento (opcional)'} value={discountInput} disabled={checkoutMutation.isPending || discountMutation.isPending} inputProps={{ maxLength: 32, autoCapitalize: 'characters' }} onChange={(event) => { setDiscountInput(event.target.value.toUpperCase()); if (discountMutation.data || discountMutation.isError) discountMutation.reset(); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (discountInput.trim()) discountMutation.mutate(discountInput.trim()); } }} />
+              {appliedDiscount
+                ? <Button onClick={() => { discountMutation.reset(); setDiscountInput(''); }} disabled={checkoutMutation.isPending}>{en ? 'Remove' : 'Quitar'}</Button>
+                : <Button variant="outlined" disabled={!discountInput.trim() || discountMutation.isPending || checkoutMutation.isPending} onClick={() => discountMutation.mutate(discountInput.trim())}>{en ? 'Apply' : 'Aplicar'}</Button>}
+            </Stack>
+            {appliedDiscount && !nothingToPay && <Typography role="status" variant="body2" color="success.main">{en ? `Code ${appliedDiscount.code} applied: ${formatMerchMoney(discount, 'USD')} off.` : `Código ${appliedDiscount.code} aplicado: ${formatMerchMoney(discount, 'USD')} menos.`}</Typography>}
+            {appliedDiscount && nothingToPay && <Alert severity="warning">{en ? `Code ${appliedDiscount.code} covers this whole purchase with the chosen delivery, and an order needs an amount to pay. Choose a delivery option with a cost or remove the code.` : `El código ${appliedDiscount.code} cubre toda esta compra con la entrega elegida, y una orden necesita un valor a pagar. Elige una opción de entrega con costo o quita el código.`}</Alert>}
+            {discountMutation.isError && <Alert severity="warning">{en ? 'This code is not valid for this purchase.' : 'Este código no es válido para esta compra.'}</Alert>}
             <Typography variant="caption" color="text.secondary"><LockOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> {language === 'en' ? 'We will confirm the final total and availability when you continue.' : 'Confirmaremos el total y la disponibilidad al continuar.'}</Typography>
             {(cart.isFetching || storefront.isFetching || capabilities.isFetching) && <Typography role="status" variant="body2">{en ? 'Updating your cart…' : 'Actualizando tu carrito…'}</Typography>}
             {checkoutMutation.isError && <Alert severity="error">{checkoutMutation.error instanceof Error ? checkoutMutation.error.message : language === 'en' ? 'Checkout could not continue.' : 'No se pudo continuar el checkout.'}</Alert>}

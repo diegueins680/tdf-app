@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/ArtistTip.hs": "f8ff8268d210a3548630ec138ec0119748b23828b0925dd65d4dcb7fd0072272"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-TIP-PLATFORM-FEE-FUNCTION-001",
+      "category": "source-derived-tipfee-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.artistTipPlatformFeeCents",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The rate constant and the fee expression are read from the pinned source and lowered by the restricted expression translator over 64-bit integers",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target",
+        "Standard Prelude semantics for * and div",
+        "The amount is between 0 and 9223372036854775 minor units, the largest whose product with the rate fits Int; admitted tips are at most 99,999,999",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; amount validation, the PayPhone split (artistTipPayPhoneSplit), the stored tip row and the transfer are not covered.",
+      "id": "fee-exact",
+      "claim": "The platform fee is one tenth of the amount, rounded down."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-TIP-PLATFORM-FEE-FUNCTION-001",
+      "category": "source-derived-tipfee-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.artistTipPlatformFeeCents",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The rate constant and the fee expression are read from the pinned source and lowered by the restricted expression translator over 64-bit integers",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target",
+        "Standard Prelude semantics for * and div",
+        "The amount is between 0 and 9223372036854775 minor units, the largest whose product with the rate fits Int; admitted tips are at most 99,999,999",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; amount validation, the PayPhone split (artistTipPayPhoneSplit), the stored tip row and the transfer are not covered.",
+      "id": "fee-bounds",
+      "claim": "The fee is not negative, does not exceed the amount, is below any positive amount, and leaves the artist at least nine tenths of the amount."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
+      "reviewedAgainst": "f724f8b89",
+      "currentSha256": "f8ff8268d210a3548630ec138ec0119748b23828b0925dd65d4dcb7fd0072272",
+      "semanticReview": "The module defines no operator and shadows no Prelude name; artistTipPlatformFeeBps is a top-level Int constant used by this function and by the PayPhone split.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the two translated definitions before the pin is updated."
+    }
+  ]
+}

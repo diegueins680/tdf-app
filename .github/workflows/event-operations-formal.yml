@@ -144,7 +144,7 @@ jobs:
             ${{ runner.temp }}/assurance-fallback.json
           if-no-files-found: error
       - name: Test assurance reporting and counterexample retention
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           python scripts/test-verification-report.py
           python scripts/test-auth-predicates.py

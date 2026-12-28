@@ -432,6 +432,23 @@ it('keeps the footer to help and WhatsApp preferences without repeating the navi
   } finally { await view.cleanup(); container.remove(); }
 });
 
+it('shows the terms, the privacy policy and the contact details in the footer of every public page', async () => {
+  activeSession = null;
+  for (const route of ['/', '/marketplace', '/eventos/245/entradas', '/pago-datafast']) {
+    const container = document.createElement('div'); document.body.appendChild(container);
+    const view = await renderBranding(container, route);
+    try {
+      const footer = container.querySelector('footer')!;
+      expect(footer.querySelector('a[href="/terminos-y-condiciones.html"]')?.textContent).toBe('Términos y Condiciones');
+      expect(footer.querySelector('a[href="/politica-de-privacidad.html"]')?.textContent).toBe('Política de Privacidad');
+      expect(footer.querySelector('a[href="/contacto.html"]')?.textContent).toBe('Contacto');
+      expect(footer.querySelector('a[href="mailto:info@tdfrecords.net"]')).not.toBeNull();
+      expect(footer.querySelector('a[href="https://wa.me/593984755301"]')?.textContent).toContain('+593 98 475 5301');
+      expect(footer.textContent).toContain('Félix Oralabal N45-55, Quito, Ecuador');
+    } finally { await view.cleanup(); container.remove(); }
+  }
+});
+
 it('offers no login or signup actions in the footer to a signed-in visitor', async () => {
   activeSession = { username: 'fan', displayName: 'Fan', roles: ['fan'], partyId: 7 };
   const container = document.createElement('div'); document.body.appendChild(container);

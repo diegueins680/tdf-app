@@ -2,19 +2,20 @@ import { jest } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { MerchCheckoutRequest, MerchOrder } from '../api/merch';
+import type { MerchCheckoutRequest, MerchDiscountPreview, MerchOrder } from '../api/merch';
 
 const checkout = jest.fn<(id: string, token: string, key: string, payload: MerchCheckoutRequest) => Promise<MerchOrder>>();
 const remove = jest.fn<() => Promise<unknown>>();
+const preview = jest.fn<(id: string, token: string, code: string) => Promise<MerchDiscountPreview>>();
 const capture = jest.fn();
 const remember = jest.fn();
-let enabled = true, available = true, hasZone = true;
+let enabled = true, available = true, hasZone = true, rate = 500;
 let session: { displayName: string; username: string } | null = null;
 const capabilities = () => ({ features: { publicCatalog: true, checkout: enabled } });
-const storefront = () => ({ id: 'store-a', displayName: 'Synthetic store', shippingZones: hasZone ? [{ id: 'zone-a', name: 'Synthetic delivery', rateMinor: 500 }] : [] });
+const storefront = () => ({ id: 'store-a', displayName: 'Synthetic store', shippingZones: hasZone ? [{ id: 'zone-a', name: 'Synthetic delivery', rateMinor: rate }] : [] });
 const cart = () => ({ id: 'cart-a', storeId: 'store-a', productSubtotalMinor: 2500, currency: 'USD', items: [{ variantId: 'variant-a', productName: 'Synthetic product', variantName: 'Size M', sku: 'SYNTHETIC', quantity: 1, subtotalMinor: 2500, available }] });
 jest.unstable_mockModule('../api/merch', () => ({
-  Merch: { capabilities: async () => capabilities(), storefront: async () => storefront(), cart: async () => cart(), checkout, deleteCartItem: remove },
+  Merch: { capabilities: async () => capabilities(), storefront: async () => storefront(), cart: async () => cart(), checkout, deleteCartItem: remove, previewDiscount: preview },
   createMerchIdempotencyKey: () => 'synthetic-checkout-key',
   readStoredMerchCart: () => ({ id: 'cart-a', token: 'synthetic-private-token' }), storeMerchOrder: remember,
 }));
@@ -37,7 +38,7 @@ async function mount() {
   await waitFor(() => expect(button().disabled).toBe(!enabled || !available || !hasZone));
   return () => view.rerender(tree());
 }
-beforeEach(() => { enabled = true; available = true; hasZone = true; session = null; checkout.mockReset(); remove.mockReset(); capture.mockReset(); remember.mockReset(); window.sessionStorage.clear(); });
+beforeEach(() => { enabled = true; available = true; hasZone = true; rate = 500; session = null; checkout.mockReset(); preview.mockReset(); remove.mockReset(); capture.mockReset(); remember.mockReset(); window.sessionStorage.clear(); });
 afterEach(() => { cleanup(); client.clear(); });
 
 it('shows errors after blur/submit, moves focus only on submit and never sends invalid contact', async () => {
@@ -115,4 +116,31 @@ it('blocks checkout during background reads until availability is refreshed', as
   client.setQueryDefaults(['merch-cart', 'cart-a'], { queryFn: () => new Promise(() => {}) });
   await act(async () => { void client.fetchQuery({ queryKey: ['merch-cart', 'cart-a'], queryFn: () => new Promise(() => {}) }).catch(() => {}); });
   await screen.findByText('Actualizando tu carrito…'); expect(button().disabled).toBe(true); submit(); expect(checkout).not.toHaveBeenCalled();
+});
+
+const applyCode = (code: string) => { edit('Código de descuento (opcional)', code); fireEvent.click(screen.getByRole('button', { name: 'Aplicar' })); };
+
+it('waits for the discount preview before checkout and then sends the applied code', async () => {
+  let resolve!: (value: MerchDiscountPreview) => void;
+  preview.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+  await mount(); fillValid(); applyCode('amigos10');
+  await waitFor(() => expect(button().disabled).toBe(true)); submit(); expect(checkout).not.toHaveBeenCalled();
+  await act(async () => resolve({ code: 'AMIGOS10', productSubtotalMinor: 2500, discountMinor: 250, discountedSubtotalMinor: 2250 }));
+  await screen.findByText(/Código AMIGOS10 aplicado/); expect(button().disabled).toBe(false);
+  checkout.mockResolvedValueOnce({ id: 'synthetic-order', paymentStatus: 'pending' } as MerchOrder);
+  submit(); await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+  expect(preview).toHaveBeenCalledWith('cart-a', 'synthetic-private-token', 'AMIGOS10');
+  expect(checkout.mock.calls[0]?.[3].discountCode).toBe('AMIGOS10');
+});
+
+it.each([[0, true], [500, false]])('with delivery at %i, a code that covers every product blocks checkout: %s', async (deliveryRate, blocked) => {
+  rate = deliveryRate;
+  preview.mockResolvedValueOnce({ code: 'REGALO', productSubtotalMinor: 2500, discountMinor: 2500, discountedSubtotalMinor: 0 });
+  await mount(); fillValid(); applyCode('regalo');
+  if (blocked) {
+    await screen.findByText(/El código REGALO cubre toda esta compra con la entrega elegida/);
+    expect(screen.queryByText(/Código REGALO aplicado/)).toBeNull();
+  } else await screen.findByText(/Código REGALO aplicado/);
+  expect(button().disabled).toBe(blocked); submit();
+  if (blocked) expect(checkout).not.toHaveBeenCalled(); else await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
 });

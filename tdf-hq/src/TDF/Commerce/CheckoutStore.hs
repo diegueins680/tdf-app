@@ -19,6 +19,7 @@ module TDF.Commerce.CheckoutStore
   , paymentProviderText
   , paymentOperationText
   , createCheckout
+  , createCheckoutWithTax
   , createHoldingCheckout
   , createCheckoutWithLines
   , loadCheckoutEnvironment
@@ -257,9 +258,38 @@ createCheckoutWithInitialStatus
   -> CheckoutCreation
   -> [CheckoutLineCreation]
   -> SqlPersistT IO CheckoutReference
-createCheckoutWithInitialStatus initialStatus CheckoutCreation{..} checkoutLines = do
+createCheckoutWithInitialStatus initialStatus =
+  createCheckoutWithStatusAndTax initialStatus 0
+
+-- | Create a single-line checkout whose payable total already contains
+-- 'taxMinor' of value-added tax. The header records the taxable base and the
+-- tax separately so that a provider adapter can report the tax breakdown; the
+-- line snapshot and the payable total are unchanged.
+createCheckoutWithTax :: Int64 -> CheckoutCreation -> SqlPersistT IO CheckoutReference
+createCheckoutWithTax taxMinor creation@CheckoutCreation{..} =
+  createCheckoutWithStatusAndTax "awaiting_payment" taxMinor creation
+    [ CheckoutLineCreation
+        { clProductType = ccProductType
+        , clProductId = ccProductId
+        , clProductVersion = ccProductVersion
+        , clDescription = ccDescription
+        , clQuantity = 1
+        , clUnitAmountMinor = ccAmountMinor
+        , clSnapshot = ccSnapshot
+        }
+    ]
+
+createCheckoutWithStatusAndTax
+  :: Text
+  -> Int64
+  -> CheckoutCreation
+  -> [CheckoutLineCreation]
+  -> SqlPersistT IO CheckoutReference
+createCheckoutWithStatusAndTax initialStatus taxMinor CheckoutCreation{..} checkoutLines = do
   when (initialStatus `notElem` ["holding", "awaiting_payment"]) $
     fail "Canonical checkout initial status is invalid"
+  when (taxMinor < 0 || taxMinor > ccAmountMinor) $
+    fail "Canonical checkout tax must be between zero and the payable total"
   subtotals <- either (fail . T.unpack) pure $
     checkedCheckoutSubtotals ccAmountMinor
       [(clQuantity line, clUnitAmountMinor line) | line <- checkoutLines]
@@ -267,16 +297,17 @@ createCheckoutWithInitialStatus initialStatus CheckoutCreation{..} checkoutLines
   rawExecute
     "INSERT INTO commerce_checkout_session (\
     \ id, domain_type, domain_order_id, status, environment, currency,\
-    \ subtotal_minor, total_minor, customer_email, lookup_token_hash,\
+    \ subtotal_minor, tax_minor, total_minor, customer_email, lookup_token_hash,\
     \ idempotency_key, expires_at, created_at, updated_at\
-    \) VALUES (?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())"
+    \) VALUES (?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())"
     [ PersistText checkoutId
     , PersistText ccDomainType
     , PersistText ccDomainOrderId
     , PersistText initialStatus
     , PersistText (checkoutEnvironmentText ccEnvironment)
     , PersistText (normalizeCurrency ccCurrency)
-    , PersistInt64 ccAmountMinor
+    , PersistInt64 (ccAmountMinor - taxMinor)
+    , PersistInt64 taxMinor
     , PersistInt64 ccAmountMinor
     , PersistText (T.toLower (T.strip ccCustomerEmail))
     , PersistText ccLookupTokenHash

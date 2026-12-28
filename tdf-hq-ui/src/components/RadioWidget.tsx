@@ -2309,6 +2309,90 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           </Tooltip>
         </Stack>
         </Box>
+        <Stack
+          direction="row"
+          role="group"
+          aria-label="Controles de reproducción de radio"
+          alignItems="center"
+          justifyContent="space-evenly"
+          sx={{
+            flexShrink: 0,
+            py: 0.5,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+            '& .MuiIconButton-root': { minWidth: 44, minHeight: 44 },
+          }}
+        >
+          <Tooltip title="Estación anterior">
+            <span>
+              <IconButton
+                onClick={jumpToPreviousStation}
+                data-no-drag
+                sx={controlFadeSx}
+                aria-label="Saltar a la estación anterior"
+                disabled={!canSkipStations}
+              >
+                <SkipPreviousIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={isPlaying ? 'Pausar' : 'Reproducir'}>
+            <IconButton
+              onClick={togglePlay}
+              color="primary"
+              data-no-drag
+              aria-label={isPlaying ? 'Pausar radio' : 'Reproducir radio'}
+            >
+              {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Estación siguiente">
+            <span>
+              <IconButton
+                onClick={jumpToNextStation}
+                data-no-drag
+                sx={controlFadeSx}
+                aria-label="Saltar a la siguiente estación"
+                disabled={!canSkipStations}
+              >
+                <SkipNextIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title="Detener todo (audio y presencia)">
+            <IconButton
+              onClick={stopAllAudio}
+              color="error"
+              data-no-drag
+              sx={controlFadeSx}
+              aria-label="Detener todo el audio y la presencia"
+            >
+              <StopCircleIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={isFavoriteActive ? 'Quitar de favoritos' : 'Marcar favorito'}>
+            <IconButton
+              onClick={() => toggleFavorite(activeStation)}
+              color={isFavoriteActive ? 'warning' : 'inherit'}
+              data-no-drag
+              sx={controlFadeSx}
+              aria-label={favoriteToggleLabel}
+            >
+              {isFavoriteActive ? <StarIcon /> : <StarBorderIcon />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={muted ? 'Quitar silencio' : 'Silenciar'}>
+            <IconButton
+              onClick={() => setMuted((m) => !m)}
+              color="inherit"
+              data-no-drag
+              sx={controlFadeSx}
+              aria-label={muted ? 'Quitar silencio' : 'Silenciar'}
+            >
+              {muted ? <VolumeOffIcon /> : <GraphicEqIcon />}
+            </IconButton>
+          </Tooltip>
+        </Stack>
         <Box data-testid="radio-panel-content" sx={{ overflowY: 'auto', minHeight: 0, overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
         <CardContent
           sx={{ p: 2, cursor: 'pointer' }}
@@ -2356,75 +2440,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                 </Stack>
               )}
             </Box>
-            <Tooltip title="Estación anterior">
-              <span>
-                <IconButton
-                  onClick={jumpToPreviousStation}
-                  data-no-drag
-                  sx={controlFadeSx}
-                  aria-label="Saltar a la estación anterior"
-                  disabled={!canSkipStations}
-                >
-                  <SkipPreviousIcon />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title={isPlaying ? 'Pausar' : 'Reproducir'}>
-              <IconButton
-                onClick={togglePlay}
-                color="primary"
-                data-no-drag
-                aria-label={isPlaying ? 'Pausar radio' : 'Reproducir radio'}
-              >
-                {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Estación siguiente">
-              <span>
-                <IconButton
-                  onClick={jumpToNextStation}
-                  data-no-drag
-                  sx={controlFadeSx}
-                  aria-label="Saltar a la siguiente estación"
-                  disabled={!canSkipStations}
-                >
-                  <SkipNextIcon />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title="Detener todo (audio y presencia)">
-              <IconButton
-                onClick={stopAllAudio}
-                color="error"
-                data-no-drag
-                sx={controlFadeSx}
-                aria-label="Detener todo el audio y la presencia"
-              >
-                <StopCircleIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={isFavoriteActive ? 'Quitar de favoritos' : 'Marcar favorito'}>
-              <IconButton
-                onClick={() => toggleFavorite(activeStation)}
-                color={isFavoriteActive ? 'warning' : 'inherit'}
-                data-no-drag
-                sx={controlFadeSx}
-                aria-label={favoriteToggleLabel}
-              >
-                {isFavoriteActive ? <StarIcon /> : <StarBorderIcon />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={muted ? 'Quitar silencio' : 'Silenciar'}>
-              <IconButton
-                onClick={() => setMuted((m) => !m)}
-                color="inherit"
-                data-no-drag
-                sx={controlFadeSx}
-                aria-label={muted ? 'Quitar silencio' : 'Silenciar'}
-              >
-                {muted ? <VolumeOffIcon /> : <GraphicEqIcon />}
-              </IconButton>
-            </Tooltip>
             <Box sx={{ flex: '1 1 160px', minWidth: 0, px: 1 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <VolumeUpIcon fontSize="small" />

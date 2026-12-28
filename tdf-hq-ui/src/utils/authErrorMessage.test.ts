@@ -12,6 +12,12 @@ describe('auth failure presentation', () => {
     }
     expect(authErrorMessage(undefined, i18n.t, 'authEntry.loginError')).toBe(i18n.t('authEntry.loginError'));
   });
+  it.each(['es', 'en'])('explains an email that already has an account in %s', async locale => {
+    await i18n.changeLanguage(locale);
+    const message = authErrorMessage(new AuthRequestError('response', 'Account already exists for this email'), i18n.t, 'authEntry.signupError');
+    expect(message).toContain(locale === 'en' ? 'An account with this email already exists' : 'Ya existe una cuenta con este correo');
+    expect(message).not.toBe('Account already exists for this email');
+  });
   it('preserves actionable provider details outside the known transport codes', () => {
     expect(authErrorMessage(new AuthRequestError('response', 'Reviewed provider detail'), i18n.t, 'authEntry.loginError')).toBe('Reviewed provider detail');
   });

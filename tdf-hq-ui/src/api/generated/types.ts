@@ -48,7 +48,7 @@ export interface paths {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start" | "fan-exclude" | "fan-include" | "jury-invite" | "jury-invite-renew" | "jury-revoke" | "jury-accept" | "jury-decline" | "jury-leave" | "jury-appoint" | "jury-remove" | "jury-mark" | "result-announce" | "result-pass";
             };
             cookie?: never;
         };
@@ -3478,6 +3478,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists/me/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my artist profile photos
+         * @description Returns the authenticated artist's profile gallery, newest first. Reading creates the profile row when it does not exist yet.
+         */
+        get: operations["listMyArtistProfilePhotos"];
+        put?: never;
+        /**
+         * Add a photo to my artist profile gallery
+         * @description Stores one JPEG, PNG or WebP image of at most 10 MiB as a public file and lists it on the caller's artist profile. The declared type, the file extension and the file signature must agree. Uploading content the gallery already holds returns the stored photo and stores nothing new. A gallery holds at most 60 photos.
+         */
+        post: operations["uploadMyArtistProfilePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/me/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a photo from my artist profile gallery
+         * @description Deletes the photo row and then removes the stored file on a best-effort basis. A photo of another artist answers like an absent one.
+         */
+        delete: operations["deleteMyArtistProfilePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/artists/search": {
         parameters: {
             query?: never;
@@ -3542,6 +3588,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fans/artists/{artistId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * List the photo gallery of a public artist profile
+         * @description Returns the photos the artist uploaded for the public profile, newest first. A hidden artist answers like an absent one.
+         */
+        get: operations["listFanArtistPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fans/me/profile": {
         parameters: {
             query?: never;
@@ -3560,6 +3628,26 @@ export interface paths {
          */
         put: operations["updateFanProfile"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fans/me/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload the fan profile photo
+         * @description Stores a cropped JPEG, PNG or WebP photo (5 MB at most) as a public asset and makes it the profile photo. Creates the profile when the party has none. A previous photo stored by this route for the same party is deleted.
+         */
+        post: operations["uploadFanAvatar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9633,6 +9721,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merch/orders/{orderId}/bank-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose to pay a store order by bank transfer
+         * @description Records the choice with the shared payment runtime and shows the transfer instructions. The order then keeps its items while the buyer makes and reports the transfer. It is not a payment. Choosing again changes nothing. An order that chose a transfer cannot start an online payment.
+         */
+        post: operations["selectMerchOrderBankTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/orders/{orderId}/bank-transfer/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report the transfer made for a store order
+         * @description The reference is a claim for staff to check against the bank account. The order stays unpaid until a strict administrator confirms the money. Reporting the same reference again changes nothing.
+         */
+        post: operations["submitMerchOrderBankTransferEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/orders/{orderId}/paypal/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create or recover the store order's bound PayPal order
+         * @description Creates one PayPal order for the checkout's amount and binds it to the store order. Asking again returns the same PayPal order. It is not a payment. While it has no final answer the order can be paid with PayPal only.
+         */
+        post: operations["createMerchOrderPaypalOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/orders/{orderId}/paypal/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture and verify the store order's bound PayPal order
+         * @description Approval in the browser is not success. TDF captures server-to-server, reads the order back from PayPal and verifies capture status, amount, currency, payee merchant, internal order and provider binding before the order is paid. A payment PayPal confirms for an order that no longer holds its items is left for reconciliation and the order is not paid.
+         */
+        post: operations["captureMerchOrderPaypalOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/orders/{orderId}/datafast/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create or recover the store order's bound Datafast card form
+         * @description Creates one Datafast checkout for the checkout's amount and binds it to the store order. Asking again returns the same form. It is not a payment. An order with a delivery charge or a discount is refused before anything is recorded, because the card form cannot describe it. While the form has no final answer the order can be paid with Datafast only.
+         */
+        post: operations["createMerchOrderDatafastCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/orders/{orderId}/datafast/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify a bound Datafast store order payment server-to-server
+         * @description A browser return is not payment evidence. Amount, currency, merchant, internal order, checkout ID and exact stored resource path must match before the order is paid. An answer that is not a success leaves the order open, because Datafast lets the same form be paid again. A payment Datafast confirms for an order that no longer holds its items is left for reconciliation and the order is not paid.
+         */
+        get: operations["confirmMerchOrderDatafastStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/carts/{cartId}/discount-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what a store's discount code would take off the cart's product subtotal
+         * @description Reserves nothing. The order is created with the same rule, so this answer can change if the cart or the code changes before checkout. Shipping is never discounted. Unknown, inactive, not-yet-valid, expired and exhausted codes share one refusal.
+         */
+        post: operations["previewMerchCartDiscount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/merch/favorites/{productId}": {
         parameters: {
             query?: never;
@@ -10070,9 +10298,109 @@ export interface paths {
         head?: never;
         /**
          * Independently approve or cancel a merch refund request
-         * @description Approval requires a different authenticated administrator from the requester. Approved means operationally authorized only; provider execution remains disabled until a merch adapter is verified in sandbox.
+         * @description Approval requires a different authenticated administrator from the requester. Approving moves no money; an approved refund is then executed (PayPal) or completed with the receipt of a refund made outside TDF (every other payment method).
          */
         patch: operations["reviewAdminMerchRefund"];
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Execute an approved refund of a PayPal payment
+         * @description Sends the refund to PayPal once, then reads PayPal's own record of it back; the refund is complete only when that record matches. The caller must not be the refund's requester and a different person must have approved it. Repeating the call never sends a second refund. If PayPal's answer is lost the refund stays reserved with executionState outcome_unknown and a reconciliation case is opened. Payments made by other methods are refunded outside TDF and completed with manual-evidence.
+         */
+        post: operations["executeAdminMerchRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read PayPal's record of a refund it already named
+         * @description Never sends a refund. Completes the refund only when PayPal's record matches the refund, capture, merchant account, amount and currency and is completed.
+         */
+        post: operations["reconcileAdminMerchRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/provider-reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach the PayPal refund ID found in PayPal's panel to a refund whose outcome is unknown
+         * @description The ID is a candidate, not proof; the refund is complete only after reconcile reads a matching record. An ID already recorded is never replaced.
+         */
+        post: operations["recordAdminMerchRefundProviderReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/refunds/{refundId}/manual-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the receipt of a refund made outside TDF
+         * @description For payments this system cannot refund at the provider (bank transfer, Datafast and other card methods). Decodes and re-encodes a JPEG/PNG receipt into private storage, records immutable evidence and completes the approved refund in one transaction. It never moves money. The caller must not be the refund's requester and a different person must have approved it.
+         */
+        post: operations["recordAdminMerchRefundManualEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/orders/{orderId}/processor-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what the payment processor charged for a paid store order
+         * @description For payment methods that do not report their cost (Datafast and other card methods), read by staff from the provider's statement. An order whose cost is unknown cannot enter a settlement. A cost the payment method reported itself is not edited here, and nothing changes once the order is in a settlement.
+         */
+        post: operations["recordAdminMerchOrderProcessorFee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/merch/admin/disputes": {
@@ -10241,6 +10569,176 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/products/{productId}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the order of a product's photos; the first is the cover */
+        put: operations["reorderMerchProductImages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/products/{productId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a photo from a product's gallery
+         * @description The stored file is kept so earlier moderation stays explainable. A product on sale keeps at least one approved photo.
+         */
+        delete: operations["deleteMerchProductImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/payout-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the store's tax and payout details, with the account number masked */
+        get: operations["getMerchPayoutProfile"];
+        /**
+         * Save who invoices the buyer and which bank account TDF pays
+         * @description The seller is the seller of record and must accept it. Saving puts the details back to submitted until a different person on staff verifies them. A settlement cannot be approved for a store without verified details.
+         */
+        put: operations["putMerchPayoutProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/stores/{storeId}/payout-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a store's tax and payout details in full; the read is audited */
+        get: operations["getMerchAdminPayoutProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/stores/{storeId}/payout-profile/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a store's tax and payout details as a second person
+         * @description The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
+         */
+        post: operations["verifyMerchPayoutProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/bank-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the bank transfers chosen for store orders, those waiting for a decision first */
+        get: operations["listMerchAdminBankTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/orders/{orderId}/bank-transfer/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm or refuse the bank transfer reported for a store order
+         * @description Approval marks the order paid through the canonical checkout and consumes its stock. Refusal fails the order and releases its stock. The reviewer must be a strict administrator who did not buy the order. A transfer confirmed after the order's hold ended is refused and left as a reconciliation case.
+         */
+        post: operations["reviewMerchOrderBankTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/discount-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the store's discount codes with their current uses */
+        get: operations["listMerchDiscountCodes"];
+        put?: never;
+        /**
+         * Create a discount code for this store
+         * @description The seller absorbs the discount; commission is charged on the product subtotal after it. Terms cannot be changed afterwards. The same text may exist in another store.
+         */
+        post: operations["createMerchDiscountCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/discount-codes/{codeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Switch a discount code off or on */
+        patch: operations["setMerchDiscountCodeActive"];
         trace?: never;
     };
     "/admin/records-ingestion": {
@@ -11954,6 +12452,8 @@ export interface components {
                 paypal: boolean;
                 /** @description True only when independent receipt review is operational. */
                 bankTransfer: boolean;
+                /** @description True only when the hosted provider switch is on and a provider is ready for the merchandise flow. The buyer pays on the order page. */
+                hosted?: boolean;
             };
             /** @enum {boolean} */
             automaticPayouts: false;
@@ -12006,6 +12506,9 @@ export interface components {
                 productsWithImages: number;
                 productsSubmitted: number;
                 productsPublished: number;
+                discountCodes?: number;
+                /** @enum {string} */
+                payoutDetails?: "missing" | "submitted" | "verified";
             };
             products?: components["schemas"]["MerchProduct"][];
             policies?: {
@@ -12137,6 +12640,7 @@ export interface components {
             id?: string | null;
             sku: string;
             name: string;
+            /** @description What the buyer chooses between, such as size and colour. */
             optionValues: {
                 [key: string]: string;
             };
@@ -12150,6 +12654,7 @@ export interface components {
             customsDescription?: string | null;
             /** @enum {string} */
             stockMode: "finite" | "made_to_order";
+            /** @description Applied to a new variant */
             stockOnHand: number;
             reorderThreshold: number;
             active: boolean;
@@ -12179,6 +12684,8 @@ export interface components {
             buyerLimit?: number | null;
             /** Format: uuid */
             policyId?: string | null;
+            /** @description Days the seller needs to make a made-to-order product before shipping. Ignored for other availability modes. */
+            leadTimeDays?: number | null;
             variants: components["schemas"]["MerchVariantRequest"][];
         };
         MerchProduct: {
@@ -12206,6 +12713,7 @@ export interface components {
             buyerLimit?: number | null;
             /** Format: uuid */
             policyId?: string | null;
+            leadTimeDays?: number | null;
             /** Format: int64 */
             priceFromMinor?: number;
             /** @enum {string} */
@@ -12325,6 +12833,122 @@ export interface components {
             createAccount?: boolean | null;
             /** @enum {string|null} */
             locale?: "es" | "en" | null;
+            /** @description A discount code of this store. The checkout is refused if it does not apply. */
+            discountCode?: string | null;
+        };
+        MerchDiscountCodeRequest: {
+            /** @description Letters, digits and hyphens. Stored in upper case. */
+            code: string;
+            kind: components["schemas"]["MerchDiscountKind"];
+            /** @description Required for percent. 1000 is 10%. */
+            percentBps?: number | null;
+            /**
+             * Format: int64
+             * @description Required for fixed. Capped at the product subtotal.
+             */
+            amountMinor?: number | null;
+            /** Format: date-time */
+            startsAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            maxRedemptions?: number | null;
+            /** Format: int64 */
+            minSubtotalMinor?: number | null;
+        };
+        /** @enum {string} */
+        MerchDiscountKind: "percent" | "fixed";
+        MerchDiscountCode: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            storeId: string;
+            code: string;
+            kind: components["schemas"]["MerchDiscountKind"];
+            percentBps?: number | null;
+            /** Format: int64 */
+            amountMinor?: number | null;
+            /** @enum {string} */
+            currency: "USD";
+            /** Format: date-time */
+            startsAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            maxRedemptions?: number | null;
+            /** Format: int64 */
+            minSubtotalMinor: number;
+            active: boolean;
+            /**
+             * Format: int64
+             * @description Orders that used the code and were neither cancelled nor failed at payment.
+             */
+            uses: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        MerchPayoutProfileRequest: {
+            taxRegime: components["schemas"]["MerchTaxRegime"];
+            /** @description RUC of the person or business that invoices the buyer. */
+            taxId: string;
+            legalName: string;
+            bankName: string;
+            accountType: components["schemas"]["MerchBankAccountType"];
+            accountNumber: string;
+            accountHolderName: string;
+            accountHolderId: string;
+            /** @description Must be true. The seller sells and invoices her products; TDF collects on her behalf and invoices only its commission. */
+            sellerOfRecordAccepted: boolean;
+        };
+        MerchPayoutProfileVerifyRequest: {
+            /**
+             * Format: int64
+             * @description The version of the payout details the caller read and checked.
+             */
+            expectedVersion: number;
+        };
+        /** @enum {string} */
+        MerchTaxRegime: "ruc_general" | "rimpe_emprendedor" | "rimpe_negocio_popular";
+        /** @enum {string} */
+        MerchBankAccountType: "savings" | "checking";
+        MerchPayoutProfile: {
+            /** @enum {string} */
+            status: "missing" | "submitted" | "verified";
+            taxRegime?: components["schemas"]["MerchTaxRegime"];
+            taxId?: string;
+            legalName?: string;
+            bankName?: string;
+            accountType?: components["schemas"]["MerchBankAccountType"];
+            /** @description Masked to its last four digits for the seller; whole for strict administrators. */
+            accountNumber?: string;
+            accountHolderName?: string;
+            accountHolderId?: string;
+            /** Format: date-time */
+            sellerOfRecordAcceptedAt?: string;
+            /** Format: date-time */
+            verifiedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        MerchDiscountCodeStateRequest: {
+            active: boolean;
+        };
+        MerchDiscountPreviewRequest: {
+            code: string;
+        };
+        MerchDiscountPreview: {
+            code: string;
+            /** Format: int64 */
+            productSubtotalMinor: number;
+            /** Format: int64 */
+            discountMinor: number;
+            /** Format: int64 */
+            discountedSubtotalMinor: number;
+        };
+        MerchImageOrderRequest: {
+            imageIds: string[];
         };
         MerchOrder: {
             /** Format: uuid */
@@ -12338,12 +12962,56 @@ export interface components {
             productSubtotalMinor: number;
             /** Format: int64 */
             discountMinor?: number;
+            discountCode?: string | null;
+            /** @description The checkout that collects this order. A store order is payable once; after a failed payment its items are released and the buyer starts a new order. */
+            payment?: {
+                /** Format: uuid */
+                checkoutId: string;
+                checkoutStatus: string;
+                /** Format: date-time */
+                expiresAt: string;
+                /** @description A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. */
+                inProgress: boolean;
+                /** @description The order can start an online payment now. False once a bank transfer was chosen. */
+                payable: boolean;
+                /**
+                 * @description The rail of a payment that has started and has no final answer yet. While it is set, the order can be paid by that rail only.
+                 * @enum {string|null}
+                 */
+                rail?: "hosted" | "paypal" | "datafast" | null;
+                /** @description The Datafast card form can describe this order: it has no delivery charge and no discount. Other orders are paid another way. */
+                datafastEligible?: boolean;
+            } | null;
+            /** @description Present once the buyer chose to pay by bank transfer. */
+            bankTransfer?: {
+                /** @description Where to transfer the money. */
+                instructions: string;
+                /** @description The order number the buyer writes on the transfer. */
+                paymentReference: string;
+                /** Format: int64 */
+                amountMinor: number;
+                currency: string;
+                /** @description awaiting_evidence, submitted, under_review, approved or rejected. */
+                evidenceStatus: string;
+                customerReference?: string | null;
+                /**
+                 * Format: date-time
+                 * @description The order keeps its items until this time.
+                 */
+                holdExpiresAt: string;
+                /** @description The reason given when the transfer was refused. */
+                reviewNotes?: string | null;
+            } | null;
             /** Format: int64 */
             taxMinor: number;
             /** Format: int64 */
             shippingMinor: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description What the payment processor charged. Sellers see it only with the finance permission, and only once it is known.
+             */
             processorFeeMinor?: number;
+            processorFeeStatus?: components["schemas"]["MerchProcessorFeeStatus"];
             /** Format: int64 */
             tdfCommissionMinor?: number;
             /** Format: int64 */
@@ -12370,6 +13038,44 @@ export interface components {
             /** @enum {string} */
             issueType: "general" | "address" | "stock" | "shipping" | "damaged" | "missing" | "cancellation" | "return" | "refund" | "dispute";
             message: string;
+        };
+        MerchBankTransferEvidenceRequest: {
+            /** @description The reference or receipt number of the transfer. */
+            customerReference: string;
+        };
+        MerchPaypalCaptureRequest: {
+            /** @description The PayPal order bound to this store order. */
+            paypalOrderId: string;
+        };
+        MerchBankTransferReviewRequest: {
+            action: string;
+            notes: string;
+        };
+        MerchAdminBankTransfer: {
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** Format: uuid */
+            storeId: string;
+            storeName: string;
+            buyerName: string;
+            buyerEmail: string;
+            /** Format: int64 */
+            amountMinor: number;
+            currency: string;
+            evidenceStatus: string;
+            customerReference?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            reviewNotes?: string;
+            checkoutStatus: string;
+            paymentStatus: string;
+            /** Format: date-time */
+            selectedAt: string;
+            /** Format: date-time */
+            holdExpiresAt: string;
         };
         MerchCancellationRequest: {
             reason: string;
@@ -12473,7 +13179,7 @@ export interface components {
             requestNote?: string | null;
             /** @enum {string} */
             provider: "datafast" | "paypal" | "stripe" | "bank_transfer" | "cash" | "pos";
-            /** @description Present only after verified provider evidence is recorded through a future gated adapter. */
+            /** @description The refund as the provider names it, or the external reference of the receipt of a refund made outside TDF. */
             providerRefundId?: string | null;
             /** Format: int64 */
             requestedBy: number;
@@ -12486,9 +13192,92 @@ export interface components {
             /** Format: date-time */
             completedAt?: string | null;
             settlementStatus: string;
-            /** @enum {boolean} */
-            executionAvailable: false;
-            executionMessage: string;
+            /**
+             * Format: int64
+             * @description Commission TDF has given back on this order because of completed refunds, all refunds of the order together.
+             */
+            commissionReversedMinor: number;
+            /**
+             * @description paypal: executed and verified at PayPal. manual: refunded outside TDF and completed with a receipt.
+             * @enum {string}
+             */
+            rail: "paypal" | "manual";
+            /**
+             * @description Absent until someone starts executing. executing with no further change means the server stopped before recording an answer. outcome_unknown: nobody knows whether the provider received the request.
+             * @enum {string|null}
+             */
+            executionState?: "executing" | "awaiting_readback" | "outcome_unknown" | "succeeded" | null;
+            /** @description The refund is approved and can be sent to PayPal now. */
+            executionAvailable: boolean;
+            /** @description PayPal named a refund and its record can be read back with reconcile. */
+            readbackAvailable: boolean;
+            /** @description The refund was sent to PayPal with no usable answer. Find it in PayPal and record its refund ID. Nothing is sent again. */
+            providerReferenceNeeded: boolean;
+            /** @description The refund is made outside TDF and waits for its receipt. */
+            receiptRequired: boolean;
+            /** @description Why an execution is under reconciliation. The amount stays reserved. */
+            failureCode?: string | null;
+            providerStatus?: string | null;
+            /**
+             * Format: int64
+             * @description The part of its own fee the provider reported giving back with this refund. Absent when it did not say; never assumed.
+             */
+            providerFeeRefundedMinor?: number | null;
+            manualEvidence?: {
+                externalReference: string;
+                /** Format: date-time */
+                refundedAt: string;
+                checksumSha256: string;
+                /** Format: int64 */
+                byteSize: number;
+                /** Format: int64 */
+                submittedBy: number;
+                submittedByName: string;
+                notes?: string | null;
+            } | null;
+        };
+        MerchRefundProviderReferenceRequest: {
+            providerRefundId: string;
+        };
+        MerchRefundManualEvidenceRequest: {
+            /**
+             * Format: binary
+             * @description JPEG or PNG receipt, at most 10 MB and 40 megapixels. It is re-encoded as a private JPEG.
+             */
+            file: string;
+            /**
+             * Format: date-time
+             * @description When the refund was made according to the receipt.
+             */
+            refundedAt: string;
+            /** @description Non-secret bank or provider reference of the refund. Used once. */
+            externalReference: string;
+            notes?: string | null;
+        };
+        /**
+         * @description Where an order's processor cost comes from. unknown: nothing recorded yet; the order cannot enter a settlement. no_fee: the payment method has no processor (bank transfer).
+         * @enum {string}
+         */
+        MerchProcessorFeeStatus: "unknown" | "provider_reported" | "staff_recorded" | "no_fee";
+        MerchProcessorFeeRequest: {
+            /** Format: int64 */
+            amountMinor: number;
+            /** @description Where the cost was read: the statement or batch reference. */
+            evidenceReference: string;
+            note?: string | null;
+        };
+        MerchOrderProcessorFee: {
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** @enum {string} */
+            currency: "USD";
+            /** Format: int64 */
+            processorFeeMinor: number;
+            processorFeeStatus: components["schemas"]["MerchProcessorFeeStatus"];
+            /** Format: int64 */
+            sellerNetMinor: number;
+            settlementStatus: string;
         };
         MerchDispute: {
             /** Format: uuid */
@@ -12558,6 +13347,7 @@ export interface components {
         /** @enum {string} */
         MerchSettlementStatus: "draft" | "under_review" | "approved" | "paid" | "held" | "reversed";
         MerchSettlementEligibleOrder: {
+            processorFeeStatus: components["schemas"]["MerchProcessorFeeStatus"];
             /** Format: uuid */
             id: string;
             orderNumber: string;
@@ -16354,6 +17144,16 @@ export interface components {
             apuGenreIds: string[];
             apuHighlights?: string | null;
         };
+        ArtistProfilePhoto: {
+            /** Format: int64 */
+            appPhotoId: number;
+            /** Format: int64 */
+            appArtistId: number;
+            /** Format: uri */
+            appPublicUrl: string;
+            /** Format: date-time */
+            appCreatedAt: string;
+        };
         ArtistRelease: {
             /** Format: int64 */
             arArtistId?: number;
@@ -19678,7 +20478,18 @@ export interface operations {
                         /** @enum {string} */
                         phase: "draft" | "upcoming" | "registration" | "admission" | "voting" | "closed";
                         terms: string;
+                        /** @description Zero for a free open call */
                         feeMinor: number;
+                        /** @description Present only for free open-call editions */
+                        openCall?: {
+                            /** Format: date */
+                            announcement: string;
+                            /** Format: date */
+                            recordingStarts: string;
+                            /** Format: date */
+                            recordingEnds: string;
+                            finalistLimit: number;
+                        } | null;
                         eventId?: number | null;
                         tierId?: number | null;
                         ranking: {
@@ -19740,6 +20551,29 @@ export interface operations {
                         studio?: {
                             [key: string]: unknown;
                         } | null;
+                        /** @description Own application to a free open call or the organizer's review desk */
+                        openCall?: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @description Whether this account can count as one supporter */
+                        identity?: {
+                            google: boolean;
+                            whatsapp: boolean;
+                            /** @description One-time code to send to TDF by WhatsApp */
+                            code?: string | null;
+                            /** Format: date-time */
+                            expiresAt?: string | null;
+                            /** @enum {string|null} */
+                            problem?: "phone-in-use" | null;
+                        };
+                        /** @description The signed-in person's support per finalist; for staff, every countable supporter and the exclusions */
+                        fans?: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @description The signed-in person's invitation or jury marks; for staff, invitations and progress; for the director, the result preview once the jury is complete */
+                        jury?: {
+                            [key: string]: unknown;
+                        } | null;
                         cohorts?: {
                             [key: string]: unknown;
                         }[];
@@ -19761,7 +20595,7 @@ export interface operations {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start" | "fan-exclude" | "fan-include" | "jury-invite" | "jury-invite-renew" | "jury-revoke" | "jury-accept" | "jury-decline" | "jury-leave" | "jury-appoint" | "jury-remove" | "jury-mark" | "result-announce" | "result-pass";
             };
             cookie?: never;
         };
@@ -19781,6 +20615,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         saved?: boolean;
+                        /**
+                         * Format: int64
+                         * @description New invitation id (jury-invite)
+                         */
+                        invite?: number;
+                        /** @description Personal invitation token, shown once (jury-invite, jury-invite-renew) */
+                        token?: string;
                     };
                 };
             };
@@ -29659,6 +30500,136 @@ export interface operations {
             };
         };
     };
+    listMyArtistProfilePhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My artist profile photos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistProfilePhoto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadMyArtistProfilePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo stored, or the photo that already holds the same content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistProfilePhoto"];
+                };
+            };
+            /** @description Invalid type, signature, file name or size */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The gallery already holds 60 photos */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMyArtistProfilePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Photo not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     searchPublicArtists: {
         parameters: {
             query?: {
@@ -29747,6 +30718,42 @@ export interface operations {
             };
         };
     };
+    listFanArtistPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Artist profile photos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistProfilePhoto"][];
+                };
+            };
+            /** @description Invalid artist id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getFanProfile: {
         parameters: {
             query?: never;
@@ -29788,6 +30795,61 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FanProfile"];
                 };
+            };
+        };
+    };
+    uploadFanAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo stored and profile updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanProfile"];
+                };
+            };
+            /** @description Missing, extra or empty upload field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fan or customer access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The photo is larger than 5 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -43153,6 +44215,388 @@ export interface operations {
             };
         };
     };
+    selectMerchOrderBankTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order with its transfer instructions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrder"];
+                };
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The order cannot accept a payment, another payment is in progress, or the transfer switch is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bank transfer is not configured in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitMerchOrderBankTransferEvidence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchBankTransferEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description The order with the reported transfer waiting for review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrder"];
+                };
+            };
+            /** @description The reference is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bank transfer was not chosen, the order expired, the transfer was refused, or a different reference is under review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createMerchOrderPaypalOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bound PayPal order awaiting the buyer's approval */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaypalCreate"];
+                };
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The order cannot accept a payment, another payment is in progress, the store's payout pilot is not open, or the PayPal switch is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal could not create the order. Nothing was charged and the request can be sent again */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal is not configured in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    captureMerchOrderPaypalOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchPaypalCaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description The order in its current server-verified state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrder"];
+                };
+            };
+            /** @description The PayPal order ID is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No PayPal order is bound, it does not match, the order cannot accept a payment, or the payment arrived after the items were released */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal capture or immutable payment fields could not be verified */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal is not configured in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createMerchOrderDatafastCheckout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Bound Datafast hosted checkout */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatafastCheckout"];
+                };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The order cannot accept a payment, another payment is in progress, the store's payout pilot is not open, the Datafast switch is off, or the card form cannot describe this order */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Datafast could not create the checkout. Nothing was charged and the request can be sent again */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Datafast is not configured in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmMerchOrderDatafastStatus: {
+        parameters: {
+            query: {
+                resourcePath: string;
+            };
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order in its current server-verified state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrder"];
+                };
+            };
+            /** @description The resource path is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No Datafast checkout is bound, the resource path does not match, or the payment arrived after the items were released */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Provider status or immutable payment fields could not be verified */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Datafast is not configured in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewMerchCartDiscount: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Cart-Lookup-Token": string;
+            };
+            path: {
+                cartId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchDiscountPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The discount this code gives on the current cart */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountPreview"];
+                };
+            };
+            /** @description Cart or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The code does not apply to this purchase */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     addMerchFavorite: {
         parameters: {
             query?: never;
@@ -43500,7 +44944,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated draft */
+            /** @description Updated draft, paused, or rejected product */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -43509,7 +44953,7 @@ export interface operations {
                     "application/json": components["schemas"]["MerchProduct"];
                 };
             };
-            /** @description Product is locked by review or archived */
+            /** @description The product is on sale, awaiting review or archived. A product on sale is paused first and returns to sale through review. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44063,6 +45507,298 @@ export interface operations {
             };
         };
     };
+    executeAdminMerchRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refund after the attempt: succeeded, or still processing with its execution state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not approved by a different person, requested by the caller, not a PayPal payment, or no single capture to refund */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal did not answer. If the refund had been sent it stays reserved under reconciliation */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated or PayPal refunds are not switched on and verified */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reconcileAdminMerchRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refund after reading PayPal's record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PayPal did not confirm the refund, or the refund names no PayPal refund yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund query limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordAdminMerchRefundProviderReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchRefundProviderReferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description The refund now names its PayPal refund and awaits readback */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description The ID is not a PayPal refund ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The refund is not waiting for a reference, already names one, or the caller requested it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordAdminMerchRefundManualEvidence: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["MerchRefundManualEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Refund completed from private immutable evidence; no money was moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchRefund"];
+                };
+            };
+            /** @description Invalid timestamp, reference, image type, image bytes, dimensions, or idempotency key */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refund not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not approved by a different person, requested by the caller, a PayPal payment, reference already used, or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Merch refunds are feature-gated or private evidence storage is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordAdminMerchOrderProcessorFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchProcessorFeeRequest"];
+            };
+        };
+        responses: {
+            /** @description The order's processor cost and what the seller is owed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrderProcessorFee"];
+                };
+            };
+            /** @description Invalid amount */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Store order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The order is not paid, its cost was reported by the payment method, it is already in a settlement, or the cost exceeds what the seller is owed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listAdminMerchDisputes: {
         parameters: {
             query?: never;
@@ -44427,6 +46163,431 @@ export interface operations {
             };
             /** @description The invitation was already redeemed or revoked */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorderMerchProductImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+                productId: components["parameters"]["MerchProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchImageOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description The product with its photos in the new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchProduct"];
+                };
+            };
+            /** @description Product not found in this store */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The list does not name every current photo exactly once */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMerchProductImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+                productId: components["parameters"]["MerchProductId"];
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product without that photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchProduct"];
+                };
+            };
+            /** @description Photo or product not found in this store */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is the last approved photo of a product on sale */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMerchPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The details, or status missing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description Store finance permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putMerchPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchPayoutProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved details with the account number masked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description A field is invalid or the seller-of-record statement was not accepted */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Store finance permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMerchAdminPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The details, or status missing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyMerchPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchPayoutProfileVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description The verified details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description The reviewed version is missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The details are missing, already verified, were written by the caller, or changed since the caller read them */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMerchAdminBankTransfers: {
+        parameters: {
+            query?: {
+                /** @description One evidence status: awaiting_evidence, submitted, under_review, approved or rejected. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 200 transfers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchAdminBankTransfer"][];
+                };
+            };
+            /** @description Unsupported status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewMerchOrderBankTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchBankTransferReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The transfer after the decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchAdminBankTransfer"];
+                };
+            };
+            /** @description The action or the notes are invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No transfer was reported, the decision is not allowed, or the hold ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMerchDiscountCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discount codes, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountCode"][];
+                };
+            };
+            /** @description Store settings permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createMerchDiscountCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchDiscountCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The new code */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountCode"];
+                };
+            };
+            /** @description The code text or its terms are invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Store settings permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This store already has a code with that text */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setMerchDiscountCodeActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+                codeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchDiscountCodeStateRequest"];
+            };
+        };
+        responses: {
+            /** @description The code in its new state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountCode"];
+                };
+            };
+            /** @description Store settings permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code not found in this store */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

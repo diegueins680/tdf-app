@@ -40,7 +40,7 @@ La tienda no está lanzada. La implementación disponible permite probar localme
 
 ## Tiendas de marca
 
-Las marcas que no son artistas entran con una invitación personal: ver [BRAND_STOREFRONTS.md](./BRAND_STOREFRONTS.md) y ADR 0138.
+Las marcas que no son artistas entran con una invitación personal: ver [BRAND_STOREFRONTS.md](./BRAND_STOREFRONTS.md) y ADR 0138. Opciones de producto, galería, edición con revisión y códigos de descuento: [CATALOG_AND_DISCOUNTS.md](./CATALOG_AND_DISCOUNTS.md) y ADR 0139. Pago en línea de pedidos, datos de facturación y pago, y excepción piloto de pago manual: [PAYMENTS_AND_PAYOUTS.md](./PAYMENTS_AND_PAYOUTS.md) y ADR 0140.
 
 ## Alcance diferido explícito
 
@@ -51,4 +51,4 @@ Las marcas que no son artistas entran con una invitación personal: ver [BRAND_S
 - Chat nuevo en tiempo real.
 - Reseñas públicas hasta completar moderación y criterios de salida.
 - Disponibilidad fuera de Ecuador o moneda distinta de USD.
-- Ejecución de refund e ingestión de dispute por proveedor, además del acceso excepcional auditado a comprobantes privados; quedan pendientes del adapter sandbox y del diseño operativo de retención.
+- Ingestión de dispute por proveedor y acceso excepcional auditado a comprobantes privados; quedan pendientes del adapter sandbox y del diseño operativo de retención. La ejecución de un refund aprobado existe detrás de `merch.refunds` (PayPal en el proveedor; los demás medios con comprobante de una devolución hecha fuera de TDF, ver `PAYMENTS_AND_PAYOUTS.md`), verificada solo con respuestas sintéticas: falta probarla contra el sandbox de PayPal.

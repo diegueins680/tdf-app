@@ -287,3 +287,7 @@ The manifest at protected main `48f388ceac561db2c55bccf3ffb0ce19684deb30` gains 
 ## Merge of pull request 904 with main, 2026-12-15
 
 The merged manifest combines this branch's registrations (`TDF.Auth.SessionUser`, `TDF.Server.PrivateReport`) with those main added (`TDF.Ticketing.Wallet`, `TDF.Server.PublicEventDiscovery`, `TDF.Server.RecentEventMoments`), reviewed against protected main `f5ee6f3a8efdcb392f663eaf0ca6b214bf5d6dfb`. Removing main's three lines reproduces this branch's reviewed manifest byte for byte, and removing this branch's two lines reproduces main's. None of main's three modules imports authorization, recovery or ingestion code. Reviewed by the integrating agent, not by an independent reviewer.
+
+## Profile photo modules, 2026-12-17
+
+The manifest at protected main `3bcf5f028cb727711a17b80f4c2e0966d8943e53` gains two exposed modules, `TDF.API.FanAvatar` and `TDF.Server.FanAvatar`, and the test module `TDF.Fans.FanAvatarSpec`. The first declares a multipart upload route; the second stores the photo under the assets directory and updates `fan_profile.avatar_url` with raw SQL, taking the existing fan access check as an argument. Removing their three registration lines reproduces the reviewed manifest byte for byte. Reviewed by the change author, not by an independent reviewer.

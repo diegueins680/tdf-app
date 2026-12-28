@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals';
 import { act, type ReactNode } from 'react';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { FanProfileDTO, FanProfileUpdate } from '../../api/types';
 
 // Retain the real provider, auth epoch, fan endpoints, API client and auth header.
@@ -162,4 +163,29 @@ it('revokes the previous editor when the same account moves to a different sourc
   act(() => { previousSetter({ city: 'Prior event draft' }); });
   expect(result.current.draft).toEqual(loadedDraft);
   expect(result.current.ready).toBe(true);
+});
+
+it('keeps a photo saved elsewhere when the open profile draft is saved later', async () => {
+  const { result } = renderHook(() => {
+    const auth = useSession();
+    const queryClient = useQueryClient();
+    const editor = useFanProfile({ enabled: Boolean(auth.session && !auth.loading), viewerId: auth.session?.partyId ?? null });
+    return { auth, editor, queryClient };
+  }, { wrapper: ({ children }: { children: ReactNode }) => (
+    <SessionProvider><SessionQueryProvider>{children}</SessionQueryProvider></SessionProvider>
+  ) });
+  await waitFor(() => expect(result.current.auth.loading).toBe(false));
+  act(() => { result.current.auth.login(account(42, 'synthetic-A')); });
+  await waitFor(() => expect(result.current.editor.profileReady).toBe(true));
+  act(() => { result.current.editor.setProfileDraft((draft) => ({ ...draft, fpuCity: 'Unsaved city' })); });
+
+  // The shell photo prompt stores the photo and updates only the shared query cache.
+  const saved = { ...profile(42), fpAvatarUrl: 'https://api.example.test/assets/serve/avatars/42/new.jpg' };
+  act(() => { result.current.queryClient.setQueryData(['fan-profile', 42], saved); });
+  await waitFor(() => expect(result.current.editor.profileDraft.fpuAvatarUrl).toBe(saved.fpAvatarUrl));
+  expect(result.current.editor.profileDraft.fpuCity).toBe('Unsaved city');
+
+  act(() => { result.current.editor.saveProfile(); });
+  await waitFor(() => expect(profileWrites).toHaveLength(1));
+  expect(profileWrites[0]!.body).toMatchObject({ fpuCity: 'Unsaved city', fpuAvatarUrl: saved.fpAvatarUrl });
 });

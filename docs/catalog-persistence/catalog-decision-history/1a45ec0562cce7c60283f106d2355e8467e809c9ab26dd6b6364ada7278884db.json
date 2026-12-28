@@ -1,0 +1,19 @@
+{
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "id": "366f9ba5a579c4b4a2b1",
+  "risk": "Adding a step without a completion rule would show it as never done; removing one hides guidance but changes no data.",
+  "justification": "Individually reviewed closed set of the six steps of the store setup guide (MKT-BRAND-TOUR-001). Each identifier is bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, not business data, and are never stored or sent to the backend.",
+  "reviewed": true,
+  "reviewMethod": "individual-source-review",
+  "reviewBatch": "brand-storefronts-20261222",
+  "evidence": {
+    "file": "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+    "line": 8,
+    "kind": "literal-union",
+    "name": "MerchTourStepId",
+    "valueCount": 6
+  }
+}

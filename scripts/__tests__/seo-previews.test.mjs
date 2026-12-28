@@ -7,6 +7,8 @@ import { onRequestGet as cityRequest } from '../../functions/conciertos/[city].j
 import { onRequestGet as directoryRequest } from '../../functions/directorio/[slug].js';
 import { onRequestGet as venueRequest } from '../../functions/venues/[venueId].js';
 import { onRequest as eventRequest } from '../../functions/eventos/[eventId].js';
+import { onRequestGet as eventsIndexRequest } from '../../functions/eventos/index.js';
+import { onRequestGet as concertsIndexRequest } from '../../functions/conciertos/index.js';
 import { onRequestGet as sitemapRequest } from '../../functions/sitemap.xml.js';
 import { onRequestGet as classifiedRequest } from '../../functions/clasificados/[slug].js';
 import { citySlug } from '../../functions/_shared/city-events.mjs';
@@ -114,6 +116,14 @@ test('a city page lists its events in date order; a city with nothing on is not 
   assert.match(empty, /name="robots" content="noindex,follow"/);
   // The city is filtered by the API before its 200-event limit.
   assert.deepEqual(asked, ['samborondon', 'loja']);
+});
+
+test('the bare /eventos and /conciertos addresses lead to the public agenda', () => {
+  for (const [request, path] of [[eventsIndexRequest, '/eventos'], [concertsIndexRequest, '/conciertos']]) {
+    const response = request(context(path));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('Location'), 'https://www.tdfrecords.net/social/eventos');
+  }
 });
 
 test('a listing derived from a long profile slug still has its page', async () => {
@@ -241,6 +251,24 @@ test('fixed pages describe themselves, private pages stay out of search, others 
   const other = await middleware(context('/algo'));
   assert.equal(other.headers.get('X-Robots-Tag'), null);
   assert.equal(await other.text(), shell);
+});
+
+test('the terms, the privacy policy and the contact details are readable without JavaScript', async () => {
+  const legal = { '/terminos-y-condiciones': 'Términos y Condiciones', '/politica-de-privacidad': 'Política de Privacidad', '/contacto': 'Contacto' };
+  for (const path of ['/', '/marketplace', '/reservar']) {
+    const html = await (await middleware(context(path))).text();
+    for (const [href, label] of Object.entries(legal)) assert.ok(html.includes(`<a href="${href}">${label}</a>`), `${path} links ${href}`);
+  }
+  // Cloudflare Pages serves public/<name>.html at /<name>.
+  for (const [href, label] of Object.entries(legal)) {
+    const page = readFileSync(new URL(`../../tdf-hq-ui/public${href}.html`, import.meta.url), 'utf8');
+    assert.match(page, new RegExp(`<h1>${label}</h1>`));
+    assert.ok(page.includes(`<link rel="canonical" href="https://www.tdfrecords.net${href}" />`));
+    assert.match(page, /info@tdfrecords\.net/);
+    assert.match(page, /Félix Oralabal N45-55, Quito, Ecuador/);
+    assert.doesNotMatch(page, /<script/i);
+    for (const other of Object.keys(legal)) if (other !== href) assert.ok(page.includes(`href=".${other}.html"`), `${href} links ${other}`);
+  }
 });
 
 test('every fixed sitemap page has its own title and description', () => {

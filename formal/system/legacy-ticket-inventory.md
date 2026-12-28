@@ -33,7 +33,7 @@ returns409 without partially editing the tier.
 The two reservation copies now call the existing inventory authority inside
 order creation. It locks Event then Tier, reads the current capacity/total,
 checks current active and sale-window values using the supplied timestamp, uses
-Integer arithmetic for the event capacity comparison, and updates stock before
+exact arithmetic for the event capacity comparison, and updates stock before
 the caller inserts its order/tickets in that same transaction. Existing positive
 wire quantities are1–100 for both DTO decoders, matching this helper's bound.
 This is not a new public quantity limit. Sale-window ends remain inclusive.
@@ -85,5 +85,13 @@ tiers contribute their current aggregate sold count. Each reservation sees
 current stock and fixed optional event capacity, and a refusal leaves stock
 unchanged. The checks include exact fills, uncapped events, omitted bounds,
 and two tiers reading the same stale event sum. This arithmetic argument
-assumes serialized participating writers. Database locking, machine integer
-representation and the behavior of other stock writers require separate evidence.
+assumes serialized participating writers. Database locking and the behavior
+of other stock writers require separate evidence.
+
+On the 64-bit target, the model compares the signed tier subtraction and
+guarded increment with their sign-extended 65-bit results for valid stock
+and requests of 1 through 100. It also exhibits a pair of valid tiers whose
+combined sales exceed BIGINT. For capped events the reservation query compares
+the exact PostgreSQL numeric sum plus the request with capacity. Uncapped
+events skip the sum. The direct PostgreSQL suite exercises both cases through
+`reserveTicketInventory`, including exact fills and unchanged stock on refusal.

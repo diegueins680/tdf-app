@@ -8,6 +8,7 @@ module TDF.Commerce.PaymentIntentStore
   , PaymentIntentCreation(..)
   , PaymentIntentStart(..)
   , createPaymentIntent
+  , continuePaymentIntent
   , bindPaymentAttemptToIntent
   , transitionPaymentIntent
   ) where
@@ -60,7 +61,23 @@ data PaymentIntentStart = PaymentIntentStart
 createPaymentIntent
   :: PaymentIntentCreation
   -> SqlPersistT IO (Either Text PaymentIntentStart)
-createPaymentIntent creation@PaymentIntentCreation{..}
+createPaymentIntent = admitPaymentIntent True
+
+-- | Load the intent a capture continues, for a checkout whose payment window
+-- may have ended while the buyer approved the payment at the provider. Every
+-- other admission check of 'createPaymentIntent' applies, and no intent is
+-- ever created here: the intent must already exist under this exact key. The
+-- caller's own guard decides how long after the window a capture is taken.
+continuePaymentIntent
+  :: PaymentIntentCreation
+  -> SqlPersistT IO (Either Text PaymentIntentStart)
+continuePaymentIntent = admitPaymentIntent False
+
+admitPaymentIntent
+  :: Bool
+  -> PaymentIntentCreation
+  -> SqlPersistT IO (Either Text PaymentIntentStart)
+admitPaymentIntent mayCreate creation@PaymentIntentCreation{..}
   | picAmountMinor <= 0 = pure (Left "Payment intent amount must be positive")
   | normalizedCurrency picCurrency /= "USD" =
       pure (Left "Payment intent settlement currency must be USD")
@@ -84,14 +101,16 @@ createPaymentIntent creation@PaymentIntentCreation{..}
           Single currency, Single expiresAt)], [Single admissionTime])
           | checkoutStatus `notElem` ["awaiting_payment", "processing", "failed"] ->
               pure (Left "Canonical checkout cannot accept a payment intent")
-          | expiresAt <= admissionTime -> pure (Left "Canonical checkout has expired")
+          | mayCreate && expiresAt <= admissionTime -> pure (Left "Canonical checkout has expired")
           | environment /= checkoutEnvironmentText picEnvironment ->
               pure (Left "Payment intent environment does not match the checkout")
           | amountMinor /= picAmountMinor ->
               pure (Left "Payment intent amount does not match the checkout")
           | normalizedCurrency currency /= normalizedCurrency picCurrency ->
               pure (Left "Payment intent currency does not match the checkout")
-          | otherwise -> createOrLoad creation
+          | mayCreate -> createOrLoad creation
+          | otherwise -> fmap (>>= maybe (Left "Payment intent to continue was not found") Right)
+              (loadByIdempotency creation)
         _ -> pure (Left "Canonical checkout lookup was ambiguous")
 
 createOrLoad

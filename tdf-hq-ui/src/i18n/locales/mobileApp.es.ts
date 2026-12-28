@@ -4,6 +4,8 @@ export default {
   "invite": "Construyamos TDF Mobile juntos",
   "promo": "Prueba la app en tu día a día y cuéntanos qué mejorar. Consulta el acceso disponible para tu teléfono.",
   "discover": "Quiero participar",
+  "storeInvite": "Descarga TDF en tu teléfono",
+  "storePromo": "Descubre eventos, sigue artistas y participa en la comunidad desde la app.",
   "dismiss": "Ahora no",
   "intro": "Tu escena, contigo: descubre eventos, sigue artistas y participa en la comunidad desde tu teléfono.",
   "beta": "Participar es voluntario. Las versiones de prueba pueden contener errores. Puedes dejar de probarlas cuando quieras.",

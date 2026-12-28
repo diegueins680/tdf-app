@@ -5,6 +5,7 @@ from itertools import islice
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,6 +25,22 @@ def load(name, path):
 overlap = load('overlap', 'scripts/verify-interval-overlap.py')
 wire = load('wire', 'scripts/verify-music-numeric-wire.py')
 suite = overlap.smt_suite
+deposit = load('deposit', 'scripts/verify-deposit-policy.py')
+cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
+hs = deposit.hs
+fc = load('fc', 'scripts/lib/function_contract.py')
+cart = load('cart', 'scripts/verify-cart-amount.py')
+lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
+tip = load('tip', 'scripts/verify-artist-tip-fee.py')
+agreement_fee = load('agreement_fee', 'scripts/verify-agreement-processing-fee.py')
+agreement_split = load('agreement_split', 'scripts/verify-agreement-payment-split.py')
+agreement_commission = load('agreement_commission', 'scripts/verify-agreement-commission-due.py')
+agreement_amounts = load('agreement_amounts', 'scripts/verify-agreement-amounts.py')
+classified_slots = load('classified_slots', 'scripts/verify-classified-slots.py')
+negotiation_rounds = load('negotiation_rounds', 'scripts/verify-negotiation-rounds.py')
+offer_amount = load('offer_amount', 'scripts/verify-offer-amount.py')
+agreement_completion = load('agreement_completion', 'scripts/verify-agreement-completion.py')
+negotiation_turn = load('negotiation_turn', 'scripts/verify-negotiation-turn.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -132,6 +149,1337 @@ class NumericWireTests(unittest.TestCase):
                 list(self.problems(sql=changed))
 
 
+class ExpressionTests(unittest.TestCase):
+    """The translator must compute what GHC computes on concrete values."""
+    def evaluate(self, text, kinds, values):
+        import z3
+        names = {name: hs.Value(z3.Int(name), kind) for name, kind in kinds.items()}
+        names['fromInteger'] = hs.from_integer('Int64')
+        value = hs.lower(text, names)
+        result = z3.simplify(z3.substitute(value.term, *[(z3.Int(n), z3.IntVal(v)) for n, v in values.items()]))
+        return (z3.is_true(result) if value.kind == 'Bool' else result.as_long()), value.kind
+
+    def test_fixed_width_arithmetic_wraps_and_integer_arithmetic_is_exact(self):
+        top, bottom = 2**63 - 1, -2**63
+        cases = [
+            ('a + b', {'a': 'Int64', 'b': 'Int64'}, {'a': top, 'b': 1}, (bottom, 'Int64')),
+            ('a - b', {'a': 'Int', 'b': 'Int'}, {'a': bottom, 'b': 1}, (top, 'Int')),
+            ('a * 2', {'a': 'Int64'}, {'a': top}, (-2, 'Int64')),
+            ('toInteger a + toInteger b', {'a': 'Int64', 'b': 'Int64'}, {'a': top, 'b': 1}, (2**63, 'Integer')),
+            ('toInteger a * 10000', {'a': 'Int64'}, {'a': top}, (top * 10000, 'Integer')),
+            ('fromInteger (toInteger a + 1)', {'a': 'Int64'}, {'a': top}, (bottom, 'Int64')),
+            ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 5000}, (1, 'Integer')),
+            ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 4999}, (0, 'Integer')),
+            ('(toInteger a + 5) `div` 10', {'a': 'Int64'}, {'a': -6}, (-1, 'Integer')),
+            ('max 0 a', {'a': 'Int64'}, {'a': -5}, (0, 'Int64')),
+            ('a `div` 10', {'a': 'Int64'}, {'a': -7}, (-1, 'Int64')),
+            ('(a * 1000) `div` 10000', {'a': 'Int'}, {'a': 2**63 - 1}, (-1, 'Int')),
+            ('max 1 (max a b)', {'a': 'Int64', 'b': 'Int64'}, {'a': 7, 'b': 3}, (7, 'Int64')),
+            ('min a b', {'a': 'Int', 'b': 'Int'}, {'a': 7, 'b': 3}, (3, 'Int')),
+            ('a - b - 1', {'a': 'Integer', 'b': 'Integer'}, {'a': 10, 'b': 3}, (6, 'Integer')),
+            ('a + b * 2', {'a': 'Integer', 'b': 'Integer'}, {'a': 1, 'b': 3}, (7, 'Integer')),
+            ('a < 0 || a > 10000', {'a': 'Int'}, {'a': 10001}, (True, 'Bool')),
+            ('a <= 9223372036854775807', {'a': 'Int64'}, {'a': 2**63 - 1}, (True, 'Bool')),
+            ('toInteger a < 9223372036854775808', {'a': 'Int64'}, {'a': 2**63 - 1}, (True, 'Bool')),
+            ('a >= 0 && a <= b || b == 5', {'a': 'Int', 'b': 'Int'}, {'a': 9, 'b': 5}, (True, 'Bool')),
+            ('a >= 0 && (a <= b || b == 5)', {'a': 'Int', 'b': 'Int'}, {'a': -1, 'b': 5}, (False, 'Bool')),
+            ('if a > 0 then toInteger a else 0', {'a': 'Int64'}, {'a': -3}, (0, 'Integer')),
+            ('not (a /= b)', {'a': 'Int', 'b': 'Int'}, {'a': 2, 'b': 2}, (True, 'Bool')),
+            ('toInteger a > toInteger (maxBound :: Int)', {'a': 'Int'}, {'a': 2**63 - 1}, (False, 'Bool')),
+            ('a + (minBound :: Int64)', {'a': 'Int64'}, {'a': -1}, (2**63 - 1, 'Int64')),
+        ]
+        for text, kinds, values, expected in cases:
+            with self.subTest(expression=text, values=values):
+                self.assertEqual(self.evaluate(text, kinds, values), expected)
+
+    def test_unsupported_expressions_are_refused(self):
+        import z3
+        names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
+                 'n': hs.Value(z3.Int('n'), 'Int'), 'flag': hs.Value(z3.Bool('flag'), 'Bool')}
+        for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
+                     'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
+                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
+                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"te\\axt"', '"te\\x41xt"', '"text" + 1', "a + 'c'",
+                     'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
+                     '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
+                     'max a 9223372036854775808', 'a + 9223372036854775808', 'a `div` 9223372036854775808',
+                     'if flag then 9223372036854775808 else a'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+
+    def test_fromInteger_results_need_a_declared_type_nearby(self):
+        import z3
+        names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
+                 'flag': hs.Value(z3.Bool('flag'), 'Bool'), 'fromInteger': hs.from_integer('Int64')}
+        # GHC defaults these conversions to Integer, so nothing wraps; the translator refuses them.
+        for text in ('toInteger (fromInteger (9223372036854775807 + 1))', 'toInteger (fromInteger b)',
+                     'toInteger (fromInteger b + 1)', 'toInteger (max 0 (fromInteger b))',
+                     'toInteger (if flag then fromInteger b else 0)', 'toInteger (fromInteger b `div` 2)',
+                     'fromInteger b < 0', 'fromInteger b == fromInteger (b + 1)',
+                     'if toInteger (fromInteger (9223372036854775807 + 1)) < 0 then a else 0'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+        # An operand of a declared type fixes the conversion, and the mark is gone afterwards.
+        for text, kind in (('fromInteger b < a', 'Bool'), ('toInteger (a + fromInteger b)', 'Integer'),
+                           ('toInteger (max a (fromInteger b))', 'Integer'),
+                           ('toInteger (if flag then fromInteger b else a)', 'Integer')):
+            with self.subTest(expression=text):
+                value = hs.lower(text, names)
+                self.assertEqual((value.kind, value.inferred), (kind, False))
+        # A whole result stays marked; the producer compares its kind with the signature.
+        self.assertTrue(hs.lower('fromInteger (b + 1)', names).inferred)
+        self.assertEqual(self.evaluate('toInteger (a + fromInteger b)', {'a': 'Int64', 'b': 'Integer'},
+                                       {'a': 2**63 - 1, 'b': 1}), (-2**63, 'Integer'))
+
+    def test_definition_and_guard_readers_fail_closed(self):
+        source = 'f :: Int -> Int\nf x\n  | x > 0 = 1\n  | otherwise = 0\n\ng :: Int\ng = 2\n'
+        self.assertEqual(hs.guards(hs.definition(source, 'f', ['x'])), [('x > 0', '1'), ('otherwise', '0')])
+        for name, changed in {
+            'second clause': source + 'f 0 = 3\n',
+            'no signature': source.replace('f :: Int -> Int\n', ''),
+            'other parameter': source.replace('f x\n', 'f y\n'),
+            'unclosed block comment': source.replace('f x\n', 'f x {- hidden\n'),
+            'commented-out signature': source.replace('f :: Int -> Int\n', '{- f :: Int -> Int -}\n'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                hs.definition(changed, 'f', ['x'])
+        for body in ('| x > 0 = 1', '| otherwise = 0 | x > 0 = 1', '= 1', '| x > 0 = 1 | otherwise = 0 = 2'):
+            with self.subTest(body=body), self.assertRaises(hs.Unsupported):
+                hs.guards(body)
+        self.assertEqual(hs.guards(hs.definition(source.replace('f x\n', 'f x {- hidden\n  | x > 5 = 9 -}\n'), 'f', ['x'])),
+                         [('x > 0', '1'), ('otherwise', '0')])
+        for written, expected in {
+            '{-# LANGUAGE OverloadedStrings #-}\nx = 1 -- note\n': '\nx = 1\n',
+            'x = "a" -- b': 'x = "a"',
+            'x = "a -- b" -- c': 'x = "a -- b"',
+            'x = "a {- b" {- c -} + 1': 'x = "a {- b"         + 1',
+            'x = "\\"" -- q': 'x = "\\""',
+            "x = '\"' -- q\ny = 1": "x = '\"'\ny = 1",
+            "x' = '-' -- q": "x' = '-'",
+            "x = '\\'' -- q": "x = '\\''",
+            'x = a --> b': 'x = a --> b',
+            'x = a |-- b': 'x = a |-- b',
+            'x = a --- b': 'x = a',
+            'x = {- a {- b -} c -} 1\ny = 2': 'x =                   1\ny = 2',
+            '{- a\nx = 1\n-}\ny = 2': '\n\n\ny = 2',
+            '{- a -} x = 1': '        x = 1',
+        }.items():
+            with self.subTest(written=written):
+                self.assertEqual(hs.strip_comments(written), expected)
+        for written in ('x = "a', 'x = "a\n  b"', 'x = {- a', 'x = {- a {- b -}', 'x = "a\\'):
+            with self.subTest(written=written), self.assertRaises(hs.Unsupported):
+                hs.strip_comments(written)
+
+    def test_constructors_maybe_values_and_clauses(self):
+        import z3
+        source = ('data Mode = Off | On | Auto\n  deriving (Eq, Show)\n\n'
+                  'pick :: Mode -> Maybe Int64 -> Int64 -> Int64\n'
+                  'pick Off _ fallback = fallback\n'
+                  'pick On (Just wanted) _\n  | wanted > 0 = wanted\n  | otherwise = 0\n'
+                  'pick _ chosen fallback = if chosen == Nothing then fallback else fallback + 1\n')
+        self.assertEqual(hs.constructors(source, 'Mode'), ['Off', 'On', 'Auto'])
+        modes = hs.enumeration('Mode', ['Off', 'On', 'Auto'])
+        mode, present, wanted, fallback = z3.Int('mode'), z3.Bool('present'), z3.Int('wanted'), z3.Int('fallback')
+        flag = z3.Bool('flag')
+        domain = z3.And(mode >= 0, mode < 3)
+        arguments = [hs.Value(mode, hs.data('Mode')), hs.Value((present, wanted), hs.optional('Int64')),
+                     hs.Value(fallback, 'Int64')]
+
+        def pick(*values):
+            value = hs.function(source, 'pick', arguments, modes, 'Int64', domain)
+            self.assertEqual((value.kind, value.inferred), ('Int64', False))
+            given = [(mode, z3.IntVal(values[0])), (present, z3.BoolVal(values[1])),
+                     (wanted, z3.IntVal(values[2])), (fallback, z3.IntVal(values[3]))]
+            return z3.simplify(z3.substitute(value.term, *given)).as_long()
+        # The first matching clause decides, guards included; a later clause sees what the earlier ones left.
+        for values, expected in (((0, True, 5, 9), 9), ((1, True, 5, 9), 5), ((1, True, -5, 9), 0),
+                                 ((1, False, 5, 9), 9), ((2, False, 5, 9), 9), ((2, True, 5, 9), 10),
+                                 ((2, True, 5, 2**63 - 1), -2**63)):
+            with self.subTest(values=values):
+                self.assertEqual(pick(*values), expected)
+        names = {**modes, 'mode': arguments[0], 'chosen': arguments[1],
+                 'other': hs.Value((present, fallback), hs.optional('Int64')),
+                 'fallback': arguments[2], 'flag': hs.Value(flag, 'Bool')}
+        for text, values, expected in (
+                ('mode == On', {mode: 1}, True), ('mode /= On', {mode: 1}, False),
+                ('chosen == Nothing', {present: False}, True), ('Nothing /= chosen', {present: False}, False),
+                ('chosen == Just fallback', {present: True, wanted: 3, fallback: 3}, True),
+                ('chosen == Just fallback', {present: False, wanted: 3, fallback: 3}, False),
+                ('chosen == other', {present: False, wanted: 3, fallback: 4}, True),
+                ('chosen == other', {present: True, wanted: 3, fallback: 4}, False),
+                ('(if flag then On else Auto) == Auto', {flag: False}, True)):
+            with self.subTest(expression=text, values=str(values)):
+                value = hs.lower(text, names)
+                given = [(name, z3.BoolVal(v) if isinstance(v, bool) else z3.IntVal(v)) for name, v in values.items()]
+                self.assertEqual((z3.is_true(z3.simplify(z3.substitute(value.term, *given))), value.kind),
+                                 (expected, 'Bool'))
+        # Membership in a written-out list, at the precedence of a comparison.
+        for text, values, expected in (
+                ('mode `elem` [Off, Auto]', {mode: 2}, True), ('mode `elem` [Off, Auto]', {mode: 1}, False),
+                ('fallback `elem` [1, 3] && flag', {fallback: 3, flag: True}, True),
+                ('fallback + 1 `elem` [1, 3]', {fallback: 2}, True), ('not (fallback `elem` [1])', {fallback: 1}, False),
+                ('chosen `elem` [Nothing, other]', {present: True, wanted: 3, fallback: 3}, True)):
+            with self.subTest(expression=text, values=str(values)):
+                value = hs.lower(text, names)
+                given = [(name, z3.BoolVal(v) if isinstance(v, bool) else z3.IntVal(v)) for name, v in values.items()]
+                self.assertEqual((z3.is_true(z3.simplify(z3.substitute(value.term, *given))), value.kind),
+                                 (expected, 'Bool'))
+        for text in ('mode `elem` []', 'mode `elem` [Off,]', 'mode `elem` [Off', 'mode `elem` other', 'mode `elem` [1]',
+                     'mode `elem` [Off] == flag', 'mode `elem` [Off] `elem` [flag]', 'fallback `elem` [1, flag]',
+                     '[Off]', 'mode `notElem` Off', 'elem mode [Off]', 'fallback `elem` [1 .. 3]'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+        for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
+                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else other',
+                     'mode == flag', 'chosen == On', 'Just (fromInteger 1) == chosen', 'chosen && flag', 'Just'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, {**names, 'fromInteger': hs.from_integer('Int64')})
+        last = 'pick _ chosen fallback = if chosen == Nothing then fallback else fallback + 1\n'
+        for name, changed in {
+            'uncovered case': source.replace(last, 'pick Auto chosen fallback = fallback\n'),
+            'guards without otherwise': source.replace('  | otherwise = 0\n', ''),
+            'clause after another definition': source.replace(last, 'other :: Int\nother = 1\n' + last),
+            'two signatures': source + 'pick :: Mode -> Maybe Int64 -> Int64 -> Int64\n',
+            'missing pattern': source.replace('pick Off _ fallback', 'pick Off fallback'),
+            'unknown constructor': source.replace('pick Off _', 'pick Idle _'),
+            'literal pattern': source.replace('pick On (Just wanted) _', 'pick On (Just 0) _'),
+            'nested pattern': source.replace('(Just wanted)', '(Just (wanted))'),
+            'constructor against a number': source.replace('pick Off _ fallback', 'pick Off _ On'),
+            'Maybe pattern against a constructor': source.replace('pick Off _', 'pick Nothing _'),
+            'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
+            'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
+            'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
+            'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
+            'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
+            'where binding with a parameter': source.replace(last, last + '  where\n    spare x = x\n'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.assertNotEqual(changed, source)
+                hs.function(changed, 'pick', arguments, modes, 'Int64', domain)
+        # Without the constructor range the wildcard clause still covers everything; without it nothing does.
+        self.assertEqual(hs.function(source, 'pick', arguments, modes, 'Int64', z3.BoolVal(True)).kind, 'Int64')
+        with self.assertRaises(hs.Unsupported):
+            hs.function(source.replace(last, 'pick Auto _ fallback = fallback\npick On Nothing fallback = fallback\n'),
+                        'pick', arguments, modes, 'Int64', z3.BoolVal(True))
+        # A pattern variable may be called otherwise. An unguarded clause stays unconditional; a guard
+        # reads the variable, as Haskell does, so the clauses no longer cover every case.
+        shadowed = 'same :: Bool -> Bool\nsame otherwise = False\nsame _ = True\n'
+        truth = z3.Bool('truth')
+        value = hs.function(shadowed, 'same', [hs.Value(truth, 'Bool')], {}, 'Bool', z3.BoolVal(True))
+        for given in (True, False):
+            self.assertTrue(z3.is_false(z3.simplify(z3.substitute(value.term, (truth, z3.BoolVal(given))))))
+        with self.assertRaises(hs.Unsupported):
+            hs.function('same :: Bool -> Bool\nsame otherwise\n  | otherwise = False\n', 'same',
+                        [hs.Value(truth, 'Bool')], {}, 'Bool', z3.BoolVal(True))
+        for name, changed in {
+            'constructor with a field': source.replace('Off | On', 'Off Int | On'),
+            'record': source.replace('data Mode = Off | On | Auto', 'data Mode = Mode { on :: Bool }'),
+            'newtype': source.replace('data Mode = Off | On | Auto', 'newtype Mode = Off'),
+            'second declaration': source + 'data Mode = Off\n',
+            'repeated constructor': source.replace('Off | On | Auto', 'Off | On | Off'),
+            'missing': source.replace('data Mode', 'data Other'),
+            'hand-written equality': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'instance Eq Mode where\n  _ == _ = True\n',
+            'no deriving clause': source.replace('  deriving (Eq, Show)\n', ''),
+            'equality derived elsewhere': source.replace('  deriving (Eq, Show)\n', '  deriving (Show)\n')
+            + 'deriving instance Eq Mode\n',
+            'deriving strategy': source.replace('deriving (Eq, Show)', 'deriving stock (Eq, Show)'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                hs.constructors(changed, 'Mode')
+
+
+class FunctionContractLibraryTests(unittest.TestCase):
+    SOURCE = ('module Sample where\n\nimport Data.Int (Int64)\n\n'
+              'data Level = Bronze | Silver | Gold\n  deriving (Eq, Show)\n\n'
+              'threshold :: Int64\nthreshold = 100\n\n'
+              'bonus :: Int64 -> Int64\nbonus points\n  | even points = 2\n  | otherwise = 1\n\n'
+              'levelFor :: Maybe Int64 -> Bool -> Level\n'
+              'levelFor Nothing _ = Bronze\n'
+              'levelFor (Just points) member\n'
+              '  | member && points + bonus points >= threshold = Gold\n'
+              '  | points >= 10 = Silver\n'
+              '  | otherwise = Bronze\n')
+
+    def level(self, source, has_points, points, member):
+        import z3
+        module = fc.Module(source)
+        module.use('threshold', 'bonus')
+        earned, is_member = module.variable('points', 'Maybe Int64'), module.variable('member', 'Bool')
+        value = module.call('levelFor', earned, is_member)
+        self.assertEqual(value.kind, 'data Level')
+        given = [(earned.term[0], z3.BoolVal(has_points)), (earned.term[1], z3.IntVal(points)),
+                 (is_member.term, z3.BoolVal(member))]
+        result = z3.simplify(z3.substitute(value.term, *given)).as_long()
+        return next(name for name in ('Bronze', 'Silver', 'Gold') if module.constructor(name).as_long() == result)
+
+    def test_module_reads_signatures_constants_and_other_definitions(self):
+        for arguments, expected in (((False, 500, True), 'Bronze'), ((True, 98, True), 'Gold'),
+                                    ((True, 97, True), 'Silver'), ((True, 98, False), 'Silver'),
+                                    ((True, 9, True), 'Bronze'), ((True, 99, True), 'Gold')):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.level(self.SOURCE, *arguments), expected)
+        module = fc.Module(self.SOURCE)
+        self.assertEqual(module.signature('levelFor'), (['Maybe Int64', 'Bool'], 'data Level'))
+        self.assertEqual(module.signature('threshold'), ([], 'Int64'))
+        points = module.variable('points', 'Int64')
+        import z3
+        solver = z3.Solver()
+        solver.add(module.domain(), z3.Or(points.term > 2**63 - 1, points.term < -2**63))
+        self.assertEqual(solver.check(), z3.unsat)
+        with self.assertRaises(hs.Unsupported):
+            module.call('bonus', module.variable('wide', 'Integer'))
+        with self.assertRaises(hs.Unsupported):
+            module.call('bonus', points, points)
+        with self.assertRaises(hs.Unsupported):
+            module.call('levelFor', module.variable('other', 'Maybe Int64'), points)
+        with self.assertRaises(hs.Unsupported):
+            module.constructor('Platinum')
+        for written in ('Text', '[Int]', 'Maybe Bool', 'Maybe (Maybe Int)', 'Level -> Level', 'a', '(Int, Int)'):
+            with self.subTest(type=written), self.assertRaises(hs.Unsupported):
+                module.kind(written)
+        for name, changed in {
+            'constrained signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus :: Integral a => a -> a'),
+            'two-line signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64 -> Int64'),
+            'missing signature': self.SOURCE.replace('bonus :: Int64 -> Int64\n', ''),
+            'undefined name in a body': self.SOURCE.replace('bonus points >= threshold', 'bonus points >= ceiling'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.level(changed, True, 98, True)
+
+    def test_module_context_is_refused_when_it_could_change_meanings(self):
+        for name, changed in {
+            'redefined max': self.SOURCE + '\nmax :: Int64 -> Int64 -> Int64\nmax a _ = a\n',
+            'redefined even': self.SOURCE + '\neven :: Int64 -> Bool\neven _ = True\n',
+            'redefined otherwise': self.SOURCE + '\notherwise :: Bool\notherwise = False\n',
+            'operator definition': self.SOURCE + '\n(>=) :: Int64 -> Int64 -> Bool\n(>=) _ _ = True\n',
+            'infix operator definition': self.SOURCE + '\na >= b = True\n',
+            'fixity declaration': self.SOURCE + '\ninfixl 6 `plus`\n',
+            'Prelude imported from a named package': self.SOURCE.replace(
+                'import Data.Int (Int64)', 'import "base" Prelude hiding (max)\nimport Data.Int (Int64)'),
+            'Prelude imported safely': self.SOURCE.replace(
+                'import Data.Int (Int64)', 'import safe qualified Prelude as P\nimport Data.Int (Int64)'),
+            'max defined between its arguments': self.SOURCE + '\na `max` _ = a\n',
+            'max defined between two patterns': self.SOURCE + '\n(Just a) `max` _ = Just a\n',
+            'hidden Prelude': self.SOURCE.replace('import Data.Int (Int64)', 'import Prelude hiding (max)\nimport Data.Int (Int64)'),
+            'no implicit Prelude': '{-# LANGUAGE NoImplicitPrelude #-}\n' + self.SOURCE,
+            'rebindable syntax': '{-# LANGUAGE OverloadedStrings, RebindableSyntax #-}\n' + self.SOURCE,
+            'strict extension': '{-# LANGUAGE Strict #-}\n' + self.SOURCE,
+            'compiler option': '{-# OPTIONS_GHC -XCPP #-}\n' + self.SOURCE,
+            'preprocessor line': self.SOURCE.replace('threshold = 100', '#define LIMIT 100\nthreshold = 100'),
+            'quasi-quotes': '{-# LANGUAGE QuasiQuotes #-}\n' + self.SOURCE,
+            'template Haskell': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE,
+            'unclosed block comment': self.SOURCE + '\n{- hidden\n',
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                fc.Module(changed)
+        # Names that only start like a reserved one, strict containers, comments and ordinary pragmas are fine.
+        fc.Module(self.SOURCE + '\n{- max :: Int64\nmax = 1 -}\n-- (>=) a b = True\n')
+        fc.Module('{-# LANGUAGE OverloadedStrings #-}\n' + self.SOURCE.replace(
+            'import Data.Int (Int64)', 'import Data.Int (Int64)\nimport qualified Data.Map.Strict as Map')
+            + "\nmaxLevel :: Level\nmaxLevel = Gold\n\nmax' :: Int64\nmax' = 1\n")
+
+    def test_problem_generator_requires_each_mutation_to_apply_once(self):
+        import z3
+
+        def build(module):
+            points = module.variable('points', 'Int64')
+            extra = module.call('bonus', points).term
+            return {'bonus-range': z3.Not(z3.And(extra >= 1, extra <= 2))}, {'odd-points': z3.And(points.term == 3, extra == 1)}
+        good = fc.problems(build, [('bonus-of-three', '  | even points = 2', '  | even points = 3', 'bonus-range')])
+        rows = list(good(self.SOURCE))
+        self.assertEqual([(name, expected) for name, _, expected in rows],
+                         [('bonus-range', 'unsat'), ('witness-odd-points', 'sat'), ('control-bonus-of-three', 'sat')])
+        for name, formula, expected in rows:
+            solver = z3.Solver()
+            solver.add(formula)
+            self.assertEqual(str(solver.check()), expected, name)
+        for mutation in (('absent', '  | even points = 5', '  | even points = 3', 'bonus-range'),
+                         ('unchanged', '  | even points = 2', '  | even points = 2', 'bonus-range'),
+                         ('ambiguous', 'points', 'score', 'bonus-range')):
+            with self.subTest(mutation=mutation[0]), self.assertRaises(ValueError):
+                list(fc.problems(build, [mutation])(self.SOURCE))
+
+    def test_repin_tool_reports_no_stale_pin(self):
+        result = subprocess.run([sys.executable, str(ROOT/'scripts/repin-function-contracts.py'), '--check'],
+                                capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, 'all function contract pins are current'))
+
+
+class ExtendedShapeTests(unittest.TestCase):
+    """case expressions, tuples, written-out sets, where blocks, optional results and text literals."""
+    SOURCE = ('{-# LANGUAGE OverloadedStrings #-}\nmodule Sample where\n\n'
+              'import qualified Data.Set as Set\nimport Data.Set (Set)\nimport Data.Text (Text)\n\n'
+              'data State\n  = Draft\n  -- ^ not yet sent\n  | Open\n  | Closed\n  deriving (Eq, Ord, Show)\n\n'
+              'data Event = Send | Close | Reopen\n  deriving (Eq, Show)\n\n'
+              'step :: State -> Event -> Maybe State\n'
+              'step state event = case (state, event) of\n'
+              '  (Draft, Send) -> Just Open\n'
+              '  -- a closed item stays closed\n'
+              '  (Closed, _) -> Nothing\n'
+              '  (_, Close) -> Just Closed\n'
+              '  _ -> Nothing\n\n'
+              'allowed :: State -> State -> Bool\n'
+              'allowed from to =\n'
+              '  from == to || (from, to) `Set.member` moves\n'
+              '  where\n'
+              '    moves = Set.fromList\n'
+              '      [ (Draft, Open), (Open, Closed)\n'
+              '      , (Draft, Closed)\n'
+              '      ]\n\n'
+              'live :: Set State\nlive = Set.fromList [Draft, Open]\n\n'
+              'isLive :: State -> Bool\nisLive state = state `Set.member` live\n\n'
+              'mayMove :: Bool -> State -> State -> Bool\n'
+              'mayMove admin from to =\n'
+              '  from /= to && allowed from to && case (admin, to) of\n'
+              '    (True, _) -> True\n'
+              '    (_, Closed) -> False\n'
+              '    _ -> True\n\n'
+              'kept :: Maybe Int -> Maybe Int\n'
+              'kept budget =\n'
+              '  case budget of\n'
+              '    Just n | n >= 0 -> Just n\n'
+              '    _ -> Nothing\n\n'
+              'label :: State -> Text\n'
+              'label state = case state of\n'
+              '  Draft -> "draft"\n'
+              '  Open -> "open"\n'
+              '  Closed -> "closed"\n\n'
+              'named :: Text -> Maybe State\n'
+              'named "draft" = Just Draft\n'
+              'named raw\n'
+              '  | raw == "open" = Just Open\n'
+              '  | raw `elem` ["closed", "done"] = Just Closed\n'
+              '  | otherwise = Nothing\n')
+    STATES, EVENTS = ('Draft', 'Open', 'Closed'), ('Send', 'Close', 'Reopen')
+
+    def value(self, source, name, written, given, uses=()):
+        """Concrete result of `name` on the given inputs, as Python values."""
+        import z3
+        module = fc.Module(source)
+        variables = [module.variable('v' + str(index), kind) for index, kind in enumerate(written)]
+        module.use(*uses)
+        result = module.call(name, *variables)
+        pairs = []
+        for variable, kind, item in zip(variables, written, given):
+            if kind.startswith('Maybe '):
+                pairs += [(variable.term[0], z3.BoolVal(item is not None)), (variable.term[1], z3.IntVal(item or 0))]
+            elif kind == 'Bool':
+                pairs.append((variable.term, z3.BoolVal(item)))
+            elif kind == 'Text':
+                pairs.append((variable.term, z3.StringVal(item)))
+            elif kind == 'Int':
+                pairs.append((variable.term, z3.IntVal(item)))
+            else:
+                pairs.append((variable.term, module.constructor(item)))
+
+        def concrete(term, kind):
+            found = z3.simplify(z3.substitute(term, *pairs))
+            if kind == 'Bool':
+                return z3.is_true(found)
+            if kind == 'Text':
+                return found.as_string()
+            if kind == 'Int':
+                return found.as_long()
+            names = module.types[kind[len('data '):]]
+            return names[found.as_long()]
+        if result.kind.startswith('Maybe '):
+            return concrete(result.term[1], result.kind[len('Maybe '):]) if concrete(result.term[0], 'Bool') else None
+        return concrete(result.term, result.kind)
+
+    def test_case_tuples_sets_where_and_optional_results_follow_haskell(self):
+        steps = {('Draft', 'Send'): 'Open', ('Draft', 'Close'): 'Closed', ('Open', 'Close'): 'Closed'}
+        moves = {('Draft', 'Open'), ('Open', 'Closed'), ('Draft', 'Closed')}
+        for state in self.STATES:
+            self.assertEqual(self.value(self.SOURCE, 'isLive', ['State'], [state], uses=['live']), state != 'Closed')
+            self.assertEqual(self.value(self.SOURCE, 'label', ['State'], [state]), state.lower())
+            for event in self.EVENTS:
+                with self.subTest(state=state, event=event):
+                    self.assertEqual(self.value(self.SOURCE, 'step', ['State', 'Event'], [state, event]),
+                                     steps.get((state, event)))
+            for target in self.STATES:
+                expected = state == target or (state, target) in moves
+                with self.subTest(state=state, target=target):
+                    self.assertEqual(self.value(self.SOURCE, 'allowed', ['State', 'State'], [state, target]), expected)
+                    for admin in (False, True):
+                        self.assertEqual(
+                            self.value(self.SOURCE, 'mayMove', ['Bool', 'State', 'State'], [admin, state, target],
+                                       uses=['allowed']),
+                            state != target and expected and (admin or target != 'Closed'))
+        for budget, expected in ((None, None), (0, 0), (7, 7), (-1, None)):
+            self.assertEqual(self.value(self.SOURCE, 'kept', ['Maybe Int'], [budget]), expected)
+        for raw, expected in (('draft', 'Draft'), ('open', 'Open'), ('closed', 'Closed'), ('done', 'Closed'),
+                              ('Draft', None), ('', None), ('draft ', None)):
+            self.assertEqual(self.value(self.SOURCE, 'named', ['Text'], [raw]), expected)
+
+    def test_unreadable_shapes_are_refused(self):
+        cases = {
+            'case that misses a state': ('label', ['State'], [], ('  Closed -> "closed"\n', '')),
+            'case alternative of another type': ('label', ['State'], [], ('Open -> "open"', 'Open -> Open')),
+            'two case expressions': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                     ('    _ -> True\n', '    _ -> case to of\n      _ -> True\n')),
+            'case before the end of the clause': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                                  ('allowed from to && case (admin, to) of',
+                                                   'allowed from to && (case (admin, to) of')),
+            'case under a guard': ('kept', ['Maybe Int'], [], ('kept budget =\n  case budget of',
+                                                               'kept budget\n  | True = case budget of')),
+            'tuple pattern of the wrong size': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing',
+                                                                                 '(Closed, _, _) -> Nothing')),
+            'variable for a whole tuple': ('step', ['State', 'Event'], [], ('Just Closed\n  _ -> Nothing', 'Just Closed\n  other -> Nothing')),
+            'constructor of another type in a pattern': ('step', ['State', 'Event'], [],
+                                                         ('(Closed, _) -> Nothing', '(Send, _) -> Nothing')),
+            'set of a type with its own ordering': ('allowed', ['State', 'State'], [], (
+                '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\ninstance Ord State where\n  compare _ _ = EQ\n\n')),
+            'set of a type that derives no ordering': ('isLive', ['State'], ['live'], (
+                '  deriving (Eq, Ord, Show)\n\n', '  deriving (Eq, Show)\n\n')),
+            'set of numbers': ('allowed', ['State', 'State'], [], ('(from, to) `Set.member` moves',
+                                                                   '(from, to) `Set.member` Set.fromList [1, 2]')),
+            'set of another type': ('isLive', ['State'], ['live'], ('live = Set.fromList [Draft, Open]',
+                                                                   'live = Set.fromList [Send]')),
+            'set of mixed types': ('allowed', ['State', 'State'], [], ('(Draft, Open), (Open, Closed)',
+                                                                       '(Draft, Open), (Open, Send)')),
+            'computed set': ('allowed', ['State', 'State'], [], ('moves = Set.fromList\n', 'moves = Set.union extra $ Set.fromList\n')),
+            'set under another name': ('allowed', ['State', 'State'], [],
+                                       ('import qualified Data.Set as Set', 'import qualified Data.IntSet as Set')),
+            'second module named Set': ('allowed', ['State', 'State'], [],
+                                        ('import Data.Set (Set)', 'import Data.Set (Set)\nimport qualified Data.HashSet as Set')),
+            'where binding that hides a parameter': ('allowed', ['State', 'State'], [],
+                                                     ('    moves = Set.fromList', '    to = Draft\n    moves = Set.fromList')),
+            'where binding used before it is defined': ('allowed', ['State', 'State'], [],
+                                                        ('    moves = Set.fromList', '    moves = later\n    later = Set.fromList')),
+            'text of another module': ('label', ['State'], [], ('import Data.Text (Text)', 'import Data.Text.Lazy (Text)')),
+            'text without string literals': ('label', ['State'], [], ('{-# LANGUAGE OverloadedStrings #-}\n', '')),
+            'local text type': ('label', ['State'], [], ('data Event', 'type Text = String\n\ndata Event')),
+            'optional result of another type': ('kept', ['Maybe Int'], [], ('Just n | n >= 0 -> Just n',
+                                                                          'Just n | n >= 0 -> n')),
+            'optional literal': ('kept', ['Maybe Int'], [], ('    _ -> Nothing', '    _ -> Just 0')),
+            'unmatched optional result': ('named', ['Text'], [], ('  | otherwise = Nothing\n', '')),
+            'string pattern against a state': ('label', ['State'], [], ('  Draft -> "draft"', '  "draft" -> "draft"')),
+            'boolean pattern against a state': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing', '(True, _) -> Nothing')),
+        }
+        for name, (function, written, uses, (old, new)) in cases.items():
+            self.assertEqual(self.SOURCE.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                self.value(self.SOURCE.replace(old, new), function, written,
+                           [None if kind.startswith('Maybe ') else True if kind == 'Bool' else 'x' if kind == 'Text'
+                            else 'Draft' for kind in written], uses=uses)
+        import z3
+        text = hs.Value(z3.String('t'), 'Text')
+        for expression in ('t < "a"', 't + "a"', '(t, t) == (t, t)', '[t]', 't `Set.member` [t]', 'Set.fromList []',
+                           'Set.fromList [t] == Set.fromList [t]', 't `Set.member` Set.fromList [(t, t)]',
+                           'Set.member t t', '(t, 1) `Set.member` Set.fromList [(t, 1)]', '"a\\&b" == t'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, {'t': text})
+        self.assertTrue(z3.is_true(z3.simplify(hs.lower('"a" `Set.member` Set.fromList ["b", "a"]', {}).term)))
+        self.assertTrue(z3.is_false(z3.simplify(hs.lower('"a" == "A"', {}).term)))
+        self.assertEqual(z3.simplify(hs.lower('"a\\"b\\\\c\\n"', {}).term).as_string(), 'a"b\\c\n')
+
+    def test_characters_are_code_points_with_fixed_range_tests(self):
+        import z3
+        source = ('module Sample where\n\nimport Data.Char (isAsciiLower, isControl,\n  isDigit)\n\n'
+                  'local :: Char -> Bool\n'
+                  'local c = isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)\n\n'
+                  'control :: Char -> Bool\n'
+                  'control ch = isControl ch && ch `notElem` ("\\n\\r\\t" :: String)\n\n'
+                  'separator :: Char -> Bool\n'
+                  "separator ch = ch == '/' || ch == '\\\\' || ch `elem` ['\\x3a', '\\'']\n\n"
+                  'visible :: Char -> Bool\n'
+                  "visible ch = ch >= '!' && ch <= '~' && ch /= '\"'\n")
+
+        def members(text, name):
+            module = fc.Module(text)
+            character = module.variable('character', 'Char')
+            holds = module.call(name, character).term
+            solver = z3.Solver()
+            solver.add(module.domain(), character.term > 0x10FFFF)
+            self.assertEqual(solver.check(), z3.unsat)
+            return {point for point in (*range(0, 700), 0x2028, 0x10FFFF)
+                    if z3.is_true(z3.simplify(z3.substitute(holds, (character.term, z3.IntVal(point)))))}
+        self.assertEqual(members(source, 'local'),
+                         {ord(c) for c in "abcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+/=?^_`{|}~.-"})
+        self.assertEqual(members(source, 'control'), (set(range(0, 32)) | set(range(127, 160))) - {9, 10, 13})
+        self.assertEqual(members(source, 'separator'), {ord('/'), ord('\\'), ord(':'), ord("'")})
+        self.assertEqual(members(source, 'visible'), set(range(33, 127)) - {ord('"')})
+        for name, (function, old, new) in {
+            'test from a Unicode table': ('local', 'isDigit c', 'isAlphaNum c'),
+            'test that is not imported': ('local', '  isDigit)', '  isOctDigit)'),
+            'test hidden from the import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
+                                            'import Data.Char hiding (isDigit)'),
+            'qualified import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
+                                 'import qualified Data.Char'),
+            'own definition of a test': ('local', 'local :: Char', 'isDigit :: Char -> Bool\nisDigit _ = True\n\nlocal :: Char'),
+            'string that is not annotated': ('control', '("\\n\\r\\t" :: String)', '"\\n\\r\\t"'),
+            'string of another type': ('control', '"\\n\\r\\t" :: String)', '"\\n\\r\\t" :: Text)'),
+            'character compared with a number': ('visible', "ch <= '~'", 'ch <= 126'),
+            'character arithmetic': ('visible', "ch <= '~'", "ch + 1 <= '~'"),
+            'unknown escape': ('visible', "'!'", "'\\a'"),
+            'escape beyond the code points': ('visible', "'!'", "'\\x110000'"),
+        }.items():
+            self.assertEqual(source.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                members(source.replace(old, new), function)
+        # A whole-module import brings the tests in; a number is not a character.
+        self.assertEqual(members(source.replace('import Data.Char (isAsciiLower, isControl,\n  isDigit)', 'import Data.Char'),
+                                 'control'), (set(range(0, 32)) | set(range(127, 160))) - {9, 10, 13})
+        with self.assertRaises(hs.Unsupported):
+            hs.characters()['isDigit'].apply(hs.Value(z3.Int('n'), 'Int'))
+
+
+# Extra source mutations and refused shapes for the suites built on scripts/lib/function_contract.py:
+# suite name -> ({label: (old, new, refuted claim)}, {label: (old, new)}).
+GENERIC_CASES = {
+    'coursebasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'domobasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'ticketbasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'servicebasispoints': (
+        {'amount ignored': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (toInteger basisPoints + 5000) `div` 10000', 'whole-and-nothing'),
+         'halves round down': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 4999) `div` 10000', 'rounding')},
+        {'Int amount': ('roundBasisPoints :: Integer -> Int -> Integer\n', 'roundBasisPoints :: Int -> Int -> Int\n'),
+         'quot': ('  (amount * toInteger basisPoints + 5000) `div` 10000', '  (amount * toInteger basisPoints + 5000) `quot` 10000')}),
+    'merchsettlementnet': (
+        {'adjustment subtracted': ('  toInteger sellerNet - toInteger refunded + toInteger adjusted',
+                                   '  toInteger sellerNet - toInteger refunded - toInteger adjusted',
+                                   'net-sign')},
+        {'Int64 result': ('settlementOrderNet :: Int64 -> Int64 -> Int64 -> Integer\n', 'settlementOrderNet :: Int64 -> Int64 -> Int64 -> Int64\n'),
+         'fromIntegral': ('  toInteger sellerNet - toInteger refunded + toInteger adjusted', '  fromIntegral sellerNet - toInteger refunded + toInteger adjusted')}),
+    'opssafeid': (
+        {'negative accepted': ('isSafePositiveInteger value = value > 0 && value <= 9007199254740991',
+                               'isSafePositiveInteger value = value /= 0 && value <= 9007199254740991',
+                               'safe-range')},
+        {'Integer identifier': ('isSafePositiveInteger :: Int64 -> Bool\n', 'isSafePositiveInteger :: Integer -> Bool\n'),
+         'named limit': ('isSafePositiveInteger value = value > 0 && value <= 9007199254740991', 'isSafePositiveInteger value = value > 0 && value <= maxSafeInteger')}),
+    'tournamentthirdplace': (
+        {'request alone is enough': ('thirdPlaceEffective requested pairs = requested && pairs >= 4',
+                                     'thirdPlaceEffective requested pairs = requested || pairs >= 4',
+                                     'never-below-four-pairs')},
+        {'Integer pairs': ('thirdPlaceEffective :: Bool -> Int -> Bool\n', 'thirdPlaceEffective :: Bool -> Integer -> Bool\n'),
+         'helper': ('thirdPlaceEffective requested pairs = requested && pairs >= 4', 'thirdPlaceEffective requested pairs = requested && enoughPairs pairs')}),
+    'tournamentside': (
+        {'everyone on b': ('sideFor position = if even position then SideA else SideB',
+                           'sideFor position = if even position then SideB else SideB',
+                           'neighbours-on-opposite-sides')},
+        {'mod': ('sideFor position = if even position then SideA else SideB', 'sideFor position = if position `mod` 2 == 0 then SideA else SideB'),
+         'unknown side': ('sideFor position = if even position then SideA else SideB', 'sideFor position = if even position then SideA else SideC')}),
+    'similarityplaypoints': (
+        {'ten plays give two': ('  | plays >= 10 = 3', '  | plays >= 10 = 2', 'points-table')},
+        {'helper band': ('  | plays >= 10 = 3', '  | heavyListener plays = 3'), 'no otherwise': ('  | plays >= 1 = 1\n  | otherwise = 0', '  | plays >= 1 = 1')}),
+    'invoiceprovince': (
+        {'thirty-one accepted': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                                 'provinceValid province = (province >= 1 && province <= 24) || province == 31',
+                                 'province-codes')},
+        {'helper': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                    'provinceValid province = inRange (1, 24) province || province == 30'),
+         'range list': ('provinceValid province = (province >= 1 && province <= 24) || province == 30',
+                        'provinceValid province = province `elem` [1 .. 24] || province == 30')}),
+    'reputationconfidence': (
+        {'moderate up to twenty-five': ('  | n < 25 = Moderate', '  | n < 26 = Moderate', 'confidence-bands')},
+        {'no otherwise': ('  | otherwise = High', '  | n >= 25 = High'), 'unknown band': ('  | otherwise = High', '  | otherwise = Certain')}),
+    'payphoneconfirmationready': (
+        {'permission optional': ('  queryWorker && queryPermitted && notificationIntake && inboxKey',
+                                 '  queryWorker && notificationIntake && inboxKey',
+                                 'all-four-parts')},
+        {'and of a list': ('  queryWorker && queryPermitted && notificationIntake && inboxKey', '  and [queryWorker, queryPermitted, notificationIntake, inboxKey]'),
+         'three flags': ('payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool -> Bool\n',
+                         'payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool\n')}),
+    'socialdeliveryeligible': (
+        {'designation or connection': ('deliveryEligible designated connected hasToken = designated && connected && hasToken',
+                                       'deliveryEligible designated connected hasToken = (designated || connected) && hasToken',
+                                       'undesignated-never-delivers')},
+        {'and of a list': ('deliveryEligible designated connected hasToken = designated && connected && hasToken',
+                           'deliveryEligible designated connected hasToken = and [designated, connected, hasToken]'),
+         'two flags': ('deliveryEligible :: Bool -> Bool -> Bool -> Bool\n', 'deliveryEligible :: Bool -> Bool -> Bool\n')}),
+    'discoverpromotedcount': (
+        {'whole page': ('promotedCount pageSize = max 0 pageSize `div` 2', 'promotedCount pageSize = max 0 pageSize `div` 1', 'at-most-half-a-page')},
+        {'Integer size': ('promotedCount :: Int -> Int\n', 'promotedCount :: Integer -> Integer\n'),
+         'quot': ('promotedCount pageSize = max 0 pageSize `div` 2', 'promotedCount pageSize = max 0 pageSize `quot` 2')}),
+    'discoveraffinitygate': (
+        {'gate inverted': ('runsAffinityStatement gateOn installed = gateOn && installed',
+                           'runsAffinityStatement gateOn installed = not gateOn && installed',
+                           'gate-and-installation')},
+        {'and of a list': ('runsAffinityStatement gateOn installed = gateOn && installed', 'runsAffinityStatement gateOn installed = and [gateOn, installed]'),
+         'one flag': ('runsAffinityStatement :: Bool -> Bool -> Bool\n', 'runsAffinityStatement :: Bool -> Bool\n')}),
+    'discoverevidenceunits': (
+        {'replies weigh three': ('replyWeight = 2', 'replyWeight = 3', 'capped-weighted-sum')},
+        {'computed cap': ('interactionCap = 20', 'interactionCap = length weights'),
+         'sum of a list': ('  min interactionCap (max 0 reactions + replyWeight * max 0 replies)',
+                           '  min interactionCap (sum [max 0 reactions, replyWeight * max 0 replies])')}),
+    'negotiationnextactor': (
+        {'author keeps the turn': ('nextRoundActor ActorAuthor = ActorApplicant', 'nextRoundActor ActorAuthor = ActorAuthor', 'other-participant')},
+        {'missing clause': ('nextRoundActor ActorAuthor = ActorApplicant\n', ''),
+         'unknown actor': ('nextRoundActor ActorAuthor = ActorApplicant', 'nextRoundActor ActorAuthor = ActorAdmin')}),
+    'classifiedclosesoffers': (
+        {'drafts close': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]',
+                          '  status `elem` [Draft, Filled, Expired, Withdrawn, Moderated, Rejected]',
+                          'open-states-keep-offers')},
+        {'named list': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `elem` closingStates'),
+         'reversed list': ('  status `elem` [Filled, Expired, Withdrawn, Moderated, Rejected]', '  status `elem` reverse [Filled, Expired, Withdrawn, Moderated, Rejected]')}),
+    'profiletransition': (
+        {'move removed': ('(ProfileDraft, ProfilePendingReview)', '(ProfileDraft, ProfilePublished)', 'listed-moves')},
+        {'computed move': ('(ProfileDraft, ProfilePublished)', 'pair ProfileDraft ProfilePublished'),
+         'state of another type': ('(ProfileDraft, ProfilePublished)', '(ProfileDraft, True)')}),
+    'classifiedtransition': (
+        {'move removed': ('(Draft, Withdrawn)', '(Draft, PendingModeration)', 'listed-moves')},
+        {'computed move': ('(Draft, PendingModeration)', 'pair Draft PendingModeration'), 'state of another type': ('(Draft, PendingModeration)', '(Draft, True)')}),
+    'agreementtransition': (
+        {'move removed': ('(AgreementPendingDeposit, AgreementExpired)', '(AgreementPendingDeposit, AgreementConfirmed)', 'listed-moves')},
+        {'computed move': ('(AgreementPendingDeposit, AgreementConfirmed)', 'pair AgreementPendingDeposit AgreementConfirmed'),
+         'state of another type': ('(AgreementPendingDeposit, AgreementConfirmed)', '(AgreementPendingDeposit, True)')}),
+    'agreementpaymenttransition': (
+        {'move removed': ('(AgreementPaymentPending, AgreementPaymentCancelled)', '(AgreementPaymentPending, AgreementPaymentPaid)', 'listed-moves')},
+        {'computed move': ('(AgreementPaymentPending, AgreementPaymentPaid)', 'pair AgreementPaymentPending AgreementPaymentPaid'),
+         'state of another type': ('(AgreementPaymentPending, AgreementPaymentPaid)', '(AgreementPaymentPending, True)')}),
+    'applicationtransition': (
+        {'move removed': ('(ApplicationSubmitted, ApplicationCounteredByAuthor)', '(ApplicationSubmitted, ApplicationViewed)', 'listed-moves')},
+        {'computed move': ('(ApplicationSubmitted, ApplicationViewed)', 'pair ApplicationSubmitted ApplicationViewed'),
+         'state of another type': ('(ApplicationSubmitted, ApplicationViewed)', '(ApplicationSubmitted, True)')}),
+    'invitationtransition': (
+        {'move removed': ('(InvitationPending, InvitationWithdrawn)', '(InvitationPending, InvitationAccepted)', 'listed-moves')},
+        {'computed move': ('(InvitationPending, InvitationAccepted)', 'pair InvitationPending InvitationAccepted'),
+         'state of another type': ('(InvitationPending, InvitationAccepted)', '(InvitationPending, True)')}),
+    'pricemodetext': (
+        {'second text changed': ('priceModeText PriceSuggested = "suggested"', 'priceModeText PriceSuggested = "suggested-"', 'wire-values')},
+        {'computed text': ('priceModeText PriceFixed = "fixed"', 'priceModeText PriceFixed = T.pack "fixed"'),
+         'missing value': ('\npriceModeText PriceSuggested = "suggested"\n', '\n')}),
+    'opslifecycletext': (
+        {'second text changed': ('  Planning -> "planning"', '  Planning -> "planning-"', 'wire-values')},
+        {'computed text': ('  Cancelled -> "cancelled"', '  Cancelled -> T.pack "cancelled"'), 'missing value': ('\n  Planning -> "planning"\n', '\n')}),
+    'opstaskstatustext': (
+        {'second text changed': ('  TaskConfirmed -> "confirmed"', '  TaskConfirmed -> "confirmed-"', 'wire-values')},
+        {'computed text': ('  TaskCancelled -> "cancelled"', '  TaskCancelled -> T.pack "cancelled"'), 'missing value': ('\n  TaskConfirmed -> "confirmed"\n', '\n')}),
+    'opsracitext': (
+        {'second text changed': ('  RaciAccountable -> "accountable"', '  RaciAccountable -> "accountable-"', 'wire-values')},
+        {'computed text': ('  RaciInformed -> "informed"', '  RaciInformed -> T.pack "informed"'), 'missing value': ('\n  RaciAccountable -> "accountable"\n', '\n')}),
+    'ernreleasekindtext': (
+        {'second text changed': ('releaseKindText ErnEP = "EP"', 'releaseKindText ErnEP = "EP-"', 'wire-values')},
+        {'computed text': ('releaseKindText ErnAlbum = "Album"', 'releaseKindText ErnAlbum = T.pack "Album"'),
+         'missing value': ('\nreleaseKindText ErnEP = "EP"\n', '\n')}),
+    'loudnessflagtext': (
+        {'second text changed': ('  TooQuiet -> "too_quiet"', '  TooQuiet -> "too_quiet-"', 'wire-values')},
+        {'computed text': ('  TruePeakOver -> "true_peak_over"', '  TruePeakOver -> T.pack "true_peak_over"'), 'missing value': ('\n  TooQuiet -> "too_quiet"\n', '\n')}),
+    'loudnessstatetext': (
+        {'second text changed': ('  Measured -> "measured"', '  Measured -> "measured-"', 'wire-values')},
+        {'computed text': ('  Superseded -> "superseded"', '  Superseded -> T.pack "superseded"'), 'missing value': ('\n  Measured -> "measured"\n', '\n')}),
+    'loudnesschecktext': (
+        {'second text changed': ('  CheckWarn -> "warn"', '  CheckWarn -> "warn-"', 'wire-values')},
+        {'computed text': ('  CheckNotMeasured -> "not_measured"', '  CheckNotMeasured -> T.pack "not_measured"'), 'missing value': ('\n  CheckWarn -> "warn"\n', '\n')}),
+    'workstatustext': (
+        {'second text changed': ('workStatusText WorkSeen = "seen"', 'workStatusText WorkSeen = "seen-"', 'wire-values')},
+        {'computed text': ('workStatusText WorkArchived = "archived"', 'workStatusText WorkArchived = T.pack "archived"'),
+         'missing value': ('\nworkStatusText WorkSeen = "seen"\n', '\n')}),
+    'workprioritytext': (
+        {'second text changed': ('workPriorityText High = "high"', 'workPriorityText High = "high-"', 'wire-values')},
+        {'computed text': ('workPriorityText Low = "low"', 'workPriorityText Low = T.pack "low"'), 'missing value': ('\nworkPriorityText High = "high"\n', '\n')}),
+    'incentiveactioncode': (
+        {'second text changed': ('actionCode FollowAction = "follow"', 'actionCode FollowAction = "follow-"', 'wire-values')},
+        {'computed text': ('actionCode MomentAction = "moment"', 'actionCode MomentAction = T.pack "moment"'),
+         'missing value': ('\nactionCode FollowAction = "follow"\n', '\n')}),
+    'ddexfamilytext': (
+        {'second text changed': ('familyToText FamilyRIN  = "RIN"', 'familyToText FamilyRIN  = "RIN-"', 'wire-values')},
+        {'computed text': ('familyToText FamilyMEAD = "MEAD"', 'familyToText FamilyMEAD = T.pack "MEAD"'),
+         'missing value': ('\nfamilyToText FamilyRIN  = "RIN"\n', '\n')}),
+    'ddexfamilyparse': (
+        {'MEAD not read': ('textToFamily "MEAD" = Just FamilyMEAD\n', '', 'round-trip')},
+        {'no refusal clause': ('textToFamily _      = Nothing\n', ''),
+         'normalizing guard': ('textToFamily "ERN"  = Just FamilyERN', 'textToFamily raw | T.toUpper raw == "ERN" = Just FamilyERN')}),
+    'ernexplicittext': (
+        {'lower case': ('explicitText True = "Explicit"', 'explicitText True = "explicit"', 'explicit-values')},
+        {'computed text': ('explicitText True = "Explicit"', 'explicitText True = T.pack "Explicit"'), 'missing value': ('explicitText False = "NotExplicit"\n', '')}),
+    'applicationopen': (
+        {'meaning inverted': ('applicationIsOpen status = status `Set.member` openApplicationStatuses',
+                              'applicationIsOpen status = not (status `Set.member` openApplicationStatuses)',
+                              'open-states')},
+        {'set built another way': ('openApplicationStatuses = Set.fromList', 'openApplicationStatuses = Set.fromDistinctAscList'),
+         'unknown set': ('applicationIsOpen status = status `Set.member` openApplicationStatuses',
+                         'applicationIsOpen status = status `Set.member` closedApplicationStatuses')}),
+    'agreementpartytransition': (
+        {'provider completes': ('(PartyBuyer, AgreementInProgress, AgreementCompleted) -> True',
+                                '(_, AgreementInProgress, AgreementCompleted) -> True',
+                                'provider-starts-buyer-completes')},
+        {'no final alternative': ('(_, AgreementBalanceDue, AgreementDisputed) -> True\n    _ -> False', '(_, AgreementBalanceDue, AgreementDisputed) -> True'),
+         'pattern of the wrong size': ('(PartyAdmin, _, _) -> False', '(PartyAdmin, _) -> False')}),
+    'claimtransition': (
+        {'draft approved directly': ('("draft", "submitted")', '("draft", "approved")', 'claim-moves')},
+        {'computed state': ('("draft", "submitted")', '(T.toLower "draft", "submitted")'),
+         'number among the states': ('"approved", "rejected", "withdrawn", "revoked"]', '"approved", "rejected", "withdrawn", 1]')}),
+    'publicsearcheligible': (
+        {'anything but private': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
+                                  '  lifecycle == "published" && visibility /= "private" && moderation == "allowed" && current',
+                                  'all-four-conditions')},
+        {'normalized comparison': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
+                                   '  T.toLower lifecycle == "published" && visibility == "public" && moderation == "allowed" && current'),
+         'three inputs': ('publicSearchEligible :: Text -> Text -> Text -> Bool -> Bool\n', 'publicSearchEligible :: Text -> Text -> Bool -> Bool\n')}),
+    'ageassurancegate': (
+        {'unverified adult': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                              'minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_unverified", "guardian_approved"]',
+                              'accepted-assurances')},
+        {'excluded values': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                             'minorMayPublishOrRespond assurance = assurance `elem` reverse ["adult_attested", "adult_verified", "guardian_approved"]'),
+         'normalized value': ('minorMayPublishOrRespond assurance = assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]',
+                              'minorMayPublishOrRespond assurance = T.toLower assurance `elem` ["adult_attested", "adult_verified", "guardian_approved"]')}),
+    'providerfallbacksafe': (
+        {'success retried': ('  ProviderSucceeded -> False', '  ProviderSucceeded -> True', 'possible-charge-never-retried')},
+        {'computed answer': ('  ProviderAmbiguous -> False', '  ProviderAmbiguous -> retryAllowed'), 'missing outcome': ('  ProviderSucceeded -> False\n', '')}),
+    'loudnessstep': (
+        {'measured recorded as failed': ('  (Pending, RecordMeasured) -> Just Measured', '  (Pending, RecordMeasured) -> Just Failed', 'measurement-steps')},
+        {'no final alternative': ('  (_, Supersede) -> Just Superseded\n  _ -> Nothing', '  (_, Supersede) -> Just Superseded'),
+         'pattern of the wrong size': ('  (Superseded, _) -> Nothing', '  (Superseded, _, _) -> Nothing')}),
+    'refundexecutionstep': (
+        {'unanswered request refused': ('advanceExecution Executing NoUsableAnswer = Just OutcomeUnknown\n', '', 'execution-steps')},
+        {'clause with one pattern': ('advanceExecution _ _ = Nothing', 'advanceExecution _ = Nothing'), 'no refusal clause': ('advanceExecution _ _ = Nothing\n', '')}),
+    'googletokensegmentchar': (
+        {'space accepted': ('validGoogleIdTokenSegmentChar ch =\n'
+                            "  (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= 'a' && ch <= 'z')\n"
+                            '    || isDigit ch\n'
+                            "    || ch == '-'\n"
+                            "    || ch == '_'",
+                            'validGoogleIdTokenSegmentChar ch =\n'
+                            "  (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= 'a' && ch <= 'z')\n"
+                            '    || isDigit ch\n'
+                            "    || ch == '-'\n"
+                            "    || ch == '_' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('validGoogleIdTokenSegmentChar ch =\n'
+                                    "  (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= 'a' && ch <= 'z')\n"
+                                    '    || isDigit ch\n'
+                                    "    || ch == '-'\n"
+                                    "    || ch == '_'",
+                                    'validGoogleIdTokenSegmentChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ('validGoogleIdTokenSegmentChar ch =\n'
+                                       "  (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= 'a' && ch <= 'z')\n"
+                                       '    || isDigit ch\n'
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_'",
+                                       'validGoogleIdTokenSegmentChar ch =\n'
+                                       "  (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= 'a' && ch <= 'z')\n"
+                                       '    || isDigit ch\n'
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_' || isAlpha ch")}),
+    'authemaillocalchar': (
+        {'space accepted': ('isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidAuthEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidAuthEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'authemaildomainchar': (
+        {'space accepted': ("isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidAuthDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'tournamentdigitchar': (
+        {'space accepted': ("isAsciiDigit char = isDigit char && char <= '9'", "isAsciiDigit char = isDigit char && char <= '9' || char == ' '", 'character-set')},
+        {'search in a named list': ("isAsciiDigit char = isDigit char && char <= '9'", 'isAsciiDigit char = any (== char) allowed'),
+         'test from a Unicode table': ("isAsciiDigit char = isDigit char && char <= '9'", "isAsciiDigit char = isDigit char && char <= '9' || isAlpha char")}),
+    'contractemaillocalchar': (
+        {'space accepted': ('isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidContractEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidContractEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'contractemaildomainchar': (
+        {'space accepted': ("isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                    'isValidContractEmailDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidContractEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'releasealphanumericchar': (
+        {'space accepted': ("isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')",
+                            "isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')", 'isAsciiAlphaNum c = any (== c) allowed'),
+         'test from a Unicode table': ("isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')",
+                                       "isAsciiAlphaNum c = (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || isAlpha c")}),
+    'artistslugchar': (
+        {'space accepted': ('isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch',
+                            "isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch', 'isArtistProfileSlugAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch',
+                                       'isArtistProfileSlugAtom ch = isAsciiLower ch || isDigit ch || isAlpha ch')}),
+    'academyslugchar': (
+        {'space accepted': ('isAcademySlugAtom ch = isAsciiLower ch || isDigit ch',
+                            "isAcademySlugAtom ch = isAsciiLower ch || isDigit ch || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('isAcademySlugAtom ch = isAsciiLower ch || isDigit ch', 'isAcademySlugAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isAcademySlugAtom ch = isAsciiLower ch || isDigit ch', 'isAcademySlugAtom ch = isAsciiLower ch || isDigit ch || isAlpha ch')}),
+    'academyemaillocalchar': (
+        {'space accepted': ('isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || ch == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidAcademyEmailLocalChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isValidAcademyEmailLocalChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidAcademyEmailLocalChar ch =\n'
+                                       '  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha ch')}),
+    'academyemaildomainchar': (
+        {'space accepted': ("isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-'",
+                            "isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-'",
+                                    'isValidAcademyEmailDomainChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-'",
+                                       "isValidAcademyEmailDomainChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || isAlpha ch")}),
+    'socialsynclabelchar': (
+        {'space accepted': ("isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                            "isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                    'isSocialSyncLabelChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                       "isSocialSyncLabelChar c =\n  isDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_' || isAlpha c")}),
+    'feedbackcontenttypekeychar': (
+        {'space accepted': ("isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*'",
+                            "isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*'",
+                                    'isContentTypeParameterKeyChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*'",
+                                       "isContentTypeParameterKeyChar ch =\n  isAsciiLower ch || isDigit ch || ch == '-' || ch == '*' || isAlpha ch")}),
+    'feedbackpathseparatorchar': (
+        {'space accepted': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || ch == ' '", 'character-set')},
+        {'search in a named list': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", 'isPathSeparator ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || isAlpha ch")}),
+    'feedbackemaillocalchar': (
+        {'space accepted': ('isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidFeedbackEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidFeedbackEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'feedbackemaildomainchar': (
+        {'space accepted': ("isValidDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'facebookgraphidchar': (
+        {'space accepted': ('isFacebookGraphIdChar ch =\n'
+                            "  (ch >= 'a' && ch <= 'z')\n"
+                            "    || (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= '0' && ch <= '9')\n"
+                            "    || ch == '-'\n"
+                            "    || ch == '_'",
+                            'isFacebookGraphIdChar ch =\n'
+                            "  (ch >= 'a' && ch <= 'z')\n"
+                            "    || (ch >= 'A' && ch <= 'Z')\n"
+                            "    || (ch >= '0' && ch <= '9')\n"
+                            "    || ch == '-'\n"
+                            "    || ch == '_' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ('isFacebookGraphIdChar ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    "    || ch == '-'\n"
+                                    "    || ch == '_'",
+                                    'isFacebookGraphIdChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ('isFacebookGraphIdChar ch =\n'
+                                       "  (ch >= 'a' && ch <= 'z')\n"
+                                       "    || (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= '0' && ch <= '9')\n"
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_'",
+                                       'isFacebookGraphIdChar ch =\n'
+                                       "  (ch >= 'a' && ch <= 'z')\n"
+                                       "    || (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= '0' && ch <= '9')\n"
+                                       "    || ch == '-'\n"
+                                       "    || ch == '_' || isAlpha ch")}),
+    'instagramusernamechar': (
+        {'space accepted': ("isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')",
+                            "isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')",
+                                    'isInstagramUsernameAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')",
+                                       "isInstagramUsernameAtom ch =\n  (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || isAlpha ch")}),
+    'proposalemaillocalchar': (
+        {'space accepted': ('isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidProposalEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidProposalEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'proposalemaildomainchar': (
+        {'space accepted': ("isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidProposalDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidProposalDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'schoolemaillocalchar': (
+        {'space accepted': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'schoolemaildomainchar': (
+        {'space accepted': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidEmailDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'inventorypathseparatorchar': (
+        {'space accepted': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || ch == ' '", 'character-set')},
+        {'search in a named list': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", 'isPathSeparator ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isPathSeparator ch = ch == '/' || ch == '\\\\'", "isPathSeparator ch = ch == '/' || ch == '\\\\' || isAlpha ch")}),
+    'inventoryurldelimiterchar': (
+        {'space accepted': ("isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%'",
+                            "isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%' || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%'",
+                                    'isUrlDelimiterUploadNameChar ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%'",
+                                       "isUrlDelimiterUploadNameChar ch =\n  ch == '?' || ch == '#' || ch == '%' || isAlpha ch")}),
+    'inventorybasenamechar': (
+        {'space accepted': ("isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9')",
+                            "isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9') || ch == ' '",
+                            'character-set')},
+        {'search in a named list': ("isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isUploadBaseNameAtom ch = any (== ch) allowed'),
+         'test from a Unicode table': ("isUploadBaseNameAtom ch =\n  (ch >= 'A' && ch <= 'Z')\n    || (ch >= 'a' && ch <= 'z')\n    || (ch >= '0' && ch <= '9')",
+                                       'isUploadBaseNameAtom ch =\n'
+                                       "  (ch >= 'A' && ch <= 'Z')\n"
+                                       "    || (ch >= 'a' && ch <= 'z')\n"
+                                       "    || (ch >= '0' && ch <= '9') || isAlpha ch")}),
+    'adminemaillocalchar': (
+        {'space accepted': ('isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                            'isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || c == \' \'',
+                            'character-set')},
+        {'search in a named list': ('isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidAdminEmailLocalChar c = any (== c) allowed'),
+         'test from a Unicode table': ('isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                       'isValidAdminEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String) || isAlpha c')}),
+    'adminemaildomainchar': (
+        {'space accepted': ("isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                            "isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || c == ' '",
+                            'character-set')},
+        {'search in a named list': ("isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidAdminEmailDomainChar c = any (== c) allowed'),
+         'test from a Unicode table': ("isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                       "isValidAdminEmailDomainChar c = isAsciiLower c || isDigit c || c == '-' || isAlpha c")}),
+    'academynonvisiblechar': (
+        {'delete passes': ("isNonVisibleAscii ch = ch < '!' || ch > '~'", "isNonVisibleAscii ch = ch < '!' || ch > '\\x7f'", 'outside-visible-ascii')},
+        {'compared as a number': ("isNonVisibleAscii ch = ch < '!' || ch > '~'", "isNonVisibleAscii ch = ord ch < 33 || ch > '~'"),
+         'test from a Unicode table': ("isNonVisibleAscii ch = ch < '!' || ch > '~'", "isNonVisibleAscii ch = ch < '!' || ch > '~' || isPunctuation ch")}),
+    'throttlelimit': (
+        {'six resets': ('authThrottleLimit ThrottlePasswordReset = 5', 'authThrottleLimit ThrottlePasswordReset = 6', 'listed-limits')},
+        {'configured limit': ('authThrottleLimit ThrottleSignup = 5', 'authThrottleLimit ThrottleSignup = signupLimit'),
+         'missing scope': ('authThrottleLimit ThrottlePasswordReset = 5\n', '')}),
+    'throttlewindow': (
+        {'a day for resets': ('authThrottleWindowSeconds ThrottlePasswordReset = 60 * 60',
+                              'authThrottleWindowSeconds ThrottlePasswordReset = 24 * 60 * 60',
+                              'window-bounds')},
+        {'configured window': ('authThrottleWindowSeconds ThrottleSignup = 60 * 60', 'authThrottleWindowSeconds ThrottleSignup = signupWindow'),
+         'missing scope': ('authThrottleWindowSeconds ThrottlePasswordReset = 60 * 60\n', '')}),
+    'throttlelockedout': (
+        {'never locked': ('authThrottleLockedOut scope recorded = recorded >= authThrottleLimit scope',
+                          'authThrottleLockedOut scope recorded = recorded >= authThrottleLimit scope && recorded < 0',
+                          'locked-at-the-limit')},
+        {'Integer count': ('authThrottleLockedOut :: AuthThrottleScope -> Int -> Bool\n', 'authThrottleLockedOut :: AuthThrottleScope -> Integer -> Bool\n'),
+         'unknown limit': ('authThrottleLockedOut scope recorded = recorded >= authThrottleLimit scope',
+                           'authThrottleLockedOut scope recorded = recorded >= configuredLimit scope')}),
+    'throttleoverlimit': (
+        {'never over': ('authThrottleOverLimit scope consumed = consumed > authThrottleLimit scope',
+                        'authThrottleOverLimit scope consumed = consumed > authThrottleLimit scope && consumed < 0',
+                        'over-beyond-the-limit')},
+        {'Integer count': ('authThrottleOverLimit :: AuthThrottleScope -> Int -> Bool\n', 'authThrottleOverLimit :: AuthThrottleScope -> Integer -> Bool\n'),
+         'unknown limit': ('authThrottleOverLimit scope consumed = consumed > authThrottleLimit scope',
+                           'authThrottleOverLimit scope consumed = consumed > configuredLimit scope')}),
+    'logincounterlimit': (
+        {'twenty for the pair': ('loginCounterLimit LoginIdentifierAtAddress = 10', 'loginCounterLimit LoginIdentifierAtAddress = 20', 'listed-limits')},
+        {'configured limit': ('loginCounterLimit LoginAddress = 50', 'loginCounterLimit LoginAddress = addressLimit'),
+         'missing counter': ('loginCounterLimit LoginIdentifier = 100\n', '')}),
+    # GENERIC-CASE-ROWS
+}
+
+
+class MoneyFunctionTests(unittest.TestCase):
+    def check(self, module, name, mutations, shapes):
+        source = (ROOT/module.SOURCE).read_text()
+        results = solve(module.problems({module.SOURCE: source}))
+        self.assertEqual({k: v[1] for k, v in results.items()}, report.SUITES[name]['expectations'])
+        self.assertTrue(all(actual == expected for actual, expected in results.values()), results)
+        for label, (old, new, claim) in mutations.items():
+            self.assertEqual(source.count(old), 1, label)
+            with self.subTest(refuted=label):
+                rows = {n: f for n, f, _ in islice(module.problems({module.SOURCE: source.replace(old, new)}),
+                                                   len(report.SUITES[name]['claims']))}
+                self.assertEqual(solve([(claim, rows[claim], 'unsat')])[claim][0], 'sat')
+        for label, (old, new) in shapes.items():
+            self.assertGreaterEqual(source.count(old), 1, label)
+            with self.subTest(unsupported=label), self.assertRaises(ValueError):
+                list(module.problems({module.SOURCE: source.replace(old, new)}))
+
+    def test_deposit_policy(self):
+        self.check(deposit, 'depositpolicy', {
+            'minimum ignored': ('max (dpMinimumDepositMinor policy) computedDepositMinor', 'max 0 computedDepositMinor', 'deposit-bounds'),
+            # `totalMinor <= 0` is implied by `raised >= totalMinor` (raised >= 1), so weakening it is not a mutant.
+            'computed deposit returned unraised': ('| otherwise = DepositOf raised', '| otherwise = DepositOf computedDepositMinor', 'deposit-admission'),
+            'share compared in Int64': ('toInteger raised * 10000 > toInteger totalMinor * toInteger (dpFullPaymentAboveBps policy)',
+                                        'toInteger (raised * 10000) > toInteger totalMinor * toInteger (dpFullPaymentAboveBps policy)', 'deposit-admission'),
+            'share above 10000 accepted': ('dpFullPaymentAboveBps policy > 10000 =', 'dpFullPaymentAboveBps policy > 10001 =', 'policy-validation'),
+        }, {
+            'extra field': ('  , dpFullPaymentAboveBps :: !Int\n', '  , dpFullPaymentAboveBps :: !Int\n  , dpExtra :: !Int\n'),
+            'third outcome': ('  | FullPaymentNow\n', '  | FullPaymentNow\n  | Waived\n'),
+            'unknown function': ('raised = max 1 (', 'raised = clamp 1 ('),
+            'other outcome': ('| otherwise = DepositOf raised', '| otherwise = Waived'),
+            'mixed types': ('toInteger raised * 10000 >', 'raised * 10000 >'),
+            'second binding': ('    raised = max 1 (', '    extra = 1\n    raised = max 1 ('),
+        })
+
+    def test_domo_cancellation_refund(self):
+        self.check(cancel, 'domocancel', {
+            'TDF keeps the balance': ('CancelledByTdf -> deposit + balance', 'CancelledByTdf -> deposit', 'refund-exact'),
+            'partial window starts later': ('| leadDays >= dcpPartialRefundMinDays policy = dcpPartialRetainedBps policy',
+                                            '| leadDays > dcpPartialRefundMinDays policy = dcpPartialRetainedBps policy', 'retention-rate'),
+            'in progress refunds deposit': ('| inProgress = 10000', '| inProgress = 0', 'retention-rate'),
+            'retained added': ('refundedDeposit = toInteger deposit - retained', 'refundedDeposit = toInteger deposit + retained', 'refund-within-collected'),
+            'thresholds may be equal': ('dcpFullRefundMinDays policy <= dcpPartialRefundMinDays policy =',
+                                        'dcpFullRefundMinDays policy < dcpPartialRefundMinDays policy =', 'policy-validation'),
+        }, {
+            'third canceller': ('data Canceller = CancelledByCustomer | CancelledByTdf', 'data Canceller = CancelledByCustomer | CancelledByTdf | CancelledByVenue'),
+            'extra policy field': ('  , dcpBalanceRefundedInFull  :: !Bool\n', '  , dcpBalanceRefundedInFull  :: !Bool\n  , dcpExtra :: !Int\n'),
+            'other retention arguments': ('depositRetainedBasisPoints policy inProgress leadDays)', 'depositRetainedBasisPoints policy inProgress 0)'),
+            'renamed binding': ('          retained = (', '          kept = ('),
+            'unknown function': ('`div` 10000', '`quot` 10000'),
+            'Int64 product': ('(toInteger deposit * retainedBps + 5000)', '(deposit * retainedBps + 5000)'),
+        })
+
+    def test_cart_subtotal(self):
+        self.check(cart, 'cartamount', {
+            'negative price accepted': ('| quantity <= 0 || unit < 0 =', '| quantity <= 0 =', 'subtotal-admission'),
+            'product computed in Int': ('narrowCartAmount (toInteger quantity * toInteger unit)',
+                                        'narrowCartAmount (toInteger (quantity * unit))', 'subtotal-exact'),
+            'no upper check': ('| exact > toInteger (maxBound :: Int) =', '| exact > toInteger (maxBound :: Int) + 1 =', 'narrow-exact'),
+        }, {
+            'new import': ('import Data.Text (Text)\n', 'import Data.Text (Text)\nimport Prelude hiding (toInteger)\n'),
+            'other narrowing': ('narrowCartAmount (toInteger quantity * toInteger unit)', 'Right (quantity * unit)'),
+            'second clause': ('narrowCartAmount exact\n', 'narrowCartAmount 0 = Right 0\nnarrowCartAmount exact\n'),
+            'Int32 bound': ('exact > toInteger (maxBound :: Int)', 'exact > toInteger (maxBound :: Int32)'),
+        })
+
+    def test_payment_authorization_and_void(self):
+        self.check(lifecycle, 'paymentauthorization', {
+            'zero authorization': ('| amount <= 0 = Left "Authorization amount must be positive"',
+                                   '| amount < 0 = Left "Authorization amount must be positive"', 'authorize-contract'),
+            'authorization records the payment amount': ('      , paymentAuthorizedMinor = amount\n',
+                                                         '      , paymentAuthorizedMinor = paymentAmountMinor lifecycle\n', 'authorize-contract'),
+            'void of less than the balance': ('| amount /= remainingAuthorization =', '| amount > remainingAuthorization =', 'void-admission'),
+            'void releases nothing': ('      , paymentAuthorizedMinor = paymentCapturedMinor lifecycle\n',
+                                      '      , paymentAuthorizedMinor = paymentAuthorizedMinor lifecycle\n', 'void-release'),
+            'negative refunded accepted': ('      , paymentRefundedMinor lifecycle\n      ] = Left', '      ] = Left', 'lifecycle-validation'),
+        }, {
+            'exported helper': ('  , transitionPayment\n', '  , transitionPayment\n  , voidAuthorization\n'),
+            'second caller': ('  | otherwise = applyPaymentEvent lifecycle event\n',
+                              '  | otherwise = applyPaymentEvent lifecycle event\n\nbypass :: PaymentLifecycle -> PaymentEvent -> Either Text PaymentLifecycle\nbypass = applyPaymentEvent\n'),
+            'third updated field': ('      , paymentAuthorizedMinor = amount\n', '      , paymentAuthorizedMinor = amount\n      , paymentCapturedMinor = amount\n'),
+            'new lifecycle field': ('  , paymentRefundedMinor   :: Int64\n', '  , paymentRefundedMinor   :: Int64\n  , paymentFeeMinor :: Int64\n'),
+            'unknown state': ('          then PaymentVoided\n', '          then PaymentReleased\n'),
+        })
+
+    def test_artist_tip_platform_fee(self):
+        self.check(tip, 'tipfee', {
+            'lower rate': ('artistTipPlatformFeeBps = 1000\n', 'artistTipPlatformFeeBps = 999\n', 'fee-exact'),
+            'fee of a fifth': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps) `div` 5000', 'fee-bounds'),
+            'rounded half up': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps + 5000) `div` 10000', 'fee-exact'),
+        }, {
+            'rate computed': ('artistTipPlatformFeeBps = 1000\n', 'artistTipPlatformFeeBps = defaultRate\n'),
+            'quot': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps) `quot` 10000'),
+            'Int64 amount': ('artistTipPlatformFeeCents :: Int -> Int\n', 'artistTipPlatformFeeCents :: Int64 -> Int64\n'),
+            'guarded fee': ('artistTipPlatformFeeCents amountCents =\n', 'artistTipPlatformFeeCents amountCents\n  | amountCents < 0 = 0\n  | otherwise =\n'),
+        })
+
+    def test_agreement_processing_fee(self):
+        self.check(agreement_fee, 'agreementfee', {
+            'negative rate admitted': ('| feeBps < 0 || feeBps > 10000 = Nothing', '| feeBps > 10000 = Nothing', 'fee-admission'),
+            'rounded half up': ('toInteger feeBps + 9999) `div` 10000', 'toInteger feeBps + 5000) `div` 10000', 'fee-exact'),
+            'fixed part doubled': ('(proportional + toInteger feeFixed)', '(proportional + toInteger feeFixed + toInteger feeFixed)', 'fee-exact'),
+            'fixed part alone': ('(min (toInteger amount) (proportional + toInteger feeFixed))', '(toInteger feeFixed)', 'fee-bounds'),
+        }, {
+            'fee returned for a rejected input': ('  | feeFixed < 0 = Nothing\n', '  | feeFixed < 0 = Just 0\n'),
+            'quot': ('toInteger feeBps + 9999) `div` 10000', 'toInteger feeBps + 9999) `quot` 10000'),
+            'product of an Int64 and an Int': ('(toInteger amount * toInteger feeBps + 9999)', '(toInteger (amount * feeBps) + 9999)'),
+            'second binding': ('      in Just (fromInteger', '          extra = proportional\n      in Just (fromInteger'),
+            'Int amount': ('agreementProcessingFee :: Int -> Int64 -> Int64 -> Maybe Int64\n', 'agreementProcessingFee :: Int -> Int64 -> Int -> Maybe Int64\n'),
+            'second clause': ('agreementProcessingFee feeBps feeFixed amount\n', 'agreementProcessingFee 0 0 _ = Just 0\nagreementProcessingFee feeBps feeFixed amount\n'),
+        })
+
+    def test_agreement_payment_split(self):
+        self.check(agreement_split, 'agreementsplit', {
+            'negative fee admitted': ('|| processingFee < 0 || commissionDue < 0 = Nothing', '|| commissionDue < 0 = Nothing', 'split-admission'),
+            'platform part taken before the fee': ('afterProcessing = amount - processing\n', 'afterProcessing = amount\n', 'split-parts'),
+            'fee charged twice to the provider': ('splitProviderAmountMinor = afterProcessing - platform', 'splitProviderAmountMinor = afterProcessing - platform - processing', 'split-parts'),
+            'payers swapped': ('FeePaidByProvider -> min commissionDue afterProcessing\n            FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing',
+                               'FeePaidByProvider -> min (max 0 (commissionDue - processing)) afterProcessing\n            FeePaidByPlatform -> min commissionDue afterProcessing', 'split-provider-bears-fee'),
+            'platform loses the whole commission': ('min (max 0 (commissionDue - processing)) afterProcessing', 'min 0 afterProcessing', 'split-platform-bears-fee'),
+        }, {
+            'third payer': ('data ProcessingFeePayer = FeePaidByProvider | FeePaidByPlatform\n', 'data ProcessingFeePayer = FeePaidByProvider | FeePaidByPlatform | FeeShared\n'),
+            'fourth field': ('  , splitProviderAmountMinor :: Int64\n', '  , splitProviderAmountMinor :: Int64\n  , splitReserveMinor :: Int64\n'),
+            'alternatives in another order': ('FeePaidByProvider -> min commissionDue afterProcessing\n            FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing',
+                                              'FeePaidByPlatform -> min (max 0 (commissionDue - processing)) afterProcessing\n            FeePaidByProvider -> min commissionDue afterProcessing'),
+            'fourth binding': ('          afterProcessing = amount - processing\n', '          afterProcessing = amount - processing\n          reserve = 0\n'),
+            'field from an unknown name': ('{ splitPlatformFeeMinor = platform', '{ splitPlatformFeeMinor = reserve'),
+            'fee returned for a rejected input': ('|| commissionDue < 0 = Nothing', '|| commissionDue < 0 = Just (AgreementPaymentSplit 0 0 0)'),
+        })
+
+    def test_agreement_commission_due(self):
+        self.check(agreement_commission, 'agreementcommission', {
+            'deposit due is the whole deposit': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 deposit', 'due-on-deposit'),
+            'balance due is the whole commission less one': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (commission - 1)', 'due-on-balance'),
+            'balance due may exceed the commission': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (commission + commission - max 0 collected)', 'due-bounds'),
+            'balance collects the commission again': ('AgreementBalance -> max 0 (commission - max 0 collected)', 'AgreementBalance -> max 0 (min commission (commission - max 0 collected + 1))', 'due-total'),
+        }, {
+            'third kind': ('data AgreementPaymentKind = AgreementDeposit | AgreementBalance\n', 'data AgreementPaymentKind = AgreementDeposit | AgreementBalance | AgreementTopUp\n'),
+            'alternatives in another order': ('  AgreementDeposit -> max 0 (min commission deposit)\n  AgreementBalance -> max 0 (commission - max 0 collected)',
+                                              '  AgreementBalance -> max 0 (commission - max 0 collected)\n  AgreementDeposit -> max 0 (min commission deposit)'),
+            'wildcard alternative': ('  AgreementBalance -> max 0 (commission - max 0 collected)', '  _ -> max 0 (commission - max 0 collected)'),
+            'Int commission': ('agreementCommissionDue :: AgreementPaymentKind -> Int64 -> Int64 -> Int64 -> Int64\n', 'agreementCommissionDue :: AgreementPaymentKind -> Int -> Int64 -> Int64 -> Int64\n'),
+            'unknown name': ('AgreementDeposit -> max 0 (min commission deposit)', 'AgreementDeposit -> max 0 (min commission nominalDeposit)'),
+        })
+
+    def test_agreement_amounts(self):
+        self.check(agreement_amounts, 'agreementamounts', {
+            'deposit rate above whole admitted': ('| depositBps < 0 || depositBps > 10000 = Nothing', '| depositBps < 0 = Nothing', 'amounts-admission'),
+            'commission rounded half up': ('(toInteger amount * toInteger commissionBps) `div` 10000', '(toInteger amount * toInteger commissionBps + 5000) `div` 10000', 'amounts-commission'),
+            'deposit rounded up': ('(toInteger amount * toInteger depositBps + 5000) `div` 10000', '(toInteger amount * toInteger depositBps + 9999) `div` 10000', 'amounts-deposit'),
+            'deposit from the commission rate': ('(toInteger amount * toInteger depositBps + 5000) `div` 10000', '(toInteger amount * toInteger commissionBps + 5000) `div` 10000', 'amounts-deposit'),
+            'balance one short': ('in Just (commission, deposit, amount - deposit)', 'in Just (commission, deposit, amount - deposit - 1)', 'amounts-bounds'),
+        }, {
+            'amounts returned for a rejected input': ('  | amount <= 0 = Nothing\n  | commissionBps < 0', '  | amount <= 0 = Just (0, 0, 0)\n  | commissionBps < 0'),
+            'fourth part': ('in Just (commission, deposit, amount - deposit)', 'in Just (commission, deposit, amount - deposit, 0)'),
+            'third binding': ('          deposit = fromInteger', '          reserve = 0\n          deposit = fromInteger'),
+            'product in Int64': ('fromInteger ((toInteger amount * toInteger commissionBps) `div` 10000)', '(amount * commissionBps) `div` 10000'),
+            'quot': ('toInteger commissionBps) `div` 10000', 'toInteger commissionBps) `quot` 10000'),
+            'Integer result': ('agreementAmounts :: Int -> Int -> Int64 -> Maybe (Int64, Int64, Int64)\n', 'agreementAmounts :: Int -> Int -> Int64 -> Maybe (Integer, Int64, Int64)\n'),
+        })
+
+    def test_classified_slots(self):
+        self.check(classified_slots, 'classifiedslots', {
+            'last slot refused': ('  | remaining <= 0 = Nothing', '  | remaining <= 1 = Nothing', 'accept-admission'),
+            'accept adds a slot': ('  | otherwise = Just (remaining - 1)', '  | otherwise = Just (remaining + 1)', 'accept-consumes-one'),
+            'release returns two': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining = min total (remaining + 2)', 'release-returns-one'),
+            'release resets to total': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining = min total (total + 1)', 'accept-then-release'),
+        }, {
+            'count returned when no slot remains': ('  | remaining <= 0 = Nothing', '  | remaining <= 0 = Just 0'),
+            'third guard': ('  | otherwise = Just (remaining - 1)', '  | remaining == 1 = Just 0\n  | otherwise = Just (remaining - 1)'),
+            'accepted branch without Just': ('  | otherwise = Just (remaining - 1)', '  | otherwise = pure (remaining - 1)'),
+            'guarded release': ('slotsAfterRelease total remaining = min total (remaining + 1)', 'slotsAfterRelease total remaining\n  | remaining >= total = total\n  | otherwise = remaining + 1'),
+            'Int64 counts': ('slotsAfterRelease :: Int -> Int -> Int\n', 'slotsAfterRelease :: Int64 -> Int64 -> Int64\n'),
+        })
+
+    def test_negotiation_rounds(self):
+        self.check(negotiation_rounds, 'negotiationrounds', {
+            'nine rounds': ('maxNegotiationRounds = 10\n', 'maxNegotiationRounds = 9\n', 'round-limit'),
+            'counters start at round three': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 3 && nextRound < maxNegotiationRounds', 'counter-rounds'),
+            'either bound is enough': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 || nextRound < maxNegotiationRounds', 'acceptance-fits'),
+        }, {
+            'computed limit': ('maxNegotiationRounds = 10\n', 'maxNegotiationRounds = defaultRounds\n'),
+            'guarded predicate': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds', 'counterRoundAllowed nextRound\n  | nextRound < 2 = False\n  | otherwise = nextRound < maxNegotiationRounds'),
+            'Integer round': ('counterRoundAllowed :: Int -> Bool\n', 'counterRoundAllowed :: Integer -> Bool\n'),
+            'unknown name': ('nextRound >= 2 && nextRound < maxNegotiationRounds', 'nextRound >= 2 && nextRound < roundLimit'),
+        })
+
+    def test_agreement_completion(self):
+        guard = '  | settledOnPlatform && balance > 0 = AgreementBalanceDue'
+        rule = '  not (settledOnPlatform && depositPaid)'
+        self.check(agreement_completion, 'agreementcompletion', {
+            'balance of one completes': (guard, '  | settledOnPlatform && balance > 1 = AgreementBalanceDue', 'completion-waits-for-balance'),
+            'owed balance disputes': (guard, '  | settledOnPlatform && balance > 0 = AgreementDisputed', 'completion-waits-for-balance'),
+            'negative balance waits': (guard, '  | settledOnPlatform && (balance > 0 || balance < 0) = AgreementBalanceDue', 'completion-completes-otherwise'),
+            'otherwise cancels': ('  | otherwise = AgreementCompleted', '  | otherwise = AgreementCancelled', 'completion-completes-otherwise'),
+            'cancel only off platform': (rule, '  not settledOnPlatform', 'cancel-rule'),
+            'cancel whenever unpaid or paid': (rule, '  not (settledOnPlatform && depositPaid) || depositPaid', 'cancel-rule'),
+        }, {
+            'ninth status': ('  | AgreementDisputed | AgreementExpired\n', '  | AgreementDisputed | AgreementExpired | AgreementRefunded\n'),
+            'Int balance': ('agreementCompletionTarget :: Bool -> Int64 -> AgreementStatus\n', 'agreementCompletionTarget :: Bool -> Int -> AgreementStatus\n'),
+            'no otherwise': ('  | otherwise = AgreementCompleted\n', ''),
+            'Boolean target': ('  | otherwise = AgreementCompleted', '  | otherwise = False'),
+            'unknown status': ('  | otherwise = AgreementCompleted', '  | otherwise = AgreementClosed'),
+            'helper': (rule, '  not (collected settledOnPlatform depositPaid)'),
+            'status compared with a number': (guard, '  | settledOnPlatform && AgreementBalanceDue > 0 = AgreementBalanceDue'),
+        })
+
+    def test_negotiation_turn(self):
+        waiting = '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]'
+        accept_author, counter_author = 'acceptAllowedFor status ActorAuthor =\n', 'counterAllowedFor status ActorAuthor =\n'
+        accept_applicant = 'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor'
+        counter_applicant = 'counterAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor'
+        self.check(negotiation_turn, 'negotiationturn', {
+            'applicant accepts anything open': (accept_applicant, 'acceptAllowedFor status ActorApplicant = status `elem` [ApplicationSubmitted, ApplicationCounteredByAuthor]', 'accept-turn'),
+            'author never counters a first offer': (counter_author + waiting, counter_author + waiting.replace('ApplicationSubmitted, ', ''), 'counter-turn'),
+            'both accept an author counter': (accept_author + waiting, accept_author + waiting.replace('[', '[ApplicationCounteredByAuthor, '), 'one-side-at-a-time'),
+            'applicant counters own counter': (counter_applicant, 'counterAllowedFor status ActorApplicant = status == ApplicationCounteredByApplicant', 'last-mover-waits'),
+            'author accepts a converted offer': (accept_author + waiting, accept_author + waiting.replace('[', '[ApplicationConverted, '), 'closed-offers-refuse'),
+        }, {
+            'twelfth status': ('  | ApplicationExpired | ApplicationConversationOpen | ApplicationConverted\n', '  | ApplicationExpired | ApplicationConversationOpen | ApplicationConverted | ApplicationArchived\n'),
+            'third actor': ('data NegotiationActor = ActorApplicant | ActorAuthor', 'data NegotiationActor = ActorApplicant | ActorAuthor | ActorAdmin'),
+            'missing applicant clause': (accept_applicant + '\n', ''),
+            'author clause turned into an applicant clause': (accept_author + waiting, 'acceptAllowedFor status ActorApplicant =\n' + waiting),
+            'list from a name': (accept_author + waiting, accept_author + '  status `elem` openStatuses'),
+            'set membership': (accept_author + waiting, accept_author + '  status `Set.member` openStatuses'),
+            'empty list': (counter_author + waiting, counter_author + '  status `elem` []'),
+            'actor in the status list': (counter_author + waiting, counter_author + waiting.replace('[', '[ActorAuthor, ')),
+            'three arguments': ('counterAllowedFor status ActorApplicant = status', 'counterAllowedFor status ActorApplicant _ = status'),
+        })
+
+    def test_function_contract_suites(self):
+        self.assertEqual(set(GENERIC_CASES), set(report.GENERIC_FUNCTION_SUITES))
+        for name, (mutations, shapes) in GENERIC_CASES.items():
+            with self.subTest(suite=name):
+                stem = report.GENERIC_FUNCTION_SUITES[name][1]
+                self.check(load(name, 'scripts/verify-' + stem + '.py'), name, mutations, shapes)
+
+    def test_offer_amount(self):
+        fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
+        priced = 'offerAmountAcceptable _ _ (Just offered) = offered >= 0'
+        self.check(offer_amount, 'offeramount', {
+            'fixed admits a missing amount': (fixed, 'offerAmountAcceptable PriceFixed reference offered = offered == Nothing || offered == reference', 'fixed-exact'),
+            'fixed admits any other amount': (fixed, 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered /= reference', 'fixed-exact'),
+            'open treated as fixed': ('offerAmountAcceptable PriceFixed reference offered', 'offerAmountAcceptable PriceOpen reference offered', 'negotiable-non-negative'),
+            'negotiable at the reference refused': (priced, 'offerAmountAcceptable _ reference (Just offered) = offered >= 0 && Just offered /= reference', 'negotiable-non-negative'),
+            'any amount admitted': (priced, 'offerAmountAcceptable _ _ (Just offered) = True', 'accepted-amount-bounds'),
+        }, {
+            'fourth price mode': ('data PriceMode = PriceOpen | PriceSuggested | PriceFixed', 'data PriceMode = PriceOpen | PriceSuggested | PriceFixed | PriceAuction'),
+            'modes in another order': ('data PriceMode = PriceOpen | PriceSuggested | PriceFixed', 'data PriceMode = PriceFixed | PriceOpen | PriceSuggested'),
+            'missing clause': ('offerAmountAcceptable _ _ Nothing = True\n', ''),
+            'Int amounts': ('offerAmountAcceptable :: PriceMode -> Maybe Int64 -> Maybe Int64 -> Bool\n', 'offerAmountAcceptable :: PriceMode -> Maybe Int -> Maybe Int -> Bool\n'),
+            'helper function': (priced, 'offerAmountAcceptable _ _ (Just offered) = nonNegative offered'),
+            'fromMaybe': (fixed, 'offerAmountAcceptable PriceFixed reference offered = fromMaybe 0 offered == fromMaybe 1 reference'),
+            'amount result': ('offerAmountAcceptable _ _ Nothing = True', 'offerAmountAcceptable _ _ Nothing = 0'),
+            'case expression': (priced, 'offerAmountAcceptable _ _ (Just offered) = case offered of\n  0 -> True\n  _ -> offered > 0'),
+        })
+
+
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
         data = json.loads((ROOT/contract).read_text())
@@ -183,7 +1531,22 @@ class ProducerTests(unittest.TestCase):
     def test_contracts_name_only_their_own_requirement_and_pinned_sources(self):
         requirements = {r['id']: r for r in json.loads((ROOT/'formal/system/requirements.json').read_text())['requirements']}
         for name, requirement in (('overlap', 'SCHOOL-SLOT-OVERLAP-PREDICATE-001'),
-                                  ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001')):
+                                  ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001'),
+                                  ('depositpolicy', 'PAY-DEPOSIT-POLICY-FUNCTION-001'),
+                                  ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001'),
+                                  ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
+                                  ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
+                                  ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001'),
+                                  ('agreementfee', 'MKT-AGREEMENT-PROCESSING-FEE-FUNCTION-001'),
+                                  ('agreementsplit', 'MKT-AGREEMENT-PAYMENT-SPLIT-FUNCTION-001'),
+                                  ('agreementcommission', 'MKT-AGREEMENT-COMMISSION-DUE-FUNCTION-001'),
+                                  ('agreementamounts', 'MKT-AGREEMENT-AMOUNTS-FUNCTION-001'),
+                                  ('classifiedslots', 'MKT-CLASSIFIED-SLOTS-FUNCTION-001'),
+                                  ('negotiationrounds', 'MKT-NEGOTIATION-ROUNDS-FUNCTION-001'),
+                                  ('offeramount', 'MKT-OFFER-AMOUNT-FUNCTION-001'),
+                                  ('agreementcompletion', 'MKT-AGREEMENT-COMPLETION-FUNCTION-001'),
+                                  ('negotiationturn', 'MKT-NEGOTIATION-TURN-FUNCTION-001'),
+                                  *((name, row[0]) for name, row in report.GENERIC_FUNCTION_SUITES.items())):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

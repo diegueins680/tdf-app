@@ -16942,25 +16942,25 @@
       }
     },
     {
-      "id": "b3b4a7905e9163991a14",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "domain-specific catalog table selected during consumer refactor",
       "priority": "P1-cross-platform",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
+      "id": "e2945a0e92e56b7ae8b8",
       "reviewed": true,
-      "reviewMethod": "deterministic-policy-v3",
-      "reviewBatch": "deterministic-policy-v3",
+      "justification": "Successor of the reviewed option values of the seller page: the four tab identifiers and the two delivery methods are unchanged; the three availability options moved with the product form to MerchProductForm.tsx and are reviewed there. Keeps the earlier disposition.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "merch-catalog-discounts-20261222",
       "evidence": {
         "file": "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
-        "line": 140,
+        "line": 176,
         "kind": "jsx-option-values",
         "name": "JSX value attributes",
-        "valueCount": 9,
-        "consumerCount": 59,
-        "exactDuplicateIds": [],
-        "similarCandidateIds": []
+        "valueCount": 6
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:e75a0eddfc2d93d62bbd9e7a93d1fea6a42ee2c432c65e18ce193a0ec74ef562"
       }
     },
     {
@@ -33989,22 +33989,21 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "b456b79df5cc4f86a832",
+      "id": "2e8282194b5e666d4a58",
       "reviewed": true,
-      "justification": "Preserve the 306 reviewed migrations of protected main 0b11a387b in order and every applied SQL byte; append, in date order, the original SQL of the general projects branch: 2026-12-22_general_projects (general projects). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 316 reviewed migrations of protected main e4349f3bb (Batalla de Bandas merged) in order and every applied SQL byte; append, in date order, the original SQL of the general projects branch: 2026-12-22_general_projects (general projects). The earlier review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "general-projects-20261223",
+      "reviewBatch": "general-projects-20261227",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 307
+        "valueCount": 317
       },
       "previousDecision": {
-        "$historyRef": "sha256:3f36e71c36c4cd13217b3c18c3e9eb2e71ddf364abdf5bb00ab657e0e2210a59"
-      },
-      "concurrentReviewHistory": []
+        "$historyRef": "sha256:dc1824db9bc93a3b59ad7711b9cfea4033ee49a3acd6c07aec2145bb6079548e"
+      }
     },
     {
       "id": "fc6953697a05de8adfef",
@@ -34335,74 +34334,6 @@
       }
     },
     {
-      "id": "dc71010f51c68ab63354",
-      "classification": "governed-reference-data",
-      "disposition": "retain-authoritative-schema",
-      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "The three release formats keep their song requirement; Evento, Concurso and Otro are the general project formats of PM-PROJECT-001 and may have no songs.",
-      "reviewed": true,
-      "reviewBatch": "general-projects-20261222",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-12-22_general_projects.sql",
-        "line": 8,
-        "kind": "sql-check-values",
-        "name": "CHECK IN"
-      }
-    },
-    {
-      "id": "08295b99aa0fd7e00274",
-      "classification": "security-system-registry",
-      "disposition": "retain-as-database-authoritative-state-machine",
-      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Project grants: producer plan control, engineer and staff work on assigned tasks, a client version grant and a guest scoped to its own tasks (PM-PROJECT-001).",
-      "reviewed": true,
-      "reviewBatch": "general-projects-20261222",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-12-22_general_projects.sql",
-        "line": 11,
-        "kind": "sql-check-values",
-        "name": "CHECK IN"
-      }
-    },
-    {
-      "id": "88179510e7a3dde0e9f3",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-with-justification",
-      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Editable starting stages for the Batalla de Bandas contest, whose dates Diego approved on 2026-12-15. Each project stores its own copy.",
-      "reviewed": true,
-      "reviewBatch": "general-projects-20261222",
-      "evidence": {
-        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
-        "line": 12,
-        "kind": "array",
-        "name": "Batalla de Bandas"
-      }
-    },
-    {
-      "id": "8b906fa7e9e291c6df64",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-with-justification",
-      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Editable starting stages for an event project. Each project stores its own task stages and durations.",
-      "reviewed": true,
-      "reviewBatch": "general-projects-20261222",
-      "evidence": {
-        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
-        "line": 16,
-        "kind": "array",
-        "name": "Evento"
-      }
-    },
-    {
       "id": "c18bbf4cf5e600a6ad14",
       "classification": "security-system-registry",
       "disposition": "retain-validated-persisted-projection",
@@ -34477,27 +34408,6 @@
         "name": "CHECK IN",
         "valueCount": 2
       }
-    },
-    {
-      "id": "c7eee45083b1d46686a2",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-with-justification",
-      "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Editable starting stages for a music production, unchanged from the project brief and moved into the template catalog. Each project stores its own task stages and durations.",
-      "reviewed": true,
-      "previousDecision": {
-        "$historyRef": "sha256:361325ecb86b5e4966c53293f289f2e6328d30b9f67dababe5514d2ea535ebaa"
-      },
-      "evidence": {
-        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
-        "line": 8,
-        "kind": "array",
-        "name": "Producción musical"
-      },
-      "reviewBatch": "general-projects-20261222",
-      "reviewMethod": "successor-of-reviewed-decision"
     },
     {
       "id": "f4be444b13582f3086d8",
@@ -34636,19 +34546,719 @@
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
-      "id": "366f9ba5a579c4b4a2b1",
       "risk": "Adding a step without a completion rule would show it as never done; removing one hides guidance but changes no data.",
-      "justification": "Individually reviewed closed set of the six steps of the store setup guide (MKT-BRAND-TOUR-001). Each identifier is bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, not business data, and are never stored or sent to the backend.",
+      "id": "7c15da87f2c836824ed7",
       "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "brand-storefronts-20261222",
+      "justification": "Successor of the reviewed closed set of store setup guide steps (MKT-BRAND-TOUR-001): the earlier steps are unchanged and the required payout step is added before review (MKT-MERCH-PAYOUT-001). Each identifier is still bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, never stored or sent to the backend.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "merch-order-payments-20261222",
       "evidence": {
         "file": "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
         "line": 8,
         "kind": "literal-union",
         "name": "MerchTourStepId",
+        "valueCount": 8
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:d7ae5d1d79297e49da3c30f43de8f36de7f3944c2774c52758783058c4d18001"
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "f5abb57c9ec8cc9a763f",
+      "risk": "An option the backend constraint does not accept is refused on save; a missing option cannot be chosen by sellers.",
+      "justification": "Individually reviewed: the three availability modes offered in the product form, moved unchanged from the seller page when the form was extracted. They mirror the merch_product.availability_mode constraint, which stays the authority; the same business-catalog disposition as before the move applies.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "line": 72,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "c1168d4e7ecd0ee4a199",
+      "risk": "A category the backend constraint does not accept is refused on save; a missing category cannot be chosen by sellers.",
+      "justification": "Individually reviewed: the eight product categories offered in the product form, with their labels in productDraft.ts. They mirror the merch_product.category constraint, which stays the authority. Categories are selectable and reportable business data, so the list is registered as catalog debt to migrate with the other merch catalogs.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "line": 9,
+        "kind": "array",
+        "name": "CATEGORIES",
+        "valueCount": 8
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "dd70c81cd4ef0407ca01",
+      "risk": "A kind without its arithmetic branch would be refused by the backend; removing one hides that kind of code from sellers.",
+      "justification": "Individually reviewed closed set of the two discount kinds a seller can choose (MKT-MERCH-DISCOUNT-001). Each kind is one arithmetic rule in discountForTerms and one branch of the merch_discount_code constraint; adding a kind is a code and schema change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchDiscountCodesPanel.tsx",
+        "line": 116,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "68899ca2060f97e63d64",
+      "risk": "A contract value without its arithmetic branch would be refused by the backend.",
+      "justification": "Individually reviewed contract enum of the two discount kinds (MKT-MERCH-DISCOUNT-001). It mirrors the merch_discount_code.discount_kind constraint and the two arithmetic rules of discountForTerms; adding a kind is a code and schema change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 13546,
+        "kind": "openapi-enum",
+        "name": "MerchDiscountKind",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "d8990385b307263984fd",
+      "risk": "Listing a status the backend refuses shows an edit button that answers 409; omitting one hides editing while the backend would allow it.",
+      "justification": "Individually reviewed subset of the product state machine: the three states in which the backend accepts an edit (MKT-MERCH-EDIT-001). It only decides whether the edit button is shown; the backend enforces the rule.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "line": 46,
+        "kind": "array",
+        "name": "EDITABLE_PRODUCT_STATUSES",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "a002ab73b6ef05cdda07",
+      "risk": "A regime missing from the contract cannot be declared by a seller; one the constraint does not accept is refused on save.",
+      "justification": "Individually reviewed contract enum of the three tax regimes a seller declares (MKT-MERCH-PAYOUT-001). It mirrors the merch_store_payout_profile.tax_regime constraint, which is the authority. Regimes are defined by the tax authority and can change, so the list is registered as catalog debt to migrate with the other merch catalogs.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 13628,
+        "kind": "openapi-enum",
+        "name": "MerchTaxRegime",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "5a51d2c294358b23a866",
+      "risk": "A regime the constraint does not list cannot be stored; removing one would reject existing rows.",
+      "justification": "Individually reviewed constraint on merch_store_payout_profile.tax_regime: the three tax regimes a seller declares (MKT-MERCH-PAYOUT-001). It is the authority the contract enum and the web form mirror. Regimes are defined by the tax authority and can change, so the list is registered as catalog debt.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "line": 77,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "837ad70afd681c8ce156",
+      "risk": "An account type missing from the contract cannot be chosen; one the constraint does not accept is refused on save.",
+      "justification": "Individually reviewed contract enum of the two bank account types a seller can be paid to (MKT-MERCH-PAYOUT-001). It mirrors the merch_store_payout_profile.account_type constraint, which is the authority. Account types are selectable business data, registered as catalog debt.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 13631,
+        "kind": "openapi-enum",
+        "name": "MerchBankAccountType",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "17ad64f06a153e57124d",
+      "risk": "An account type the constraint does not list cannot be stored; removing one would reject existing rows.",
+      "justification": "Individually reviewed constraint on merch_store_payout_profile.account_type: savings or checking (MKT-MERCH-PAYOUT-001). It is the authority the contract enum and the web form mirror; account types are selectable business data, registered as catalog debt.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "line": 81,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "f2948d8eb5a3f6f388f3",
+      "risk": "An option the backend constraint does not accept is refused on save; a missing option cannot be chosen.",
+      "justification": "Individually reviewed option values of the payout details form: the two bank account types (MKT-MERCH-PAYOUT-001). They mirror the merch_store_payout_profile.account_type constraint, which stays the authority; registered as catalog debt with the contract enum.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchPayoutProfilePanel.tsx",
+        "line": 112,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "4e876029813295cd7156",
+      "risk": "A state without its transition rule would leave payout details unverifiable or let an unverified row pass the settlement approval rule.",
+      "justification": "Individually reviewed closed state set of a store's payout details (MKT-MERCH-PAYOUT-001): submitted or verified. Each state is bound to the verification constraints, the update trigger that clears verification and the settlement approval rule; adding a state is a code and schema change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "line": 85,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "2203b21cb9133cc24512",
+      "risk": "A label the payment runtime never produces is inert; omitting one keeps the hosted capability closed although that method is ready.",
+      "justification": "Individually reviewed closed set of the hosted method labels the shared payment runtime produces (publicPaymentRouteLabel) that a store order may be paid with (MKT-MERCH-PAY-001). It only decides whether the hosted capability is reported; each label is bound to a provider adapter, so adding one is a code change.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/Merch.hs",
+        "line": 180,
+        "kind": "haskell-list",
+        "name": "merchHostedMethodLabels",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "b89e370b4da44dd00836",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong path would call another route or none.",
+      "justification": "The object keys are the method names of the typed web client for the six event incentive routes, not data: each maps one compiled route of TDF.Routes.EventIncentive.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventIncentive.ts",
+        "line": 54,
+        "kind": "object-registry",
+        "name": "EventIncentiveAPI",
         "valueCount": 6
       }
+    },
+    {
+      "id": "0ba68ba249af044739e3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An unmapped code falls back to a generic message; a wrong mapping would misreport why a verification code was refused.",
+      "justification": "The switch maps the stable refusal codes of the email-code routes (incentive_email_... and incentive_code_...) to Spanish messages. The codes are the server's error protocol, fixed in TDF.Server.EventIncentive.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/eventIncentive.logic.ts",
+        "line": 40,
+        "kind": "switch-cases",
+        "name": "incentiveErrorCode(messageOf(err))",
+        "valueCount": 7
+      }
+    },
+    {
+      "id": "54b3696ed0a5f4e394fc",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong mapping would tell the person at the bar that a used or expired voucher is good, or the reverse; the server still decides and marks the voucher.",
+      "justification": "The switch maps the four stable refusal codes of the redeem route (used, expired, early, unknown) to the Spanish verdict the scanner shows. The codes are the server's error protocol, fixed in TDF.Server.EventIncentive.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/eventIncentive.logic.ts",
+        "line": 54,
+        "kind": "switch-cases",
+        "name": "incentiveErrorCode(messageOf(err))",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "73109ecd92b3604f52ba",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic per-action counts exercise the totals of the redemption desk in a unit test. They are expected protocol responses of the summary route; they issue no voucher.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/eventIncentive.logic.test.ts",
+        "line": 74,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "7635b5b8b3408795e139",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic action rows (one earned voucher, two pending) exercise how the event page lists an account's vouchers. The literals are a fixture of the claim response; they issue no voucher.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "line": 56,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "3c5de09b2f7c1ea96cd2",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic per-action counts exercise the counts table of the redemption desk. They are a fixture of the summary response; they redeem nothing.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "line": 89,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "54348666ea624bb3900b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic action rows for an account that existed before the campaign exercise the case where the account action is not offered. The literals are a fixture of the claim response.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "line": 133,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "19133b9f46c403dc00d1",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Admitting another action would let a voucher exist that no rule of the campaign can earn, outside the one-per-action unique key the claim relies on.",
+      "justification": "The constraint closes event_incentive_voucher.action to the three actions TDF.Server.EventIncentive can verify from stored facts (account created during the campaign, follow of the campaign's party, a moment on the event). A fourth action needs code that proves it, so the set is a persistence invariant of that module, not selectable business data; which of the three a campaign uses is stored per campaign as data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+        "line": 41,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "495cdc6428a67a19930d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Dropping a constructor would stop issuing that voucher; adding one without a rule would issue vouchers nobody earned.",
+      "justification": "The sum type names the three actions the pure rule earnedActions can decide from stored facts, and it is the only source of the action codes written to event_incentive_voucher.action, which the table constrains to the same three. Each campaign enables its subset through stored booleans, so the type is the closed vocabulary of the rule, not a catalog.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/EventIncentive.hs",
+        "line": 80,
+        "kind": "haskell-sum-type",
+        "name": "IncentiveAction",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "a7f9bce7fe9b4ebee181",
+      "risk": "A state missing from the filter cannot be listed by staff; a state the evidence table never holds is inert.",
+      "justification": "Individually reviewed closed state set of manual payment evidence (awaiting_evidence, submitted, under_review, approved, rejected) accepted as the status filter of the staff list of store order bank transfers (MKT-MERCH-TRANSFER-001). It mirrors the commerce_manual_payment_evidence status constraint and its transition trigger, which are the authority; each state is bound to the shared review transaction, so adding one is a schema and code change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-bank-transfer-20261223",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/MerchBankTransfer.hs",
+        "line": 201,
+        "kind": "haskell-list",
+        "name": "merchTransferStatuses",
+        "valueCount": 5
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "149f54a23313ec9e6f4e",
+      "risk": "A state without a label is shown with its raw identifier; a label for a state the backend never sends is inert.",
+      "justification": "Individually reviewed closed state set of manual payment evidence as shown to staff in the store order bank transfer panel (MKT-MERCH-TRANSFER-001). Each case is bound in the same module to its Spanish and English label; the states come from the commerce_manual_payment_evidence constraint, which is the authority, and are never stored or sent by this module.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-bank-transfer-20261223",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchBankTransfersPanel.tsx",
+        "line": 9,
+        "kind": "switch-cases",
+        "name": "status",
+        "valueCount": 5
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "f4a7cb31cc5ed12a9d10",
+      "risk": "A wrong label would misstate where an order's processor cost came from; it changes no stored value.",
+      "justification": "Individually reviewed pair of Spanish and English labels for one processor cost state in the staff form (MKT-MERCH-FEE-001). It is interface copy bound in the same module to the state it describes; the states come from the merch_order.processor_fee_status constraint, which is the authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchProcessorFeeForm.tsx",
+        "line": 10,
+        "kind": "array",
+        "name": "provider_reported",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "890a002d55527d281de5",
+      "risk": "A step without its rule would offer staff an action the backend refuses, or hide the one that is due; it never moves money.",
+      "justification": "Individually reviewed closed set of the next step the staff console offers for a refund (MKT-MERCH-REFUND-EXEC-001): send, read back, record the provider reference, record a receipt, done or none. Each case is computed in the same module from the flags the backend returns and is bound to its control and copy; it is interface structure, never stored or sent.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchRefundExecution.tsx",
+        "line": 7,
+        "kind": "literal-union",
+        "name": "RefundNextStep",
+        "valueCount": 6
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "38bfbeadd27883c7ad57",
+      "risk": "A state missing from the contract would be rejected by generated clients; one the constraint does not accept is never returned.",
+      "justification": "Individually reviewed contract enum of the four sources of an order's processor cost (MKT-MERCH-FEE-001): unknown, provider_reported, staff_recorded, no_fee. It mirrors the merch_order.processor_fee_status constraint, which is the authority. Each state is bound to code: who may write it, whether staff may correct it and whether the order may enter a settlement; adding one is a schema and code change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 14144,
+        "kind": "openapi-enum",
+        "name": "MerchProcessorFeeStatus",
+        "valueCount": 4
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "f580ab6802c8fed05060",
+      "risk": "A state without its rules would let an order be settled with a cost nobody recorded, or block every settlement.",
+      "justification": "Individually reviewed constraint on merch_order.processor_fee_status (MKT-MERCH-FEE-001): the four sources of an order's processor cost. It is the authority the contract enum and the clients mirror. Each state is bound to the ledger admission trigger, the snapshot guard and the settlement guard in the same migration; adding one is a schema and code change.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 31,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "07141ca343a8bdac342b",
+      "risk": "Dropping a state from this rule would let an order carry an amount for a cost that nobody recorded.",
+      "justification": "Individually reviewed constraint subset on merch_order (MKT-MERCH-FEE-001): the two processor cost states that must carry a zero amount, unknown and no_fee. It is a fixed invariant over the closed state set of the same migration, not a list of business options.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 34,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "9de5ea2ac836bc11a688",
+      "risk": "A source without its admission rule could overwrite a provider-reported cost or be written by the wrong actor.",
+      "justification": "Individually reviewed constraint on merch_order_processor_fee.source (MKT-MERCH-FEE-001): the three ways a cost is recorded in the append-only ledger. It is the closed state set of the order minus unknown, which is the absence of a record. Each source is bound to the admission trigger that decides precedence and who may write it.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 53,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "dcae9ddd3feced2a6f39",
+      "risk": "A rail without an executor would leave approved refunds that nothing can complete; a wrong rail would send a refund to a provider that did not take the payment.",
+      "justification": "Individually reviewed constraint on merch_refund_execution.rail (MKT-MERCH-REFUND-EXEC-001): paypal, executed at the provider, or manual, completed with the receipt of a refund made outside TDF. Each rail is bound to an executor in code and to the admission trigger that matches it with the refund's provider; adding one means adding an adapter, not data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 200,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "4b4ef4bced9f0ab1ab4a",
+      "risk": "A state without its transition rule could let a refund be sent twice or be completed without the provider's record.",
+      "justification": "Individually reviewed closed state machine of a refund execution (MKT-MERCH-REFUND-EXEC-001): executing, awaiting_readback, outcome_unknown, succeeded. The guard trigger in the same migration allows only forward transitions and the pure decision functions in TDF.Commerce.MerchRefundExecution mirror them; adding a state is a schema and code change.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql",
+        "line": 202,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "f34f14c2f414e43a33d1",
+      "risk": "A rail the database constraint does not accept cannot be stored; a provider mapped to the wrong rail would be refunded by the wrong path.",
+      "justification": "Individually reviewed Haskell sum type of the two refund rails (MKT-MERCH-REFUND-EXEC-001). It mirrors the merch_refund_execution.rail constraint and is total over providers through refundRailForProvider: PayPal has an executor, every other payment method is completed by hand. Exhaustive pattern matches make an added rail a compile error until it is handled.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-refunds-and-fees-20261224",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs",
+        "line": 35,
+        "kind": "haskell-sum-type",
+        "name": "RefundRail",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "dc71010f51c68ab63354",
+      "classification": "governed-reference-data",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "The three release formats keep their song requirement; Evento, Concurso and Otro are the general project formats of PM-PROJECT-001 and may have no songs.",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_general_projects.sql",
+        "line": 8,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "08295b99aa0fd7e00274",
+      "classification": "security-system-registry",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Project grants: producer plan control, engineer and staff work on assigned tasks, a client version grant and a guest scoped to its own tasks (PM-PROJECT-001).",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_general_projects.sql",
+        "line": 11,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "88179510e7a3dde0e9f3",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages for the Batalla de Bandas contest, whose dates Diego approved on 2026-12-15. Each project stores its own copy.",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "line": 12,
+        "kind": "array",
+        "name": "Batalla de Bandas"
+      }
+    },
+    {
+      "id": "8b906fa7e9e291c6df64",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages for an event project. Each project stores its own task stages and durations.",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "line": 16,
+        "kind": "array",
+        "name": "Evento"
+      }
+    },
+    {
+      "id": "c7eee45083b1d46686a2",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages for a music production, unchanged from the project brief and moved into the template catalog. Each project stores its own task stages and durations.",
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:361325ecb86b5e4966c53293f289f2e6328d30b9f67dababe5514d2ea535ebaa"
+      },
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "line": 8,
+        "kind": "array",
+        "name": "Producción musical"
+      },
+      "reviewBatch": "general-projects-20261222",
+      "reviewMethod": "successor-of-reviewed-decision"
     }
   ],
   "sourceContextHistory": [

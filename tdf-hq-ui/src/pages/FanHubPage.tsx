@@ -46,6 +46,7 @@ import RadioIcon from '@mui/icons-material/Radio';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import LaunchIcon from '@mui/icons-material/Launch';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ArtistProfilePhotosEditor from '../components/ArtistProfilePhotosEditor';
 import GoogleDriveUploadWidget from '../components/GoogleDriveUploadWidget';
 import ArtistCoverPreview from '../components/ArtistCoverPreview';
 import { artistImageUrlError } from '../utils/artistImage';
@@ -96,7 +97,6 @@ import { useFanHubOnboarding } from '../features/fans/useFanHubOnboarding';
 import FirstFollowStarter, { pickStarterArtists } from '../features/fans/FirstFollowStarter';
 import MyEventsPanel from '../components/events/MyEventsPanel';
 
-const FAN_AVATAR_MAX_BYTES = 10 * 1024 * 1024; // 10 MB; keep in sync with UX copy below
 const EMPTY_ARTIST_DRAFT: ArtistProfileUpsert = {
   apuArtistId: 0, apuDisplayName: '', apuSlug: '', apuBio: '', apuCity: '',
   apuHeroImageUrl: '', apuSpotifyArtistId: '', apuSpotifyUrl: '',
@@ -158,7 +158,6 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
   const [recoveredFollowRequest, setRecoveredFollowRequest] = useState<FollowReadScope | null>(null);
   const activePartyRef = useRef(viewerId);
   activePartyRef.current = viewerId;
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const recordsFeedQuery = useQuery({
     queryKey: ['records', 'feed', 'es'],
     queryFn: () => Records.getFeed('es'),
@@ -337,6 +336,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
   }, [GENRE_FILTER_KEY, genreFilter]);
 
   const {
+    applySavedPhoto,
     profileDraft,
     profileQuery,
     profileReady,
@@ -729,22 +729,6 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
   const normalizeField = (value?: string | null) => {
     const trimmed = value?.trim();
     return trimmed && trimmed.length > 0 ? trimmed : null;
-  };
-
-  const handleAvatarFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > FAN_AVATAR_MAX_BYTES) {
-      alert('El archivo supera 10 MB. Usa una imagen más liviana.'); // small UX guard; avoid bigger error plumbing here
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setProfileDraft((prev) => ({ ...prev, fpuAvatarUrl: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
 
@@ -1375,7 +1359,6 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
       )}
       {isFan && (
         <FanProfileEditor
-          avatarInputRef={avatarInputRef}
           displayNameFallback={session?.displayName}
           genreCatalogError={genresCatalogQuery.isError}
           genreCatalogReady={genresCatalogQuery.isSuccess}
@@ -1384,7 +1367,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
           profileDraft={profileDraft}
           saving={updateProfileMutation.isPending}
           setProfileDraft={setProfileDraft}
-          onAvatarFileChange={handleAvatarFileChange}
+          onPhotoSaved={applySavedPhoto}
           onSave={handleSaveProfile}
         />
       )}
@@ -1820,6 +1803,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                           Guardamos sólo enlaces hospedados (Drive/CDN) para que el perfil cargue rápido.
                         </Typography>
                       </Stack>
+                      {viewerId !== null && <ArtistProfilePhotosEditor key={viewerId} ownerId={viewerId} />}
                       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                         <TextField
                           label="Spotify URL"

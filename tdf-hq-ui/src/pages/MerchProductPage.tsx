@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Merch, readStoredMerchCart, storeMerchCart, type MerchProduct } from '../api/merch';
 import { MerchReputation } from '../api/merchReputation';
 import { MerchReputationSummary } from '../components/merch/MerchReputationSummary';
+import MerchProductGallery from '../components/merch/MerchProductGallery';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { getAnalyticsClient } from '../analytics/posthog';
 import { merchCategoryLabel, formatMerchMoney, merchLanguage } from '../utils/merch';
@@ -94,7 +95,7 @@ export default function MerchProductPage() {
     <Box component="main" py={{ xs: 2, md: 5 }}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={4} alignItems="flex-start">
         <Box sx={{ width: { xs: '100%', md: '55%' } }}>
-          {product.images?.[0] ? <Box component="img" src={resolveMerchImageUrl(product.images[0].url)} alt={product.images[0].altText} sx={{ display: 'block', width: '100%', maxHeight: 620, objectFit: 'contain', borderRadius: 3, bgcolor: 'background.paper' }} /> : <Alert severity="info">{language === 'en' ? 'Image pending review.' : 'Imagen pendiente de revisión.'}</Alert>}
+          <MerchProductGallery images={product.images ?? []} language={language} />
         </Box>
         <Stack spacing={2.5} sx={{ width: { xs: '100%', md: '45%' } }}>
           <Button component={RouterLink} to={`/tienda/${storeSlug}`} sx={{ alignSelf: 'flex-start' }}>← {product.storeName ?? storeSlug}</Button>
@@ -105,6 +106,7 @@ export default function MerchProductPage() {
             {product.availabilityMode === 'made_to_order' && <Chip color="info" label={language === 'en' ? 'Made to order' : 'Hecho bajo pedido'} />}
           </Stack>
           <Typography variant="h5">{selectedVariant ? formatMerchMoney(selectedVariant.priceMinor, selectedVariant.currency, language === 'en' ? 'en-US' : 'es-EC') : '—'}</Typography>
+          {product.availabilityMode === 'made_to_order' && product.leadTimeDays && <Typography>{language === 'en' ? `Made for you in about ${product.leadTimeDays} days, plus delivery.` : `Se hace para ti en unos ${product.leadTimeDays} días, más la entrega.`}</Typography>}
           <MarkdownText>{product.description}</MarkdownText>
           {productReputation.data && <Card variant="outlined"><CardContent><MerchReputationSummary summary={productReputation.data} compact /><Button component={RouterLink} to={`/merch/productos/${product.id}`} size="small">{language === 'en' ? 'Product reviews' : 'Valoraciones del producto'}</Button></CardContent></Card>}
           {storeReputation.data && <Card variant="outlined"><CardContent><MerchReputationSummary summary={storeReputation.data} compact /><Button component={RouterLink} to={`/merch/tiendas/${product.storeId}`} size="small">{language === 'en' ? 'Store reputation' : 'Reputación de la tienda'}</Button></CardContent></Card>}
