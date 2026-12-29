@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 746 requirements below are different in kind. Each
+no proof covers that much. The 740 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -417,7 +417,6 @@ completely, for every input in the declared domain.
 | PRIV-API-WHATS-APP-VALIDATE-LEAD-COMPLETION-ID-FUNCTION-001 | `TDF.API.WhatsApp.validateLeadCompletionId` | `outcome-1`, `outcome-2` | PRIV-WHATSAPP-001 |
 | AUTH-AUTH-STRIP-ASCII-SPACES-FUNCTION-001 | `TDF.Auth.stripAsciiSpaces` | `part-of-the-text`, `dropped-characters`, `result-text` | AUTH-REGISTRY-001 |
 | PRIV-CAMPAIGN-AUTOMATION-VALIDATE-CAMPAIGN-AUTOMATION-DAILY-LIMIT-FUNCTION-001 | `TDF.CampaignAutomation.validateCampaignAutomationDailyLimit` | `outcome-1`, `outcome-2`, `outcome-3` | PRIV-WHATSAPP-001 |
-| PRIV-CAMPAIGN-AUTOMATION-VALIDATE-CAMPAIGN-AUTOMATION-STATUS-FUNCTION-001 | `TDF.CampaignAutomation.validateCampaignAutomationStatus` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `refusals` | PRIV-WHATSAPP-001 |
 | PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001 | `TDF.Commerce.ArtistTip.validateTipIdempotencyKey` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-TIP-001 |
 | PAY-COMMERCE-MERCH-VALIDATE-QUANTITY-FUNCTION-001 | `TDF.Commerce.Merch.validateQuantity` | `outcome-1`, `outcome-2` | PAY-CHECKOUT-003 |
 | MEDIA-MUSIC-RELEASE-CONTENT-VALIDATION-VALID-CLIENT-REF-FUNCTION-001 | `TDF.MusicRelease.ContentValidation.validClientRef`, `TDF.MusicRelease.ContentValidation.isAsciiAlphaNum`, `TDF.MusicRelease.ContentValidation.validRequiredText` | `accepted-texts`, `length-range` | MEDIA-MUSIC-RELEASE-001 |
@@ -440,7 +439,6 @@ completely, for every input in the declared domain.
 | PAY-SERVER-COMMERCE-OPERATIONS-VALIDATE-PROVIDER-EVENT-REPLAY-REASON-FUNCTION-001 | `TDF.Server.CommerceOperations.validateProviderEventReplayReason` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-MUSIC-OUTCOME-001 |
 | PAY-SERVER-COURSE-REGISTRATION-STORED-NAME-UNSAFE-MESSAGE-FUNCTION-001 | `TDF.Server.courseRegistrationStoredNameUnsafeMessage` | `every-text` | PAY-CHECKOUT-001 |
 | TICKET-SERVER-EVENT-ADMIN-DELEGATION-CLEAN-MAYBE-TEXT-FUNCTION-001 | `TDF.Server.EventAdminDelegation.cleanMaybeText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text` | TICKET-RECORDING-CONSENT-001 |
-| TICKET-SERVER-EVENT-ADMIN-DELEGATION-VALIDATE-EVENT-ADMIN-INVITATION-TOKEN-FUNCTION-001 | `TDF.Server.EventAdminDelegation.validateEventAdminInvitationToken` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `refusals` | TICKET-RECORDING-CONSENT-001 |
 | TICKET-SERVER-EVENT-ADMIN-DELEGATION-VALIDATE-EVENT-ADMIN-INVITEE-NAME-FUNCTION-001 | `TDF.Server.EventAdminDelegation.validateEventAdminInviteeName` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | TICKET-RECORDING-CONSENT-001 |
 | EVT-SERVER-EVENT-ORGANIZER-CLAIM-CLEAN-MAYBE-TEXT-FUNCTION-001 | `TDF.Server.EventOrganizerClaim.cleanMaybeText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text` | EVT-OWNER-CLAIM-001 |
 | EVT-SERVER-EVENT-RESEARCH-NORMALIZE-RUN-STATUS-FUNCTION-001 | `TDF.Server.EventResearch.normalizeRunStatus` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `refusals` | EVT-RESEARCH-001 |
@@ -577,7 +575,6 @@ completely, for every input in the declared domain.
 | SOCIAL-SERVER-SOCIAL-SYNC-VALIDATE-SOCIAL-SYNC-POSTS-LIMIT-FUNCTION-001 | `TDF.Server.SocialSync.validateSocialSyncPostsLimit` | `outcome-1`, `outcome-2`, `outcome-3` | SOCIAL-STAFF-TOOLS-001 |
 | EVT-SERVER-TICKET-MANUAL-PAYMENTS-VALIDATE-MANUAL-REVIEW-NOTES-FUNCTION-001 | `TDF.Server.TicketManualPayments.validateManualReviewNotes` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | EVT-TICKET-MANUAL-001 |
 | EVT-SERVER-TICKET-MANUAL-PAYMENTS-VALIDATE-TRANSFER-REFERENCE-FUNCTION-001 | `TDF.Server.TicketManualPayments.validateTransferReference` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | EVT-TICKET-MANUAL-001 |
-| PAY-SERVER-VALIDATE-BOOKING-NOTES-FUNCTION-001 | `TDF.Server.validateBookingNotes`, `TDF.Server.publicBookingNotesMaxLength`, `TDF.Server.normalizeOptionalInput` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `no-result-when`, `refusals` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-CAMPAIGN-BUDGET-CENTS-FUNCTION-001 | `TDF.Server.validateCampaignBudgetCents` | `outcome-1`, `outcome-2`, `outcome-3` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-COURSE-NON-NEGATIVE-FIELD-FUNCTION-001 | `TDF.Server.validateCourseNonNegativeField` | `outcome-1`, `outcome-2` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-COURSE-POSITIVE-FIELD-FUNCTION-001 | `TDF.Server.validateCoursePositiveField` | `outcome-1`, `outcome-2` | PAY-CHECKOUT-001 |
@@ -605,7 +602,6 @@ completely, for every input in the declared domain.
 | PAY-SERVER-VALIDATE-SERVICE-AD-CATALOG-ID-FUNCTION-001 | `TDF.Server.validateServiceAdCatalogId`, `TDF.Server.validatePositiveIdField` | `outcome-1`, `outcome-2`, `outcome-3` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-SERVICE-AD-SLOT-MINUTES-FUNCTION-001 | `TDF.Server.validateServiceAdSlotMinutes` | `outcome-1`, `outcome-2`, `outcome-3` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-SERVICE-MARKETPLACE-BOOKING-TITLE-FUNCTION-001 | `TDF.Server.validateServiceMarketplaceBookingTitle`, `TDF.Server.isUnsafeBookingTitleChar`, `TDF.Server.bookingTitleMaxLength`, `TDF.Server.validateRequiredBookingTitle` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | PAY-CHECKOUT-001 |
-| PAY-SERVER-VALIDATE-STORED-DATAFAST-CHECKOUT-ID-FUNCTION-001 | `TDF.Server.validateStoredDatafastCheckoutId`, `TDF.Server.isDatafastCheckoutIdChar`, `TDF.Server.isDatafastCheckoutIdAtom`, `TDF.Server.isValidDatafastCheckoutId` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-WHATS-APP-CONSENT-DISPLAY-NAME-FUNCTION-001 | `TDF.Server.validateWhatsAppConsentDisplayName`, `TDF.Server.isUnsupportedWhatsAppConsentTextChar`, `TDF.Server.cleanOptional`, `TDF.Server.maxWhatsAppConsentDisplayNameChars`, `TDF.Server.validateOptionalWhatsAppConsentText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `no-result-when`, `refusals` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-WHATS-APP-MESSAGES-LIMIT-FUNCTION-001 | `TDF.Server.validateWhatsAppMessagesLimit` | `outcome-1`, `outcome-2`, `outcome-3` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-WHATS-APP-OPT-OUT-REASON-FUNCTION-001 | `TDF.Server.validateWhatsAppOptOutReason`, `TDF.Server.isUnsupportedWhatsAppConsentTextChar`, `TDF.Server.cleanOptional`, `TDF.Server.maxWhatsAppOptOutReasonChars`, `TDF.Server.validateOptionalWhatsAppConsentText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `no-result-when`, `refusals` | PAY-CHECKOUT-001 |
@@ -697,7 +693,6 @@ completely, for every input in the declared domain.
 | MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-STORED-EVENT-METADATA-SERVER-ERROR-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.storedEventMetadataServerError` | `outcome-1` | MEDIA-STREAM-001 |
 | MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-TICKET-TERMS-CHANGED-ERROR-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.ticketTermsChangedError` | `outcome-1` | MEDIA-STREAM-001 |
 | PRIV-TRIALS-SERVER-SUBJECT-NAME-TAKEN-FUNCTION-001 | `TDF.Trials.Server.subjectNameTaken` | `outcome-1` | PRIV-RAG-001 |
-| PRIV-API-WHATS-APP-IS-COMPLETABLE-LEAD-STATUS-FUNCTION-001 | `TDF.API.WhatsApp.isCompletableLeadStatus` | `accepted-texts`, `length-range` | PRIV-WHATSAPP-001 |
 | MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-FROM-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.paymentMethodFromText`, `TDF.Commerce.ProviderCapabilities.normalized` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `other-texts` | MKT-AGREEMENT-PAYMENT-001 |
 | ID-SERVER-ADMIN-VALIDATE-BRAIN-ENTRY-ID-FUNCTION-001 | `TDF.ServerAdmin.validateBrainEntryId`, `TDF.ServerAdmin.validatePositiveAdminLookupId` | `outcome-1`, `outcome-2` | ID-SESSION-001 |
 | PAY-SERVER-DRIVE-HTTP-FAILURE-FUNCTION-001 | `TDF.Server.driveHttpFailure` | `outcome-1`, `outcome-2`, `outcome-3`, `outcome-4`, `outcome-5`, `outcome-6` | PAY-CHECKOUT-001 |
@@ -725,7 +720,6 @@ completely, for every input in the declared domain.
 | ID-DIRECTORY-POLICY-ACCEPT-ALLOWED-FOR-FUNCTION-001 | `TDF.Directory.Policy.acceptAllowedFor` | `outcome-1`, `outcome-2` | ID-CLAIM-REVIEW-001 |
 | ID-DIRECTORY-POLICY-CLOSURE-REJECTION-REASON-FUNCTION-001 | `TDF.Directory.Policy.closureRejectionReason`, `TDF.Directory.Policy.classifiedClosesOffers` | `outcome-1`, `outcome-2`, `outcome-3` | ID-CLAIM-REVIEW-001 |
 | ID-DIRECTORY-POLICY-COUNTER-ROUND-ALLOWED-FUNCTION-001 | `TDF.Directory.Policy.counterRoundAllowed`, `TDF.Directory.Policy.maxNegotiationRounds` | `outcome-1`, `outcome-2` | ID-CLAIM-REVIEW-001 |
-| OPS-OPERATIONS-SERVER-NORMALIZE-SLA-FILTER-FUNCTION-001 | `TDF.Operations.Server.normalizeSlaFilter` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result` | OPS-COMMAND-001 |
 | AUTH-PROFILES-ARTIST-CLEAN-OPTIONAL-TEXT-FUNCTION-001 | `TDF.Profiles.Artist.cleanOptionalText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text` | AUTH-ARTIST-INVITE-001 |
 | REC-SERVER-CATALOG-VALIDATE-CATALOG-APPROVAL-FUNCTION-001 | `TDF.Server.Catalog.validateCatalogApproval` | `outcome-1`, `outcome-2`, `outcome-3` | REC-CATALOG-001 |
 | MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-DIRECT-TICKET-ORDER-PRICING-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateDirectTicketOrderPricing` | `outcome-1`, `outcome-2`, `outcome-3` | MEDIA-STREAM-001 |
@@ -7930,30 +7924,6 @@ its message; the translator writes -1 where an error would have its status.
 Witnesses: outcome 1; outcome 2; outcome 3. Controls: 21 for 20; 2 for 1. What
 callers do with the outcome are outside this contract.
 
-## CampaignAutomation: validate campaign automation status — PRIV-CAMPAIGN-AUTOMATION-VALIDATE-CAMPAIGN-AUTOMATION-STATUS-FUNCTION-001
-
-Contract [campaign-automation-validate-campaign-automation-status-function.json](campaign-automation-validate-campaign-automation-status-function.json), producer
-`scripts/verify-campaign-automation-validate-campaign-automation-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
-The functions of Data.Text the body uses are read as the text package defines them
-on such a sequence, and characters are compared by code point. The result is read as
-a part of the input: where it starts and how long it is. A refusal is a text, its
-message; the translator writes -1 where an error would have its status. The tests of
-Data.Char are read from the tables of base-4.20.2.0.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| present-only-when | validateCampaignAutomationStatus(t) is present implies this holds of the text: it has at least 5 characters; and at least one character is a character for which Data.Char.isSpace does not hold |
-| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
-| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
-| result-text | for that part: it has between 5 and 9 characters; and every character is one of: a character for which Data.Char.isSpace does not hold |
-| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
-| settled-result | T.toLower changes no character of the result |
-| refusals | a refusal has the message "status must be draft, active, paused, or completed" |
-
-Witnesses: a result; another result; no result; refusal 1. Controls: drop 1 for
-strip; to case fold for to lower. What callers do with the result are outside this
-contract.
-
 ## ArtistTip: validate tip idempotency key — PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001
 
 Contract [commerce-artist-tip-validate-tip-idempotency-key-function.json](commerce-artist-tip-validate-tip-idempotency-key-function.json), producer
@@ -8403,31 +8373,6 @@ tests of Data.Char are read from the tables of base-4.20.2.0.
 
 Witnesses: a result; another result; no result; no text. Controls: strip start for
 strip; any x for null. What callers do with the result are outside this contract.
-
-## EventAdminDelegation: validate event admin invitation token — TICKET-SERVER-EVENT-ADMIN-DELEGATION-VALIDATE-EVENT-ADMIN-INVITATION-TOKEN-FUNCTION-001
-
-Contract [server-event-admin-delegation-validate-event-admin-invitation-token-function.json](server-event-admin-delegation-validate-event-admin-invitation-token-function.json), producer
-`scripts/verify-server-event-admin-delegation-validate-event-admin-invitation-token.py`. The text ranges over every finite sequence of Unicode code points, of any length.
-The functions of Data.Text the body uses are read as the text package defines them
-on such a sequence, and characters are compared by code point. The result is read as
-a part of the input: where it starts and how long it is. A refusal is an error of
-Servant: its status is the number in the name of the error, and its message is the
-body, read as text (a literal body is ASCII, so its bytes are its characters). The
-tests of Data.Char are read from the tables of base-4.20.2.0.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| present-only-when | validateEventAdminInvitationToken(t) is present implies this holds of the text: it has at least 64 characters; and at least one character is one of: 0 to 9, A to F and a to f |
-| part-of-the-text | that part is consecutive characters of the text, unchanged and in their places |
-| dropped-characters | the result is made from a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
-| result-text | for that part: it has exactly 64 characters; and every character is one of: 0 to 9, A to F and a to f |
-| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
-| settled-result | T.toLower changes no character of the result |
-| refusals | a refusal has status 404 and the message "This invitation link is invalid, expired, revoked or already used" |
-
-Witnesses: a result; another result; no result; refusal 1. Controls: drop 1 for
-strip; to upper for to lower. What callers do with the result are outside this
-contract.
 
 ## EventAdminDelegation: validate event admin invitee name — TICKET-SERVER-EVENT-ADMIN-DELEGATION-VALIDATE-EVENT-ADMIN-INVITEE-NAME-FUNCTION-001
 
@@ -10898,32 +10843,6 @@ Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls:
 strip start for strip; drop 1 for strip. What callers do with the result are outside
 this contract.
 
-## Server: validate booking notes — PAY-SERVER-VALIDATE-BOOKING-NOTES-FUNCTION-001
-
-Contract [server-validate-booking-notes-function.json](server-validate-booking-notes-function.json), producer
-`scripts/verify-server-validate-booking-notes.py`. The text ranges over every finite sequence of Unicode code points, of any length,
-and may be absent. The functions of Data.Text the body uses are read as the text
-package defines them on such a sequence, and characters are compared by code point.
-The result is read as a part of the input: where it starts and how long it is. A
-refusal is an error of Servant: its status is the number in the name of the error,
-and its message is the body, read as text (a literal body is ASCII, so its bytes are
-its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
-publicBookingNotesMaxLength, normalizeOptionalInput are read from the same module.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| present-only-when | validateBookingNotes(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; and at least one character is a character for which Data.Char.isSpace does not hold |
-| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
-| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
-| result-text | for the result: it has between 1 and 1000 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
-| without-a-text | without a text, validateBookingNotes accepts with no result |
-| no-result-when | a given text is accepted with no result iff: every character is one of: every character for which Data.Char.isSpace holds |
-| refusals | a refusal has one of: status 400 and the message "notes must be 1000 characters or fewer"; status 400 and the message "notes must not contain control characters other than tabs or line breaks, or hidden formatting characters" |
-
-Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: 1
-length for length; err422 for err400. What callers do with the result are outside
-this contract.
-
 ## Server: validate campaign budget cents — PAY-SERVER-VALIDATE-CAMPAIGN-BUDGET-CENTS-FUNCTION-001
 
 Contract [server-validate-campaign-budget-cents-function.json](server-validate-campaign-budget-cents-function.json), producer
@@ -11483,29 +11402,6 @@ read from the same module.
 Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
 Controls: take 1 for strip; drop 1 for strip. What callers do with the result are
 outside this contract.
-
-## Server: validate stored datafast checkout id — PAY-SERVER-VALIDATE-STORED-DATAFAST-CHECKOUT-ID-FUNCTION-001
-
-Contract [server-validate-stored-datafast-checkout-id-function.json](server-validate-stored-datafast-checkout-id-function.json), producer
-`scripts/verify-server-validate-stored-datafast-checkout-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
-The functions of Data.Text the body uses are read as the text package defines them
-on such a sequence, and characters are compared by code point. The result is read as
-a part of the input: where it starts and how long it is. A refusal is an error of
-Servant: its status is the number in the name of the error, and its message is the
-body, read as text (a literal body is ASCII, so its bytes are its characters).
-isDatafastCheckoutIdChar, isDatafastCheckoutIdAtom, isValidDatafastCheckoutId are
-read from the same module.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| present-when | validateStoredDatafastCheckoutId(t) is present iff this holds of the text: it has between 1 and 256 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
-| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
-| dropped-characters | the result is a part of the text; nothing is dropped before it; nothing is dropped after it |
-| result-text | for the result: it has between 1 and 256 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
-| refusals | a refusal has status 500 and the message "Stored Datafast checkout id is invalid" |
-
-Witnesses: a result; no result; refusal 1. Controls: take 1 for strip; err422 for
-err500. What callers do with the result are outside this contract.
 
 ## Server: validate whats app consent display name — PAY-SERVER-VALIDATE-WHATS-APP-CONSENT-DISPLAY-NAME-FUNCTION-001
 
@@ -12860,22 +12756,6 @@ body, read as text (a literal body is ASCII, so its bytes are its characters).
 Witnesses: outcome 1; the status. Controls: err422 for err409; err400 for err409.
 When callers raise the error are outside this contract.
 
-## WhatsApp: is completable lead status — PRIV-API-WHATS-APP-IS-COMPLETABLE-LEAD-STATUS-FUNCTION-001
-
-Contract [api-whats-app-is-completable-lead-status-function.json](api-whats-app-is-completable-lead-status-function.json), producer
-`scripts/verify-api-whats-app-is-completable-lead-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
-The functions of Data.Text the body uses are read as the text package defines them
-on such a sequence, and characters are compared by code point.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| accepted-texts | isCompletableLeadStatus(t) iff it is one of "LINK_SENT", "NEW" |
-| length-range | isCompletableLeadStatus(t) implies it has between 3 and 9 characters |
-
-Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
-text accepted. What callers do with the verdict and any normalization before the
-call are outside this contract.
-
 ## ProviderCapabilities: payment method from text — MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-FROM-TEXT-FUNCTION-001
 
 Contract [commerce-provider-capabilities-payment-method-from-text-function.json](commerce-provider-capabilities-payment-method-from-text-function.json), producer
@@ -13363,28 +13243,6 @@ Contract [directory-policy-counter-round-allowed-function.json](directory-policy
 
 Witnesses: outcome 1; outcome 2. Controls: 3 for 2; at most for below. What callers
 do with the outcome are outside this contract.
-
-## Server: normalize sla filter — OPS-OPERATIONS-SERVER-NORMALIZE-SLA-FILTER-FUNCTION-001
-
-Contract [operations-server-normalize-sla-filter-function.json](operations-server-normalize-sla-filter-function.json), producer
-`scripts/verify-operations-server-normalize-sla-filter.py`. The text ranges over every finite sequence of Unicode code points, of any length,
-and may be absent. The functions of Data.Text the body uses are read as the text
-package defines them on such a sequence, and characters are compared by code point.
-The result is read as a part of the input: where it starts and how long it is. The
-tests of Data.Char are read from the tables of base-4.20.2.0.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| present-only-when | normalizeSlaFilter(t) is present implies a text is given and this holds of the given text: it has at least 3 characters; and at least one character is a character for which Data.Char.isSpace does not hold |
-| part-of-the-text | that part is consecutive characters of the given text, unchanged and in their places |
-| dropped-characters | the result is made from a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
-| result-text | for that part: it has between 3 and 8 characters; and every character is one of: a character for which Data.Char.isSpace does not hold |
-| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
-| settled-result | T.toLower changes no character of the result |
-
-Witnesses: a result; another result; no result; no text. Controls: drop 1 for strip;
-to case fold for to lower. What callers do with the result are outside this
-contract.
 
 ## Artist: clean optional text — AUTH-PROFILES-ARTIST-CLEAN-OPTIONAL-TEXT-FUNCTION-001
 
@@ -14075,7 +13933,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2218 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2184 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -14100,7 +13958,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 746 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 740 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

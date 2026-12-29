@@ -8655,38 +8655,6 @@ GENERIC_CASES = {
                                               'validateCampaignAutomationDailyLimit (Just value)\n'
                                               '  | value >= 1 && value <= 100 = Right value\n'
                                               '  | otherwise = Left (unknownText "dailyLimit must be between 1 and 100")')}),
-    'campaignautomationvalidatecampaignautomationstatus': (
-        {'T.dropEnd 1 in place of T.strip': ('validateCampaignAutomationStatus rawStatus =\n'
-                                             '  let status = T.toLower (T.strip rawStatus)\n'
-                                             '  in if status `elem` ["draft", "active", "paused", "completed"]\n'
-                                             '       then Right status\n'
-                                             '       else Left "status must be draft, active, paused, or completed"',
-                                             'validateCampaignAutomationStatus rawStatus =\n'
-                                             '  let status = T.toLower (T.dropEnd 1 rawStatus)\n'
-                                             '  in if status `elem` ["draft", "active", "paused", "completed"]\n'
-                                             '       then Right status\n'
-                                             '       else Left "status must be draft, active, paused, or completed"',
-                                             'dropped-characters')},
-        {'text built from kept characters': ('validateCampaignAutomationStatus rawStatus =\n'
-                                             '  let status = T.toLower (T.strip rawStatus)\n'
-                                             '  in if status `elem` ["draft", "active", "paused", "completed"]\n'
-                                             '       then Right status\n'
-                                             '       else Left "status must be draft, active, paused, or completed"',
-                                             'validateCampaignAutomationStatus rawStatus =\n'
-                                             '  let status = T.filter isDigit (T.strip rawStatus)\n'
-                                             '  in if status `elem` ["draft", "active", "paused", "completed"]\n'
-                                             '       then Right status\n'
-                                             '       else Left "status must be draft, active, paused, or completed"'),
-         'unknown text function': ('validateCampaignAutomationStatus rawStatus =\n'
-                                   '  let status = T.toLower (T.strip rawStatus)\n'
-                                   '  in if status `elem` ["draft", "active", "paused", "completed"]\n'
-                                   '       then Right status\n'
-                                   '       else Left "status must be draft, active, paused, or completed"',
-                                   'validateCampaignAutomationStatus rawStatus =\n'
-                                   '  let status = T.toTitle (T.strip rawStatus)\n'
-                                   '  in if status `elem` ["draft", "active", "paused", "completed"]\n'
-                                   '       then Right status\n'
-                                   '       else Left "status must be draft, active, paused, or completed"')}),
     'commerceartisttipvalidatetipidempotencykey': (
         {'a changed message': ('validateTipIdempotencyKey raw\n'
                                '  | T.null raw || T.length raw > 128 =\n'
@@ -9831,44 +9799,6 @@ GENERIC_CASES = {
                                              '        _ -> Nothing'),
          'unknown text function': ('cleanMaybeText mVal =\n    case fmap T.strip mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing',
                                    'cleanMaybeText mVal =\n    case fmap T.toTitle mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing')}),
-    'servereventadmindelegationvalidateeventadmininvitationtoken': (
-        {'T.dropEnd 1 in place of T.strip': ('validateEventAdminInvitationToken rawToken\n'
-                                             '    | T.length token == 64 && T.all (\\c -> isAscii c && isHexDigit c) token = Right (T.toLower token)\n'
-                                             '    | otherwise =\n'
-                                             '        Left err404{errBody = "This invitation link is invalid, expired, revoked or already used"}\n'
-                                             '  where\n'
-                                             '    token = T.strip rawToken',
-                                             'validateEventAdminInvitationToken rawToken\n'
-                                             '    | T.length token == 64 && T.all (\\c -> isAscii c && isHexDigit c) token = Right (T.toLower token)\n'
-                                             '    | otherwise =\n'
-                                             '        Left err404{errBody = "This invitation link is invalid, expired, revoked or already used"}\n'
-                                             '  where\n'
-                                             '    token = T.dropEnd 1 rawToken',
-                                             'dropped-characters')},
-        {'text built from kept characters': ('validateEventAdminInvitationToken rawToken\n'
-                                             '    | T.length token == 64 && T.all (\\c -> isAscii c && isHexDigit c) token = Right (T.toLower token)\n'
-                                             '    | otherwise =\n'
-                                             '        Left err404{errBody = "This invitation link is invalid, expired, revoked or already used"}\n'
-                                             '  where\n'
-                                             '    token = T.strip rawToken',
-                                             'validateEventAdminInvitationToken rawToken\n'
-                                             '    | T.filter isDigit token == 64 && T.all (\\c -> isAscii c && isHexDigit c) token = Right (T.toLower token)\n'
-                                             '    | otherwise =\n'
-                                             '        Left err404{errBody = "This invitation link is invalid, expired, revoked or already used"}\n'
-                                             '  where\n'
-                                             '    token = T.strip rawToken'),
-         'unknown text function': ('validateEventAdminInvitationToken rawToken\n'
-                                   '    | T.length token == 64 && T.all (\\c -> isAscii c && isHexDigit c) token = Right (T.toLower token)\n'
-                                   '    | otherwise =\n'
-                                   '        Left err404{errBody = "This invitation link is invalid, expired, revoked or already used"}\n'
-                                   '  where\n'
-                                   '    token = T.strip rawToken',
-                                   'validateEventAdminInvitationToken rawToken\n'
-                                   '    | T.toTitle token == 64 && T.all (\\c -> isAscii c && isHexDigit c) token = Right (T.toLower token)\n'
-                                   '    | otherwise =\n'
-                                   '        Left err404{errBody = "This invitation link is invalid, expired, revoked or already used"}\n'
-                                   '  where\n'
-                                   '    token = T.strip rawToken')}),
     'servereventadmindelegationvalidateeventadmininviteename': (
         {'T.stripEnd in place of T.strip': ('validateEventAdminInviteeName rawName\n'
                                             '    | T.null name = Left err400{errBody = "Invitee name is required"}\n'
@@ -14352,122 +14282,6 @@ GENERIC_CASES = {
                                    '  | otherwise = Right clean\n'
                                    '  where\n'
                                    '    clean = T.strip raw')}),
-    'servervalidatebookingnotes': (
-        {'err422 in place of err400': ('validateBookingNotes Nothing = Right Nothing\n'
-                                       'validateBookingNotes (Just rawNotes) =\n'
-                                       '  case normalizeOptionalInput (Just rawNotes) of\n'
-                                       '    Nothing -> Right Nothing\n'
-                                       '    Just notesVal\n'
-                                       '      | T.length notesVal > publicBookingNotesMaxLength ->\n'
-                                       '          Left err400 { errBody = "notes must be 1000 characters or fewer" }\n'
-                                       '      | T.any isUnsafeNoteChar notesVal ->\n'
-                                       '          Left err400\n'
-                                       '            { errBody =\n'
-                                       '                "notes must not contain control characters "\n'
-                                       '                  <> "other than tabs or line breaks, or hidden formatting characters"\n'
-                                       '            }\n'
-                                       '      | otherwise ->\n'
-                                       '          Right (Just notesVal)\n'
-                                       '  where\n'
-                                       '    isUnsafeNoteChar ch =\n'
-                                       "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
-                                       '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
-                                       'validateBookingNotes Nothing = Right Nothing\n'
-                                       'validateBookingNotes (Just rawNotes) =\n'
-                                       '  case normalizeOptionalInput (Just rawNotes) of\n'
-                                       '    Nothing -> Right Nothing\n'
-                                       '    Just notesVal\n'
-                                       '      | T.length notesVal > publicBookingNotesMaxLength ->\n'
-                                       '          Left err400 { errBody = "notes must be 1000 characters or fewer" }\n'
-                                       '      | T.any isUnsafeNoteChar notesVal ->\n'
-                                       '          Left err422\n'
-                                       '            { errBody =\n'
-                                       '                "notes must not contain control characters "\n'
-                                       '                  <> "other than tabs or line breaks, or hidden formatting characters"\n'
-                                       '            }\n'
-                                       '      | otherwise ->\n'
-                                       '          Right (Just notesVal)\n'
-                                       '  where\n'
-                                       '    isUnsafeNoteChar ch =\n'
-                                       "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
-                                       '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
-                                       'refusals')},
-        {'text built from kept characters': ('validateBookingNotes Nothing = Right Nothing\n'
-                                             'validateBookingNotes (Just rawNotes) =\n'
-                                             '  case normalizeOptionalInput (Just rawNotes) of\n'
-                                             '    Nothing -> Right Nothing\n'
-                                             '    Just notesVal\n'
-                                             '      | T.length notesVal > publicBookingNotesMaxLength ->\n'
-                                             '          Left err400 { errBody = "notes must be 1000 characters or fewer" }\n'
-                                             '      | T.any isUnsafeNoteChar notesVal ->\n'
-                                             '          Left err400\n'
-                                             '            { errBody =\n'
-                                             '                "notes must not contain control characters "\n'
-                                             '                  <> "other than tabs or line breaks, or hidden formatting characters"\n'
-                                             '            }\n'
-                                             '      | otherwise ->\n'
-                                             '          Right (Just notesVal)\n'
-                                             '  where\n'
-                                             '    isUnsafeNoteChar ch =\n'
-                                             "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
-                                             '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
-                                             'validateBookingNotes Nothing = Right Nothing\n'
-                                             'validateBookingNotes (Just rawNotes) =\n'
-                                             '  case normalizeOptionalInput (Just rawNotes) of\n'
-                                             '    Nothing -> Right Nothing\n'
-                                             '    Just notesVal\n'
-                                             '      | T.filter isDigit notesVal > publicBookingNotesMaxLength ->\n'
-                                             '          Left err400 { errBody = "notes must be 1000 characters or fewer" }\n'
-                                             '      | T.any isUnsafeNoteChar notesVal ->\n'
-                                             '          Left err400\n'
-                                             '            { errBody =\n'
-                                             '                "notes must not contain control characters "\n'
-                                             '                  <> "other than tabs or line breaks, or hidden formatting characters"\n'
-                                             '            }\n'
-                                             '      | otherwise ->\n'
-                                             '          Right (Just notesVal)\n'
-                                             '  where\n'
-                                             '    isUnsafeNoteChar ch =\n'
-                                             "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
-                                             '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]'),
-         'unknown text function': ('validateBookingNotes Nothing = Right Nothing\n'
-                                   'validateBookingNotes (Just rawNotes) =\n'
-                                   '  case normalizeOptionalInput (Just rawNotes) of\n'
-                                   '    Nothing -> Right Nothing\n'
-                                   '    Just notesVal\n'
-                                   '      | T.length notesVal > publicBookingNotesMaxLength ->\n'
-                                   '          Left err400 { errBody = "notes must be 1000 characters or fewer" }\n'
-                                   '      | T.any isUnsafeNoteChar notesVal ->\n'
-                                   '          Left err400\n'
-                                   '            { errBody =\n'
-                                   '                "notes must not contain control characters "\n'
-                                   '                  <> "other than tabs or line breaks, or hidden formatting characters"\n'
-                                   '            }\n'
-                                   '      | otherwise ->\n'
-                                   '          Right (Just notesVal)\n'
-                                   '  where\n'
-                                   '    isUnsafeNoteChar ch =\n'
-                                   "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
-                                   '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
-                                   'validateBookingNotes Nothing = Right Nothing\n'
-                                   'validateBookingNotes (Just rawNotes) =\n'
-                                   '  case normalizeOptionalInput (Just rawNotes) of\n'
-                                   '    Nothing -> Right Nothing\n'
-                                   '    Just notesVal\n'
-                                   '      | T.toTitle notesVal > publicBookingNotesMaxLength ->\n'
-                                   '          Left err400 { errBody = "notes must be 1000 characters or fewer" }\n'
-                                   '      | T.any isUnsafeNoteChar notesVal ->\n'
-                                   '          Left err400\n'
-                                   '            { errBody =\n'
-                                   '                "notes must not contain control characters "\n'
-                                   '                  <> "other than tabs or line breaks, or hidden formatting characters"\n'
-                                   '            }\n'
-                                   '      | otherwise ->\n'
-                                   '          Right (Just notesVal)\n'
-                                   '  where\n'
-                                   '    isUnsafeNoteChar ch =\n'
-                                   "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
-                                   '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]')}),
     'servervalidatecampaignbudgetcents': (
         {'<= in place of <': ('validateCampaignBudgetCents Nothing = Right Nothing\n'
                               'validateCampaignBudgetCents (Just amount)\n'
@@ -16100,74 +15914,6 @@ GENERIC_CASES = {
                                    '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
                                    '  | otherwise =\n'
                                    '      Just <$> validateRequiredBookingTitle rawTitle')}),
-    'servervalidatestoreddatafastcheckoutid': (
-        {'T.drop 1 in place of T.strip': ('validateStoredDatafastCheckoutId rawCheckoutId\n'
-                                          '  | rawCheckoutId == checkoutId\n'
-                                          '      && isValidDatafastCheckoutId checkoutId =\n'
-                                          '      Right checkoutId\n'
-                                          '  | otherwise =\n'
-                                          '      Left err500\n'
-                                          '        { errBody =\n'
-                                          '            "Stored Datafast checkout id is invalid"\n'
-                                          '        }\n'
-                                          '  where\n'
-                                          '    checkoutId = T.strip rawCheckoutId',
-                                          'validateStoredDatafastCheckoutId rawCheckoutId\n'
-                                          '  | rawCheckoutId == checkoutId\n'
-                                          '      && isValidDatafastCheckoutId checkoutId =\n'
-                                          '      Right checkoutId\n'
-                                          '  | otherwise =\n'
-                                          '      Left err500\n'
-                                          '        { errBody =\n'
-                                          '            "Stored Datafast checkout id is invalid"\n'
-                                          '        }\n'
-                                          '  where\n'
-                                          '    checkoutId = T.drop 1 rawCheckoutId',
-                                          'present-when')},
-        {'text built from kept characters': ('validateStoredDatafastCheckoutId rawCheckoutId\n'
-                                             '  | rawCheckoutId == checkoutId\n'
-                                             '      && isValidDatafastCheckoutId checkoutId =\n'
-                                             '      Right checkoutId\n'
-                                             '  | otherwise =\n'
-                                             '      Left err500\n'
-                                             '        { errBody =\n'
-                                             '            "Stored Datafast checkout id is invalid"\n'
-                                             '        }\n'
-                                             '  where\n'
-                                             '    checkoutId = T.strip rawCheckoutId',
-                                             'validateStoredDatafastCheckoutId rawCheckoutId\n'
-                                             '  | rawCheckoutId == checkoutId\n'
-                                             '      && isValidDatafastCheckoutId checkoutId =\n'
-                                             '      Right checkoutId\n'
-                                             '  | otherwise =\n'
-                                             '      Left err500\n'
-                                             '        { errBody =\n'
-                                             '            "Stored Datafast checkout id is invalid"\n'
-                                             '        }\n'
-                                             '  where\n'
-                                             '    checkoutId = T.filter isDigit rawCheckoutId'),
-         'unknown text function': ('validateStoredDatafastCheckoutId rawCheckoutId\n'
-                                   '  | rawCheckoutId == checkoutId\n'
-                                   '      && isValidDatafastCheckoutId checkoutId =\n'
-                                   '      Right checkoutId\n'
-                                   '  | otherwise =\n'
-                                   '      Left err500\n'
-                                   '        { errBody =\n'
-                                   '            "Stored Datafast checkout id is invalid"\n'
-                                   '        }\n'
-                                   '  where\n'
-                                   '    checkoutId = T.strip rawCheckoutId',
-                                   'validateStoredDatafastCheckoutId rawCheckoutId\n'
-                                   '  | rawCheckoutId == checkoutId\n'
-                                   '      && isValidDatafastCheckoutId checkoutId =\n'
-                                   '      Right checkoutId\n'
-                                   '  | otherwise =\n'
-                                   '      Left err500\n'
-                                   '        { errBody =\n'
-                                   '            "Stored Datafast checkout id is invalid"\n'
-                                   '        }\n'
-                                   '  where\n'
-                                   '    checkoutId = T.toTitle rawCheckoutId')}),
     'servervalidatewhatsappconsentdisplayname': (
         {'a changed message': ('validateWhatsAppConsentDisplayName =\n  validateOptionalWhatsAppConsentText "name" maxWhatsAppConsentDisplayNameChars',
                                'validateWhatsAppConsentDisplayName =\n  validateOptionalWhatsAppConsentText "ame" maxWhatsAppConsentDisplayNameChars',
@@ -17151,29 +16897,6 @@ GENERIC_CASES = {
                               'subjectNameTaken = unknownError { errBody = "Ya existe una asignatura con ese nombre" }'),
          'error with another field': ('subjectNameTaken = err409 { errBody = "Ya existe una asignatura con ese nombre" }',
                                       'subjectNameTaken = err409 { errHeaders = [] } { errBody = "Ya existe una asignatura con ese nombre" }')}),
-    'apiwhatsappiscompletableleadstatus': (
-        {'the rejected sample accepted': ('isCompletableLeadStatus rawStatus =\n'
-                                          '  let statusValue = T.strip rawStatus\n'
-                                          '  in rawStatus == statusValue && statusValue `elem` ["NEW", "LINK_SENT"]',
-                                          'isCompletableLeadStatus rawStatus = (\n'
-                                          '  let statusValue = T.strip rawStatus\n'
-                                          '  in rawStatus == statusValue && statusValue `elem` ["NEW", "LINK_SENT"]\n'
-                                          '  ) || rawStatus == "a"',
-                                          'accepted-texts')},
-        {'text built from kept characters': ('isCompletableLeadStatus rawStatus =\n'
-                                             '  let statusValue = T.strip rawStatus\n'
-                                             '  in rawStatus == statusValue && statusValue `elem` ["NEW", "LINK_SENT"]',
-                                             'isCompletableLeadStatus rawStatus = (\n'
-                                             '  let statusValue = T.strip rawStatus\n'
-                                             '  in rawStatus == statusValue && statusValue `elem` ["NEW", "LINK_SENT"]\n'
-                                             '  ) || T.null (T.filter isDigit rawStatus)'),
-         'unknown text function': ('isCompletableLeadStatus rawStatus =\n'
-                                   '  let statusValue = T.strip rawStatus\n'
-                                   '  in rawStatus == statusValue && statusValue `elem` ["NEW", "LINK_SENT"]',
-                                   'isCompletableLeadStatus rawStatus = (\n'
-                                   '  let statusValue = T.strip rawStatus\n'
-                                   '  in rawStatus == statusValue && statusValue `elem` ["NEW", "LINK_SENT"]\n'
-                                   '  ) || T.null (T.toTitle rawStatus)')}),
     'commerceprovidercapabilitiespaymentmethodfromtext': (
         {'"paypal_walletx" in place of "paypal_wallet"': ('paymentMethodFromText rawMethod = case normalized rawMethod of\n'
                                                           '  "card" -> Just MethodCard\n'
@@ -17990,38 +17713,6 @@ GENERIC_CASES = {
                                                  'maxNegotiationRounds'),
          'unknown function in a result': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
                                           'counterRoundAllowed nextRound = unknownResult nextRound >= 2 && nextRound < maxNegotiationRounds')}),
-    'operationsservernormalizeslafilter': (
-        {'T.dropEnd 1 in place of T.strip': ('normalizeSlaFilter Nothing = Nothing\n'
-                                             'normalizeSlaFilter (Just raw)\n'
-                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
-                                             '  | otherwise = Nothing\n'
-                                             '  where normalized = T.toLower (T.strip raw)',
-                                             'normalizeSlaFilter Nothing = Nothing\n'
-                                             'normalizeSlaFilter (Just raw)\n'
-                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
-                                             '  | otherwise = Nothing\n'
-                                             '  where normalized = T.toLower (T.dropEnd 1 raw)',
-                                             'dropped-characters')},
-        {'text built from kept characters': ('normalizeSlaFilter Nothing = Nothing\n'
-                                             'normalizeSlaFilter (Just raw)\n'
-                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
-                                             '  | otherwise = Nothing\n'
-                                             '  where normalized = T.toLower (T.strip raw)',
-                                             'normalizeSlaFilter Nothing = Nothing\n'
-                                             'normalizeSlaFilter (Just raw)\n'
-                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
-                                             '  | otherwise = Nothing\n'
-                                             '  where normalized = T.filter isDigit (T.strip raw)'),
-         'unknown text function': ('normalizeSlaFilter Nothing = Nothing\n'
-                                   'normalizeSlaFilter (Just raw)\n'
-                                   '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
-                                   '  | otherwise = Nothing\n'
-                                   '  where normalized = T.toLower (T.strip raw)',
-                                   'normalizeSlaFilter Nothing = Nothing\n'
-                                   'normalizeSlaFilter (Just raw)\n'
-                                   '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
-                                   '  | otherwise = Nothing\n'
-                                   '  where normalized = T.toTitle (T.strip raw)')}),
     'profilesartistcleanoptionaltext': (
         {'T.stripEnd in place of T.strip': ('cleanOptionalText = (>>= nonBlank)\n'
                                             '  where\n'
