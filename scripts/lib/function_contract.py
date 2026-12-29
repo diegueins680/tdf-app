@@ -17,7 +17,7 @@ import smt_suite
 
 LOW, HIGH = -2**63, 2**63 - 1
 NUMBERS = ('Int', 'Int64', 'Integer')
-RESERVED = ('max', 'min', 'not', 'otherwise', 'toInteger', 'fromInteger', 'even', 'odd', 'elem', 'div',
+RESERVED = ('max', 'min', 'not', 'otherwise', 'toInteger', 'fromInteger', 'even', 'odd', 'elem', 'div', 'maybe',
             'Just', 'Nothing', 'True', 'False', 'maxBound', 'minBound', 'Left', 'Right', 'pure', 'show')
 
 
@@ -128,6 +128,14 @@ class Module:
             for name, value in hs.categories().items():
                 if whole or '..' in constructors or name in constructors:
                     self.names[name] = value
+        # fromMaybe, isJust and isNothing are Data.Maybe's when the module imports them from it, by name
+        # or with the whole module, and defines none of them itself.
+        listed = [name.strip() for names in re.findall(r'(?m)^import +Data\.Maybe +\(([^()\n]*)\)$', self.text)
+                  for name in names.split(',')]
+        whole = re.search(r'(?m)^import +Data\.Maybe$', self.text)
+        self.names['__maybe__'] = frozenset(
+            name for name in ('fromMaybe', 'isJust', 'isNothing')
+            if (whole or name in listed) and not re.search(r'(?m)^' + name + r"\b(?!')", self.text))
         # The functions of Data.Text are read only under the qualifier T of the strict module,
         # and only when nothing else in the module is imported under that qualifier.
         self.texts = hs.Texts(self.constraints)

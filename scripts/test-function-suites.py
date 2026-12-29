@@ -350,9 +350,22 @@ class ExpressionTests(unittest.TestCase):
             'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
             'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
             'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
-            'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
             'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
-            'where binding with two parameters': source.replace(last, last + '  where\n    spare x y = x\n'),
+            'where binding on the clause line hiding a name': source.replace(last, last + '  where fallback = 1\n'),
+            'where binding defined twice': source.replace(last, last + '  where\n    spare = 1\n    spare = 2\n'),
+            'where function with a repeated parameter': source.replace(last, last + '  where\n    spare x x = x\n'),
+            'where function with a parameter that hides a name': source.replace(last, last + '  where\n    spare fallback = 1\n'),
+            'where function with a pattern': source.replace(last, last + '  where\n    spare (Just x) = x\n'),
+            'where function that calls itself': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else again fallback\n  where\n    again x = again x\n'),
+            'where functions that call each other': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else one fallback\n  where\n    one x = two x\n    two x = one x\n'),
+            'where values that need each other': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else one\n  where\n    one = two\n    two = one\n'),
+            'guarded where value that does not cover every case': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else spare\n  where\n    spare\n      | fallback > 0 = fallback\n'),
+            'guarded where value of literals only': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else spare\n  where\n    spare\n      | fallback > 0 = 1\n      | otherwise = 2\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.assertNotEqual(changed, source)
@@ -664,8 +677,8 @@ class ExtendedShapeTests(unittest.TestCase):
                                         ('import Data.Set (Set)', 'import Data.Set (Set)\nimport qualified Data.HashSet as Set')),
             'where binding that hides a parameter': ('allowed', ['State', 'State'], [],
                                                      ('    moves = Set.fromList', '    to = Draft\n    moves = Set.fromList')),
-            'where binding used before it is defined': ('allowed', ['State', 'State'], [],
-                                                        ('    moves = Set.fromList', '    moves = later\n    later = Set.fromList')),
+            'where binding that names itself': ('allowed', ['State', 'State'], [],
+                                                ('    moves = Set.fromList', '    moves = later\n    later = moves\n    other = Set.fromList')),
             'text of another module': ('label', ['State'], [], ('import Data.Text (Text)', 'import Data.Text.Lazy (Text)')),
             'text without string literals': ('label', ['State'], [], ('{-# LANGUAGE OverloadedStrings #-}\n', '')),
             'local text type': ('label', ['State'], [], ('data Event', 'type Text = String\n\ndata Event')),
@@ -1011,6 +1024,7 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
         'module M where\n'
         'import Data.Char\n'
         'import Data.Int (Int64)\n'
+        'import Data.Maybe (fromMaybe, isJust)\n'
         'import Data.Text (Text)\n'
         'import qualified Data.Text as T\n'
         'import qualified Data.ByteString.Lazy as BL\n'
@@ -1151,6 +1165,51 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
         ('Text -> Either ServerError Text',
          ' raw =\n  case told raw of\n    Left _ -> Left err400 { errBody = "invalid" }\n    Right value -> Right value',
          [(('',), [-1, 400, 105, 110, 118, 97, 108, 105, 100]), (('a',), [-2, 0, 97])]),
+        ('Text -> Either Text Text',
+         ' raw\n  | short value = Left "short"\n  | otherwise = Right (pad value "!")\n  where\n    value = T.strip raw\n    short t = T.length t < 2\n    pad t end = t <> end',
+         [((' a ',), [-1, -1, 115, 104, 111, 114, 116]), ((' ab ',), [-2, 0, 97, 98, 33]), (('',), [-1, -1, 115, 104, 111, 114, 116])]),
+        ('Int -> Either Text Int',
+         ' n = Right (bump n 2)\n  where bump x by = x + by',
+         [((1,), [-2, 3, 3]), ((-7,), [-2, 3, -5])]),
+        ('Int -> Either Text Int',
+         ' n\n  | n < 0 = Left "negative"\n  | otherwise = Right level\n  where\n    level\n      | n > 100 = n - 100\n      | n > 10 = n - 10\n      | otherwise = n',
+         [((-1,), [-1, -1, 110, 101, 103, 97, 116, 105, 118, 101]), ((5,), [-2, 3, 5]), ((50,), [-2, 3, 40]), ((500,), [-2, 3, 400])]),
+        ('Int -> Either Text Int',
+         ' n = Right (clamp n + clamp (n * 2))\n  where\n    clamp x\n      | x > 9 = 9\n      | x < 0 = 0\n      | otherwise = x',
+         [((-3,), [-2, 3, 0]), ((4,), [-2, 3, 12]), ((7,), [-2, 3, 16]), ((20,), [-2, 3, 18])]),
+        ('Text -> Either Text Text',
+         " raw = if ok then Right trimmed else Left trimmed\n  where trimmed = T.strip raw\n        ok = T.all good trimmed\n        good c = isDigit c || c == '-'",
+         [((' 12-3 ',), [-2, 0, 49, 50, 45, 51]), ((' 1a ',), [-1, -1, 49, 97]), (('',), [-2, 0])]),
+        ('Text -> Either Text Text',
+         ' raw = if T.any (not . isDigit) raw then Left raw else Right raw',
+         [(('12',), [-2, 0, 49, 50]), (('1a',), [-1, -1, 49, 97]), (('',), [-2, 0])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = maybe (Left "missing") (Right . T.strip) raw',
+         [((None,), [-1, -1, 109, 105, 115, 115, 105, 110, 103]), ((' a ',), [-2, 0, 97]), (('',), [-2, 0])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = Right (maybe "" (T.take 1 . T.strip) raw)',
+         [((None,), [-2, 0]), ((' Ab ',), [-2, 0, 65]), (('',), [-2, 0])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = maybe (Left "n") Right (T.take 2 . T.strip <$> raw)',
+         [((None,), [-1, -1, 110]), ((' yes ',), [-2, 0, 121, 101]), (('no',), [-2, 0, 110, 111])]),
+        ('Text -> Either ServerError Text',
+         ' raw = Left err400 { errBody = BL.fromStrict . TE.encodeUtf8 $ "bad " <> raw }',
+         [(('',), [-1, 400, 98, 97, 100, 32]), (('caf\xe9',), [-1, 400, 98, 97, 100, 32, 99, 97, 102, 233])]),
+        ('Text -> Either Text Text',
+         ' raw = Right ((T.take 2 . T.drop 1 . T.strip) raw)',
+         [((' abcd ',), [-2, 0, 98, 99]), (('',), [-2, 0]), (('\xdfxyz',), [-2, 0, 120, 121])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = Right (fromMaybe "none" raw)',
+         [((None,), [-2, 0, 110, 111, 110, 101]), (('x',), [-2, 0, 120])]),
+        ('Maybe Int -> Either Text Int',
+         ' n = if isJust n then Right (fromMaybe 0 n + 1) else Left "none"',
+         [((None,), [-1, -1, 110, 111, 110, 101]), ((4,), [-2, 3, 5]), ((-1,), [-2, 3, 0])]),
+        ('Maybe Int -> Either Text Int',
+         ' n = Right (maybe 7 (max 3) n)',
+         [((None,), [-2, 3, 7]), ((1,), [-2, 3, 3]), ((9,), [-2, 3, 9])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = maybe (Left "none") inner2 raw\n  where\n    inner2 t = if T.null t then Left "blank" else Right (T.take 1 . T.strip $ t)',
+         [((None,), [-1, -1, 110, 111, 110, 101]), (('',), [-1, -1, 98, 108, 97, 110, 107]), ((' ab',), [-2, 0, 97])]),
         ('Text -> Maybe Text -> Either ServerError (Maybe Text)',
          ' name raw = generic name 2 raw',
          [(('f\xfcr', 'abc'), [-1, 400, 102, 252, 114, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 50, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41]), (('x', 'ab'), [-2, 2, 0, 97, 98]), (('', None), [-2, 1])]),
@@ -1158,7 +1217,7 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
 
     def refusable(self, signature, definition, head=None):
         module = fc.Module((head or self.REFUSABLE_HEAD) + 'f :: ' + signature + '\nf' + definition + '\n')
-        for name in ('inner', 'bad', 'conflict', 'limit', 'generic', 'gone', 'told'):
+        for name in ('inner', 'bad', 'conflict', 'limit', 'generic', 'gone', 'told'):  # the helpers of REFUSABLE_HEAD
             module.use(name)
         values = []
         for index, written in enumerate(signature.split(' -> ')[:-1]):
@@ -1217,7 +1276,7 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
                 ('refusal where a text is declared', 'Text -> Text', ' raw = Left err400'),
                 ('error that is not a status of Servant', text, ' raw = Left err999'),
                 ('splice after a dollar', text, ' raw = Right $raw'),
-                ('operator before a dollar', text, ' raw = (Right . T.strip) $ raw'),
+                ('lambda before a dollar', text, ' raw = (\\value -> Right value) $ raw'),
                 ('another field of a named error', text, ' raw = Left gone { errHeaders = [] }'),
                 ('body replaced in a value that is no error', text, ' raw = Left limit { errBody = "no" }'),
                 ('body replaced after an application', text, ' raw = Left (conflict raw) { errBody = "no" }'),
@@ -1232,6 +1291,18 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
                 ('text refusal passed on where an error is declared', text, ' raw = told raw'),
                 ('error passed on where a text is declared', 'Text -> Either Text Text', ' raw = inner raw'),
                 ('refusal that is a String', 'Text -> Either String Text', ' raw = Left "no"'),
+                ('composition compared as a value', text, ' raw = if raw == T.strip . T.strip then Right raw else Left err400'),
+                ('composition applied to two values', text, ' raw = Right ((T.take . T.length) raw raw)'),
+                ('composition of a number', text, ' raw = Right (3 . T.strip $ raw)'),
+                ('composition of a parenthesized composition', text, ' raw = Right (T.strip . (T.strip . T.strip) $ raw)'),
+                ('composition written without spaces', text, ' raw = Right ((T.strip .T.strip) raw)'),
+                ('composition as a value', text, ' raw = Right (T.strip . T.strip)'),
+                ('maybe of a value that is not optional', text, ' raw = Right (maybe "" T.strip raw)'),
+                ('maybe of two arguments', 'Maybe Text -> Either ServerError Text', ' raw = Right (maybe "" raw)'),
+                ('maybe of an absent value alone', text, ' raw = Right (maybe raw T.strip Nothing)'),
+                ('fromMaybe of a value that is not optional', text, ' raw = Right (fromMaybe "" raw)'),
+                ('isNothing that the module does not import', 'Maybe Text -> Either ServerError Text',
+                 ' raw = if isNothing raw then Left err400 else Right ""'),
                 ('parameter named as an error', text, ' err400 = Left err400'),
                 ('where binding named as an error', text, ' raw = Left err400\n  where\n    err400 = err404'),
                 ('let binding named as an error', text, ' raw = let err400 = err404 in Left err400'),
@@ -1246,6 +1317,7 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
                 ('qualified', 'import qualified Servant\n'),
                 ('own error', whole + 'err400 :: Int\nerr400 = 1\n'),
                 ('own body', whole + 'errBody :: Int\nerrBody = 1\n'),
+                ('own maybe', whole + 'maybe :: Int\nmaybe = 1\n'),
                 ('own type', whole + 'data ServerError = ServerError\n')):
             head = self.REFUSABLE_HEAD.replace(whole, changed).split('inner ::')[0]
             with self.subTest(case=label), self.assertRaises(hs.Unsupported):
@@ -8557,62 +8629,6 @@ GENERIC_CASES = {
         {'T.dropWhileEnd in place of T.dropAround': ("stripAsciiSpaces =\n  T.dropAround (== ' ')", "stripAsciiSpaces =\n  T.dropWhileEnd (== ' ')", 'result-text')},
         {'text built from kept characters': ("stripAsciiSpaces =\n  T.dropAround (== ' ')", "stripAsciiSpaces =\n  T.filter isDigit (== ' ')"),
          'unknown text function': ("stripAsciiSpaces =\n  T.dropAround (== ' ')", "stripAsciiSpaces =\n  T.toTitle (== ' ')")}),
-    'authvalidateauthtoken': (
-        {'a changed message': ('validateAuthToken rawToken =\n'
-                               '  let token = stripAsciiSpaces rawToken\n'
-                               '  in if T.null token\n'
-                               '       then Left "Missing or invalid auth token"\n'
-                               '       else if T.length token > authTokenMaxLength\n'
-                               '         then Left "Auth token must be 512 characters or fewer"\n'
-                               '         else if T.any invalidAuthTokenChar token\n'
-                               '           then Left "Missing or invalid auth token"\n'
-                               '           else Right token',
-                               'validateAuthToken rawToken =\n'
-                               '  let token = stripAsciiSpaces rawToken\n'
-                               '  in if T.null token\n'
-                               '       then Left "Missing or invalid auth tokenx"\n'
-                               '       else if T.length token > authTokenMaxLength\n'
-                               '         then Left "Auth token must be 512 characters or fewer"\n'
-                               '         else if T.any invalidAuthTokenChar token\n'
-                               '           then Left "Missing or invalid auth token"\n'
-                               '           else Right token',
-                               'refusals')},
-        {'text built from kept characters': ('validateAuthToken rawToken =\n'
-                                             '  let token = stripAsciiSpaces rawToken\n'
-                                             '  in if T.null token\n'
-                                             '       then Left "Missing or invalid auth token"\n'
-                                             '       else if T.length token > authTokenMaxLength\n'
-                                             '         then Left "Auth token must be 512 characters or fewer"\n'
-                                             '         else if T.any invalidAuthTokenChar token\n'
-                                             '           then Left "Missing or invalid auth token"\n'
-                                             '           else Right token',
-                                             'validateAuthToken rawToken =\n'
-                                             '  let token = stripAsciiSpaces rawToken\n'
-                                             '  in if T.filter isDigit token\n'
-                                             '       then Left "Missing or invalid auth token"\n'
-                                             '       else if T.length token > authTokenMaxLength\n'
-                                             '         then Left "Auth token must be 512 characters or fewer"\n'
-                                             '         else if T.any invalidAuthTokenChar token\n'
-                                             '           then Left "Missing or invalid auth token"\n'
-                                             '           else Right token'),
-         'unknown text function': ('validateAuthToken rawToken =\n'
-                                   '  let token = stripAsciiSpaces rawToken\n'
-                                   '  in if T.null token\n'
-                                   '       then Left "Missing or invalid auth token"\n'
-                                   '       else if T.length token > authTokenMaxLength\n'
-                                   '         then Left "Auth token must be 512 characters or fewer"\n'
-                                   '         else if T.any invalidAuthTokenChar token\n'
-                                   '           then Left "Missing or invalid auth token"\n'
-                                   '           else Right token',
-                                   'validateAuthToken rawToken =\n'
-                                   '  let token = stripAsciiSpaces rawToken\n'
-                                   '  in if T.toTitle token\n'
-                                   '       then Left "Missing or invalid auth token"\n'
-                                   '       else if T.length token > authTokenMaxLength\n'
-                                   '         then Left "Auth token must be 512 characters or fewer"\n'
-                                   '         else if T.any invalidAuthTokenChar token\n'
-                                   '           then Left "Missing or invalid auth token"\n'
-                                   '           else Right token')}),
     'campaignautomationvalidatecampaignautomationdailylimit': (
         {'number 101 in place of number 100': ('validateCampaignAutomationDailyLimit Nothing = Right 20\n'
                                                'validateCampaignAutomationDailyLimit (Just value)\n'
@@ -17672,6 +17688,1696 @@ GENERIC_CASES = {
                                                            'validateLabelTrackOwnerIdFilter = unknownFunction "ownerId"'),
          'text from an unknown function': ('validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField "ownerId"',
                                            'validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField (unknownText "ownerId")')}),
+    'apinormalizechatkitworkflowid': (
+        {'T.drop 1 in place of T.strip': ('normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                          '  | T.null trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " cannot be blank")\n'
+                                          '  | T.length trimmedWorkflowId > 256 =\n'
+                                          '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                          '  | T.any isSpace trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain whitespace")\n'
+                                          '  | T.any isControl trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain control characters")\n'
+                                          '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                          '      Left\n'
+                                          '        ( fieldName\n'
+                                          '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                          '        )\n'
+                                          '  | otherwise =\n'
+                                          '      Right trimmedWorkflowId\n'
+                                          '  where\n'
+                                          '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                          '    isChatKitWorkflowIdChar ch =\n'
+                                          "      (ch >= 'a' && ch <= 'z')\n"
+                                          "        || (ch >= 'A' && ch <= 'Z')\n"
+                                          "        || (ch >= '0' && ch <= '9')\n"
+                                          '        || ch `elem` ("._-" :: String)',
+                                          'normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                          '  | T.null trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " cannot be blank")\n'
+                                          '  | T.length trimmedWorkflowId > 256 =\n'
+                                          '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                          '  | T.any isSpace trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain whitespace")\n'
+                                          '  | T.any isControl trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain control characters")\n'
+                                          '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                          '      Left\n'
+                                          '        ( fieldName\n'
+                                          '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                          '        )\n'
+                                          '  | otherwise =\n'
+                                          '      Right trimmedWorkflowId\n'
+                                          '  where\n'
+                                          '    trimmedWorkflowId = T.drop 1 rawWorkflowId\n'
+                                          '    isChatKitWorkflowIdChar ch =\n'
+                                          "      (ch >= 'a' && ch <= 'z')\n"
+                                          "        || (ch >= 'A' && ch <= 'Z')\n"
+                                          "        || (ch >= '0' && ch <= '9')\n"
+                                          '        || ch `elem` ("._-" :: String)',
+                                          'dropped-characters')},
+        {'text built from kept characters': ('normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                             '  | T.null trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " cannot be blank")\n'
+                                             '  | T.length trimmedWorkflowId > 256 =\n'
+                                             '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                             '  | T.any isSpace trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain whitespace")\n'
+                                             '  | T.any isControl trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain control characters")\n'
+                                             '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                             '      Left\n'
+                                             '        ( fieldName\n'
+                                             '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                             '        )\n'
+                                             '  | otherwise =\n'
+                                             '      Right trimmedWorkflowId\n'
+                                             '  where\n'
+                                             '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                             '    isChatKitWorkflowIdChar ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z')\n"
+                                             "        || (ch >= 'A' && ch <= 'Z')\n"
+                                             "        || (ch >= '0' && ch <= '9')\n"
+                                             '        || ch `elem` ("._-" :: String)',
+                                             'normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                             '  | T.filter isDigit trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " cannot be blank")\n'
+                                             '  | T.length trimmedWorkflowId > 256 =\n'
+                                             '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                             '  | T.any isSpace trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain whitespace")\n'
+                                             '  | T.any isControl trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain control characters")\n'
+                                             '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                             '      Left\n'
+                                             '        ( fieldName\n'
+                                             '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                             '        )\n'
+                                             '  | otherwise =\n'
+                                             '      Right trimmedWorkflowId\n'
+                                             '  where\n'
+                                             '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                             '    isChatKitWorkflowIdChar ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z')\n"
+                                             "        || (ch >= 'A' && ch <= 'Z')\n"
+                                             "        || (ch >= '0' && ch <= '9')\n"
+                                             '        || ch `elem` ("._-" :: String)'),
+         'unknown text function': ('normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                   '  | T.null trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " cannot be blank")\n'
+                                   '  | T.length trimmedWorkflowId > 256 =\n'
+                                   '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                   '  | T.any isSpace trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain whitespace")\n'
+                                   '  | T.any isControl trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain control characters")\n'
+                                   '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                   '      Left\n'
+                                   '        ( fieldName\n'
+                                   '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                   '        )\n'
+                                   '  | otherwise =\n'
+                                   '      Right trimmedWorkflowId\n'
+                                   '  where\n'
+                                   '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                   '    isChatKitWorkflowIdChar ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z')\n"
+                                   "        || (ch >= 'A' && ch <= 'Z')\n"
+                                   "        || (ch >= '0' && ch <= '9')\n"
+                                   '        || ch `elem` ("._-" :: String)',
+                                   'normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                   '  | T.toTitle trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " cannot be blank")\n'
+                                   '  | T.length trimmedWorkflowId > 256 =\n'
+                                   '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                   '  | T.any isSpace trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain whitespace")\n'
+                                   '  | T.any isControl trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain control characters")\n'
+                                   '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                   '      Left\n'
+                                   '        ( fieldName\n'
+                                   '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                   '        )\n'
+                                   '  | otherwise =\n'
+                                   '      Right trimmedWorkflowId\n'
+                                   '  where\n'
+                                   '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                   '    isChatKitWorkflowIdChar ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z')\n"
+                                   "        || (ch >= 'A' && ch <= 'Z')\n"
+                                   "        || (ch >= '0' && ch <= '9')\n"
+                                   '        || ch `elem` ("._-" :: String)')}),
+    'commercemarketplaceoperationsmarketplacecustomerreviewstatus': (
+        {'CustomerRequestSubmitted in place of CustomerRequestNeedsQuote': ('marketplaceCustomerReviewStatus action = case action of\n'
+                                                                            '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                                            '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                                            '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                                                            '  CustomerRequestRequireReconciliation ->\n'
+                                                                            '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                                                            'marketplaceCustomerReviewStatus action = case action of\n'
+                                                                            '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                                            '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                                            '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestSubmitted\n'
+                                                                            '  CustomerRequestRequireReconciliation ->\n'
+                                                                            '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                                                            'outcome-3')},
+        {'result built by an unknown operator': ('marketplaceCustomerReviewStatus action = case action of\n'
+                                                 '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                 '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                 '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                                 '  CustomerRequestRequireReconciliation ->\n'
+                                                 '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                                 'marketplaceCustomerReviewStatus action = case action of <+> case action of\n'
+                                                 '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                 '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                 '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                                 '  CustomerRequestRequireReconciliation ->\n'
+                                                 '    Left "requires_reconciliation is only valid for deposit settlement review"'),
+         'unknown function in a result': ('marketplaceCustomerReviewStatus action = case action of\n'
+                                          '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                          '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                          '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                          '  CustomerRequestRequireReconciliation ->\n'
+                                          '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                          'marketplaceCustomerReviewStatus action = unknownResult case action of\n'
+                                          '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                          '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                          '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                          '  CustomerRequestRequireReconciliation ->\n'
+                                          '    Left "requires_reconciliation is only valid for deposit settlement review"')}),
+    'commercemerchvalidatesku': (
+        {'T.stripEnd in place of T.strip': ('validateSku raw\n'
+                                            '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                            '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                            '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                            'slashes"\n'
+                                            '  | otherwise = Right sku\n'
+                                            '  where\n'
+                                            '    sku = T.strip raw\n'
+                                            '    isSkuCharacter ch =\n'
+                                            "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                            '        || ch `elem` (" ._-/" :: String)',
+                                            'validateSku raw\n'
+                                            '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                            '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                            '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                            'slashes"\n'
+                                            '  | otherwise = Right sku\n'
+                                            '  where\n'
+                                            '    sku = T.stripEnd raw\n'
+                                            '    isSkuCharacter ch =\n'
+                                            "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                            '        || ch `elem` (" ._-/" :: String)',
+                                            'result-text')},
+        {'text built from kept characters': ('validateSku raw\n'
+                                             '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                             '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                             '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                             'slashes"\n'
+                                             '  | otherwise = Right sku\n'
+                                             '  where\n'
+                                             '    sku = T.strip raw\n'
+                                             '    isSkuCharacter ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                             '        || ch `elem` (" ._-/" :: String)',
+                                             'validateSku raw\n'
+                                             '  | T.filter isDigit sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                             '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                             '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                             'slashes"\n'
+                                             '  | otherwise = Right sku\n'
+                                             '  where\n'
+                                             '    sku = T.strip raw\n'
+                                             '    isSkuCharacter ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                             '        || ch `elem` (" ._-/" :: String)'),
+         'unknown text function': ('validateSku raw\n'
+                                   '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                   '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                   '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and slashes"\n'
+                                   '  | otherwise = Right sku\n'
+                                   '  where\n'
+                                   '    sku = T.strip raw\n'
+                                   '    isSkuCharacter ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                   '        || ch `elem` (" ._-/" :: String)',
+                                   'validateSku raw\n'
+                                   '  | T.toTitle sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                   '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                   '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and slashes"\n'
+                                   '  | otherwise = Right sku\n'
+                                   '  where\n'
+                                   '    sku = T.strip raw\n'
+                                   '    isSkuCharacter ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                   '        || ch `elem` (" ._-/" :: String)')}),
+    'directorypolicyacceptallowedfor': (
+        {'ApplicationSubmitted in place of ApplicationViewed': ('acceptAllowedFor status ActorAuthor =\n'
+                                                                '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, '
+                                                                'ApplicationCounteredByApplicant]\n'
+                                                                'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                                                'acceptAllowedFor status ActorAuthor =\n'
+                                                                '  status `elem` [ApplicationSubmitted, ApplicationSubmitted, ApplicationShortlisted, '
+                                                                'ApplicationCounteredByApplicant]\n'
+                                                                'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                                                'outcome-2')},
+        {'result built by an unknown operator': ('acceptAllowedFor status ActorAuthor =\n'
+                                                 '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                                 'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                                 'acceptAllowedFor status ActorAuthor =\n'
+                                                 '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                                 'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor <+> status == '
+                                                 'ApplicationCounteredByAuthor'),
+         'unknown function in a result': ('acceptAllowedFor status ActorAuthor =\n'
+                                          '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                          'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                          'acceptAllowedFor status ActorAuthor =\n'
+                                          '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                          'acceptAllowedFor status ActorApplicant = unknownResult status == ApplicationCounteredByAuthor')}),
+    'directorypolicyclosurerejectionreason': (
+        {'a changed message': ('closureRejectionReason Filled = Just "slots_filled"\n'
+                               'closureRejectionReason status\n'
+                               '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                               '  | otherwise = Nothing',
+                               'closureRejectionReason Filled = Just "lots_filled"\n'
+                               'closureRejectionReason status\n'
+                               '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                               '  | otherwise = Nothing',
+                               'outcome-2')},
+        {'result built by an unknown operator': ('closureRejectionReason Filled = Just "slots_filled"\n'
+                                                 'closureRejectionReason status\n'
+                                                 '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                                 '  | otherwise = Nothing',
+                                                 'closureRejectionReason Filled = Just "slots_filled" <+> Just "slots_filled"\n'
+                                                 'closureRejectionReason status\n'
+                                                 '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                                 '  | otherwise = Nothing'),
+         'unknown function in a result': ('closureRejectionReason Filled = Just "slots_filled"\n'
+                                          'closureRejectionReason status\n'
+                                          '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                          '  | otherwise = Nothing',
+                                          'closureRejectionReason Filled = unknownResult Just "slots_filled"\n'
+                                          'closureRejectionReason status\n'
+                                          '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                          '  | otherwise = Nothing')}),
+    'directorypolicycounterroundallowed': (
+        {'> in place of >=': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
+                              'counterRoundAllowed nextRound = nextRound > 2 && nextRound < maxNegotiationRounds',
+                              'outcome-2')},
+        {'result built by an unknown operator': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
+                                                 'counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds <+> nextRound >= 2 && nextRound < '
+                                                 'maxNegotiationRounds'),
+         'unknown function in a result': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
+                                          'counterRoundAllowed nextRound = unknownResult nextRound >= 2 && nextRound < maxNegotiationRounds')}),
+    'operationsservernormalizeslafilter': (
+        {'T.dropEnd 1 in place of T.strip': ('normalizeSlaFilter Nothing = Nothing\n'
+                                             'normalizeSlaFilter (Just raw)\n'
+                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
+                                             '  | otherwise = Nothing\n'
+                                             '  where normalized = T.toLower (T.strip raw)',
+                                             'normalizeSlaFilter Nothing = Nothing\n'
+                                             'normalizeSlaFilter (Just raw)\n'
+                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
+                                             '  | otherwise = Nothing\n'
+                                             '  where normalized = T.toLower (T.dropEnd 1 raw)',
+                                             'dropped-characters')},
+        {'text built from kept characters': ('normalizeSlaFilter Nothing = Nothing\n'
+                                             'normalizeSlaFilter (Just raw)\n'
+                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
+                                             '  | otherwise = Nothing\n'
+                                             '  where normalized = T.toLower (T.strip raw)',
+                                             'normalizeSlaFilter Nothing = Nothing\n'
+                                             'normalizeSlaFilter (Just raw)\n'
+                                             '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
+                                             '  | otherwise = Nothing\n'
+                                             '  where normalized = T.filter isDigit (T.strip raw)'),
+         'unknown text function': ('normalizeSlaFilter Nothing = Nothing\n'
+                                   'normalizeSlaFilter (Just raw)\n'
+                                   '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
+                                   '  | otherwise = Nothing\n'
+                                   '  where normalized = T.toLower (T.strip raw)',
+                                   'normalizeSlaFilter Nothing = Nothing\n'
+                                   'normalizeSlaFilter (Just raw)\n'
+                                   '  | normalized `elem` ["on_track", "at_risk", "due", "breached", "paused"] = Just normalized\n'
+                                   '  | otherwise = Nothing\n'
+                                   '  where normalized = T.toTitle (T.strip raw)')}),
+    'profilesartistcleanoptionaltext': (
+        {'T.stripEnd in place of T.strip': ('cleanOptionalText = (>>= nonBlank)\n'
+                                            '  where\n'
+                                            '    nonBlank txt =\n'
+                                            '      let trimmed = T.strip txt\n'
+                                            '      in if T.null trimmed then Nothing else Just trimmed',
+                                            'cleanOptionalText = (>>= nonBlank)\n'
+                                            '  where\n'
+                                            '    nonBlank txt =\n'
+                                            '      let trimmed = T.stripEnd txt\n'
+                                            '      in if T.null trimmed then Nothing else Just trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('cleanOptionalText = (>>= nonBlank)\n'
+                                             '  where\n'
+                                             '    nonBlank txt =\n'
+                                             '      let trimmed = T.strip txt\n'
+                                             '      in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptionalText = (>>= nonBlank)\n'
+                                             '  where\n'
+                                             '    nonBlank txt =\n'
+                                             '      let trimmed = T.filter isDigit txt\n'
+                                             '      in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptionalText = (>>= nonBlank)\n'
+                                   '  where\n'
+                                   '    nonBlank txt =\n'
+                                   '      let trimmed = T.strip txt\n'
+                                   '      in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptionalText = (>>= nonBlank)\n'
+                                   '  where\n'
+                                   '    nonBlank txt =\n'
+                                   '      let trimmed = T.toTitle txt\n'
+                                   '      in if T.null trimmed then Nothing else Just trimmed')}),
+    'servercatalogvalidatecatalogapproval': (
+        {'err400 in place of err403': ('validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                       '  | sameActor =\n'
+                                       '      Left err403 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                       '  | emergencyOverride && not sensitive =\n'
+                                       '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                       '  | otherwise = Right ()',
+                                       'validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                       '  | sameActor =\n'
+                                       '      Left err400 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                       '  | emergencyOverride && not sensitive =\n'
+                                       '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                       '  | otherwise = Right ()',
+                                       'outcome-1')},
+        {'result built by an unknown operator': ('validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                                 '  | sameActor =\n'
+                                                 '      Left err403 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                                 '  | emergencyOverride && not sensitive =\n'
+                                                 '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                                 '  | otherwise = Right ()',
+                                                 'validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                                 '  | sameActor =\n'
+                                                 '      Left err403 { errBody = "The author of a catalog change cannot approve it" } <+> "The author of a catalog '
+                                                 'change cannot approve it" }\n'
+                                                 '  | emergencyOverride && not sensitive =\n'
+                                                 '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                                 '  | otherwise = Right ()'),
+         'unknown function in a result': ('validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                          '  | sameActor =\n'
+                                          '      Left err403 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                          '  | emergencyOverride && not sensitive =\n'
+                                          '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                          '  | otherwise = Right ()',
+                                          'validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                          '  | sameActor =\n'
+                                          '      Left err403 { errBody = unknownResult "The author of a catalog change cannot approve it" }\n'
+                                          '  | emergencyOverride && not sensitive =\n'
+                                          '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                          '  | otherwise = Right ()')}),
+    'serversocialeventshandlersvalidatedirectticketorderpricing': (
+        {'number 1 in place of number 0': ('validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                           '    | authoritativeTierPriceCents < 0 =\n'
+                                           '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                           '    | authoritativeTierPriceCents > 0 =\n'
+                                           '        Left\n'
+                                           '            err409\n'
+                                           '                { errBody =\n'
+                                           '                    "Priced ticket orders require a server-verified checkout"\n'
+                                           '                }\n'
+                                           '    | otherwise = Right ()',
+                                           'validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                           '    | authoritativeTierPriceCents < 0 =\n'
+                                           '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                           '    | authoritativeTierPriceCents > 1 =\n'
+                                           '        Left\n'
+                                           '            err409\n'
+                                           '                { errBody =\n'
+                                           '                    "Priced ticket orders require a server-verified checkout"\n'
+                                           '                }\n'
+                                           '    | otherwise = Right ()',
+                                           'outcome-3')},
+        {'result built by an unknown operator': ('validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                                 '    | authoritativeTierPriceCents < 0 =\n'
+                                                 '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                                 '    | authoritativeTierPriceCents > 0 =\n'
+                                                 '        Left\n'
+                                                 '            err409\n'
+                                                 '                { errBody =\n'
+                                                 '                    "Priced ticket orders require a server-verified checkout"\n'
+                                                 '                }\n'
+                                                 '    | otherwise = Right ()',
+                                                 'validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                                 '    | authoritativeTierPriceCents < 0 =\n'
+                                                 '        Left err500{errBody = "Stored ticket tier price is invalid"} <+> "Stored ticket tier price is invalid"}\n'
+                                                 '    | authoritativeTierPriceCents > 0 =\n'
+                                                 '        Left\n'
+                                                 '            err409\n'
+                                                 '                { errBody =\n'
+                                                 '                    "Priced ticket orders require a server-verified checkout"\n'
+                                                 '                }\n'
+                                                 '    | otherwise = Right ()'),
+         'unknown function in a result': ('validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                          '    | authoritativeTierPriceCents < 0 =\n'
+                                          '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                          '    | authoritativeTierPriceCents > 0 =\n'
+                                          '        Left\n'
+                                          '            err409\n'
+                                          '                { errBody =\n'
+                                          '                    "Priced ticket orders require a server-verified checkout"\n'
+                                          '                }\n'
+                                          '    | otherwise = Right ()',
+                                          'validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                          '    | authoritativeTierPriceCents < 0 =\n'
+                                          '        Left err500{errBody = unknownResult "Stored ticket tier price is invalid"}\n'
+                                          '    | authoritativeTierPriceCents > 0 =\n'
+                                          '        Left\n'
+                                          '            err409\n'
+                                          '                { errBody =\n'
+                                          '                    "Priced ticket orders require a server-verified checkout"\n'
+                                          '                }\n'
+                                          '    | otherwise = Right ()')}),
+    'servervalidatecourseregistrationlistlimit': (
+        {'<= in place of <': ('validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                              'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                              '  | rawLimit < 1 || rawLimit > 500 =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                              '  | otherwise =\n'
+                              '      Right rawLimit',
+                              'validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                              'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                              '  | rawLimit <= 1 || rawLimit > 500 =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                              '  | otherwise =\n'
+                              '      Right rawLimit',
+                              'outcome-3')},
+        {'result built by an unknown operator': ('validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                                                 'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                                 '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                                 '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                                 '  | otherwise =\n'
+                                                 '      Right rawLimit',
+                                                 'validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit <+> Right defaultLimit\n'
+                                                 'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                                 '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                                 '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                                 '  | otherwise =\n'
+                                                 '      Right rawLimit'),
+         'unknown function in a result': ('validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                                          'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                          '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                          '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                          '  | otherwise =\n'
+                                          '      Right rawLimit',
+                                          'validateCourseRegistrationListLimit defaultLimit Nothing = unknownResult Right defaultLimit\n'
+                                          'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                          '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                          '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                          '  | otherwise =\n'
+                                          '      Right rawLimit')}),
+    'trialsservervalidatestudentupdatetarget': (
+        {'err422 in place of err404': ('validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                       '  | isStaff && targetIsStudent = Right ()\n'
+                                       '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                       '  | actorOwnsStudent = Right ()\n'
+                                       '  | otherwise = Left err403',
+                                       'validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                       '  | isStaff && targetIsStudent = Right ()\n'
+                                       '  | isStaff = Left err422 { errBody = "Student not found" }\n'
+                                       '  | actorOwnsStudent = Right ()\n'
+                                       '  | otherwise = Left err403',
+                                       'outcome-2')},
+        {'result built by an unknown operator': ('validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                                 '  | isStaff && targetIsStudent = Right ()\n'
+                                                 '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                                 '  | actorOwnsStudent = Right ()\n'
+                                                 '  | otherwise = Left err403',
+                                                 'validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                                 '  | isStaff && targetIsStudent = Right () <+> Right ()\n'
+                                                 '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                                 '  | actorOwnsStudent = Right ()\n'
+                                                 '  | otherwise = Left err403'),
+         'unknown function in a result': ('validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                          '  | isStaff && targetIsStudent = Right ()\n'
+                                          '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                          '  | actorOwnsStudent = Right ()\n'
+                                          '  | otherwise = Left err403',
+                                          'validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                          '  | isStaff && targetIsStudent = unknownResult Right ()\n'
+                                          '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                          '  | actorOwnsStudent = Right ()\n'
+                                          '  | otherwise = Left err403')}),
+    'commercemarketplaceoperationsparsemarketplacecustomerrequeststatus': (
+        {'"needs_quotex" in place of "needs_quote"': ('parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                                      '  case T.toLower (T.strip rawStatus) of\n'
+                                                      '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                                      '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                                      '    "approved" -> Right CustomerRequestApproved\n'
+                                                      '    "rejected" -> Right CustomerRequestRejected\n'
+                                                      '    _ -> Left "Unknown marketplace customer request status"',
+                                                      'parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                                      '  case T.toLower (T.strip rawStatus) of\n'
+                                                      '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                                      '    "needs_quotex" -> Right CustomerRequestNeedsQuote\n'
+                                                      '    "approved" -> Right CustomerRequestApproved\n'
+                                                      '    "rejected" -> Right CustomerRequestRejected\n'
+                                                      '    _ -> Left "Unknown marketplace customer request status"',
+                                                      'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                               '    "approved" -> Right CustomerRequestApproved\n'
+                                               '    "rejected" -> Right CustomerRequestRejected\n'
+                                               '    _ -> Left "Unknown marketplace customer request status"',
+                                               'parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "submitted") -> Right CustomerRequestSubmitted\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                               '    "approved" -> Right CustomerRequestApproved\n'
+                                               '    "rejected" -> Right CustomerRequestRejected\n'
+                                               '    _ -> Left "Unknown marketplace customer request status"'),
+         'unknown text function': ('parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                   '    "approved" -> Right CustomerRequestApproved\n'
+                                   '    "rejected" -> Right CustomerRequestRejected\n'
+                                   '    _ -> Left "Unknown marketplace customer request status"',
+                                   'parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "submitted") -> Right CustomerRequestSubmitted\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                   '    "approved" -> Right CustomerRequestApproved\n'
+                                   '    "rejected" -> Right CustomerRequestRejected\n'
+                                   '    _ -> Left "Unknown marketplace customer request status"')}),
+    'commercemarketplaceoperationsparsemarketplacecustomerreviewaction': (
+        {'"rejectx" in place of "reject"': ('parseMarketplaceCustomerReviewAction rawAction =\n'
+                                            '  case T.toLower (T.strip rawAction) of\n'
+                                            '    "approve" -> Right CustomerRequestApprove\n'
+                                            '    "reject" -> Right CustomerRequestReject\n'
+                                            '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                            '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                            '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                            'parseMarketplaceCustomerReviewAction rawAction =\n'
+                                            '  case T.toLower (T.strip rawAction) of\n'
+                                            '    "approve" -> Right CustomerRequestApprove\n'
+                                            '    "rejectx" -> Right CustomerRequestReject\n'
+                                            '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                            '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                            '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceCustomerReviewAction rawAction =\n'
+                                               '  case T.toLower (T.strip rawAction) of\n'
+                                               '    "approve" -> Right CustomerRequestApprove\n'
+                                               '    "reject" -> Right CustomerRequestReject\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                               '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                               '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                               'parseMarketplaceCustomerReviewAction rawAction =\n'
+                                               '  case T.toLower (T.strip rawAction) of\n'
+                                               '    (T.center 9 \'x\' "approve") -> Right CustomerRequestApprove\n'
+                                               '    "reject" -> Right CustomerRequestReject\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                               '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                               '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"'),
+         'unknown text function': ('parseMarketplaceCustomerReviewAction rawAction =\n'
+                                   '  case T.toLower (T.strip rawAction) of\n'
+                                   '    "approve" -> Right CustomerRequestApprove\n'
+                                   '    "reject" -> Right CustomerRequestReject\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                   '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                   '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                   'parseMarketplaceCustomerReviewAction rawAction =\n'
+                                   '  case T.toLower (T.strip rawAction) of\n'
+                                   '    (T.reverse "approve") -> Right CustomerRequestApprove\n'
+                                   '    "reject" -> Right CustomerRequestReject\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                   '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                   '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"')}),
+    'commercemarketplaceoperationsparsemarketplacedepositsettlementmethod': (
+        {'"cashx" in place of "cash"': ('parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                        '  case T.toLower (T.strip rawMethod) of\n'
+                                        '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                        '    "cash" -> Right DepositCash\n'
+                                        '    "pos" -> Right DepositPos\n'
+                                        '    "forfeiture" -> Right DepositForfeiture\n'
+                                        '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                        'parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                        '  case T.toLower (T.strip rawMethod) of\n'
+                                        '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                        '    "cashx" -> Right DepositCash\n'
+                                        '    "pos" -> Right DepositPos\n'
+                                        '    "forfeiture" -> Right DepositForfeiture\n'
+                                        '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                               '    "cash" -> Right DepositCash\n'
+                                               '    "pos" -> Right DepositPos\n'
+                                               '    "forfeiture" -> Right DepositForfeiture\n'
+                                               '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                               'parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    (T.center 9 \'x\' "bank_transfer") -> Right DepositBankTransfer\n'
+                                               '    "cash" -> Right DepositCash\n'
+                                               '    "pos" -> Right DepositPos\n'
+                                               '    "forfeiture" -> Right DepositForfeiture\n'
+                                               '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"'),
+         'unknown text function': ('parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                   '    "cash" -> Right DepositCash\n'
+                                   '    "pos" -> Right DepositPos\n'
+                                   '    "forfeiture" -> Right DepositForfeiture\n'
+                                   '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                   'parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    (T.reverse "bank_transfer") -> Right DepositBankTransfer\n'
+                                   '    "cash" -> Right DepositCash\n'
+                                   '    "pos" -> Right DepositPos\n'
+                                   '    "forfeiture" -> Right DepositForfeiture\n'
+                                   '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"')}),
+    'commercemarketplacesalesparsemarketplacefulfillmentmethod': (
+        {'"local_deliveryx" in place of "local_delivery"': ('parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                                            '  case T.toLower (T.strip rawMethod) of\n'
+                                                            '    "pickup" -> Right MarketplacePickup\n'
+                                                            '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                                            '    "shipping" -> Right MarketplaceShipping\n'
+                                                            '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                                            'parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                                            '  case T.toLower (T.strip rawMethod) of\n'
+                                                            '    "pickup" -> Right MarketplacePickup\n'
+                                                            '    "local_deliveryx" -> Right MarketplaceLocalDelivery\n'
+                                                            '    "shipping" -> Right MarketplaceShipping\n'
+                                                            '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                                            'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    "pickup" -> Right MarketplacePickup\n'
+                                               '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                               '    "shipping" -> Right MarketplaceShipping\n'
+                                               '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                               'parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    (T.center 9 \'x\' "pickup") -> Right MarketplacePickup\n'
+                                               '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                               '    "shipping" -> Right MarketplaceShipping\n'
+                                               '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"'),
+         'unknown text function': ('parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    "pickup" -> Right MarketplacePickup\n'
+                                   '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                   '    "shipping" -> Right MarketplaceShipping\n'
+                                   '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                   'parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    (T.reverse "pickup") -> Right MarketplacePickup\n'
+                                   '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                   '    "shipping" -> Right MarketplaceShipping\n'
+                                   '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"')}),
+    'servercoursecheckouttextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serverdomoquotecheckouttextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'servereventticketcheckouttextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serverproposalsencodeutf8lazy': (
+        {'the text after T.dropEnd 1 in place of the text': ('encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8',
+                                                             'encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8', "encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8', 'encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serverproposalsproposalinlinetexterror': (
+        {'(T.drop 1 fieldName) in place of fieldName': ('proposalInlineTextError fieldName =\n'
+                                                        '  encodeUtf8Lazy\n'
+                                                        '    (fieldName <> " must not contain control characters or hidden formatting characters")',
+                                                        'proposalInlineTextError fieldName =\n'
+                                                        '  encodeUtf8Lazy\n'
+                                                        '    ((T.drop 1 fieldName) <> " must not contain control characters or hidden formatting characters")',
+                                                        'every-text')},
+        {'text built by an unknown function': ('proposalInlineTextError fieldName =\n'
+                                               '  encodeUtf8Lazy\n'
+                                               '    (fieldName <> " must not contain control characters or hidden formatting characters")',
+                                               'proposalInlineTextError fieldName =\n'
+                                               '  encodeUtf8Lazy\n'
+                                               '    (fieldName <> (T.center 9 \'x\' " must not contain control characters or hidden formatting characters"))'),
+         'unknown text function': ('proposalInlineTextError fieldName =\n'
+                                   '  encodeUtf8Lazy\n'
+                                   '    (fieldName <> " must not contain control characters or hidden formatting characters")',
+                                   'proposalInlineTextError fieldName =\n'
+                                   '  encodeUtf8Lazy\n'
+                                   '    (fieldName <> (T.reverse " must not contain control characters or hidden formatting characters"))')}),
+    'serverproviderexecutiontextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serversocialeventshandlerstexterrbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textErrBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textErrBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textErrBody = BL.fromStrict . TE.encodeUtf8', "textErrBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textErrBody = BL.fromStrict . TE.encodeUtf8', 'textErrBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serversocialeventshandlersvalidatebudgetlinetypeinput': (
+        {'"udget line type must be income or expense" in place of "budget line type must be income or expense"': ('validateBudgetLineTypeInput raw =\n'
+                                                                                                                  '    case parseBudgetLineType raw of\n'
+                                                                                                                  '        Just lineTypeVal -> Right lineTypeVal\n'
+                                                                                                                  '        Nothing -> Left err400{errBody = "budget '
+                                                                                                                  'line type must be income or expense"}',
+                                                                                                                  'validateBudgetLineTypeInput raw =\n'
+                                                                                                                  '    case parseBudgetLineType raw of\n'
+                                                                                                                  '        Just lineTypeVal -> Right lineTypeVal\n'
+                                                                                                                  '        Nothing -> Left err400{errBody = "udget '
+                                                                                                                  'line type must be income or expense"}',
+                                                                                                                  'other-texts')},
+        {'text built by an unknown function': ('validateBudgetLineTypeInput raw =\n'
+                                               '    case parseBudgetLineType raw of\n'
+                                               '        Just lineTypeVal -> Right lineTypeVal\n'
+                                               '        Nothing -> Left err400{errBody = "budget line type must be income or expense"}',
+                                               'validateBudgetLineTypeInput raw =\n'
+                                               '    case parseBudgetLineType raw of\n'
+                                               '        Just lineTypeVal -> Right lineTypeVal\n'
+                                               '        Nothing -> Left err400{errBody = (T.center 9 \'x\' "budget line type must be income or expense")}'),
+         'unknown text function': ('validateBudgetLineTypeInput raw =\n'
+                                   '    case parseBudgetLineType raw of\n'
+                                   '        Just lineTypeVal -> Right lineTypeVal\n'
+                                   '        Nothing -> Left err400{errBody = "budget line type must be income or expense"}',
+                                   'validateBudgetLineTypeInput raw =\n'
+                                   '    case parseBudgetLineType raw of\n'
+                                   '        Just lineTypeVal -> Right lineTypeVal\n'
+                                   '        Nothing -> Left err400{errBody = (T.reverse "budget line type must be income or expense")}')}),
+    'serversocialeventshandlersvalidateticketcheckinticketstatus': (
+        {'"tored ticket status is invalid" in place of "Stored ticket status is invalid"': ('validateTicketCheckInTicketStatus rawStatus =\n'
+                                                                                            '    case parseTicketStatus rawStatus of\n'
+                                                                                            '        Just statusVal -> Right statusVal\n'
+                                                                                            '        Nothing -> Left err500{errBody = "Stored ticket status is '
+                                                                                            'invalid"}',
+                                                                                            'validateTicketCheckInTicketStatus rawStatus =\n'
+                                                                                            '    case parseTicketStatus rawStatus of\n'
+                                                                                            '        Just statusVal -> Right statusVal\n'
+                                                                                            '        Nothing -> Left err500{errBody = "tored ticket status is '
+                                                                                            'invalid"}',
+                                                                                            'other-texts')},
+        {'text built by an unknown function': ('validateTicketCheckInTicketStatus rawStatus =\n'
+                                               '    case parseTicketStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = "Stored ticket status is invalid"}',
+                                               'validateTicketCheckInTicketStatus rawStatus =\n'
+                                               '    case parseTicketStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = (T.center 9 \'x\' "Stored ticket status is invalid")}'),
+         'unknown text function': ('validateTicketCheckInTicketStatus rawStatus =\n'
+                                   '    case parseTicketStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = "Stored ticket status is invalid"}',
+                                   'validateTicketCheckInTicketStatus rawStatus =\n'
+                                   '    case parseTicketStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = (T.reverse "Stored ticket status is invalid")}')}),
+    'serversocialsyncvalidatesocialsyncplatform': (
+        {'"facebookx" in place of "facebook"': ('validateSocialSyncPlatform raw =\n'
+                                                '  case normalizePlatform raw of\n'
+                                                '    "instagram" -> Right "instagram"\n'
+                                                '    "facebook" -> Right "facebook"\n'
+                                                '    "tiktok" -> Right "tiktok"\n'
+                                                '    "linkedin" -> Right "linkedin"\n'
+                                                '    _ ->\n'
+                                                '      Left err400\n'
+                                                '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                                '        }',
+                                                'validateSocialSyncPlatform raw =\n'
+                                                '  case normalizePlatform raw of\n'
+                                                '    "instagram" -> Right "instagram"\n'
+                                                '    "facebookx" -> Right "facebook"\n'
+                                                '    "tiktok" -> Right "tiktok"\n'
+                                                '    "linkedin" -> Right "linkedin"\n'
+                                                '    _ ->\n'
+                                                '      Left err400\n'
+                                                '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                                '        }',
+                                                'case-2')},
+        {'text built by an unknown function': ('validateSocialSyncPlatform raw =\n'
+                                               '  case normalizePlatform raw of\n'
+                                               '    "instagram" -> Right "instagram"\n'
+                                               '    "facebook" -> Right "facebook"\n'
+                                               '    "tiktok" -> Right "tiktok"\n'
+                                               '    "linkedin" -> Right "linkedin"\n'
+                                               '    _ ->\n'
+                                               '      Left err400\n'
+                                               '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                               '        }',
+                                               'validateSocialSyncPlatform raw =\n'
+                                               '  case normalizePlatform raw of\n'
+                                               '    (T.center 9 \'x\' "instagram") -> Right "instagram"\n'
+                                               '    "facebook" -> Right "facebook"\n'
+                                               '    "tiktok" -> Right "tiktok"\n'
+                                               '    "linkedin" -> Right "linkedin"\n'
+                                               '    _ ->\n'
+                                               '      Left err400\n'
+                                               '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                               '        }'),
+         'unknown text function': ('validateSocialSyncPlatform raw =\n'
+                                   '  case normalizePlatform raw of\n'
+                                   '    "instagram" -> Right "instagram"\n'
+                                   '    "facebook" -> Right "facebook"\n'
+                                   '    "tiktok" -> Right "tiktok"\n'
+                                   '    "linkedin" -> Right "linkedin"\n'
+                                   '    _ ->\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                   '        }',
+                                   'validateSocialSyncPlatform raw =\n'
+                                   '  case normalizePlatform raw of\n'
+                                   '    (T.reverse "instagram") -> Right "instagram"\n'
+                                   '    "facebook" -> Right "facebook"\n'
+                                   '    "tiktok" -> Right "tiktok"\n'
+                                   '    "linkedin" -> Right "linkedin"\n'
+                                   '    _ ->\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                   '        }')}),
+    'serverticketmanualpaymentsparsemanualreviewaction': (
+        {'"rejectx" in place of "reject"': ('parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                            '  "approve" -> Right ManualApprove\n'
+                                            '  "reject" -> Right ManualReject\n'
+                                            '  _ -> Left "Review action must be approve or reject"',
+                                            'parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                            '  "approve" -> Right ManualApprove\n'
+                                            '  "rejectx" -> Right ManualReject\n'
+                                            '  _ -> Left "Review action must be approve or reject"',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                               '  "approve" -> Right ManualApprove\n'
+                                               '  "reject" -> Right ManualReject\n'
+                                               '  _ -> Left "Review action must be approve or reject"',
+                                               'parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "approve") -> Right ManualApprove\n'
+                                               '  "reject" -> Right ManualReject\n'
+                                               '  _ -> Left "Review action must be approve or reject"'),
+         'unknown text function': ('parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                   '  "approve" -> Right ManualApprove\n'
+                                   '  "reject" -> Right ManualReject\n'
+                                   '  _ -> Left "Review action must be approve or reject"',
+                                   'parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "approve") -> Right ManualApprove\n'
+                                   '  "reject" -> Right ManualReject\n'
+                                   '  _ -> Left "Review action must be approve or reject"')}),
+    'servervalidateaccessrequestdecision': (
+        {'"rejectedx" in place of "rejected"': ('validateAccessRequestDecision rawValue =\n'
+                                                '  case T.toLower (T.strip rawValue) of\n'
+                                                '    "approved" -> Right "approved"\n'
+                                                '    "rejected" -> Right "rejected"\n'
+                                                '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                                'validateAccessRequestDecision rawValue =\n'
+                                                '  case T.toLower (T.strip rawValue) of\n'
+                                                '    "approved" -> Right "approved"\n'
+                                                '    "rejectedx" -> Right "rejected"\n'
+                                                '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                                'case-2')},
+        {'text built by an unknown function': ('validateAccessRequestDecision rawValue =\n'
+                                               '  case T.toLower (T.strip rawValue) of\n'
+                                               '    "approved" -> Right "approved"\n'
+                                               '    "rejected" -> Right "rejected"\n'
+                                               '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                               'validateAccessRequestDecision rawValue =\n'
+                                               '  case T.toLower (T.strip rawValue) of\n'
+                                               '    (T.center 9 \'x\' "approved") -> Right "approved"\n'
+                                               '    "rejected" -> Right "rejected"\n'
+                                               '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }'),
+         'unknown text function': ('validateAccessRequestDecision rawValue =\n'
+                                   '  case T.toLower (T.strip rawValue) of\n'
+                                   '    "approved" -> Right "approved"\n'
+                                   '    "rejected" -> Right "rejected"\n'
+                                   '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                   'validateAccessRequestDecision rawValue =\n'
+                                   '  case T.toLower (T.strip rawValue) of\n'
+                                   '    (T.reverse "approved") -> Right "approved"\n'
+                                   '    "rejected" -> Right "rejected"\n'
+                                   '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }')}),
+    'commercecoursecheckoutparsecourseenrollmentstate': (
+        {'"enrolledx" in place of "enrolled"': ('parseCourseEnrollmentState raw =\n'
+                                                '  case T.toLower (T.strip raw) of\n'
+                                                '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                                '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                                '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                                '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                                '    "transferred" -> Right EnrollmentTransferred\n'
+                                                '    "cancelled" -> Right EnrollmentCancelled\n'
+                                                '    "completed" -> Right EnrollmentCompleted\n'
+                                                '    "expired" -> Right EnrollmentExpired\n'
+                                                '    _ -> Left "Unknown course enrollment state"',
+                                                'parseCourseEnrollmentState raw =\n'
+                                                '  case T.toLower (T.strip raw) of\n'
+                                                '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                                '    "enrolledx" -> Right EnrollmentEnrolled\n'
+                                                '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                                '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                                '    "transferred" -> Right EnrollmentTransferred\n'
+                                                '    "cancelled" -> Right EnrollmentCancelled\n'
+                                                '    "completed" -> Right EnrollmentCompleted\n'
+                                                '    "expired" -> Right EnrollmentExpired\n'
+                                                '    _ -> Left "Unknown course enrollment state"',
+                                                'case-2')},
+        {'text built by an unknown function': ('parseCourseEnrollmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                               '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                               '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                               '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                               '    "transferred" -> Right EnrollmentTransferred\n'
+                                               '    "cancelled" -> Right EnrollmentCancelled\n'
+                                               '    "completed" -> Right EnrollmentCompleted\n'
+                                               '    "expired" -> Right EnrollmentExpired\n'
+                                               '    _ -> Left "Unknown course enrollment state"',
+                                               'parseCourseEnrollmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    (T.center 9 \'x\' "seat_held") -> Right EnrollmentSeatHeld\n'
+                                               '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                               '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                               '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                               '    "transferred" -> Right EnrollmentTransferred\n'
+                                               '    "cancelled" -> Right EnrollmentCancelled\n'
+                                               '    "completed" -> Right EnrollmentCompleted\n'
+                                               '    "expired" -> Right EnrollmentExpired\n'
+                                               '    _ -> Left "Unknown course enrollment state"'),
+         'unknown text function': ('parseCourseEnrollmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                   '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                   '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                   '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                   '    "transferred" -> Right EnrollmentTransferred\n'
+                                   '    "cancelled" -> Right EnrollmentCancelled\n'
+                                   '    "completed" -> Right EnrollmentCompleted\n'
+                                   '    "expired" -> Right EnrollmentExpired\n'
+                                   '    _ -> Left "Unknown course enrollment state"',
+                                   'parseCourseEnrollmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    (T.reverse "seat_held") -> Right EnrollmentSeatHeld\n'
+                                   '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                   '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                   '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                   '    "transferred" -> Right EnrollmentTransferred\n'
+                                   '    "cancelled" -> Right EnrollmentCancelled\n'
+                                   '    "completed" -> Right EnrollmentCompleted\n'
+                                   '    "expired" -> Right EnrollmentExpired\n'
+                                   '    _ -> Left "Unknown course enrollment state"')}),
+    'commercedomoquotesparsedomoquotestate': (
+        {'"sentx" in place of "sent"': ('parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                        '  "draft" -> Right DomoDraft\n'
+                                        '  "sent" -> Right DomoSent\n'
+                                        '  "viewed" -> Right DomoViewed\n'
+                                        '  "accepted" -> Right DomoAccepted\n'
+                                        '  "deposit_due" -> Right DomoDepositDue\n'
+                                        '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                        '  "in_progress" -> Right DomoInProgress\n'
+                                        '  "balance_due" -> Right DomoBalanceDue\n'
+                                        '  "completed" -> Right DomoCompleted\n'
+                                        '  "cancelled" -> Right DomoCancelled\n'
+                                        '  "expired" -> Right DomoExpired\n'
+                                        '  _ -> Left "Unknown Domo quote state"',
+                                        'parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                        '  "draft" -> Right DomoDraft\n'
+                                        '  "sentx" -> Right DomoSent\n'
+                                        '  "viewed" -> Right DomoViewed\n'
+                                        '  "accepted" -> Right DomoAccepted\n'
+                                        '  "deposit_due" -> Right DomoDepositDue\n'
+                                        '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                        '  "in_progress" -> Right DomoInProgress\n'
+                                        '  "balance_due" -> Right DomoBalanceDue\n'
+                                        '  "completed" -> Right DomoCompleted\n'
+                                        '  "cancelled" -> Right DomoCancelled\n'
+                                        '  "expired" -> Right DomoExpired\n'
+                                        '  _ -> Left "Unknown Domo quote state"',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                               '  "draft" -> Right DomoDraft\n'
+                                               '  "sent" -> Right DomoSent\n'
+                                               '  "viewed" -> Right DomoViewed\n'
+                                               '  "accepted" -> Right DomoAccepted\n'
+                                               '  "deposit_due" -> Right DomoDepositDue\n'
+                                               '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                               '  "in_progress" -> Right DomoInProgress\n'
+                                               '  "balance_due" -> Right DomoBalanceDue\n'
+                                               '  "completed" -> Right DomoCompleted\n'
+                                               '  "cancelled" -> Right DomoCancelled\n'
+                                               '  "expired" -> Right DomoExpired\n'
+                                               '  _ -> Left "Unknown Domo quote state"',
+                                               'parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "draft") -> Right DomoDraft\n'
+                                               '  "sent" -> Right DomoSent\n'
+                                               '  "viewed" -> Right DomoViewed\n'
+                                               '  "accepted" -> Right DomoAccepted\n'
+                                               '  "deposit_due" -> Right DomoDepositDue\n'
+                                               '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                               '  "in_progress" -> Right DomoInProgress\n'
+                                               '  "balance_due" -> Right DomoBalanceDue\n'
+                                               '  "completed" -> Right DomoCompleted\n'
+                                               '  "cancelled" -> Right DomoCancelled\n'
+                                               '  "expired" -> Right DomoExpired\n'
+                                               '  _ -> Left "Unknown Domo quote state"'),
+         'unknown text function': ('parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                   '  "draft" -> Right DomoDraft\n'
+                                   '  "sent" -> Right DomoSent\n'
+                                   '  "viewed" -> Right DomoViewed\n'
+                                   '  "accepted" -> Right DomoAccepted\n'
+                                   '  "deposit_due" -> Right DomoDepositDue\n'
+                                   '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                   '  "in_progress" -> Right DomoInProgress\n'
+                                   '  "balance_due" -> Right DomoBalanceDue\n'
+                                   '  "completed" -> Right DomoCompleted\n'
+                                   '  "cancelled" -> Right DomoCancelled\n'
+                                   '  "expired" -> Right DomoExpired\n'
+                                   '  _ -> Left "Unknown Domo quote state"',
+                                   'parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "draft") -> Right DomoDraft\n'
+                                   '  "sent" -> Right DomoSent\n'
+                                   '  "viewed" -> Right DomoViewed\n'
+                                   '  "accepted" -> Right DomoAccepted\n'
+                                   '  "deposit_due" -> Right DomoDepositDue\n'
+                                   '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                   '  "in_progress" -> Right DomoInProgress\n'
+                                   '  "balance_due" -> Right DomoBalanceDue\n'
+                                   '  "completed" -> Right DomoCompleted\n'
+                                   '  "cancelled" -> Right DomoCancelled\n'
+                                   '  "expired" -> Right DomoExpired\n'
+                                   '  _ -> Left "Unknown Domo quote state"')}),
+    'commerceeventticketsparseticketfulfillmentstate': (
+        {'"issuedx" in place of "issued"': ('parseTicketFulfillmentState raw =\n'
+                                            '  case T.toLower (T.strip raw) of\n'
+                                            '    "seat_held" -> Right TicketSeatHeld\n'
+                                            '    "issued" -> Right TicketIssued\n'
+                                            '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                            '    "transferred" -> Right TicketTransferred\n'
+                                            '    "checked_in" -> Right TicketCheckedIn\n'
+                                            '    "cancelled" -> Right TicketCancelled\n'
+                                            '    "refunded" -> Right TicketRefunded\n'
+                                            '    "expired" -> Right TicketExpired\n'
+                                            '    _ -> Left "Unknown ticket fulfillment state"',
+                                            'parseTicketFulfillmentState raw =\n'
+                                            '  case T.toLower (T.strip raw) of\n'
+                                            '    "seat_held" -> Right TicketSeatHeld\n'
+                                            '    "issuedx" -> Right TicketIssued\n'
+                                            '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                            '    "transferred" -> Right TicketTransferred\n'
+                                            '    "checked_in" -> Right TicketCheckedIn\n'
+                                            '    "cancelled" -> Right TicketCancelled\n'
+                                            '    "refunded" -> Right TicketRefunded\n'
+                                            '    "expired" -> Right TicketExpired\n'
+                                            '    _ -> Left "Unknown ticket fulfillment state"',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseTicketFulfillmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    "seat_held" -> Right TicketSeatHeld\n'
+                                               '    "issued" -> Right TicketIssued\n'
+                                               '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                               '    "transferred" -> Right TicketTransferred\n'
+                                               '    "checked_in" -> Right TicketCheckedIn\n'
+                                               '    "cancelled" -> Right TicketCancelled\n'
+                                               '    "refunded" -> Right TicketRefunded\n'
+                                               '    "expired" -> Right TicketExpired\n'
+                                               '    _ -> Left "Unknown ticket fulfillment state"',
+                                               'parseTicketFulfillmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    (T.center 9 \'x\' "seat_held") -> Right TicketSeatHeld\n'
+                                               '    "issued" -> Right TicketIssued\n'
+                                               '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                               '    "transferred" -> Right TicketTransferred\n'
+                                               '    "checked_in" -> Right TicketCheckedIn\n'
+                                               '    "cancelled" -> Right TicketCancelled\n'
+                                               '    "refunded" -> Right TicketRefunded\n'
+                                               '    "expired" -> Right TicketExpired\n'
+                                               '    _ -> Left "Unknown ticket fulfillment state"'),
+         'unknown text function': ('parseTicketFulfillmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    "seat_held" -> Right TicketSeatHeld\n'
+                                   '    "issued" -> Right TicketIssued\n'
+                                   '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                   '    "transferred" -> Right TicketTransferred\n'
+                                   '    "checked_in" -> Right TicketCheckedIn\n'
+                                   '    "cancelled" -> Right TicketCancelled\n'
+                                   '    "refunded" -> Right TicketRefunded\n'
+                                   '    "expired" -> Right TicketExpired\n'
+                                   '    _ -> Left "Unknown ticket fulfillment state"',
+                                   'parseTicketFulfillmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    (T.reverse "seat_held") -> Right TicketSeatHeld\n'
+                                   '    "issued" -> Right TicketIssued\n'
+                                   '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                   '    "transferred" -> Right TicketTransferred\n'
+                                   '    "checked_in" -> Right TicketCheckedIn\n'
+                                   '    "cancelled" -> Right TicketCancelled\n'
+                                   '    "refunded" -> Right TicketRefunded\n'
+                                   '    "expired" -> Right TicketExpired\n'
+                                   '    _ -> Left "Unknown ticket fulfillment state"')}),
+    'commercemarketplaceoperationsparsemarketplacecustomerrequestkind': (
+        {'"sale_returnx" in place of "sale_return"': ('parseMarketplaceCustomerRequestKind rawKind =\n'
+                                                      '  case T.toLower (T.strip rawKind) of\n'
+                                                      '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                                      '    "sale_return" -> Right SaleReturnRequest\n'
+                                                      '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                                      '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                                      '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                                      '    _ -> Left "Unknown marketplace customer request type"',
+                                                      'parseMarketplaceCustomerRequestKind rawKind =\n'
+                                                      '  case T.toLower (T.strip rawKind) of\n'
+                                                      '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                                      '    "sale_returnx" -> Right SaleReturnRequest\n'
+                                                      '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                                      '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                                      '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                                      '    _ -> Left "Unknown marketplace customer request type"',
+                                                      'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceCustomerRequestKind rawKind =\n'
+                                               '  case T.toLower (T.strip rawKind) of\n'
+                                               '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                               '    "sale_return" -> Right SaleReturnRequest\n'
+                                               '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                               '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                               '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                               '    _ -> Left "Unknown marketplace customer request type"',
+                                               'parseMarketplaceCustomerRequestKind rawKind =\n'
+                                               '  case T.toLower (T.strip rawKind) of\n'
+                                               '    (T.center 9 \'x\' "sale_cancellation") -> Right SaleCancellationRequest\n'
+                                               '    "sale_return" -> Right SaleReturnRequest\n'
+                                               '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                               '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                               '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                               '    _ -> Left "Unknown marketplace customer request type"'),
+         'unknown text function': ('parseMarketplaceCustomerRequestKind rawKind =\n'
+                                   '  case T.toLower (T.strip rawKind) of\n'
+                                   '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                   '    "sale_return" -> Right SaleReturnRequest\n'
+                                   '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                   '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                   '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                   '    _ -> Left "Unknown marketplace customer request type"',
+                                   'parseMarketplaceCustomerRequestKind rawKind =\n'
+                                   '  case T.toLower (T.strip rawKind) of\n'
+                                   '    (T.reverse "sale_cancellation") -> Right SaleCancellationRequest\n'
+                                   '    "sale_return" -> Right SaleReturnRequest\n'
+                                   '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                   '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                   '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                   '    _ -> Left "Unknown marketplace customer request type"')}),
+    'commerceprovidercapabilitiespaymentcapabilityfromtext': (
+        {'"recurringx" in place of "recurring"': ('paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                                  '  "one_time" -> Just CapabilityOneTime\n'
+                                                  '  "recurring" -> Just CapabilityRecurring\n'
+                                                  '  "tokenization" -> Just CapabilityTokenization\n'
+                                                  '  "three_ds" -> Just CapabilityThreeDS\n'
+                                                  '  "installments" -> Just CapabilityInstallments\n'
+                                                  '  "authorize" -> Just CapabilityAuthorize\n'
+                                                  '  "capture" -> Just CapabilityCapture\n'
+                                                  '  "void" -> Just CapabilityVoid\n'
+                                                  '  "full_refund" -> Just CapabilityFullRefund\n'
+                                                  '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                                  '  "disputes" -> Just CapabilityDisputes\n'
+                                                  '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                                  '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                                  '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                                  '  "server_verification" -> Just CapabilityServerVerification\n'
+                                                  '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                                  '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                                  '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                                  '  _ -> Nothing',
+                                                  'paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                                  '  "one_time" -> Just CapabilityOneTime\n'
+                                                  '  "recurringx" -> Just CapabilityRecurring\n'
+                                                  '  "tokenization" -> Just CapabilityTokenization\n'
+                                                  '  "three_ds" -> Just CapabilityThreeDS\n'
+                                                  '  "installments" -> Just CapabilityInstallments\n'
+                                                  '  "authorize" -> Just CapabilityAuthorize\n'
+                                                  '  "capture" -> Just CapabilityCapture\n'
+                                                  '  "void" -> Just CapabilityVoid\n'
+                                                  '  "full_refund" -> Just CapabilityFullRefund\n'
+                                                  '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                                  '  "disputes" -> Just CapabilityDisputes\n'
+                                                  '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                                  '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                                  '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                                  '  "server_verification" -> Just CapabilityServerVerification\n'
+                                                  '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                                  '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                                  '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                                  '  _ -> Nothing',
+                                                  'case-2')},
+        {'text built by an unknown function': ('paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                               '  "one_time" -> Just CapabilityOneTime\n'
+                                               '  "recurring" -> Just CapabilityRecurring\n'
+                                               '  "tokenization" -> Just CapabilityTokenization\n'
+                                               '  "three_ds" -> Just CapabilityThreeDS\n'
+                                               '  "installments" -> Just CapabilityInstallments\n'
+                                               '  "authorize" -> Just CapabilityAuthorize\n'
+                                               '  "capture" -> Just CapabilityCapture\n'
+                                               '  "void" -> Just CapabilityVoid\n'
+                                               '  "full_refund" -> Just CapabilityFullRefund\n'
+                                               '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                               '  "disputes" -> Just CapabilityDisputes\n'
+                                               '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                               '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                               '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                               '  "server_verification" -> Just CapabilityServerVerification\n'
+                                               '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                               '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                               '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                               '  _ -> Nothing',
+                                               'paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                               '  (T.center 9 \'x\' "one_time") -> Just CapabilityOneTime\n'
+                                               '  "recurring" -> Just CapabilityRecurring\n'
+                                               '  "tokenization" -> Just CapabilityTokenization\n'
+                                               '  "three_ds" -> Just CapabilityThreeDS\n'
+                                               '  "installments" -> Just CapabilityInstallments\n'
+                                               '  "authorize" -> Just CapabilityAuthorize\n'
+                                               '  "capture" -> Just CapabilityCapture\n'
+                                               '  "void" -> Just CapabilityVoid\n'
+                                               '  "full_refund" -> Just CapabilityFullRefund\n'
+                                               '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                               '  "disputes" -> Just CapabilityDisputes\n'
+                                               '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                               '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                               '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                               '  "server_verification" -> Just CapabilityServerVerification\n'
+                                               '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                               '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                               '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                   '  "one_time" -> Just CapabilityOneTime\n'
+                                   '  "recurring" -> Just CapabilityRecurring\n'
+                                   '  "tokenization" -> Just CapabilityTokenization\n'
+                                   '  "three_ds" -> Just CapabilityThreeDS\n'
+                                   '  "installments" -> Just CapabilityInstallments\n'
+                                   '  "authorize" -> Just CapabilityAuthorize\n'
+                                   '  "capture" -> Just CapabilityCapture\n'
+                                   '  "void" -> Just CapabilityVoid\n'
+                                   '  "full_refund" -> Just CapabilityFullRefund\n'
+                                   '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                   '  "disputes" -> Just CapabilityDisputes\n'
+                                   '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                   '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                   '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                   '  "server_verification" -> Just CapabilityServerVerification\n'
+                                   '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                   '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                   '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                   '  _ -> Nothing',
+                                   'paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                   '  (T.reverse "one_time") -> Just CapabilityOneTime\n'
+                                   '  "recurring" -> Just CapabilityRecurring\n'
+                                   '  "tokenization" -> Just CapabilityTokenization\n'
+                                   '  "three_ds" -> Just CapabilityThreeDS\n'
+                                   '  "installments" -> Just CapabilityInstallments\n'
+                                   '  "authorize" -> Just CapabilityAuthorize\n'
+                                   '  "capture" -> Just CapabilityCapture\n'
+                                   '  "void" -> Just CapabilityVoid\n'
+                                   '  "full_refund" -> Just CapabilityFullRefund\n'
+                                   '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                   '  "disputes" -> Just CapabilityDisputes\n'
+                                   '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                   '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                   '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                   '  "server_verification" -> Just CapabilityServerVerification\n'
+                                   '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                   '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                   '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                   '  _ -> Nothing')}),
+    'commerceservicebookingsparseservicebookingstate': (
+        {'"confirmedx" in place of "confirmed"': ('parseServiceBookingState raw =\n'
+                                                  '  case T.toLower (T.strip raw) of\n'
+                                                  '    "on_hold" -> Right BookingOnHold\n'
+                                                  '    "confirmed" -> Right BookingConfirmed\n'
+                                                  '    "scheduled" -> Right BookingScheduled\n'
+                                                  '    "in_progress" -> Right BookingInProgress\n'
+                                                  '    "balance_due" -> Right BookingBalanceDue\n'
+                                                  '    "completed" -> Right BookingCompleted\n'
+                                                  '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                                  '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                                  '    "cancelled" -> Right BookingCancelled\n'
+                                                  '    "no_show" -> Right BookingNoShow\n'
+                                                  '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                                  '    "disputed" -> Right BookingDisputed\n'
+                                                  '    "expired" -> Right BookingExpired\n'
+                                                  '    _ -> Left "Unknown service booking state"',
+                                                  'parseServiceBookingState raw =\n'
+                                                  '  case T.toLower (T.strip raw) of\n'
+                                                  '    "on_hold" -> Right BookingOnHold\n'
+                                                  '    "confirmedx" -> Right BookingConfirmed\n'
+                                                  '    "scheduled" -> Right BookingScheduled\n'
+                                                  '    "in_progress" -> Right BookingInProgress\n'
+                                                  '    "balance_due" -> Right BookingBalanceDue\n'
+                                                  '    "completed" -> Right BookingCompleted\n'
+                                                  '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                                  '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                                  '    "cancelled" -> Right BookingCancelled\n'
+                                                  '    "no_show" -> Right BookingNoShow\n'
+                                                  '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                                  '    "disputed" -> Right BookingDisputed\n'
+                                                  '    "expired" -> Right BookingExpired\n'
+                                                  '    _ -> Left "Unknown service booking state"',
+                                                  'case-2')},
+        {'text built by an unknown function': ('parseServiceBookingState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    "on_hold" -> Right BookingOnHold\n'
+                                               '    "confirmed" -> Right BookingConfirmed\n'
+                                               '    "scheduled" -> Right BookingScheduled\n'
+                                               '    "in_progress" -> Right BookingInProgress\n'
+                                               '    "balance_due" -> Right BookingBalanceDue\n'
+                                               '    "completed" -> Right BookingCompleted\n'
+                                               '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                               '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                               '    "cancelled" -> Right BookingCancelled\n'
+                                               '    "no_show" -> Right BookingNoShow\n'
+                                               '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                               '    "disputed" -> Right BookingDisputed\n'
+                                               '    "expired" -> Right BookingExpired\n'
+                                               '    _ -> Left "Unknown service booking state"',
+                                               'parseServiceBookingState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    (T.center 9 \'x\' "on_hold") -> Right BookingOnHold\n'
+                                               '    "confirmed" -> Right BookingConfirmed\n'
+                                               '    "scheduled" -> Right BookingScheduled\n'
+                                               '    "in_progress" -> Right BookingInProgress\n'
+                                               '    "balance_due" -> Right BookingBalanceDue\n'
+                                               '    "completed" -> Right BookingCompleted\n'
+                                               '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                               '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                               '    "cancelled" -> Right BookingCancelled\n'
+                                               '    "no_show" -> Right BookingNoShow\n'
+                                               '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                               '    "disputed" -> Right BookingDisputed\n'
+                                               '    "expired" -> Right BookingExpired\n'
+                                               '    _ -> Left "Unknown service booking state"'),
+         'unknown text function': ('parseServiceBookingState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    "on_hold" -> Right BookingOnHold\n'
+                                   '    "confirmed" -> Right BookingConfirmed\n'
+                                   '    "scheduled" -> Right BookingScheduled\n'
+                                   '    "in_progress" -> Right BookingInProgress\n'
+                                   '    "balance_due" -> Right BookingBalanceDue\n'
+                                   '    "completed" -> Right BookingCompleted\n'
+                                   '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                   '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                   '    "cancelled" -> Right BookingCancelled\n'
+                                   '    "no_show" -> Right BookingNoShow\n'
+                                   '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                   '    "disputed" -> Right BookingDisputed\n'
+                                   '    "expired" -> Right BookingExpired\n'
+                                   '    _ -> Left "Unknown service booking state"',
+                                   'parseServiceBookingState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    (T.reverse "on_hold") -> Right BookingOnHold\n'
+                                   '    "confirmed" -> Right BookingConfirmed\n'
+                                   '    "scheduled" -> Right BookingScheduled\n'
+                                   '    "in_progress" -> Right BookingInProgress\n'
+                                   '    "balance_due" -> Right BookingBalanceDue\n'
+                                   '    "completed" -> Right BookingCompleted\n'
+                                   '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                   '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                   '    "cancelled" -> Right BookingCancelled\n'
+                                   '    "no_show" -> Right BookingNoShow\n'
+                                   '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                   '    "disputed" -> Right BookingDisputed\n'
+                                   '    "expired" -> Right BookingExpired\n'
+                                   '    _ -> Left "Unknown service booking state"')}),
+    'serveradminauditnotesuffix': (
+        {'"note=" in place of " note="': ('auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = " note=" <> note',
+                                          'auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = "note=" <> note',
+                                          'every-text')},
+        {'text built by an unknown function': ('auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = " note=" <> note',
+                                               'auditNoteSuffix Nothing = (T.center 9 \'x\' "")\nauditNoteSuffix (Just note) = " note=" <> note'),
+         'unknown text function': ('auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = " note=" <> note',
+                                   'auditNoteSuffix Nothing = (T.reverse "")\nauditNoteSuffix (Just note) = " note=" <> note')}),
+    'serverauthissuerallowed': (
+        {'"https://accounts.google.comx" in place of "https://accounts.google.com"': ('issuerAllowed Nothing = False\n'
+                                                                                      'issuerAllowed (Just issRaw) =\n'
+                                                                                      '  let issuer = T.toLower (T.strip issRaw)\n'
+                                                                                      '  in issuer == "accounts.google.com" || issuer == "https://accounts.google.com"',
+                                                                                      'issuerAllowed Nothing = False\n'
+                                                                                      'issuerAllowed (Just issRaw) =\n'
+                                                                                      '  let issuer = T.toLower (T.strip issRaw)\n'
+                                                                                      '  in issuer == "accounts.google.com" || issuer == '
+                                                                                      '"https://accounts.google.comx"',
+                                                                                      'case-1')},
+        {'text built by an unknown function': ('issuerAllowed Nothing = False\n'
+                                               'issuerAllowed (Just issRaw) =\n'
+                                               '  let issuer = T.toLower (T.strip issRaw)\n'
+                                               '  in issuer == "accounts.google.com" || issuer == "https://accounts.google.com"',
+                                               'issuerAllowed Nothing = False\n'
+                                               'issuerAllowed (Just issRaw) =\n'
+                                               '  let issuer = T.toLower (T.strip issRaw)\n'
+                                               '  in issuer == (T.center 9 \'x\' "accounts.google.com") || issuer == "https://accounts.google.com"'),
+         'unknown text function': ('issuerAllowed Nothing = False\n'
+                                   'issuerAllowed (Just issRaw) =\n'
+                                   '  let issuer = T.toLower (T.strip issRaw)\n'
+                                   '  in issuer == "accounts.google.com" || issuer == "https://accounts.google.com"',
+                                   'issuerAllowed Nothing = False\n'
+                                   'issuerAllowed (Just issRaw) =\n'
+                                   '  let issuer = T.toLower (T.strip issRaw)\n'
+                                   '  in issuer == (T.reverse "accounts.google.com") || issuer == "https://accounts.google.com"')}),
+    'serverproposalsvalidateproposalstatus': (
+        {'"raft" in place of "draft"': ('validateProposalStatus Nothing = Right "draft"\n'
+                                        'validateProposalStatus (Just rawStatus) =\n'
+                                        '  case normalizeProposalStatus rawStatus of\n'
+                                        '    Just statusVal -> Right statusVal\n'
+                                        '    Nothing ->\n'
+                                        '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                        'validateProposalStatus Nothing = Right "raft"\n'
+                                        'validateProposalStatus (Just rawStatus) =\n'
+                                        '  case normalizeProposalStatus rawStatus of\n'
+                                        '    Just statusVal -> Right statusVal\n'
+                                        '    Nothing ->\n'
+                                        '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                        'no-text')},
+        {'text built by an unknown function': ('validateProposalStatus Nothing = Right "draft"\n'
+                                               'validateProposalStatus (Just rawStatus) =\n'
+                                               '  case normalizeProposalStatus rawStatus of\n'
+                                               '    Just statusVal -> Right statusVal\n'
+                                               '    Nothing ->\n'
+                                               '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                               'validateProposalStatus Nothing = Right (T.center 9 \'x\' "draft")\n'
+                                               'validateProposalStatus (Just rawStatus) =\n'
+                                               '  case normalizeProposalStatus rawStatus of\n'
+                                               '    Just statusVal -> Right statusVal\n'
+                                               '    Nothing ->\n'
+                                               '      Left err400 { errBody = "status must be one of: draft, sent" }'),
+         'unknown text function': ('validateProposalStatus Nothing = Right "draft"\n'
+                                   'validateProposalStatus (Just rawStatus) =\n'
+                                   '  case normalizeProposalStatus rawStatus of\n'
+                                   '    Just statusVal -> Right statusVal\n'
+                                   '    Nothing ->\n'
+                                   '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                   'validateProposalStatus Nothing = Right (T.reverse "draft")\n'
+                                   'validateProposalStatus (Just rawStatus) =\n'
+                                   '  case normalizeProposalStatus rawStatus of\n'
+                                   '    Just statusVal -> Right statusVal\n'
+                                   '    Nothing ->\n'
+                                   '      Left err400 { errBody = "status must be one of: draft, sent" }')}),
+    'serversocialeventshandlersvalidateeventlistscope': (
+        {'"ll" in place of "all"': ('validateEventListScope Nothing = Right "all"\n'
+                                    'validateEventListScope (Just rawScope) =\n'
+                                    '    case T.toCaseFold (T.strip rawScope) of\n'
+                                    '        "" -> Right "all"\n'
+                                    '        "all" -> Right "all"\n'
+                                    '        "subscribed" -> Right "subscribed"\n'
+                                    '        "for_you" -> Right "for_you"\n'
+                                    '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                    'validateEventListScope Nothing = Right "ll"\n'
+                                    'validateEventListScope (Just rawScope) =\n'
+                                    '    case T.toCaseFold (T.strip rawScope) of\n'
+                                    '        "" -> Right "all"\n'
+                                    '        "all" -> Right "all"\n'
+                                    '        "subscribed" -> Right "subscribed"\n'
+                                    '        "for_you" -> Right "for_you"\n'
+                                    '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                    'no-text')},
+        {'text built by an unknown function': ('validateEventListScope Nothing = Right "all"\n'
+                                               'validateEventListScope (Just rawScope) =\n'
+                                               '    case T.toCaseFold (T.strip rawScope) of\n'
+                                               '        "" -> Right "all"\n'
+                                               '        "all" -> Right "all"\n'
+                                               '        "subscribed" -> Right "subscribed"\n'
+                                               '        "for_you" -> Right "for_you"\n'
+                                               '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                               'validateEventListScope Nothing = Right (T.center 9 \'x\' "all")\n'
+                                               'validateEventListScope (Just rawScope) =\n'
+                                               '    case T.toCaseFold (T.strip rawScope) of\n'
+                                               '        "" -> Right "all"\n'
+                                               '        "all" -> Right "all"\n'
+                                               '        "subscribed" -> Right "subscribed"\n'
+                                               '        "for_you" -> Right "for_you"\n'
+                                               '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}'),
+         'unknown text function': ('validateEventListScope Nothing = Right "all"\n'
+                                   'validateEventListScope (Just rawScope) =\n'
+                                   '    case T.toCaseFold (T.strip rawScope) of\n'
+                                   '        "" -> Right "all"\n'
+                                   '        "all" -> Right "all"\n'
+                                   '        "subscribed" -> Right "subscribed"\n'
+                                   '        "for_you" -> Right "for_you"\n'
+                                   '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                   'validateEventListScope Nothing = Right (T.reverse "all")\n'
+                                   'validateEventListScope (Just rawScope) =\n'
+                                   '    case T.toCaseFold (T.strip rawScope) of\n'
+                                   '        "" -> Right "all"\n'
+                                   '        "all" -> Right "all"\n'
+                                   '        "subscribed" -> Right "subscribed"\n'
+                                   '        "for_you" -> Right "for_you"\n'
+                                   '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}')}),
+    'serversocialeventshandlersvalidatestoredticketorderstatus': (
+        {'"icket order could not be loaded" in place of "Ticket order could not be loaded"': ('validateStoredTicketOrderStatus Nothing =\n'
+                                                                                              '    Left err500{errBody = "Ticket order could not be loaded"}\n'
+                                                                                              'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                                                                              '    case parseTicketOrderStatus rawStatus of\n'
+                                                                                              '        Just statusVal -> Right statusVal\n'
+                                                                                              '        Nothing -> Left err500{errBody = "Stored ticket order status is '
+                                                                                              'invalid"}',
+                                                                                              'validateStoredTicketOrderStatus Nothing =\n'
+                                                                                              '    Left err500{errBody = "icket order could not be loaded"}\n'
+                                                                                              'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                                                                              '    case parseTicketOrderStatus rawStatus of\n'
+                                                                                              '        Just statusVal -> Right statusVal\n'
+                                                                                              '        Nothing -> Left err500{errBody = "Stored ticket order status is '
+                                                                                              'invalid"}',
+                                                                                              'no-text')},
+        {'text built by an unknown function': ('validateStoredTicketOrderStatus Nothing =\n'
+                                               '    Left err500{errBody = "Ticket order could not be loaded"}\n'
+                                               'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                               '    case parseTicketOrderStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}',
+                                               'validateStoredTicketOrderStatus Nothing =\n'
+                                               '    Left err500{errBody = (T.center 9 \'x\' "Ticket order could not be loaded")}\n'
+                                               'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                               '    case parseTicketOrderStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}'),
+         'unknown text function': ('validateStoredTicketOrderStatus Nothing =\n'
+                                   '    Left err500{errBody = "Ticket order could not be loaded"}\n'
+                                   'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                   '    case parseTicketOrderStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}',
+                                   'validateStoredTicketOrderStatus Nothing =\n'
+                                   '    Left err500{errBody = (T.reverse "Ticket order could not be loaded")}\n'
+                                   'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                   '    case parseTicketOrderStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}')}),
+    'servervalidatemetabackfillplatform': (
+        {'"ll" in place of "all"': ('validateMetaBackfillPlatform Nothing = pure "all"\n'
+                                    'validateMetaBackfillPlatform (Just raw) =\n'
+                                    '  case T.toCaseFold (T.strip raw) of\n'
+                                    '    "instagram" -> pure "instagram"\n'
+                                    '    "facebook" -> pure "facebook"\n'
+                                    '    "all" -> pure "all"\n'
+                                    '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                    'validateMetaBackfillPlatform Nothing = pure "ll"\n'
+                                    'validateMetaBackfillPlatform (Just raw) =\n'
+                                    '  case T.toCaseFold (T.strip raw) of\n'
+                                    '    "instagram" -> pure "instagram"\n'
+                                    '    "facebook" -> pure "facebook"\n'
+                                    '    "all" -> pure "all"\n'
+                                    '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                    'no-text')},
+        {'text built by an unknown function': ('validateMetaBackfillPlatform Nothing = pure "all"\n'
+                                               'validateMetaBackfillPlatform (Just raw) =\n'
+                                               '  case T.toCaseFold (T.strip raw) of\n'
+                                               '    "instagram" -> pure "instagram"\n'
+                                               '    "facebook" -> pure "facebook"\n'
+                                               '    "all" -> pure "all"\n'
+                                               '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                               'validateMetaBackfillPlatform Nothing = pure (T.center 9 \'x\' "all")\n'
+                                               'validateMetaBackfillPlatform (Just raw) =\n'
+                                               '  case T.toCaseFold (T.strip raw) of\n'
+                                               '    "instagram" -> pure "instagram"\n'
+                                               '    "facebook" -> pure "facebook"\n'
+                                               '    "all" -> pure "all"\n'
+                                               '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"'),
+         'unknown text function': ('validateMetaBackfillPlatform Nothing = pure "all"\n'
+                                   'validateMetaBackfillPlatform (Just raw) =\n'
+                                   '  case T.toCaseFold (T.strip raw) of\n'
+                                   '    "instagram" -> pure "instagram"\n'
+                                   '    "facebook" -> pure "facebook"\n'
+                                   '    "all" -> pure "all"\n'
+                                   '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                   'validateMetaBackfillPlatform Nothing = pure (T.reverse "all")\n'
+                                   'validateMetaBackfillPlatform (Just raw) =\n'
+                                   '  case T.toCaseFold (T.strip raw) of\n'
+                                   '    "instagram" -> pure "instagram"\n'
+                                   '    "facebook" -> pure "facebook"\n'
+                                   '    "all" -> pure "all"\n'
+                                   '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"')}),
+    'servervalidatepaypaltokentypefield': (
+        {'"PayPal token response token_type must be Bearerx" in place of "PayPal token response token_type must be Bearer"': ('validatePayPalTokenTypeField '
+                                                                                                                              'mRawTokenType =\n'
+                                                                                                                              '  case normalizeOptionalInput '
+                                                                                                                              'mRawTokenType of\n'
+                                                                                                                              '    Just tokenType | T.toLower '
+                                                                                                                              'tokenType == "bearer" ->\n'
+                                                                                                                              '      Right ()\n'
+                                                                                                                              '    _ ->\n'
+                                                                                                                              '      Left err502\n'
+                                                                                                                              '        { errBody = "PayPal token '
+                                                                                                                              'response token_type must be Bearer"\n'
+                                                                                                                              '        }',
+                                                                                                                              'validatePayPalTokenTypeField '
+                                                                                                                              'mRawTokenType =\n'
+                                                                                                                              '  case normalizeOptionalInput '
+                                                                                                                              'mRawTokenType of\n'
+                                                                                                                              '    Just tokenType | T.toLower '
+                                                                                                                              'tokenType == "bearer" ->\n'
+                                                                                                                              '      Right ()\n'
+                                                                                                                              '    _ ->\n'
+                                                                                                                              '      Left err502\n'
+                                                                                                                              '        { errBody = "PayPal token '
+                                                                                                                              'response token_type must be Bearerx"\n'
+                                                                                                                              '        }',
+                                                                                                                              'no-text')},
+        {'text built by an unknown function': ('validatePayPalTokenTypeField mRawTokenType =\n'
+                                               '  case normalizeOptionalInput mRawTokenType of\n'
+                                               '    Just tokenType | T.toLower tokenType == "bearer" ->\n'
+                                               '      Right ()\n'
+                                               '    _ ->\n'
+                                               '      Left err502\n'
+                                               '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                               '        }',
+                                               'validatePayPalTokenTypeField mRawTokenType =\n'
+                                               '  case normalizeOptionalInput mRawTokenType of\n'
+                                               '    Just tokenType | T.toLower tokenType == (T.center 9 \'x\' "bearer") ->\n'
+                                               '      Right ()\n'
+                                               '    _ ->\n'
+                                               '      Left err502\n'
+                                               '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                               '        }'),
+         'unknown text function': ('validatePayPalTokenTypeField mRawTokenType =\n'
+                                   '  case normalizeOptionalInput mRawTokenType of\n'
+                                   '    Just tokenType | T.toLower tokenType == "bearer" ->\n'
+                                   '      Right ()\n'
+                                   '    _ ->\n'
+                                   '      Left err502\n'
+                                   '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                   '        }',
+                                   'validatePayPalTokenTypeField mRawTokenType =\n'
+                                   '  case normalizeOptionalInput mRawTokenType of\n'
+                                   '    Just tokenType | T.toLower tokenType == (T.reverse "bearer") ->\n'
+                                   '      Right ()\n'
+                                   '    _ ->\n'
+                                   '      Left err502\n'
+                                   '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                   '        }')}),
     # GENERIC-CASE-ROWS
 }
 

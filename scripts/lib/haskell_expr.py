@@ -19,11 +19,13 @@ KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
 TOKEN = re.compile(r"\s*(?:(\d+)|(Set\.fromList|BL\.fromStrict|TE\.encodeUtf8|T\.[a-z][A-Za-z0-9_']*|[A-Za-z_][A-Za-z0-9_']*)"
                    r"|(`div`|`elem`|`notElem`|`Set\.member`|`T\.[a-z][A-Za-z0-9_']*`)"
-                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|->|<\$>|>>=|<>|<=|>=|==|/=|&&|\|\||\$(?=\s)|[-+*<>()\[\]{},\\=]))')
+                   r'|"((?:[^"\\\n]|\\[\\\'"nrt])*)"|(\'(?:[^\'\\\n]|\\[\\\'"nrt0]|\\x[0-9a-fA-F]{1,6})\')|(::|->|<\$>|>>=|<>|<=|>=|==|/=|&&|\|\||\$(?=\s)|(?<=\s)\.(?=\s)|[-+*<>()\[\]{},\\=]))')
 COMPARISONS = ('<', '<=', '>', '>=', '==', '/=', 'elem', 'notElem', 'Set.member')
 ESCAPES = {'\\': 92, "'": 39, '"': 34, 'n': 10, 'r': 13, 't': 9, '0': 0}
 CASE = '__case__'  # stands for the case expression that ends a clause
 SECTION = '__section__'  # the character a section such as (== '-') is applied to
+COMPOSED = '__composed_%d__'  # the value a composition `f . g` is applied to
+COUNTER = iter(range(1, 1 << 62))
 
 
 class Unsupported(ValueError):
@@ -888,6 +890,8 @@ def parse(text):
             # infixr 0: everything after it is the last argument of the function before it.
             take()
             last = expression()
+            if left[0] == 'lambda' and left[1].startswith('__composed_'):
+                return ('apply', left, last)
             if left[0] == 'name':
                 return ('app', left[1], [last])
             if left[0] == 'app':
@@ -1054,12 +1058,35 @@ def parse(text):
         raise Unsupported('Unsupported expression: ' + text)
 
     def application():
+        # infixr 9: a composition binds tighter than every other operator and looser than application.
+        # `f . g x . h` is the function of one value v that gives f (g x (h v)); each stage is a
+        # named function, alone or applied to its first arguments.
+        first = plain_application()
+        if peek() != ('op', '.'):
+            return first
+        stages = [first]
+        while peek() == ('op', '.'):
+            take()
+            stages.append(plain_application())
+        if any(stage[0] not in ('name', 'app') or (stage[0] == 'name' and not re.match(r"[a-z_]|[A-Z][A-Za-z0-9_']*\.", stage[1])
+                                                    and stage[1] not in ('Just', 'Right', 'Left'))
+               for stage in stages):
+            raise Unsupported('A composition is read only of named functions: ' + text)
+        variable = COMPOSED % next(COUNTER)
+        body = ('name', variable)
+        for stage in reversed(stages):
+            body = ('app', stage[1], [body]) if stage[0] == 'name' else ('app', stage[1], [*stage[2], body])
+        return ('lambda', variable, body)
+
+    def plain_application():
         head = atom()
         arguments = []
         while starts_atom():
             arguments.append(atom())
         if not arguments:
             return head
+        if head[0] == 'lambda' and head[1].startswith('__composed_') and len(arguments) == 1:
+            return ('apply', head, arguments[0])
         if head[0] != 'name':
             raise Unsupported('Only named functions can be applied: ' + text)
         return ('app', head[1], arguments)
@@ -1375,6 +1402,26 @@ def lower(text, environment):
                 del scope[node[1]]
         if tag == 'lambda':
             raise Unsupported('A function is accepted only as the test of a text function')
+        if tag == 'apply':
+            return applied(node[1], visit(node[2]))
+        if tag == 'app' and node[1] == 'maybe' and 'maybe' not in scope and len(node[2]) == 3:
+            # Prelude's maybe: the default without a value, the function of the value otherwise.
+            given = visit(node[2][2])
+            if not given.kind.startswith('Maybe '):
+                raise Unsupported('maybe is read only of an optional value of a declared type')
+            result = applied(node[2][1], Value(given.term[1], given.kind[len('Maybe '):]))
+            return visit(('if', ('value', Value(given.term[0], 'Bool')), ('value', result), node[2][0]))
+        if tag == 'app' and node[1] in scope.get('__maybe__', ()) and node[1] not in scope:
+            # Data.Maybe's fromMaybe, isJust and isNothing, when the module imports them.
+            given = visit(node[2][-1])
+            if not given.kind.startswith('Maybe '):
+                raise Unsupported(node[1] + ' is read only of an optional value of a declared type')
+            if node[1] == 'fromMaybe' and len(node[2]) == 2:
+                return visit(('if', ('value', Value(given.term[0], 'Bool')),
+                              ('value', Value(given.term[1], given.kind[len('Maybe '):])), node[2][0]))
+            if node[1] in ('isJust', 'isNothing') and len(node[2]) == 1:
+                return Value(given.term[0] if node[1] == 'isJust' else z3.Not(given.term[0]), 'Bool')
+            raise Unsupported('Wrong number of arguments of ' + node[1])
         if tag == 'concat':
             left, right = visit(node[1]), visit(node[2])
             if 'Bytes' in (left.kind, right.kind):
@@ -1703,14 +1750,19 @@ def structured(source, name):
         bindings, case = [], None
         marks = [number for number, line in enumerate(lines) if re.match(r'\s+where\b', line)]
         if marks:
+            opened = re.fullmatch(r'(\s+)where(\s+)(\S.*)', lines[marks[0]])
+            if opened:
+                # The first binding on the line of `where`: the block starts at its column.
+                column = len(opened.group(1)) + len('where') + len(opened.group(2))
+                lines = lines[:marks[0]] + [opened.group(1) + 'where', ' ' * column + opened.group(3)] + lines[marks[0] + 1:]
             if lines[marks[0]].strip() != 'where' or marks[0] + 1 == len(lines):
                 raise Unsupported('Unsupported where in ' + name)
             for item in layout(lines[marks[0] + 1:], name):
-                found = re.fullmatch(r"([a-z_][A-Za-z0-9_']*)((?: [a-z_][A-Za-z0-9_']*)?) = (.+)", item)
+                found = re.fullmatch(r"([a-z_][A-Za-z0-9_']*)((?: [a-z_][A-Za-z0-9_']*)*) ([=|] .+)", item)
                 if not found:
                     raise Unsupported('Unsupported where binding in ' + name)
-                # (name, expression), or (name, expression, parameter) for a function of one character.
-                bindings.append((found.group(1), found.group(3)) + ((found.group(2).strip(),) if found.group(2) else ()))
+                # (name, body, parameters): the body is `= expression` or guarded alternatives.
+                bindings.append((found.group(1), found.group(3), tuple(found.group(2).split())))
             lines = lines[:marks[0]]
         heads = [number for number, line in enumerate(lines) if re.search(r'\bcase\b', line)]
         if heads:
@@ -1944,6 +1996,29 @@ def pointed(rows, arguments, name):
     return [(POINT, '= ' + written_out, None, bindings)]
 
 
+def local_value(body, scope, domain, name):
+    """Value of a where binding: `= expression`, or guarded alternatives that cover every case within the domain."""
+    if body.startswith('= '):
+        return lower(body[2:], scope)
+    rows = []
+    for guard, result in guards(body):
+        accepted = lower(guard, scope)
+        if accepted.kind != 'Bool':
+            raise Unsupported('Non-Boolean guard in ' + name)
+        rows.append((accepted.term, lower(result, scope)))
+    kinds = {value.kind for _, value in rows}
+    numbers = kinds - {'literal'}
+    if 'literal' in kinds and len(numbers) == 1 and next(iter(numbers)) in ('Int', 'Int64', 'Integer'):
+        kind = next(iter(numbers))
+    else:
+        kind = rows[0][1].kind
+        for _, value in rows[1:]:
+            kind = kind if value.kind == kind else merged(kind, value.kind)
+    if kind in ('literal', 'Nothing', 'Left') or any(value.inferred for _, value in rows):
+        raise Unsupported('Guarded where binding without a declared type in ' + name)
+    return decide(rows, kind, domain, name)
+
+
 def function(source, name, arguments, environment, kind, domain):
     """Value of `name` applied to the argument Values: the first matching clause decides.
 
@@ -1960,20 +2035,49 @@ def function(source, name, arguments, environment, kind, domain):
     for patterns, body, case, bindings in pointed(structured(source, name), arguments, name):
         condition, bound = match(patterns, arguments, environment)
         scope = {**environment, **bound}
-        for local, expression, *parameter in bindings:
+        locals_ = [local for local, _, _ in bindings]
+        if len(set(locals_)) != len(locals_):
+            raise Unsupported('where binding defined twice in ' + name)
+        active, values_left = set(), []
+        for local, written_body, parameters in bindings:
             if local in scope or local in reserved or taken(local):
                 raise Unsupported('where binding reuses a visible name in ' + name)
-            if parameter:
-                if parameter[0] in scope or parameter[0] in reserved or taken(parameter[0]):
-                    raise Unsupported('where binding reuses a visible name in ' + name)
-
-                def local_test(value, expression=expression, parameter=parameter[0], scope=scope):
-                    if value.kind != 'Char':
-                        raise Unsupported('A local function is read only as a test of one character')
-                    return lower(expression, {**scope, parameter: value})
-                scope[local] = Function(1, local_test)
+            if len(set(parameters)) != len(parameters) or any(
+                    parameter in scope or parameter in reserved or taken(parameter) or parameter in locals_
+                    for parameter in parameters):
+                raise Unsupported('where binding reuses a visible name in ' + name)
+            if parameters:
+                # A local function: its body is read anew for the values it is applied to, with every
+                # binding of the block in sight. One that reaches itself again is refused.
+                def applied_local(*values, local=local, written_body=written_body, parameters=parameters, scope=scope,
+                                  where=z3.And(domain, condition)):
+                    if any(value.inferred or value.kind in ('Nothing', 'Left') for value in values):
+                        raise Unsupported('A local function is applied only to values of a declared type')
+                    if local in active:
+                        raise Unsupported('A local function that calls itself in ' + name)
+                    active.add(local)
+                    try:
+                        return local_value(written_body, {**scope, **dict(zip(parameters, values))}, where, name)
+                    finally:
+                        active.discard(local)
+                scope[local] = Function(len(parameters), applied_local)
             else:
-                scope[local] = lower(expression, scope)
+                values_left.append((local, written_body))
+        # The values of the block, each after the ones it names: the order they are written in does not matter.
+        while values_left:
+            waiting = []
+            for local, written_body in values_left:
+                try:
+                    scope[local] = local_value(written_body, scope, z3.And(domain, condition), name)
+                except Unsupported as error:
+                    missing = re.fullmatch(r"(?:Unknown function or wrong argument count|Unknown or unapplied name|Unknown character test): "
+                                           r"([A-Za-z_][A-Za-z0-9_']*)", str(error))
+                    if not missing or missing.group(1) not in [other for other, _ in values_left if other != local]:
+                        raise
+                    waiting.append((local, written_body))
+            if len(waiting) == len(values_left):
+                raise Unsupported('where bindings that need each other in ' + name)
+            values_left = waiting
         if case is not None:
             if not body.startswith('= '):
                 raise Unsupported('case under guards is not supported in ' + name)

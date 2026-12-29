@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 706 requirements below are different in kind. Each
+no proof covers that much. The 746 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -416,7 +416,6 @@ completely, for every input in the declared domain.
 | PRIV-API-WHATS-APP-ENSURE-LEAD-COMPLETION-UPDATED-FUNCTION-001 | `TDF.API.WhatsApp.ensureLeadCompletionUpdated` | `outcome-1`, `outcome-2` | PRIV-WHATSAPP-001 |
 | PRIV-API-WHATS-APP-VALIDATE-LEAD-COMPLETION-ID-FUNCTION-001 | `TDF.API.WhatsApp.validateLeadCompletionId` | `outcome-1`, `outcome-2` | PRIV-WHATSAPP-001 |
 | AUTH-AUTH-STRIP-ASCII-SPACES-FUNCTION-001 | `TDF.Auth.stripAsciiSpaces` | `part-of-the-text`, `dropped-characters`, `result-text` | AUTH-REGISTRY-001 |
-| AUTH-AUTH-VALIDATE-AUTH-TOKEN-FUNCTION-001 | `TDF.Auth.validateAuthToken`, `TDF.Auth.invalidAuthTokenChar`, `TDF.Auth.authTokenMaxLength`, `TDF.Auth.stripAsciiSpaces` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | AUTH-REGISTRY-001 |
 | PRIV-CAMPAIGN-AUTOMATION-VALIDATE-CAMPAIGN-AUTOMATION-DAILY-LIMIT-FUNCTION-001 | `TDF.CampaignAutomation.validateCampaignAutomationDailyLimit` | `outcome-1`, `outcome-2`, `outcome-3` | PRIV-WHATSAPP-001 |
 | PRIV-CAMPAIGN-AUTOMATION-VALIDATE-CAMPAIGN-AUTOMATION-STATUS-FUNCTION-001 | `TDF.CampaignAutomation.validateCampaignAutomationStatus` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result`, `refusals` | PRIV-WHATSAPP-001 |
 | PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001 | `TDF.Commerce.ArtistTip.validateTipIdempotencyKey` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-TIP-001 |
@@ -720,6 +719,47 @@ completely, for every input in the declared domain.
 | PAY-SERVER-VALIDATE-COURSE-REGISTRATION-RECEIPT-ID-FUNCTION-001 | `TDF.Server.validateCourseRegistrationReceiptId`, `TDF.Server.validatePositiveIdField` | `outcome-1`, `outcome-2` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-DRIVE-UPLOAD-FILE-SIZE-FUNCTION-001 | `TDF.Server.validateDriveUploadFileSize`, `TDF.Server.maxDriveUploadBytes` | `outcome-1`, `outcome-2`, `outcome-3`, `outcome-4` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-LABEL-TRACK-OWNER-ID-FILTER-FUNCTION-001 | `TDF.Server.validateLabelTrackOwnerIdFilter`, `TDF.Server.validatePositiveIdField`, `TDF.Server.validateOptionalPositiveIdField` | `outcome-1`, `outcome-2`, `outcome-3` | PAY-CHECKOUT-001 |
+| AUTH-API-NORMALIZE-CHAT-KIT-WORKFLOW-ID-FUNCTION-001 | `TDF.API.normalizeChatKitWorkflowId` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | AUTH-RADIO-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REVIEW-STATUS-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.marketplaceCustomerReviewStatus` | `outcome-1`, `outcome-2`, `outcome-3`, `outcome-4` | MKT-BUYER-REQUESTS-001 |
+| PAY-COMMERCE-MERCH-VALIDATE-SKU-FUNCTION-001 | `TDF.Commerce.Merch.validateSku` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-003 |
+| ID-DIRECTORY-POLICY-ACCEPT-ALLOWED-FOR-FUNCTION-001 | `TDF.Directory.Policy.acceptAllowedFor` | `outcome-1`, `outcome-2` | ID-CLAIM-REVIEW-001 |
+| ID-DIRECTORY-POLICY-CLOSURE-REJECTION-REASON-FUNCTION-001 | `TDF.Directory.Policy.closureRejectionReason`, `TDF.Directory.Policy.classifiedClosesOffers` | `outcome-1`, `outcome-2`, `outcome-3` | ID-CLAIM-REVIEW-001 |
+| ID-DIRECTORY-POLICY-COUNTER-ROUND-ALLOWED-FUNCTION-001 | `TDF.Directory.Policy.counterRoundAllowed`, `TDF.Directory.Policy.maxNegotiationRounds` | `outcome-1`, `outcome-2` | ID-CLAIM-REVIEW-001 |
+| OPS-OPERATIONS-SERVER-NORMALIZE-SLA-FILTER-FUNCTION-001 | `TDF.Operations.Server.normalizeSlaFilter` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `converted-result`, `settled-result` | OPS-COMMAND-001 |
+| AUTH-PROFILES-ARTIST-CLEAN-OPTIONAL-TEXT-FUNCTION-001 | `TDF.Profiles.Artist.cleanOptionalText` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text` | AUTH-ARTIST-INVITE-001 |
+| REC-SERVER-CATALOG-VALIDATE-CATALOG-APPROVAL-FUNCTION-001 | `TDF.Server.Catalog.validateCatalogApproval` | `outcome-1`, `outcome-2`, `outcome-3` | REC-CATALOG-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-DIRECT-TICKET-ORDER-PRICING-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateDirectTicketOrderPricing` | `outcome-1`, `outcome-2`, `outcome-3` | MEDIA-STREAM-001 |
+| PAY-SERVER-VALIDATE-COURSE-REGISTRATION-LIST-LIMIT-FUNCTION-001 | `TDF.Server.validateCourseRegistrationListLimit` | `outcome-1`, `outcome-2`, `outcome-3`, `outcome-4`, `outcome-5` | PAY-CHECKOUT-001 |
+| PRIV-TRIALS-SERVER-VALIDATE-STUDENT-UPDATE-TARGET-FUNCTION-001 | `TDF.Trials.Server.validateStudentUpdateTarget` | `outcome-1`, `outcome-2`, `outcome-3` | PRIV-RAG-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-CUSTOMER-REQUEST-STATUS-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.parseMarketplaceCustomerRequestStatus` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-CUSTOMER-REVIEW-ACTION-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.parseMarketplaceCustomerReviewAction` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.parseMarketplaceDepositSettlementMethod` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-MARKETPLACE-SALES-PARSE-MARKETPLACE-FULFILLMENT-METHOD-FUNCTION-001 | `TDF.Commerce.MarketplaceSales.parseMarketplaceFulfillmentMethod` | `case-1`, `case-2`, `case-3`, `other-texts` | MKT-OPS-ORDERS-001 |
+| COURSE-SERVER-COURSE-CHECKOUT-TEXT-BODY-FUNCTION-001 | `TDF.Server.CourseCheckout.textBody` | `every-text` | COURSE-ENROLL-001 |
+| PAY-SERVER-DOMO-QUOTE-CHECKOUT-TEXT-BODY-FUNCTION-001 | `TDF.Server.DomoQuoteCheckout.textBody` | `every-text` | PAY-CAPTURE-RECON-001 |
+| PAY-SERVER-EVENT-TICKET-CHECKOUT-TEXT-BODY-FUNCTION-001 | `TDF.Server.EventTicketCheckout.textBody` | `every-text` | PAY-RETRY-001 |
+| PROPOSAL-SERVER-PROPOSALS-ENCODE-UTF8-LAZY-FUNCTION-001 | `TDF.ServerProposals.encodeUtf8Lazy` | `every-text` | PROPOSAL-AUTHORING-001 |
+| PROPOSAL-SERVER-PROPOSALS-PROPOSAL-INLINE-TEXT-ERROR-FUNCTION-001 | `TDF.ServerProposals.proposalInlineTextError`, `TDF.ServerProposals.encodeUtf8Lazy` | `every-text` | PROPOSAL-AUTHORING-001 |
+| PAY-SERVER-PROVIDER-EXECUTION-TEXT-BODY-FUNCTION-001 | `TDF.Server.ProviderExecution.textBody` | `every-text` | PAY-RECOVERY-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-TEXT-ERR-BODY-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.textErrBody` | `every-text` | MEDIA-STREAM-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-BUDGET-LINE-TYPE-INPUT-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateBudgetLineTypeInput`, `TDF.Server.SocialEventsHandlers.parseBudgetLineType` | `case-1`, `case-2`, `other-texts` | MEDIA-STREAM-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-TICKET-CHECK-IN-TICKET-STATUS-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateTicketCheckInTicketStatus`, `TDF.Server.SocialEventsHandlers.parseTicketStatus` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `other-texts` | MEDIA-STREAM-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-VALIDATE-SOCIAL-SYNC-PLATFORM-FUNCTION-001 | `TDF.Server.SocialSync.validateSocialSyncPlatform`, `TDF.Server.SocialSync.normalizePlatform` | `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | SOCIAL-STAFF-TOOLS-001 |
+| EVT-SERVER-TICKET-MANUAL-PAYMENTS-PARSE-MANUAL-REVIEW-ACTION-FUNCTION-001 | `TDF.Server.TicketManualPayments.parseManualReviewAction` | `case-1`, `case-2`, `other-texts` | EVT-TICKET-MANUAL-001 |
+| PAY-SERVER-VALIDATE-ACCESS-REQUEST-DECISION-FUNCTION-001 | `TDF.Server.validateAccessRequestDecision` | `case-1`, `case-2`, `other-texts` | PAY-CHECKOUT-001 |
+| PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001 | `TDF.Commerce.CourseCheckout.parseCourseEnrollmentState` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `other-texts` | PAY-COURSE-PRICE-001 |
+| PAY-COMMERCE-DOMO-QUOTES-PARSE-DOMO-QUOTE-STATE-FUNCTION-001 | `TDF.Commerce.DomoQuotes.parseDomoQuoteState` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `other-texts` | PAY-DOMO-QUOTE-001 |
+| EVT-COMMERCE-EVENT-TICKETS-PARSE-TICKET-FULFILLMENT-STATE-FUNCTION-001 | `TDF.Commerce.EventTickets.parseTicketFulfillmentState` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `other-texts` | EVT-TICKET-001 |
+| MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-CUSTOMER-REQUEST-KIND-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.parseMarketplaceCustomerRequestKind` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `other-texts` | MKT-BUYER-REQUESTS-001 |
+| MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-FROM-TEXT-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.paymentCapabilityFromText`, `TDF.Commerce.ProviderCapabilities.normalized` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `case-12`, `case-13`, `case-14`, `case-15`, `case-16`, `case-17`, `case-18`, `other-texts` | MKT-AGREEMENT-PAYMENT-001 |
+| BOOK-COMMERCE-SERVICE-BOOKINGS-PARSE-SERVICE-BOOKING-STATE-FUNCTION-001 | `TDF.Commerce.ServiceBookings.parseServiceBookingState` | `case-1`, `case-2`, `case-3`, `case-4`, `case-5`, `case-6`, `case-7`, `case-8`, `case-9`, `case-10`, `case-11`, `case-12`, `case-13`, `other-texts` | BOOK-PUBLIC-INTAKE-001 |
+| ID-SERVER-ADMIN-AUDIT-NOTE-SUFFIX-FUNCTION-001 | `TDF.ServerAdmin.auditNoteSuffix` | `no-text`, `every-text` | ID-SESSION-001 |
+| ID-SERVER-AUTH-ISSUER-ALLOWED-FUNCTION-001 | `TDF.ServerAuth.issuerAllowed` | `no-text`, `case-1`, `other-texts` | ID-ARTIST-CLAIM-001 |
+| PROPOSAL-SERVER-PROPOSALS-VALIDATE-PROPOSAL-STATUS-FUNCTION-001 | `TDF.ServerProposals.validateProposalStatus`, `TDF.ServerProposals.normalizeProposalStatus` | `no-text`, `case-1`, `case-2`, `other-texts` | PROPOSAL-AUTHORING-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-EVENT-LIST-SCOPE-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateEventListScope` | `no-text`, `case-1`, `case-2`, `case-3`, `other-texts` | MEDIA-STREAM-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-STORED-TICKET-ORDER-STATUS-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateStoredTicketOrderStatus`, `TDF.Server.SocialEventsHandlers.parseTicketOrderStatus` | `no-text`, `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | MEDIA-STREAM-001 |
+| PAY-SERVER-VALIDATE-META-BACKFILL-PLATFORM-FUNCTION-001 | `TDF.Server.validateMetaBackfillPlatform`, `TDF.Server.metaBackfillBadRequest` | `no-text`, `case-1`, `case-2`, `case-3`, `other-texts` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-PAY-PAL-TOKEN-TYPE-FIELD-FUNCTION-001 | `TDF.Server.validatePayPalTokenTypeField`, `TDF.Server.normalizeOptionalInput` | `no-text`, `case-1`, `other-texts` | PAY-CHECKOUT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -831,10 +871,24 @@ on a value or on a tuple of values, with one alternative per line; alternatives 
 read in order, a tuple pattern must have the size of the tuple, an alternative may
 carry guards, and the alternatives must cover every case of their clause. The case
 may be the whole body or the last operand of the body (`a && case ... of`). A
-clause may close with a `where` block of plain `name = expression` bindings, read
-in order; a binding that reuses a name already visible is refused. A binding with
-one parameter (`isAtom ch = ...`) is read as a test of one character and is accepted
-only where a character test is. `let name = expression in body` with one binding on
+clause may close with a `where` block of bindings, the first of which may stand on
+the line of `where`; a binding that reuses a name already visible, or that is
+defined twice, is refused. A binding is `name = expression`, or `name` followed by
+guarded alternatives that end in `otherwise` and cover every case; the values of a
+block are read each after the ones it names, whatever their order. A binding with
+parameters (`isAtom ch = ...`, `clamp low value | ... = ...`) is a local function:
+its parameters are plain names, its body is read anew for the values it is applied
+to, and one that reaches itself again is refused. A composition `f . g x . h`,
+written with a space on each side of the dot, is read as the function of one value
+`v` that gives `f (g x (h v))`: each stage is a named function, alone or applied to
+its first arguments. It is accepted where a function is (a character test, the
+function of `<$>`, `fmap`, `>>=` or `maybe`), applied to one value in parentheses
+(`(f . g) x`), or before `$` (`f . g $ x`); a module that defines an operator is
+refused, so the dot is the Prelude's. `maybe default function value` is the
+Prelude's, of an optional value of a declared type, in a module that does not
+define `maybe`. `fromMaybe`, `isJust` and `isNothing` are read when the module
+imports them from `Data.Maybe`, by name on one line or with the whole module, and
+does not define them. `let name = expression in body` with one binding on
 the line of `let` is read; a block of bindings is refused.
 
 A text that a suite gives with `text_input` is read as characters: a length from 0 and
@@ -7860,29 +7914,6 @@ a part of the input: where it starts and how long it is.
 Witnesses: a result; another result. Controls: drop while for drop around; changed
 test e78e. What callers do with the result are outside this contract.
 
-## Auth: validate auth token — AUTH-AUTH-VALIDATE-AUTH-TOKEN-FUNCTION-001
-
-Contract [auth-validate-auth-token-function.json](auth-validate-auth-token-function.json), producer
-`scripts/verify-auth-validate-auth-token.py`. The text ranges over every finite sequence of Unicode code points, of any length.
-The functions of Data.Text the body uses are read as the text package defines them
-on such a sequence, and characters are compared by code point. The result is read as
-a part of the input: where it starts and how long it is. A refusal is a text, its
-message; the translator writes -1 where an error would have its status.
-invalidAuthTokenChar, authTokenMaxLength, stripAsciiSpaces are read from the same
-module.
-
-| Obligation | Formula (negation must be UNSAT) |
-|---|---|
-| present-only-when | validateAuthToken(t) is present implies this holds of the text: at least one character is one of: !, # to +, - to :, < to [ and ] to ~ |
-| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
-| dropped-characters | the result is a part of the text; only these are dropped before it: space; only these are dropped after it: space |
-| result-text | for the result: it has between 1 and 512 characters; and every character is one of: !, # to +, - to :, < to [ and ] to ~ |
-| refusals | a refusal has one of: the message "Auth token must be 512 characters or fewer"; the message "Missing or invalid auth token" |
-
-Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: any
-x for null; 1 length for length. What callers do with the result are outside this
-contract.
-
 ## CampaignAutomation: validate campaign automation daily limit — PRIV-CAMPAIGN-AUTOMATION-VALIDATE-CAMPAIGN-AUTOMATION-DAILY-LIMIT-FUNCTION-001
 
 Contract [campaign-automation-validate-campaign-automation-daily-limit-function.json](campaign-automation-validate-campaign-automation-daily-limit-function.json), producer
@@ -13225,6 +13256,802 @@ module.
 Witnesses: outcome 1; outcome 2; outcome 3. Controls: changed message 9240; changed
 message 8838. What callers do with the outcome are outside this contract.
 
+## API: normalize chat kit workflow id — AUTH-API-NORMALIZE-CHAT-KIT-WORKFLOW-ID-FUNCTION-001
+
+Contract [api-normalize-chat-kit-workflow-id-function.json](api-normalize-chat-kit-workflow-id-function.json), producer
+`scripts/verify-api-normalize-chat-kit-workflow-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The first parameter is the
+name of the field: any text. The claims hold for every such name. A refusal is a
+text, its message; the translator writes -1 where an error would have its status.
+The tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeChatKitWorkflowId(t) is present implies this holds of the text: at least one character is one of: - to ., 0 to 9, A to Z, _ and a to z |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 256 characters; and every character is one of: - to ., 0 to 9, A to Z, _ and a to z |
+| refusals | a refusal has one of: the message made of the field name followed by " cannot be blank"; the message made of the field name followed by " must be 256 characters or fewer"; the message made of the field name followed by " must not contain control characters"; the message made of the field name followed by " must not contain whitespace"; the message made of the field name followed by " must use only ASCII letters, digits, '.', '_' or '-'" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: take 1 for strip; any x for null. What callers do with the result are
+outside this contract.
+
+## MarketplaceOperations: marketplace customer review status — MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REVIEW-STATUS-FUNCTION-001
+
+Contract [commerce-marketplace-operations-marketplace-customer-review-status-function.json](commerce-marketplace-operations-marketplace-customer-review-status-function.json), producer
+`scripts/verify-commerce-marketplace-operations-marketplace-customer-review-status.py`. The input is a constructor of MarketplaceCustomerReviewAction. The constructors are
+read from the declarations in the same module. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the value CustomerRequestApprove: marketplaceCustomerReviewStatus accepts with the result CustomerRequestApproved |
+| outcome-2 | for the value CustomerRequestReject: marketplaceCustomerReviewStatus accepts with the result CustomerRequestRejected |
+| outcome-3 | for the value CustomerRequestNeedsQuoteAction: marketplaceCustomerReviewStatus accepts with the result CustomerRequestNeedsQuote |
+| outcome-4 | for the value CustomerRequestRequireReconciliation: marketplaceCustomerReviewStatus refuses with the message "requires_reconciliation is only valid for deposit settlement review" |
+
+Witnesses: outcome 1; outcome 2; outcome 3; outcome 4. Controls: customer request
+submitted for customer request approved; customer request submitted for customer
+request rejected. What callers do with the outcome are outside this contract.
+
+## Merch: validate sku — PAY-COMMERCE-MERCH-VALIDATE-SKU-FUNCTION-001
+
+Contract [commerce-merch-validate-sku-function.json](commerce-merch-validate-sku-function.json), producer
+`scripts/verify-commerce-merch-validate-sku.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is a text, its
+message; the translator writes -1 where an error would have its status. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateSku(t) is present implies this holds of the text: at least one character is one of: space, - to 9, A to Z, _ and a to z; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 120 characters; every character is one of: space, - to 9, A to Z, _ and a to z; its first character is one of: - to 9, A to Z, _ and a to z; and its last character is one of: - to 9, A to Z, _ and a to z |
+| refusals | a refusal has one of: the message "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and slashes"; the message "SKU must contain 1 to 120 characters"; the message "SKU must not contain control characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: strip start for strip; take 1 for strip. What callers do with the result
+are outside this contract.
+
+## Policy: accept allowed for — ID-DIRECTORY-POLICY-ACCEPT-ALLOWED-FOR-FUNCTION-001
+
+Contract [directory-policy-accept-allowed-for-function.json](directory-policy-accept-allowed-for-function.json), producer
+`scripts/verify-directory-policy-accept-allowed-for.py`. The inputs are, in order: a constructor of ApplicationStatus; a constructor of
+NegotiationActor. The constructors are read from the declarations in the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the first value one of ApplicationCounteredByAuthor, ApplicationAccepted, ApplicationRejected, ApplicationWithdrawn, ApplicationExpired, ApplicationConversationOpen, ApplicationConverted and the second value ActorAuthor; or the first value one of ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant, ApplicationAccepted, ApplicationRejected, ApplicationWithdrawn, ApplicationExpired, ApplicationConversationOpen, ApplicationConverted and the second value ActorApplicant: acceptAllowedFor gives False |
+| outcome-2 | for the first value ApplicationCounteredByAuthor and the second value ActorApplicant; or the first value one of ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant and the second value ActorAuthor: acceptAllowedFor gives True |
+
+Witnesses: outcome 1; outcome 2. Controls: application viewed for application
+submitted; application submitted for application countered by author. What callers
+do with the outcome are outside this contract.
+
+## Policy: closure rejection reason — ID-DIRECTORY-POLICY-CLOSURE-REJECTION-REASON-FUNCTION-001
+
+Contract [directory-policy-closure-rejection-reason-function.json](directory-policy-closure-rejection-reason-function.json), producer
+`scripts/verify-directory-policy-closure-rejection-reason.py`. The input is a constructor of ClassifiedStatus. The constructors are read from the
+declarations in the same module. classifiedClosesOffers is read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the value one of Draft, PendingModeration, Published, Paused: closureRejectionReason gives nothing |
+| outcome-2 | for the value Filled: closureRejectionReason gives "slots_filled" |
+| outcome-3 | for the value one of Expired, Withdrawn, Rejected, Moderated: closureRejectionReason gives "classified_closed" |
+
+Witnesses: outcome 1; outcome 2; outcome 3. Controls: draft for filled; changed
+message c08d. What callers do with the outcome are outside this contract.
+
+## Policy: counter round allowed — ID-DIRECTORY-POLICY-COUNTER-ROUND-ALLOWED-FUNCTION-001
+
+Contract [directory-policy-counter-round-allowed-function.json](directory-policy-counter-round-allowed-function.json), producer
+`scripts/verify-directory-policy-counter-round-allowed.py`. The input is a 64-bit integer. maxNegotiationRounds is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the number at most 1 or at least 10: counterRoundAllowed gives False |
+| outcome-2 | for the number from 2 to 9: counterRoundAllowed gives True |
+
+Witnesses: outcome 1; outcome 2. Controls: 3 for 2; at most for below. What callers
+do with the outcome are outside this contract.
+
+## Server: normalize sla filter — OPS-OPERATIONS-SERVER-NORMALIZE-SLA-FILTER-FUNCTION-001
+
+Contract [operations-server-normalize-sla-filter-function.json](operations-server-normalize-sla-filter-function.json), producer
+`scripts/verify-operations-server-normalize-sla-filter.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeSlaFilter(t) is present implies a text is given and this holds of the given text: it has at least 3 characters; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | that part is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is made from a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for that part: it has between 3 and 8 characters; and every character is one of: a character for which Data.Char.isSpace does not hold |
+| converted-result | the result is that part with every character replaced by what T.toLower makes of it |
+| settled-result | T.toLower changes no character of the result |
+
+Witnesses: a result; another result; no result; no text. Controls: drop 1 for strip;
+to case fold for to lower. What callers do with the result are outside this
+contract.
+
+## Artist: clean optional text — AUTH-PROFILES-ARTIST-CLEAN-OPTIONAL-TEXT-FUNCTION-001
+
+Contract [profiles-artist-clean-optional-text-function.json](profiles-artist-clean-optional-text-function.json), producer
+`scripts/verify-profiles-artist-clean-optional-text.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | cleanOptionalText(t) is present iff a text is given and this holds of the given text: at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; its first character is a character for which Data.Char.isSpace does not hold; and its last character is a character for which Data.Char.isSpace does not hold |
+
+Witnesses: a result; another result; no result; no text. Controls: strip start for
+strip; take 1 for strip. What callers do with the result are outside this contract.
+
+## Catalog: validate catalog approval — REC-SERVER-CATALOG-VALIDATE-CATALOG-APPROVAL-FUNCTION-001
+
+Contract [server-catalog-validate-catalog-approval-function.json](server-catalog-validate-catalog-approval-function.json), producer
+`scripts/verify-server-catalog-validate-catalog-approval.py`. The inputs are, in order: a Boolean; a Boolean; a Boolean. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the second value True: validateCatalogApproval refuses with status 403 and the message "The author of a catalog change cannot approve it" |
+| outcome-2 | for the first value False and the second value False and the third value False; or the first value True and the second value False: validateCatalogApproval accepts |
+| outcome-3 | for the first value False and the second value False and the third value True: validateCatalogApproval refuses with status 400 and the message "Emergency override is valid only for sensitive catalogs" |
+
+Witnesses: outcome 1; outcome 2; outcome 3. Controls: or for and; err422 for err403.
+What callers do with the outcome are outside this contract.
+
+## SocialEventsHandlers: validate direct ticket order pricing — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-DIRECT-TICKET-ORDER-PRICING-FUNCTION-001
+
+Contract [server-social-events-handlers-validate-direct-ticket-order-pricing-function.json](server-social-events-handlers-validate-direct-ticket-order-pricing-function.json), producer
+`scripts/verify-server-social-events-handlers-validate-direct-ticket-order-pricing.py`. The inputs are, in order: a Boolean; a 64-bit integer. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the second number at most -1: validateDirectTicketOrderPricing refuses with status 500 and the message "Stored ticket tier price is invalid" |
+| outcome-2 | for the second number 0: validateDirectTicketOrderPricing accepts |
+| outcome-3 | for the second number at least 1: validateDirectTicketOrderPricing refuses with status 409 and the message "Priced ticket orders require a server-verified checkout" |
+
+Witnesses: outcome 1; outcome 2; outcome 3. Controls: 1 for 0; err422 for err500.
+What callers do with the outcome are outside this contract.
+
+## Server: validate course registration list limit — PAY-SERVER-VALIDATE-COURSE-REGISTRATION-LIST-LIMIT-FUNCTION-001
+
+Contract [server-validate-course-registration-list-limit-function.json](server-validate-course-registration-list-limit-function.json), producer
+`scripts/verify-server-validate-course-registration-list-limit.py`. The inputs are, in order: a 64-bit integer; an optional number (when given, a 64-bit
+integer). A refusal is an error of Servant: its status is the number in the name of
+the error, and its message is the body, read as text (a literal body is ASCII, so
+its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the first number at most 0 or from 2 to 499 or at least 501 and no second number: validateCourseRegistrationListLimit accepts with the result the first number |
+| outcome-2 | for the second number at most 0 or at least 501: validateCourseRegistrationListLimit refuses with status 400 and the message "limit must be between 1 and 500" |
+| outcome-3 | for the first number 1 and no second number; or the second number 1: validateCourseRegistrationListLimit accepts with the result 1 |
+| outcome-4 | for the second number from 2 to 499: validateCourseRegistrationListLimit accepts with the result the second number |
+| outcome-5 | for the first number 500 and no second number; or the second number 500: validateCourseRegistrationListLimit accepts with the result 500 |
+
+Witnesses: outcome 1; outcome 2; outcome 3; outcome 4. Controls: 2 for 1; 501 for
+500. What callers do with the outcome are outside this contract.
+
+## Server: validate student update target — PRIV-TRIALS-SERVER-VALIDATE-STUDENT-UPDATE-TARGET-FUNCTION-001
+
+Contract [trials-server-validate-student-update-target-function.json](trials-server-validate-student-update-target-function.json), producer
+`scripts/verify-trials-server-validate-student-update-target.py`. The inputs are, in order: a Boolean; a Boolean; a Boolean. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | for the first value True and the second value True; or the first value False and the third value True: validateStudentUpdateTarget accepts |
+| outcome-2 | for the first value True and the second value False: validateStudentUpdateTarget refuses with status 404 and the message "Student not found" |
+| outcome-3 | for the first value False and the third value False: validateStudentUpdateTarget refuses with status 403 and no message |
+
+Witnesses: outcome 1; outcome 2; outcome 3. Controls: or for and; err422 for err403.
+What callers do with the outcome are outside this contract.
+
+## MarketplaceOperations: parse marketplace customer request status — MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-CUSTOMER-REQUEST-STATUS-FUNCTION-001
+
+Contract [commerce-marketplace-operations-parse-marketplace-customer-request-status-function.json](commerce-marketplace-operations-parse-marketplace-customer-request-status-function.json), producer
+`scripts/verify-commerce-marketplace-operations-parse-marketplace-customer-request-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "submitted", parseMarketplaceCustomerRequestStatus(t) is accepted with CustomerRequestSubmitted |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "needs_quote", parseMarketplaceCustomerRequestStatus(t) is accepted with CustomerRequestNeedsQuote |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "approved", parseMarketplaceCustomerRequestStatus(t) is accepted with CustomerRequestApproved |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "rejected", parseMarketplaceCustomerRequestStatus(t) is accepted with CustomerRequestRejected |
+| other-texts | when no case applies, parseMarketplaceCustomerRequestStatus(t) is a refusal with the message "Unknown marketplace customer request status" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## MarketplaceOperations: parse marketplace customer review action — MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-CUSTOMER-REVIEW-ACTION-FUNCTION-001
+
+Contract [commerce-marketplace-operations-parse-marketplace-customer-review-action-function.json](commerce-marketplace-operations-parse-marketplace-customer-review-action-function.json), producer
+`scripts/verify-commerce-marketplace-operations-parse-marketplace-customer-review-action.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "approve", parseMarketplaceCustomerReviewAction(t) is accepted with CustomerRequestApprove |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "reject", parseMarketplaceCustomerReviewAction(t) is accepted with CustomerRequestReject |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "needs_quote", parseMarketplaceCustomerReviewAction(t) is accepted with CustomerRequestNeedsQuoteAction |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "requires_reconciliation", parseMarketplaceCustomerReviewAction(t) is accepted with CustomerRequestRequireReconciliation |
+| other-texts | when no case applies, parseMarketplaceCustomerReviewAction(t) is a refusal with the message "Review action must be approve, reject, needs_quote, or requires_reconciliation" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## MarketplaceOperations: parse marketplace deposit settlement method — MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-FUNCTION-001
+
+Contract [commerce-marketplace-operations-parse-marketplace-deposit-settlement-method-function.json](commerce-marketplace-operations-parse-marketplace-deposit-settlement-method-function.json), producer
+`scripts/verify-commerce-marketplace-operations-parse-marketplace-deposit-settlement-method.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "bank_transfer", parseMarketplaceDepositSettlementMethod(t) is accepted with DepositBankTransfer |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cash", parseMarketplaceDepositSettlementMethod(t) is accepted with DepositCash |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "pos", parseMarketplaceDepositSettlementMethod(t) is accepted with DepositPos |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "forfeiture", parseMarketplaceDepositSettlementMethod(t) is accepted with DepositForfeiture |
+| other-texts | when no case applies, parseMarketplaceDepositSettlementMethod(t) is a refusal with the message "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## MarketplaceSales: parse marketplace fulfillment method — MKT-COMMERCE-MARKETPLACE-SALES-PARSE-MARKETPLACE-FULFILLMENT-METHOD-FUNCTION-001
+
+Contract [commerce-marketplace-sales-parse-marketplace-fulfillment-method-function.json](commerce-marketplace-sales-parse-marketplace-fulfillment-method-function.json), producer
+`scripts/verify-commerce-marketplace-sales-parse-marketplace-fulfillment-method.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "pickup", parseMarketplaceFulfillmentMethod(t) is accepted with MarketplacePickup |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "local_delivery", parseMarketplaceFulfillmentMethod(t) is accepted with MarketplaceLocalDelivery |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "shipping", parseMarketplaceFulfillmentMethod(t) is accepted with MarketplaceShipping |
+| other-texts | when no case applies, parseMarketplaceFulfillmentMethod(t) is a refusal with the message "Fulfillment method must be pickup, local_delivery, or shipping" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## CourseCheckout: text body — COURSE-SERVER-COURSE-CHECKOUT-TEXT-BODY-FUNCTION-001
+
+Contract [server-course-checkout-text-body-function.json](server-course-checkout-text-body-function.json), producer
+`scripts/verify-server-course-checkout-text-body.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, textBody(t) is the UTF-8 bytes of the text itself |
+
+Witnesses: text 1; text 2. Controls: changed source 1; changed source 2. What
+callers do with the outcome are outside this contract.
+
+## DomoQuoteCheckout: text body — PAY-SERVER-DOMO-QUOTE-CHECKOUT-TEXT-BODY-FUNCTION-001
+
+Contract [server-domo-quote-checkout-text-body-function.json](server-domo-quote-checkout-text-body-function.json), producer
+`scripts/verify-server-domo-quote-checkout-text-body.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, textBody(t) is the UTF-8 bytes of the text itself |
+
+Witnesses: text 1; text 2. Controls: changed source 1; changed source 2. What
+callers do with the outcome are outside this contract.
+
+## EventTicketCheckout: text body — PAY-SERVER-EVENT-TICKET-CHECKOUT-TEXT-BODY-FUNCTION-001
+
+Contract [server-event-ticket-checkout-text-body-function.json](server-event-ticket-checkout-text-body-function.json), producer
+`scripts/verify-server-event-ticket-checkout-text-body.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, textBody(t) is the UTF-8 bytes of the text itself |
+
+Witnesses: text 1; text 2. Controls: changed source 1; changed source 2. What
+callers do with the outcome are outside this contract.
+
+## ServerProposals: encode utf8 lazy — PROPOSAL-SERVER-PROPOSALS-ENCODE-UTF8-LAZY-FUNCTION-001
+
+Contract [server-proposals-encode-utf8-lazy-function.json](server-proposals-encode-utf8-lazy-function.json), producer
+`scripts/verify-server-proposals-encode-utf8-lazy.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, encodeUtf8Lazy(t) is the UTF-8 bytes of the text itself |
+
+Witnesses: text 1; text 2. Controls: changed source 1; changed source 2. What
+callers do with the outcome are outside this contract.
+
+## ServerProposals: proposal inline text error — PROPOSAL-SERVER-PROPOSALS-PROPOSAL-INLINE-TEXT-ERROR-FUNCTION-001
+
+Contract [server-proposals-proposal-inline-text-error-function.json](server-proposals-proposal-inline-text-error-function.json), producer
+`scripts/verify-server-proposals-proposal-inline-text-error.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. encodeUtf8Lazy is
+read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, proposalInlineTextError(t) is the UTF-8 bytes of the text followed by " must not contain control characters or hidden formatting characters" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## ProviderExecution: text body — PAY-SERVER-PROVIDER-EXECUTION-TEXT-BODY-FUNCTION-001
+
+Contract [server-provider-execution-text-body-function.json](server-provider-execution-text-body-function.json), producer
+`scripts/verify-server-provider-execution-text-body.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, textBody(t) is the UTF-8 bytes of the text itself |
+
+Witnesses: text 1; text 2. Controls: changed source 1; changed source 2. What
+callers do with the outcome are outside this contract.
+
+## SocialEventsHandlers: text err body — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-TEXT-ERR-BODY-FUNCTION-001
+
+Contract [server-social-events-handlers-text-err-body-function.json](server-social-events-handlers-text-err-body-function.json), producer
+`scripts/verify-server-social-events-handlers-text-err-body.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, textErrBody(t) is the UTF-8 bytes of the text itself |
+
+Witnesses: text 1; text 2. Controls: changed source 1; changed source 2. What
+callers do with the outcome are outside this contract.
+
+## SocialEventsHandlers: validate budget line type input — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-BUDGET-LINE-TYPE-INPUT-FUNCTION-001
+
+Contract [server-social-events-handlers-validate-budget-line-type-input-function.json](server-social-events-handlers-validate-budget-line-type-input-function.json), producer
+`scripts/verify-server-social-events-handlers-validate-budget-line-type-input.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters). parseBudgetLineType is read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "income", validateBudgetLineTypeInput(t) is accepted with "income" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "expense", validateBudgetLineTypeInput(t) is accepted with "expense" |
+| other-texts | when no case applies, validateBudgetLineTypeInput(t) is a refusal with status 400 and the message "budget line type must be income or expense" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed source 2.
+What callers do with the outcome are outside this contract.
+
+## SocialEventsHandlers: validate ticket check in ticket status — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-TICKET-CHECK-IN-TICKET-STATUS-FUNCTION-001
+
+Contract [server-social-events-handlers-validate-ticket-check-in-ticket-status-function.json](server-social-events-handlers-validate-ticket-check-in-ticket-status-function.json), producer
+`scripts/verify-server-social-events-handlers-validate-ticket-check-in-ticket-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters). parseTicketStatus is read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "issued", validateTicketCheckInTicketStatus(t) is accepted with "issued" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is one of "checked_in", "checkedin", validateTicketCheckInTicketStatus(t) is accepted with "checked_in" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is one of "canceled", "cancelled", validateTicketCheckInTicketStatus(t) is accepted with "cancelled" |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "refunded", validateTicketCheckInTicketStatus(t) is accepted with "refunded" |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "refund_pending", validateTicketCheckInTicketStatus(t) is accepted with "refund_pending" |
+| other-texts | when no case applies, validateTicketCheckInTicketStatus(t) is a refusal with status 500 and the message "Stored ticket status is invalid" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed source 2.
+What callers do with the outcome are outside this contract.
+
+## SocialSync: validate social sync platform — SOCIAL-SERVER-SOCIAL-SYNC-VALIDATE-SOCIAL-SYNC-PLATFORM-FUNCTION-001
+
+Contract [server-social-sync-validate-social-sync-platform-function.json](server-social-sync-validate-social-sync-platform-function.json), producer
+`scripts/verify-server-social-sync-validate-social-sync-platform.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters). normalizePlatform is read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "instagram", validateSocialSyncPlatform(t) is accepted with "instagram" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "facebook", validateSocialSyncPlatform(t) is accepted with "facebook" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "tiktok", validateSocialSyncPlatform(t) is accepted with "tiktok" |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "linkedin", validateSocialSyncPlatform(t) is accepted with "linkedin" |
+| other-texts | when no case applies, validateSocialSyncPlatform(t) is a refusal with status 400 and the message "platform must be one of: instagram, facebook, tiktok, linkedin" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## TicketManualPayments: parse manual review action — EVT-SERVER-TICKET-MANUAL-PAYMENTS-PARSE-MANUAL-REVIEW-ACTION-FUNCTION-001
+
+Contract [server-ticket-manual-payments-parse-manual-review-action-function.json](server-ticket-manual-payments-parse-manual-review-action-function.json), producer
+`scripts/verify-server-ticket-manual-payments-parse-manual-review-action.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "approve", parseManualReviewAction(t) is accepted with ManualApprove |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "reject", parseManualReviewAction(t) is accepted with ManualReject |
+| other-texts | when no case applies, parseManualReviewAction(t) is a refusal with the message "Review action must be approve or reject" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## Server: validate access request decision — PAY-SERVER-VALIDATE-ACCESS-REQUEST-DECISION-FUNCTION-001
+
+Contract [server-validate-access-request-decision-function.json](server-validate-access-request-decision-function.json), producer
+`scripts/verify-server-validate-access-request-decision.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "approved", validateAccessRequestDecision(t) is accepted with "approved" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "rejected", validateAccessRequestDecision(t) is accepted with "rejected" |
+| other-texts | when no case applies, validateAccessRequestDecision(t) is a refusal with status 400 and the message "Decision must be approved or rejected" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## CourseCheckout: parse course enrollment state — PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001
+
+Contract [commerce-course-checkout-parse-course-enrollment-state-function.json](commerce-course-checkout-parse-course-enrollment-state-function.json), producer
+`scripts/verify-commerce-course-checkout-parse-course-enrollment-state.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "seat_held", parseCourseEnrollmentState(t) is accepted with EnrollmentSeatHeld |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "enrolled", parseCourseEnrollmentState(t) is accepted with EnrollmentEnrolled |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "waitlisted", parseCourseEnrollmentState(t) is accepted with EnrollmentWaitlisted |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "transfer_requested", parseCourseEnrollmentState(t) is accepted with EnrollmentTransferRequested |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "transferred", parseCourseEnrollmentState(t) is accepted with EnrollmentTransferred |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cancelled", parseCourseEnrollmentState(t) is accepted with EnrollmentCancelled |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "completed", parseCourseEnrollmentState(t) is accepted with EnrollmentCompleted |
+| case-8 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "expired", parseCourseEnrollmentState(t) is accepted with EnrollmentExpired |
+| other-texts | when no case applies, parseCourseEnrollmentState(t) is a refusal with the message "Unknown course enrollment state" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## DomoQuotes: parse domo quote state — PAY-COMMERCE-DOMO-QUOTES-PARSE-DOMO-QUOTE-STATE-FUNCTION-001
+
+Contract [commerce-domo-quotes-parse-domo-quote-state-function.json](commerce-domo-quotes-parse-domo-quote-state-function.json), producer
+`scripts/verify-commerce-domo-quotes-parse-domo-quote-state.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "draft", parseDomoQuoteState(t) is accepted with DomoDraft |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "sent", parseDomoQuoteState(t) is accepted with DomoSent |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "viewed", parseDomoQuoteState(t) is accepted with DomoViewed |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "accepted", parseDomoQuoteState(t) is accepted with DomoAccepted |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "deposit_due", parseDomoQuoteState(t) is accepted with DomoDepositDue |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "deposit_paid", parseDomoQuoteState(t) is accepted with DomoDepositPaid |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "in_progress", parseDomoQuoteState(t) is accepted with DomoInProgress |
+| case-8 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "balance_due", parseDomoQuoteState(t) is accepted with DomoBalanceDue |
+| case-9 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "completed", parseDomoQuoteState(t) is accepted with DomoCompleted |
+| case-10 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cancelled", parseDomoQuoteState(t) is accepted with DomoCancelled |
+| case-11 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "expired", parseDomoQuoteState(t) is accepted with DomoExpired |
+| other-texts | when no case applies, parseDomoQuoteState(t) is a refusal with the message "Unknown Domo quote state" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## EventTickets: parse ticket fulfillment state — EVT-COMMERCE-EVENT-TICKETS-PARSE-TICKET-FULFILLMENT-STATE-FUNCTION-001
+
+Contract [commerce-event-tickets-parse-ticket-fulfillment-state-function.json](commerce-event-tickets-parse-ticket-fulfillment-state-function.json), producer
+`scripts/verify-commerce-event-tickets-parse-ticket-fulfillment-state.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "seat_held", parseTicketFulfillmentState(t) is accepted with TicketSeatHeld |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "issued", parseTicketFulfillmentState(t) is accepted with TicketIssued |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "transfer_requested", parseTicketFulfillmentState(t) is accepted with TicketTransferRequested |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "transferred", parseTicketFulfillmentState(t) is accepted with TicketTransferred |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "checked_in", parseTicketFulfillmentState(t) is accepted with TicketCheckedIn |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cancelled", parseTicketFulfillmentState(t) is accepted with TicketCancelled |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "refunded", parseTicketFulfillmentState(t) is accepted with TicketRefunded |
+| case-8 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "expired", parseTicketFulfillmentState(t) is accepted with TicketExpired |
+| other-texts | when no case applies, parseTicketFulfillmentState(t) is a refusal with the message "Unknown ticket fulfillment state" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## MarketplaceOperations: parse marketplace customer request kind — MKT-COMMERCE-MARKETPLACE-OPERATIONS-PARSE-MARKETPLACE-CUSTOMER-REQUEST-KIND-FUNCTION-001
+
+Contract [commerce-marketplace-operations-parse-marketplace-customer-request-kind-function.json](commerce-marketplace-operations-parse-marketplace-customer-request-kind-function.json), producer
+`scripts/verify-commerce-marketplace-operations-parse-marketplace-customer-request-kind.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is a text, its message; the
+translator writes -1 where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "sale_cancellation", parseMarketplaceCustomerRequestKind(t) is accepted with SaleCancellationRequest |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "sale_return", parseMarketplaceCustomerRequestKind(t) is accepted with SaleReturnRequest |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "rental_cancellation", parseMarketplaceCustomerRequestKind(t) is accepted with RentalCancellationRequest |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "rental_extension", parseMarketplaceCustomerRequestKind(t) is accepted with RentalExtensionRequest |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "rental_dispute", parseMarketplaceCustomerRequestKind(t) is accepted with RentalDisputeRequest |
+| other-texts | when no case applies, parseMarketplaceCustomerRequestKind(t) is a refusal with the message "Unknown marketplace customer request type" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## ProviderCapabilities: payment capability from text — MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-FROM-TEXT-FUNCTION-001
+
+Contract [commerce-provider-capabilities-payment-capability-from-text-function.json](commerce-provider-capabilities-payment-capability-from-text-function.json), producer
+`scripts/verify-commerce-provider-capabilities-payment-capability-from-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. The tests of Data.Char are read from the
+tables of base-4.20.2.0. normalized is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "one_time", paymentCapabilityFromText(t) is Just CapabilityOneTime |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "recurring", paymentCapabilityFromText(t) is Just CapabilityRecurring |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "tokenization", paymentCapabilityFromText(t) is Just CapabilityTokenization |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "three_ds", paymentCapabilityFromText(t) is Just CapabilityThreeDS |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "installments", paymentCapabilityFromText(t) is Just CapabilityInstallments |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "authorize", paymentCapabilityFromText(t) is Just CapabilityAuthorize |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "capture", paymentCapabilityFromText(t) is Just CapabilityCapture |
+| case-8 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "void", paymentCapabilityFromText(t) is Just CapabilityVoid |
+| case-9 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "full_refund", paymentCapabilityFromText(t) is Just CapabilityFullRefund |
+| case-10 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "partial_refund", paymentCapabilityFromText(t) is Just CapabilityPartialRefund |
+| case-11 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "disputes", paymentCapabilityFromText(t) is Just CapabilityDisputes |
+| case-12 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "chargebacks", paymentCapabilityFromText(t) is Just CapabilityChargebacks |
+| case-13 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "payment_link", paymentCapabilityFromText(t) is Just CapabilityPaymentLink |
+| case-14 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "signed_webhook", paymentCapabilityFromText(t) is Just CapabilitySignedWebhook |
+| case-15 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "server_verification", paymentCapabilityFromText(t) is Just CapabilityServerVerification |
+| case-16 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "connected_accounts", paymentCapabilityFromText(t) is Just CapabilityConnectedAccounts |
+| case-17 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "split_settlement", paymentCapabilityFromText(t) is Just CapabilitySplitSettlement |
+| case-18 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "seller_payouts", paymentCapabilityFromText(t) is Just CapabilitySellerPayouts |
+| other-texts | when no case applies, paymentCapabilityFromText(t) is Nothing |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## ServiceBookings: parse service booking state — BOOK-COMMERCE-SERVICE-BOOKINGS-PARSE-SERVICE-BOOKING-STATE-FUNCTION-001
+
+Contract [commerce-service-bookings-parse-service-booking-state-function.json](commerce-service-bookings-parse-service-booking-state-function.json), producer
+`scripts/verify-commerce-service-bookings-parse-service-booking-state.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. The tests of Data.Char are read from the
+tables of base-4.20.2.0. A refusal is a text, its message; the translator writes -1
+where an error would have its status.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| case-1 | when the text without surrounding white space, converted by T.toLower is "on_hold", parseServiceBookingState(t) is accepted with BookingOnHold |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "confirmed", parseServiceBookingState(t) is accepted with BookingConfirmed |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "scheduled", parseServiceBookingState(t) is accepted with BookingScheduled |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "in_progress", parseServiceBookingState(t) is accepted with BookingInProgress |
+| case-5 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "balance_due", parseServiceBookingState(t) is accepted with BookingBalanceDue |
+| case-6 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "completed", parseServiceBookingState(t) is accepted with BookingCompleted |
+| case-7 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "reschedule_requested", parseServiceBookingState(t) is accepted with BookingRescheduleRequested |
+| case-8 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cancellation_requested", parseServiceBookingState(t) is accepted with BookingCancellationRequested |
+| case-9 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "cancelled", parseServiceBookingState(t) is accepted with BookingCancelled |
+| case-10 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "no_show", parseServiceBookingState(t) is accepted with BookingNoShow |
+| case-11 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "overtime_review", parseServiceBookingState(t) is accepted with BookingOvertimeReview |
+| case-12 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "disputed", parseServiceBookingState(t) is accepted with BookingDisputed |
+| case-13 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "expired", parseServiceBookingState(t) is accepted with BookingExpired |
+| other-texts | when no case applies, parseServiceBookingState(t) is a refusal with the message "Unknown service booking state" |
+
+Witnesses: text 1; text 2; text 3. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## ServerAdmin: audit note suffix — ID-SERVER-ADMIN-AUDIT-NOTE-SUFFIX-FUNCTION-001
+
+Contract [server-admin-audit-note-suffix-function.json](server-admin-audit-note-suffix-function.json), producer
+`scripts/verify-server-admin-audit-note-suffix.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, auditNoteSuffix is the empty text |
+| every-text | for every given text, auditNoteSuffix(t) is " note=" followed by the text |
+
+Witnesses: text 1; text 2; no text. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## ServerAuth: issuer allowed — ID-SERVER-AUTH-ISSUER-ALLOWED-FUNCTION-001
+
+Contract [server-auth-issuer-allowed-function.json](server-auth-issuer-allowed-function.json), producer
+`scripts/verify-server-auth-issuer-allowed.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, issuerAllowed is False |
+| case-1 | when the text without surrounding white space, converted by T.toLower is one of "accounts.google.com", "https://accounts.google.com", issuerAllowed(t) is True |
+| other-texts | when no case applies, issuerAllowed(t) is False |
+
+Witnesses: text 1; text 2; no text. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## ServerProposals: validate proposal status — PROPOSAL-SERVER-PROPOSALS-VALIDATE-PROPOSAL-STATUS-FUNCTION-001
+
+Contract [server-proposals-validate-proposal-status-function.json](server-proposals-validate-proposal-status-function.json), producer
+`scripts/verify-server-proposals-validate-proposal-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters). normalizeProposalStatus is
+read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, validateProposalStatus is accepted with "draft" |
+| case-1 | when the text without surrounding white space, converted by T.toLower is "draft", validateProposalStatus(t) is accepted with "draft" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "sent", validateProposalStatus(t) is accepted with "sent" |
+| other-texts | when no case applies, validateProposalStatus(t) is a refusal with status 400 and the message "status must be one of: draft, sent" |
+
+Witnesses: text 1; text 2; text 3; no text. Controls: changed literal 1; changed
+literal 2. What callers do with the outcome are outside this contract.
+
+## SocialEventsHandlers: validate event list scope — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-EVENT-LIST-SCOPE-FUNCTION-001
+
+Contract [server-social-events-handlers-validate-event-list-scope-function.json](server-social-events-handlers-validate-event-list-scope-function.json), producer
+`scripts/verify-server-social-events-handlers-validate-event-list-scope.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, validateEventListScope is accepted with "all" |
+| case-1 | when the text without surrounding white space, converted by T.toCaseFold is one of "", "all", validateEventListScope(t) is accepted with "all" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "subscribed", validateEventListScope(t) is accepted with "subscribed" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "for_you", validateEventListScope(t) is accepted with "for_you" |
+| other-texts | when no case applies, validateEventListScope(t) is a refusal with status 400 and the message "scope must be one of: all, subscribed, for_you" |
+
+Witnesses: text 1; text 2; text 3; no text. Controls: changed literal 1; changed
+literal 2. What callers do with the outcome are outside this contract.
+
+## SocialEventsHandlers: validate stored ticket order status — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-STORED-TICKET-ORDER-STATUS-FUNCTION-001
+
+Contract [server-social-events-handlers-validate-stored-ticket-order-status-function.json](server-social-events-handlers-validate-stored-ticket-order-status-function.json), producer
+`scripts/verify-server-social-events-handlers-validate-stored-ticket-order-status.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters). parseTicketOrderStatus is
+read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, validateStoredTicketOrderStatus is a refusal with status 500 and the message "Ticket order could not be loaded" |
+| case-1 | when the text without surrounding white space, converted by T.toLower is "pending", validateStoredTicketOrderStatus(t) is accepted with "pending" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "paid", validateStoredTicketOrderStatus(t) is accepted with "paid" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is one of "canceled", "cancelled", validateStoredTicketOrderStatus(t) is accepted with "cancelled" |
+| case-4 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "refunded", validateStoredTicketOrderStatus(t) is accepted with "refunded" |
+| other-texts | when no case applies, validateStoredTicketOrderStatus(t) is a refusal with status 500 and the message "Stored ticket order status is invalid" |
+
+Witnesses: text 1; text 2; text 3; no text. Controls: changed literal 1; changed
+literal 2. What callers do with the outcome are outside this contract.
+
+## Server: validate meta backfill platform — PAY-SERVER-VALIDATE-META-BACKFILL-PLATFORM-FUNCTION-001
+
+Contract [server-validate-meta-backfill-platform-function.json](server-validate-meta-backfill-platform-function.json), producer
+`scripts/verify-server-validate-meta-backfill-platform.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. The tests of Data.Char are read from the
+tables of base-4.20.2.0. A refusal is an error of Servant: its status is the number
+in the name of the error, and its message is the body, read as text (a literal body
+is ASCII, so its bytes are its characters). metaBackfillBadRequest is read from the
+same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, validateMetaBackfillPlatform is accepted with "all" |
+| case-1 | when the text without surrounding white space, converted by T.toCaseFold is "instagram", validateMetaBackfillPlatform(t) is accepted with "instagram" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "facebook", validateMetaBackfillPlatform(t) is accepted with "facebook" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toCaseFold is "all", validateMetaBackfillPlatform(t) is accepted with "all" |
+| other-texts | when no case applies, validateMetaBackfillPlatform(t) is a refusal with status 400 and the message "platform must be one of: all, instagram, facebook" |
+
+Witnesses: text 1; text 2; text 3; no text. Controls: changed literal 1; changed
+literal 2. What callers do with the outcome are outside this contract.
+
+## Server: validate pay pal token type field — PAY-SERVER-VALIDATE-PAY-PAL-TOKEN-TYPE-FIELD-FUNCTION-001
+
+Contract [server-validate-pay-pal-token-type-field-function.json](server-validate-pay-pal-token-type-field-function.json), producer
+`scripts/verify-server-validate-pay-pal-token-type-field.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters). normalizeOptionalInput is
+read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, validatePayPalTokenTypeField is a refusal with status 502 and the message "PayPal token response token_type must be Bearer" |
+| case-1 | when the text without surrounding white space, converted by T.toLower is "bearer", validatePayPalTokenTypeField(t) is accepted with no value |
+| other-texts | when no case applies, validatePayPalTokenTypeField(t) is a refusal with status 502 and the message "PayPal token response token_type must be Bearer" |
+
+Witnesses: text 1; text 2; no text. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -13248,7 +14075,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2035 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2218 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -13273,7 +14100,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 706 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 746 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
