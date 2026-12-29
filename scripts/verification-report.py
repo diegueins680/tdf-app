@@ -3465,6 +3465,22 @@ GENERIC_FUNCTION_SUITES = {
         ('outcome-1',),
         ('outcome-1', 'a-given-text'),
         ('err422-for-err503', 'err400-for-err503')),
+    'servereventticketcheckoutpaypalcapturefailurecode': ('PAY-SERVER-EVENT-TICKET-CHECKOUT-PAYPAL-CAPTURE-FAILURE-CODE-FUNCTION-001', 'server-event-ticket-checkout-paypal-capture-failure-code',
+        ('no-text', 'case-1', 'other-texts'),
+        ('text-1', 'text-2', 'no-text'),
+        ('changed-literal-1', 'changed-literal-2')),
+    'servervalidatedefaultwhatsappconsentsource': ('PAY-SERVER-VALIDATE-DEFAULT-WHATS-APP-CONSENT-SOURCE-FUNCTION-001', 'server-validate-default-whats-app-consent-source',
+        ('present-only-when', 'part-of-the-text', 'dropped-characters', 'result-text', 'refusals'),
+        ('a-result', 'another-result', 'no-result', 'refusal-1'),
+        ('err422-for-err500', 'one-more-than-max-whats-app-consent-source-chars')),
+    'servervalidatelabelprojectnotetext': ('PAY-SERVER-VALIDATE-LABEL-PROJECT-NOTE-TEXT-FUNCTION-001', 'server-validate-label-project-note-text',
+        ('present-only-when', 'part-of-the-text', 'dropped-characters', 'result-text', 'refusals'),
+        ('a-result', 'another-result', 'no-result', 'refusal-1', 'refusal-2', 'refusal-3'),
+        ('err422-for-err400', 'drop-1-raw-text-for-raw-text')),
+    'servervalidateoperatorquestionrequiredidentifier': ('PAY-SERVER-VALIDATE-OPERATOR-QUESTION-REQUIRED-IDENTIFIER-FUNCTION-001', 'server-validate-operator-question-required-identifier',
+        ('present-only-when', 'part-of-the-text', 'dropped-characters', 'result-text', 'refusals'),
+        ('a-result', 'another-result', 'no-result', 'refusal-1', 'refusal-2', 'refusal-3'),
+        ('drop-1-raw-identifier-for-raw-identifier', 'take-1-raw-identifier-for-raw-identifier')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():

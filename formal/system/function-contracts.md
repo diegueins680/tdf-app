@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 786 requirements below are different in kind. Each
+no proof covers that much. The 790 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -800,6 +800,10 @@ completely, for every input in the declared domain.
 | PRIV-TRIALS-SERVER-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.Trials.Server.isValidEmailLocalPart`, `TDF.Trials.Server.isValidEmailLocalChar`, `TDF.Trials.Server.maxPublicEmailLocalPartChars` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
 | PAY-SERVER-PAYMENT-CAPABILITIES-BAD-REQUEST-FUNCTION-001 | `TDF.Server.PaymentCapabilities.badRequest` | `outcome-1` | PAY-PAYPHONE-CARD-001 |
 | PAY-SERVER-PAYMENT-CAPABILITIES-CONFIGURATION-ERROR-FUNCTION-001 | `TDF.Server.PaymentCapabilities.configurationError` | `outcome-1` | PAY-PAYPHONE-CARD-001 |
+| PAY-SERVER-EVENT-TICKET-CHECKOUT-PAYPAL-CAPTURE-FAILURE-CODE-FUNCTION-001 | `TDF.Server.EventTicketCheckout.paypalCaptureFailureCode`, `TDF.Server.EventTicketCheckout.paypalCaptureUnverifiedCode` | `no-text`, `case-1`, `other-texts` | PAY-RETRY-001 |
+| PAY-SERVER-VALIDATE-DEFAULT-WHATS-APP-CONSENT-SOURCE-FUNCTION-001 | `TDF.Server.validateDefaultWhatsAppConsentSource`, `TDF.Server.isUnsupportedWhatsAppConsentTextChar`, `TDF.Server.cleanOptional`, `TDF.Server.maxWhatsAppConsentSourceChars`, `TDF.Server.validateOptionalWhatsAppConsentText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-LABEL-PROJECT-NOTE-TEXT-FUNCTION-001 | `TDF.Server.validateLabelProjectNoteText`, `TDF.Server.labelTrackNoteMaxLength`, `TDF.Server.normalizeOptionalInput`, `TDF.Server.validateLabelTrackNote` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-OPERATOR-QUESTION-REQUIRED-IDENTIFIER-FUNCTION-001 | `TDF.Server.validateOperatorQuestionRequiredIdentifier`, `TDF.Server.isUnsupportedWhatsAppInboxFilterChar`, `TDF.Server.operatorQuestionIdentifierMaxChars`, `TDF.Server.validateOperatorQuestionIdentifier` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -14927,6 +14931,99 @@ body, read as text (a literal body is ASCII, so its bytes are its characters).
 Witnesses: outcome 1; a given text. Controls: err422 for err503; err400 for err503.
 When callers raise the error are outside this contract.
 
+## EventTicketCheckout: paypal capture failure code — PAY-SERVER-EVENT-TICKET-CHECKOUT-PAYPAL-CAPTURE-FAILURE-CODE-FUNCTION-001
+
+Contract [server-event-ticket-checkout-paypal-capture-failure-code-function.json](server-event-ticket-checkout-paypal-capture-failure-code-function.json), producer
+`scripts/verify-server-event-ticket-checkout-paypal-capture-failure-code.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+paypalCaptureUnverifiedCode is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, paypalCaptureFailureCode is "paypal_capture_unverified" |
+| case-1 | when the text is one of "DECLINED", "FAILED", paypalCaptureFailureCode(t) is "paypal_capture_request" |
+| other-texts | when no case applies, paypalCaptureFailureCode(t) is "paypal_capture_unverified" |
+
+Witnesses: text 1; text 2; no text. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## Server: validate default whats app consent source — PAY-SERVER-VALIDATE-DEFAULT-WHATS-APP-CONSENT-SOURCE-FUNCTION-001
+
+Contract [server-validate-default-whats-app-consent-source-function.json](server-validate-default-whats-app-consent-source-function.json), producer
+`scripts/verify-server-validate-default-whats-app-consent-source.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters). The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsupportedWhatsAppConsentTextChar, cleanOptional, maxWhatsAppConsentSourceChars,
+validateOptionalWhatsAppConsentText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateDefaultWhatsAppConsentSource(t) is present implies this holds of the text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 80 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| refusals | a refusal has status 500 and the message "Invalid WhatsApp consent default source" |
+
+Witnesses: a result; another result; no result; refusal 1. Controls: err422 for
+err500; one more than max whats app consent source chars. What callers do with the
+result are outside this contract.
+
+## Server: validate label project note text — PAY-SERVER-VALIDATE-LABEL-PROJECT-NOTE-TEXT-FUNCTION-001
+
+Contract [server-validate-label-project-note-text-function.json](server-validate-label-project-note-text-function.json), producer
+`scripts/verify-server-validate-label-project-note-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters). The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+labelTrackNoteMaxLength, normalizeOptionalInput, validateLabelTrackNote are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateLabelProjectNoteText(t) is present implies this holds of the text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 1000 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| refusals | a refusal has one of: status 400 and the message "Project note text is required"; status 400 and the message "note must be 1000 characters or fewer"; status 400 and the message "note must not contain unsafe control or Unicode separator/format characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: err422 for err400; drop 1 raw text for raw text. What callers do with the
+result are outside this contract.
+
+## Server: validate operator question required identifier — PAY-SERVER-VALIDATE-OPERATOR-QUESTION-REQUIRED-IDENTIFIER-FUNCTION-001
+
+Contract [server-validate-operator-question-required-identifier-function.json](server-validate-operator-question-required-identifier-function.json), producer
+`scripts/verify-server-validate-operator-question-required-identifier.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The first parameter is the
+name of the field: any text. The claims hold for every such name. A refusal is an
+error of Servant: its status is the number in the name of the error, and its message
+is the body, read as text (a literal body is ASCII, so its bytes are its
+characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsupportedWhatsAppInboxFilterChar, operatorQuestionIdentifierMaxChars,
+validateOperatorQuestionIdentifier are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateOperatorQuestionRequiredIdentifier(t) is present implies this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold; and at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 256 characters; and every character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| refusals | a refusal has one of: status 400 and the message made of the field name followed by " contiene caracteres no soportados"; status 400 and the message made of the field name followed by " demasiado largo"; status 400 and the message made of the field name followed by " no debe contener espacios"; status 400 and the message made of the field name followed by " requerido" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw identifier for raw identifier; take 1 raw identifier for raw
+identifier. What callers do with the result are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -14950,7 +15047,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2371 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2389 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -14975,7 +15072,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 786 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 790 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

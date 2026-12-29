@@ -661,8 +661,13 @@ class ExtendedShapeTests(unittest.TestCase):
         cases = {
             'case that misses a state': ('label', ['State'], [], ('  Closed -> "closed"\n', '')),
             'case alternative of another type': ('label', ['State'], [], ('Open -> "open"', 'Open -> Open')),
-            'two case expressions': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
-                                     ('    _ -> True\n', '    _ -> case to of\n      _ -> True\n')),
+            'case inside an alternative that goes on': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                                        ('    _ -> True\n', '    _ -> True && case to of\n      _ -> True\n')),
+            'guarded alternative that ends in a case': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                                        ('    (_, Closed) -> False\n',
+                                                         '    (_, Closed) | admin -> case from of\n      _ -> False\n')),
+            'inner case that misses a state': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
+                                               ('    _ -> True\n', '    _ -> case from of\n      Draft -> True\n')),
             'case before the end of the clause': ('mayMove', ['Bool', 'State', 'State'], ['allowed'],
                                                   ('allowed from to && case (admin, to) of',
                                                    'allowed from to && (case (admin, to) of')),
@@ -1226,6 +1231,27 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
         ('Text -> Maybe Text -> Either ServerError (Maybe Text)',
          ' name raw = generic name 2 raw',
          [(('f\xfcr', 'abc'), [-1, 400, 102, 252, 114, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 50, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41]), (('x', 'ab'), [-2, 2, 0, 97, 98]), (('', None), [-2, 1])]),
+        ('Text -> Maybe Text -> Either ServerError (Maybe Text)',
+         ' fallback raw =\n  case generic "source" limit raw of\n    Left err -> Left err\n    Right (Just value) -> Right (Just value)\n    Right Nothing -> Right (Just fallback)',
+         [(('d', None), [-2, 2, 0, 100]), (('d', '  '), [-2, 2, 0, 100]), (('d', ' ab '), [-2, 2, 0, 97, 98]), (('d', 'abcdef'), [-1, 400, 115, 111, 117, 114, 99, 101, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 52, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41]), (('d', 'a\u200bb'), [-1, 400, 115, 111, 117, 114, 99, 101, 32, 104, 97, 115, 32, 104, 105, 100, 100, 101, 110, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115])]),
+        ('Text -> Either ServerError Text',
+         ' raw =\n  case generic "name" limit (Just raw) of\n    Right (Just value) -> Right value\n    Right Nothing -> Left err400 { errBody = "name requerido" }\n    Left problem -> Left problem',
+         [(('',), [-1, 400, 110, 97, 109, 101, 32, 114, 101, 113, 117, 101, 114, 105, 100, 111]), ((' ab ',), [-2, 0, 97, 98]), (('abcdef',), [-1, 400, 110, 97, 109, 101, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 52, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41])]),
+        ('Maybe Text -> Either ServerError (Maybe Text)',
+         ' Nothing = Right Nothing\nf (Just raw) =\n  case inner raw of\n    Left _ -> Left err400 { errBody = "blank" }\n    Right value ->\n      case generic "v" limit (Just value) of\n        Right (Just kept) -> Right (Just kept)\n        _ -> Left err422 { errBody = "invalid" }',
+         [((None,), [-2, 1]), (('',), [-1, 400, 98, 108, 97, 110, 107]), ((' ab ',), [-2, 2, 0, 97, 98]), (('abcdefg',), [-1, 422, 105, 110, 118, 97, 108, 105, 100]), (('  ',), [-1, 422, 105, 110, 118, 97, 108, 105, 100])]),
+        ('Maybe Text -> Maybe Text -> Either ServerError Text',
+         ' (Just "google_drive") visibility = Right (fromMaybe "private" visibility)\nf _ visibility = Right (fromMaybe "public" visibility)',
+         [(('google_drive', None), [-2, 0, 112, 114, 105, 118, 97, 116, 101]), (('google_drive', 'x'), [-2, 0, 120]), (('other', None), [-2, 0, 112, 117, 98, 108, 105, 99]), ((None, 'y'), [-2, 0, 121])]),
+        ('Maybe Text -> Either ServerError Int',
+         ' raw =\n  case raw of\n    Just "a" -> Right 1\n    Just _ -> Right 2\n    Nothing -> Left err404',
+         [(('a',), [-2, 3, 1]), (('b',), [-2, 3, 2]), ((None,), [-1, 404])]),
+        ('Text -> Either ServerError Int',
+         ' raw =\n  case inner raw of\n    Left err -> Left err\n    Right value -> Right (T.length value)',
+         [(('',), [-1, 400]), ((' abc ',), [-2, 3, 3])]),
+        ('Maybe Text -> Either ServerError Text',
+         ' raw =\n  case raw of\n    Nothing -> Left err400 { errBody = "missing" }\n    Just value -> case inner value of\n      Right kept -> Right kept\n      Left _ -> Left gone',
+         [((None,), [-1, 400, 109, 105, 115, 115, 105, 110, 103]), (('',), [-1, 404, 103, 111, 110, 101]), ((' k ',), [-2, 0, 107])]),
     ]
 
     def refusable(self, signature, definition, head=None):
@@ -1285,6 +1311,12 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
                 ('text beside the bytes of a text', text, ' raw = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 raw) <> raw }'),
                 ('strict bytes as the body', text, ' raw = Left err400 { errBody = TE.encodeUtf8 raw }'),
                 ('Left of a text', text, ' raw = Left raw'),
+                ('named refusal that is a text', 'Text -> Either Text Text',
+                 ' raw =\n  case told raw of\n    Left reason -> Left reason\n    Right value -> Right value'),
+                ('optional pattern against a plain result', text,
+                 ' raw =\n  case inner raw of\n    Right (Just value) -> Right value\n    _ -> Left err400'),
+                ('string inside Just against a number', 'Maybe Int -> Either ServerError Int',
+                 ' raw =\n  case raw of\n    Just "a" -> Right 1\n    _ -> Left err400'),
                 ('Right of another type', 'Text -> Either ServerError Int', ' raw = Right raw'),
                 ('refusal where a text is declared', 'Text -> Text', ' raw = Left err400'),
                 ('error that is not a status of Servant', text, ' raw = Left err999'),
@@ -21473,6 +21505,122 @@ GENERIC_CASES = {
                               'configurationError message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
          'error with another field': ('configurationError message = err503 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
                                       'configurationError message = err503 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servereventticketcheckoutpaypalcapturefailurecode': (
+        {'"paypal_capture_requestx" in place of "paypal_capture_request"': ('paypalCaptureFailureCode (Just "DECLINED") = "paypal_capture_request"\n'
+                                                                            'paypalCaptureFailureCode (Just "FAILED") = "paypal_capture_request"\n'
+                                                                            'paypalCaptureFailureCode _ = paypalCaptureUnverifiedCode',
+                                                                            'paypalCaptureFailureCode (Just "DECLINED") = "paypal_capture_requestx"\n'
+                                                                            'paypalCaptureFailureCode (Just "FAILED") = "paypal_capture_request"\n'
+                                                                            'paypalCaptureFailureCode _ = paypalCaptureUnverifiedCode',
+                                                                            'case-1')},
+        {'text built by an unknown function': ('paypalCaptureFailureCode (Just "DECLINED") = "paypal_capture_request"\n'
+                                               'paypalCaptureFailureCode (Just "FAILED") = "paypal_capture_request"\n'
+                                               'paypalCaptureFailureCode _ = paypalCaptureUnverifiedCode',
+                                               'paypalCaptureFailureCode (Just (T.center 9 \'x\' "DECLINED")) = "paypal_capture_request"\n'
+                                               'paypalCaptureFailureCode (Just "FAILED") = "paypal_capture_request"\n'
+                                               'paypalCaptureFailureCode _ = paypalCaptureUnverifiedCode'),
+         'unknown text function': ('paypalCaptureFailureCode (Just "DECLINED") = "paypal_capture_request"\n'
+                                   'paypalCaptureFailureCode (Just "FAILED") = "paypal_capture_request"\n'
+                                   'paypalCaptureFailureCode _ = paypalCaptureUnverifiedCode',
+                                   'paypalCaptureFailureCode (Just (T.reverse "DECLINED")) = "paypal_capture_request"\n'
+                                   'paypalCaptureFailureCode (Just "FAILED") = "paypal_capture_request"\n'
+                                   'paypalCaptureFailureCode _ = paypalCaptureUnverifiedCode')}),
+    'servervalidatedefaultwhatsappconsentsource': (
+        {'a changed message': ('validateDefaultWhatsAppConsentSource defaultSource =\n'
+                               '  case validateOptionalWhatsAppConsentText "source" maxWhatsAppConsentSourceChars (Just defaultSource) of\n'
+                               '    Right (Just sourceVal) -> Right sourceVal\n'
+                               '    _ -> Left err500 { errBody = "Invalid WhatsApp consent default source" }',
+                               'validateDefaultWhatsAppConsentSource defaultSource =\n'
+                               '  case validateOptionalWhatsAppConsentText "source" maxWhatsAppConsentSourceChars (Just defaultSource) of\n'
+                               '    Right (Just sourceVal) -> Right sourceVal\n'
+                               '    _ -> Left err500 { errBody = "Invalid WhatsApp consent default sourcex" }',
+                               'refusals')},
+        {'error from an unknown function': ('validateDefaultWhatsAppConsentSource defaultSource =\n'
+                                            '  case validateOptionalWhatsAppConsentText "source" maxWhatsAppConsentSourceChars (Just defaultSource) of\n'
+                                            '    Right (Just sourceVal) -> Right sourceVal\n'
+                                            '    _ -> Left err500 { errBody = "Invalid WhatsApp consent default source" }',
+                                            'validateDefaultWhatsAppConsentSource defaultSource =\n'
+                                            '  case validateOptionalWhatsAppConsentText "source" maxWhatsAppConsentSourceChars (Just defaultSource) of\n'
+                                            '    Right (Just sourceVal) -> Right sourceVal\n'
+                                            '    _ -> Left $ unknownError err500 { errBody = "Invalid WhatsApp consent default source" }'),
+         'error with another field': ('validateDefaultWhatsAppConsentSource defaultSource =\n'
+                                      '  case validateOptionalWhatsAppConsentText "source" maxWhatsAppConsentSourceChars (Just defaultSource) of\n'
+                                      '    Right (Just sourceVal) -> Right sourceVal\n'
+                                      '    _ -> Left err500 { errBody = "Invalid WhatsApp consent default source" }',
+                                      'validateDefaultWhatsAppConsentSource defaultSource =\n'
+                                      '  case validateOptionalWhatsAppConsentText "source" maxWhatsAppConsentSourceChars (Just defaultSource) of\n'
+                                      '    Right (Just sourceVal) -> Right sourceVal\n'
+                                      '    _ -> Left err500 { errHeaders = [] } { errBody = "Invalid WhatsApp consent default source" }')}),
+    'servervalidatelabelprojectnotetext': (
+        {'a changed message': ('validateLabelProjectNoteText rawText =\n'
+                               '  case validateLabelTrackNote rawText of\n'
+                               '    Right (Just noteText) -> Right noteText\n'
+                               '    Right Nothing -> Left err400 { errBody = "Project note text is required" }\n'
+                               '    Left validationError -> Left validationError',
+                               'validateLabelProjectNoteText rawText =\n'
+                               '  case validateLabelTrackNote rawText of\n'
+                               '    Right (Just noteText) -> Right noteText\n'
+                               '    Right Nothing -> Left err400 { errBody = "Project note text is requiredx" }\n'
+                               '    Left validationError -> Left validationError',
+                               'refusals')},
+        {'error from an unknown function': ('validateLabelProjectNoteText rawText =\n'
+                                            '  case validateLabelTrackNote rawText of\n'
+                                            '    Right (Just noteText) -> Right noteText\n'
+                                            '    Right Nothing -> Left err400 { errBody = "Project note text is required" }\n'
+                                            '    Left validationError -> Left validationError',
+                                            'validateLabelProjectNoteText rawText =\n'
+                                            '  case validateLabelTrackNote rawText of\n'
+                                            '    Right (Just noteText) -> Right noteText\n'
+                                            '    Right Nothing -> Left $ unknownError err400 { errBody = "Project note text is required" }\n'
+                                            '    Left validationError -> Left validationError'),
+         'error with another field': ('validateLabelProjectNoteText rawText =\n'
+                                      '  case validateLabelTrackNote rawText of\n'
+                                      '    Right (Just noteText) -> Right noteText\n'
+                                      '    Right Nothing -> Left err400 { errBody = "Project note text is required" }\n'
+                                      '    Left validationError -> Left validationError',
+                                      'validateLabelProjectNoteText rawText =\n'
+                                      '  case validateLabelTrackNote rawText of\n'
+                                      '    Right (Just noteText) -> Right noteText\n'
+                                      '    Right Nothing -> Left err400 { errHeaders = [] } { errBody = "Project note text is required" }\n'
+                                      '    Left validationError -> Left validationError')}),
+    'servervalidateoperatorquestionrequiredidentifier': (
+        {'T.dropEnd 1 rawIdentifier in place of rawIdentifier': ('validateOperatorQuestionRequiredIdentifier fieldName rawIdentifier =\n'
+                                                                 '  case validateOperatorQuestionIdentifier fieldName (Just rawIdentifier) of\n'
+                                                                 '    Right (Just identifier) -> Right identifier\n'
+                                                                 '    Right Nothing ->\n'
+                                                                 '      Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
+                                                                 '    Left serverErr -> Left serverErr',
+                                                                 'validateOperatorQuestionRequiredIdentifier fieldName rawIdentifier =\n'
+                                                                 '  case validateOperatorQuestionIdentifier fieldName (Just (T.dropEnd 1 rawIdentifier)) of\n'
+                                                                 '    Right (Just identifier) -> Right identifier\n'
+                                                                 '    Right Nothing ->\n'
+                                                                 '      Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
+                                                                 '    Left serverErr -> Left serverErr',
+                                                                 'dropped-characters')},
+        {'error from an unknown function': ('validateOperatorQuestionRequiredIdentifier fieldName rawIdentifier =\n'
+                                            '  case validateOperatorQuestionIdentifier fieldName (Just rawIdentifier) of\n'
+                                            '    Right (Just identifier) -> Right identifier\n'
+                                            '    Right Nothing ->\n'
+                                            '      Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
+                                            '    Left serverErr -> Left serverErr',
+                                            'validateOperatorQuestionRequiredIdentifier fieldName rawIdentifier =\n'
+                                            '  case validateOperatorQuestionIdentifier fieldName (Just rawIdentifier) of\n'
+                                            '    Right (Just identifier) -> Right identifier\n'
+                                            '    Right Nothing ->\n'
+                                            '      Left $ unknownError err400 { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
+                                            '    Left serverErr -> Left serverErr'),
+         'error with another field': ('validateOperatorQuestionRequiredIdentifier fieldName rawIdentifier =\n'
+                                      '  case validateOperatorQuestionIdentifier fieldName (Just rawIdentifier) of\n'
+                                      '    Right (Just identifier) -> Right identifier\n'
+                                      '    Right Nothing ->\n'
+                                      '      Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
+                                      '    Left serverErr -> Left serverErr',
+                                      'validateOperatorQuestionRequiredIdentifier fieldName rawIdentifier =\n'
+                                      '  case validateOperatorQuestionIdentifier fieldName (Just rawIdentifier) of\n'
+                                      '    Right (Just identifier) -> Right identifier\n'
+                                      '    Right Nothing ->\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
+                                      '    Left serverErr -> Left serverErr')}),
     # GENERIC-CASE-ROWS
 }
 
