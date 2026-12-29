@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Fail-closed controls for the interval overlap and music numeric wire suites."""
+import concurrent.futures
 import importlib.util
 from itertools import islice
 import json
+import multiprocessing
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -19302,12 +19305,39 @@ class MoneyFunctionTests(unittest.TestCase):
             'three arguments': ('counterAllowedFor status ActorApplicant = status', 'counterAllowedFor status ActorApplicant _ = status'),
         })
 
+    def generic_suite(self):
+        """One row of GENERIC_CASES, named by `suite_name`; not collected as a test of its own."""
+        mutations, shapes = GENERIC_CASES[self.suite_name]
+        stem = report.GENERIC_FUNCTION_SUITES[self.suite_name][1]
+        self.check(load(self.suite_name, 'scripts/verify-' + stem + '.py'), self.suite_name, mutations, shapes)
+
     def test_function_contract_suites(self):
+        # The rows are independent of each other. They are checked in several fresh processes: the
+        # time of one process grows faster than the number of rows it has solved, and a row gets
+        # the same answers whatever rows were solved before it.
         self.assertEqual(set(GENERIC_CASES), set(report.GENERIC_FUNCTION_SUITES))
-        for name, (mutations, shapes) in GENERIC_CASES.items():
-            with self.subTest(suite=name):
-                stem = report.GENERIC_FUNCTION_SUITES[name][1]
-                self.check(load(name, 'scripts/verify-' + stem + '.py'), name, mutations, shapes)
+        names = list(GENERIC_CASES)
+        workers = max(1, min(8, os.cpu_count() or 1))
+        shares = [names[start::workers] for start in range(workers)]
+        checked = []
+        with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context('spawn')) as pool:
+            for share, failures in zip(shares, pool.map(generic_suite_failures, shares)):
+                checked.extend(share)
+                for name, text in failures.items():
+                    with self.subTest(suite=name):
+                        self.fail(text)
+        self.assertEqual(sorted(checked), sorted(names))
+
+    def test_a_failing_row_of_the_generic_table_is_reported(self):
+        name = next(iter(GENERIC_CASES))
+        mutations, shapes = GENERIC_CASES[name]
+        label, (old, _, claim) = next(iter(mutations.items()))
+        self.assertEqual(generic_suite_failures([name]), {})
+        # A source change that changes nothing leaves the claim proven, which the row must report.
+        with patch.dict(GENERIC_CASES, {name: ({label: (old, old, claim)}, shapes)}):
+            self.assertIn("'unsat' != 'sat'", generic_suite_failures([name])[name])
+        with patch.dict(GENERIC_CASES, {name: (mutations, {'a shape that is read': (old, old)})}):
+            self.assertIn('ValueError not raised', generic_suite_failures([name])[name])
 
     def test_offer_amount(self):
         fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
@@ -19328,6 +19358,20 @@ class MoneyFunctionTests(unittest.TestCase):
             'amount result': ('offerAmountAcceptable _ _ Nothing = True', 'offerAmountAcceptable _ _ Nothing = 0'),
             'case expression': (priced, 'offerAmountAcceptable _ _ (Just offered) = case offered of\n  0 -> True\n  _ -> offered > 0'),
         })
+
+
+def generic_suite_failures(names):
+    """{suite: what failed} for the rows of GENERIC_CASES named, each checked as MoneyFunctionTests.check checks it."""
+    failures = {}
+    for name in names:
+        case = MoneyFunctionTests('generic_suite')
+        case.suite_name = name
+        result = unittest.TestResult()
+        case.run(result)
+        found = [text for _, text in result.failures + result.errors]
+        if found or result.testsRun != 1:
+            failures[name] = '\n'.join(found) or 'the row was not checked'
+    return failures
 
 
 class ProducerTests(unittest.TestCase):

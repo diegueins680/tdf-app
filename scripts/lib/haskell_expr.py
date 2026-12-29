@@ -12,6 +12,7 @@ carries its Haskell type; Int and Int64 arithmetic wraps at 64 bits exactly as
 GHC does on a 64-bit target, Integer arithmetic is exact, and mixing types
 without an explicit conversion is refused. Anything else raises Unsupported.
 """
+import functools
 import re
 
 BITS = 64
@@ -1562,8 +1563,12 @@ SYMBOLS = '!#$%&*+./<=>?@\\^|~:'
 CHARACTER = re.compile(r"'(?:\\.[^'\n]*|[^\\'\n])'")
 
 
+@functools.lru_cache(maxsize=16)
 def strip_comments(text):
     """The source with its comments blanked, columns and lines kept.
+
+    The answer depends only on the text, and a module is read many times for one
+    contract, so the last answers are kept.
 
     Line comments, nested block comments and pragmas are removed; string and
     character literals are copied, so a comment marker inside one is not a
