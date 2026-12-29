@@ -19322,21 +19322,22 @@ class MoneyFunctionTests(unittest.TestCase):
         self.check(load(self.suite_name, 'scripts/verify-' + stem + '.py'), self.suite_name, mutations, shapes)
 
     def test_function_contract_suites(self):
-        # The rows are independent of each other. They are checked in several fresh processes: the
-        # time of one process grows faster than the number of rows it has solved, and a row gets
-        # the same answers whatever rows were solved before it.
+        # Every row is checked in a process of its own. Z3 keeps state between the formulas of one
+        # process, and a satisfiable control that it decides alone has come back unknown after the
+        # formulas of other rows: in a fresh process the answers of a row do not depend on which
+        # rows there are, on their order or on the number of processes.
         self.assertEqual(set(GENERIC_CASES), set(report.GENERIC_FUNCTION_SUITES))
         names = list(GENERIC_CASES)
         workers = max(1, min(8, os.cpu_count() or 1))
-        shares = [names[start::workers] for start in range(workers)]
         checked = []
-        with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context('spawn')) as pool:
-            for share, failures in zip(shares, pool.map(generic_suite_failures, shares)):
-                checked.extend(share)
-                for name, text in failures.items():
-                    with self.subTest(suite=name):
+        with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context('spawn'),
+                                                    max_tasks_per_child=1) as pool:
+            for name, failures in zip(names, pool.map(generic_suite_failures, [[name] for name in names])):
+                checked.append(name)
+                for failed, text in failures.items():
+                    with self.subTest(suite=failed):
                         self.fail(text)
-        self.assertEqual(sorted(checked), sorted(names))
+        self.assertEqual(checked, names)
 
     def test_a_failing_row_of_the_generic_table_is_reported(self):
         name = next(iter(GENERIC_CASES))
