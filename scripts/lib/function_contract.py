@@ -25,6 +25,32 @@ KEYWORDS = ('module', 'import', 'data', 'type', 'newtype', 'class', 'instance', 
             'infix', 'infixl', 'infixr', 'pattern', 'where')
 
 
+OPERATOR = r'!#$%&*+./<=>?@\\^|~:-'
+EXPRESSION_WORDS = ('let', 'if', 'case', 'do', 'mdo', 'proc', 'of', 'then', 'else', 'in')
+
+
+def declares(block):
+    """True when a top-level block that starts with a name is a signature or a definition of that name.
+
+    A signature is the names, a comma between them, and `::`. A definition has, outside every
+    bracket, an `=` or a guard's `|` that is not part of an operator. A block with neither is an
+    expression, which Template Haskell takes as a declaration splice: `makeInstances (0 :: Int)`
+    has its `::` only inside a bracket.
+    """
+    if re.match(r"[a-z_][A-Za-z0-9_']*(?:\s*,\s*[a-z_][A-Za-z0-9_']*)*\s*::", block):
+        return True
+    depth = 0
+    for index, character in enumerate(block):
+        if character in '([{':
+            depth += 1
+        elif character in ')]}':
+            depth -= 1
+        elif (character in '=|' and depth == 0 and block[index - 1] not in OPERATOR
+              and block[index + 1:index + 2] not in tuple(OPERATOR)):
+            return True
+    return False
+
+
 def spliced(text):
     """True when the module, comments removed, may hold a declaration splice, a quotation or a quoted name.
 
@@ -32,15 +58,23 @@ def spliced(text):
     in the file. A splice inside a definition gives only an expression of that definition, and
     the translator refuses the body that holds it, as it refuses every `$`. A tick before an opening
     bracket that holds something is a promoted list or tuple of a type, not a quoted name.
+
+    After the module header every top-level block must start with a declaration keyword or be a
+    signature or a definition (see `declares`). Any other block is taken for a splice: one that
+    starts with an expression keyword, with a qualified or a constructor name, or with a bracket.
     """
     bare = re.sub(r'"(?:[^"\\\n]|\\\s+\\|\\.)*"', '""', text)
     bare = re.sub(r"(?<![A-Za-z0-9_'])'(?:[^'\\\n]|\\[^'\n]*)'", "' '", bare)
     if re.search(r"(?m)^\$|\[[A-Za-z_]*\||\|\]|(?<![A-Za-z0-9_'])'{1,2}(?:[A-Za-z_]|\[\]|\(\)|\(,)", bare):
         return True
-    for block in re.split(r'\n(?=\S)', bare):
+    header = re.search(r'(?ms)^module\b.*?\bwhere\b', bare)
+    for block in re.split(r'\n(?=\S)', bare[header.end():] if header else bare):
+        if not block.strip():
+            continue
         head = re.match(r"[a-z_][A-Za-z0-9_']*", block)
-        # A declaration that starts with a name is a signature or a definition; anything else is a splice.
-        if head and head.group() not in KEYWORDS and '::' not in block and '=' not in block:
+        if not head or head.group() in EXPRESSION_WORDS:
+            return True
+        if head.group() not in KEYWORDS and not declares(block):
             return True
     return False
 

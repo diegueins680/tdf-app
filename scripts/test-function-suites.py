@@ -491,6 +491,13 @@ class FunctionContractLibraryTests(unittest.TestCase):
             'quasi-quotes': '{-# LANGUAGE QuasiQuotes #-}\n' + self.SOURCE,
             'declaration splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\n$(return [])\n',
             'bare declaration splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances\n',
+            'splice with a typed argument': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances (0 :: Int)\n',
+            'splice with an equality inside a bracket': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances [x | x <- [1], x == 1]\n',
+            'splice with a record update': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances options { depth = 1 }\n',
+            'splice with an operator': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances <$> pure (a == b)\n',
+            'qualified splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nGenerator.makeInstances\n',
+            'splice that starts with let': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nlet depth = 1 in makeInstances depth\n',
+            'splice in brackets': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\n(makeInstances 1)\n',
             'quoted type name': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + "\nlenses :: Int\nlenses = count ''Level\n",
             'quoted name': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + "\nnamed :: Int\nnamed = count 'bonus\n",
             'quotation': '{-# LANGUAGE TemplateHaskellQuotes #-}\n' + self.SOURCE + '\nquoted :: Int\nquoted = run [| 1 |]\n',
@@ -506,7 +513,10 @@ class FunctionContractLibraryTests(unittest.TestCase):
         spliced = fc.Module('{-# LANGUAGE TemplateHaskell, DataKinds #-}\n' + self.SOURCE + (
             "\nextra' :: Int64 -> Int64\nextra' points = points\n\nmark :: Char\nmark = 'a'\n\n"
             "label :: String\nlabel = \"it's $(not a splice) ''here\"\n\nkinds :: Proxy '[Int, Bool]\nkinds = Proxy\n\n"
-            'embedded :: Int64\nembedded = $(lift (1 :: Int))\n'))
+            'embedded :: Int64\nembedded = $(lift (1 :: Int))\n\n'
+            'first, second :: Int64\nfirst = 1\nsecond = 2\n\n'
+            'graded :: Int64 -> Int64\ngraded points\n  | points >= 10 = 1\n  | otherwise = 0\n\n'
+            'data Pair = Pair\n  { left :: Int64\n  , right :: Int64\n  }\n\ninstance Show Pair where\n  show _ = "pair"\n'))
         self.assertEqual(spliced.call('bonus', spliced.variable('points', 'Int64')).kind, 'Int64')
         with self.assertRaises(hs.Unsupported):
             spliced.call('embedded')
