@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "f3dc5277bfc55efd4b0ee0fb554351fc712034a0d900cbf6d015c751f8214c5a",
+    "tdf-hq/src/TDF/ServerAuth.hs": "e4f23aa4412bf86267675e3f492071756fcdc74f9c6932fd5124c648004cdb7e",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1779,6 +1779,15 @@
       "currentSha256": "a0ed83e60517af7268a05d5bf0be70212c5c334435191510b355fd814e1522a5",
       "change": "Register the library modules TDF.Commerce.MerchProcessorFee, TDF.Commerce.MerchRefundExecution and TDF.Server.MerchRefundExecution, and the test modules TDF.Commerce.MerchRefundExecutionSpec and TDF.Server.MerchRefundRuntimeChecks (MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001).",
       "semanticReview": "Compared with main's reviewed file after #994 (which added TDF.Services.EventDiscoveryPublication), only three new exposed-module lines and two new test other-modules lines differ. No dependency, version, flag or compiler option changes. The library modules record the processor cost of a store order and execute approved store-order refunds; the test modules hold their unit and runtime checks. None is read by the authorization or recovery verifiers.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "bb30f0751f1b7d2d729022a1bd856a06943bf1eb (main after #1038)",
+      "previousSha256": "f3dc5277bfc55efd4b0ee0fb554351fc712034a0d900cbf6d015c751f8214c5a",
+      "currentSha256": "e4f23aa4412bf86267675e3f492071756fcdc74f9c6932fd5124c648004cdb7e",
+      "change": "Move ensureFanProfileIfMissing, unchanged, to TDF.Auth.ProviderPicture so that account creation by an administrator can call it too (COMMUNITY-PEOPLE-SEARCH-001); ServerAuth imports it from there.",
+      "semanticReview": "The complete diff against main is one widened import line and the removal of that sixteen-line function. recoveryWindowValid, createPasswordResetToken and the issued+900 challenge insert are byte-identical, and no recovery or authorization binding is added, removed or renamed. All other reviewed input files match their pinned digests.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

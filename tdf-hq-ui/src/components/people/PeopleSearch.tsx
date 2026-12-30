@@ -19,7 +19,7 @@ import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { friendlyErrorMessage } from '../../api/errorMessage';
-import { searchPartiesForSelector, type PartySelectorOption } from '../../api/partySelector';
+import { searchPartiesForSelector, type PartySelectorOption, type PartySelectorPage } from '../../api/partySelector';
 import { SocialAPI } from '../../api/social';
 
 // People search (COMMUNITY-PEOPLE-SEARCH-001): any signed-in person finds any
@@ -32,6 +32,22 @@ const PEOPLE_SEARCH_LIMIT = 8;
 const normalizeQuery = (value: string) => value.trim().replace(/\s+/gu, ' ');
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
+
+const isPerson = (value: unknown): value is PartySelectorOption => {
+  const person = value as Partial<PartySelectorOption> | null;
+  return typeof person?.partyId === 'number' && typeof person.displayName === 'string';
+};
+
+// A reply in any other shape is a failed search: this strip sits beside another
+// page's own results and must never take that page down with it.
+const readPeoplePage = (reply: unknown): PartySelectorPage => {
+  const page = reply as Partial<PartySelectorPage> | null;
+  if (!Array.isArray(page?.items)) throw new Error('No pudimos buscar personas. Inténtalo otra vez.');
+  return {
+    items: page.items.filter(isPerson),
+    nextCursor: typeof page.nextCursor === 'number' ? page.nextCursor : null,
+  };
+};
 
 /** The text to search for once typing pauses; empty while it is too short. */
 export function usePeopleSearchQuery(value: string, delay = PEOPLE_SEARCH_DEBOUNCE_MS): string {
@@ -81,7 +97,7 @@ export function PeopleSearchResults({ viewerPartyId, query: rawQuery, onOpenProf
       limit: PEOPLE_SEARCH_LIMIT,
       cursor: pageParam,
       signal,
-    }),
+    }).then(readPeoplePage),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled,
@@ -135,7 +151,7 @@ export function PeopleSearchResults({ viewerPartyId, query: rawQuery, onOpenProf
       ? <Typography role="status" variant="body2" color="text.secondary">No encontramos personas con ese nombre.</Typography>
       : null;
   }
-  const friendIds = new Set((friends.data ?? []).map((row) => row.pfFollowingId));
+  const friendIds = new Set((Array.isArray(friends.data) ? friends.data : []).map((row) => row.pfFollowingId));
   const addedId = addFriend.isSuccess ? addFriend.variables.partyId : null;
 
   return (

@@ -123,6 +123,28 @@ it('keeps a failed search out of the way inside another page and offers a retry 
   await screen.findByRole('link', { name: 'Ver perfil de Ana Existente' });
 });
 
+it('treats a reply in another shape as a failed search and never breaks the page around it', async () => {
+  search.mockResolvedValue([] as unknown as PartySelectorPage);
+  listFriends.mockResolvedValue({} as unknown as PartyFollowDTO[]);
+  const { container } = show(<><p>Resultados de la página</p><PeopleSearchResults viewerPartyId={7} query="music" heading="Personas en TDF" /></>);
+  await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(container.querySelector('[role="status"]')).toBeNull());
+  expect(screen.getByText('Resultados de la página')).toBeTruthy();
+  expect(screen.queryByText('Personas en TDF')).toBeNull();
+  cleanup();
+
+  show(<PeopleSearchResults viewerPartyId={7} query="music" announceEmpty />);
+  expect(await screen.findByText('No pudimos buscar personas. Inténtalo otra vez.')).toBeTruthy();
+  cleanup();
+
+  search.mockResolvedValue({ items: [person(4, 'Ana Existente'), null, { partyId: 'x' }], nextCursor: 'later' } as unknown as PartySelectorPage);
+  show(<PeopleSearchResults viewerPartyId={7} query="ana" />);
+  expect(await screen.findByRole('link', { name: 'Ver perfil de Ana Existente' })).toBeTruthy();
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Agregar a Ana Existente como amigo' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Ver más personas' })).toBeNull();
+});
+
 it('loads the next page so people who share a name can all be reached', async () => {
   search.mockImplementation(async ({ cursor }) => (cursor === 8
     ? { items: [person(12, 'Ana Existente')], nextCursor: null }
