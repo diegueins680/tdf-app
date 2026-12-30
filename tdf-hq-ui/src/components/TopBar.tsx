@@ -33,6 +33,7 @@ import { useSession } from '../session/SessionContext';
 import BrandLogo from './BrandLogo';
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
 import NotificationBell from './NotificationBell';
+import PeopleSearchButton from './people/PeopleSearchButton';
 import {
   accessRequestPath,
   evaluateFeatureAccess,
@@ -308,6 +309,7 @@ export default function TopBar({ onToggleSidebar, sidebarOpen = true, toggleButt
 
         <Stack direction="row" spacing={1} alignItems="center" sx={{ flexGrow: 1 }}>
           <Tooltip title="Buscar artistas y comunidad"><IconButton component={RouterLink} to="/buscar" aria-label="Buscar artistas y comunidad" sx={{ minWidth: 44, minHeight: 44 }}><SearchIcon /></IconButton></Tooltip>
+          <PeopleSearchButton />
           <Tooltip title="Cmd/Ctrl + K">
             <Button
               color="inherit"

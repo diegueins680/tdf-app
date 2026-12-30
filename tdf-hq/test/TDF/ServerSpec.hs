@@ -196,6 +196,7 @@ import TDF.Server
     , validatePartySelectorScopeId
     , partySelectorContextModule
     , partySelectorVisibleLegalName
+    , partySelectorVisibleUsername
     , partySelectorMatches
     , partySelectorNormalizedUsernameSql
     , partySelectorScore
@@ -1583,6 +1584,23 @@ spec = describe "TDF.Server helpers" $ do
             partySelectorVisibleLegalName "event_invitation" legalName `shouldBe` Nothing
             partySelectorVisibleLegalName "social_connection" legalName `shouldBe` Nothing
             partySelectorVisibleLegalName "crm_assignment" legalName `shouldBe` legalName
+
+        it "keeps sign-in names out of people search (COMMUNITY-PEOPLE-SEARCH-001)" $ do
+            let email = Just "ana.ruiz@example.test"
+                google = Just "google:108204268033311374519"
+                derived = Just "ana.ruizexample.test"
+            partySelectorVisibleUsername "social_connection" email `shouldBe` Nothing
+            partySelectorVisibleUsername "event_invitation" email `shouldBe` Nothing
+            partySelectorVisibleUsername "social_connection" google `shouldBe` Nothing
+            partySelectorVisibleUsername "social_connection" derived `shouldBe` Nothing
+            partySelectorVisibleUsername "social_connection" Nothing `shouldBe` Nothing
+            -- Staff selectors keep the sign-in name they already showed.
+            partySelectorVisibleUsername "crm_assignment" email `shouldBe` email
+            -- A hidden sign-in name is not matched either: the address cannot be probed.
+            partySelectorMatches "example.test" "Ana Ruiz" Nothing (partySelectorVisibleUsername "social_connection" email)
+                `shouldBe` False
+            partySelectorMatches "ana ruiz" "Ana Ruiz" Nothing (partySelectorVisibleUsername "social_connection" email)
+                `shouldBe` True
 
     describe "listInventory" $
         it "refuses session-scoped availability on the anonymous inventory list (AUTH-PUBLIC-001)" $ do
