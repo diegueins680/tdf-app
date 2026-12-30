@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/ServiceBookings.hs": "5ad48e30cd821b8567711881e054950e84e63d8fcb161e5b9627966d3df01cf4"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001",
+      "category": "source-derived-servicebasispoints-SMT",
+      "implementation": "TDF.Commerce.ServiceBookings.roundBasisPoints",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The amount ranges over every integer and the rate over every signed 64-bit value; the product is computed in Integer, so nothing wraps.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "For the bounds claim the amount is between 0 and 10^18 and the rate between 0 and 10000",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not covered.",
+      "id": "rounding",
+      "claim": "roundBasisPoints returns the product of the amount and the rate divided by 10000, rounded to the nearest unit with halves rounded up."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001",
+      "category": "source-derived-servicebasispoints-SMT",
+      "implementation": "TDF.Commerce.ServiceBookings.roundBasisPoints",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The amount ranges over every integer and the rate over every signed 64-bit value; the product is computed in Integer, so nothing wraps.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "For the bounds claim the amount is between 0 and 10^18 and the rate between 0 and 10000",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not covered.",
+      "id": "whole-and-nothing",
+      "claim": "At 10000 basis points the result is the amount and at zero basis points it is zero."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "BOOK-SERVICE-BASIS-POINTS-FUNCTION-001",
+      "category": "source-derived-servicebasispoints-SMT",
+      "implementation": "TDF.Commerce.ServiceBookings.roundBasisPoints",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The amount ranges over every integer and the rate over every signed 64-bit value; the product is computed in Integer, so nothing wraps.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "For the bounds claim the amount is between 0 and 10^18 and the rate between 0 and 10000",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which amounts and rates callers pass, and the prices, taxes and fees computed from the result are not covered.",
+      "id": "bounds",
+      "claim": "For a non-negative amount and a rate from 0 to 10000 the result is between 0 and the amount."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
+      "reviewedAgainst": "f7929ba8b",
+      "currentSha256": "5ad48e30cd821b8567711881e054950e84e63d8fcb161e5b9627966d3df01cf4",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

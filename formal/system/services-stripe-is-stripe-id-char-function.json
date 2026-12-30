@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Services/Stripe.hs": "16fe9a5d7444fd969422884dbe5f39eea7287cd24680e230a2b2070c2054287e"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVICES-STRIPE-IS-STRIPE-ID-CHAR-FUNCTION-001",
+      "category": "source-derived-servicesstripeisstripeidchar-SMT",
+      "implementation": "TDF.Services.Stripe.isStripeIdChar, TDF.Services.Stripe.isAsciiLowerChar, TDF.Services.Stripe.isAsciiUpperChar, TDF.Services.Stripe.isAsciiDigitChar",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The character ranges over every code point from 0 to 1114111; characters are compared by code point, and the tests of Data.Char the body uses are read as their fixed ranges. isAsciiLowerChar, isAsciiUpperChar, isAsciiDigitChar are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the rules on the whole value and what callers do with the verdict are not covered.",
+      "id": "character-set",
+      "claim": "isStripeIdChar holds exactly for 0 to 9, A to Z, _ and a to z."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-SERVICES-STRIPE-IS-STRIPE-ID-CHAR-FUNCTION-001",
+      "category": "source-derived-servicesstripeisstripeidchar-SMT",
+      "implementation": "TDF.Services.Stripe.isStripeIdChar, TDF.Services.Stripe.isAsciiLowerChar, TDF.Services.Stripe.isAsciiUpperChar, TDF.Services.Stripe.isAsciiDigitChar",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The character ranges over every code point from 0 to 1114111; characters are compared by code point, and the tests of Data.Char the body uses are read as their fixed ranges. isAsciiLowerChar, isAsciiUpperChar, isAsciiDigitChar are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the rules on the whole value and what callers do with the verdict are not covered.",
+      "id": "ascii-only",
+      "claim": "No character outside ASCII satisfies it."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Services/Stripe.hs",
+      "reviewedAgainst": "c1f4ed953",
+      "currentSha256": "16fe9a5d7444fd969422884dbe5f39eea7287cd24680e230a2b2070c2054287e",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
