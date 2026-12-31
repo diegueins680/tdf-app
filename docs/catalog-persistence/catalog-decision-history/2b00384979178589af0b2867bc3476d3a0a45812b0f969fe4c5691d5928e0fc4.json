@@ -1,0 +1,17 @@
+{
+  "id": "16f18fa0f0f72da70388",
+  "classification": "security-system-registry",
+  "disposition": "retain-as-database-authoritative-state-machine",
+  "specializedModel": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+  "priority": "P1-integrity",
+  "risk": "Changes alter an application contract or its controls.",
+  "justification": "Role choices mirror the project-scoped membership constraints enforced at every API transition.",
+  "reviewed": true,
+  "reviewBatch": "music-production-workspace",
+  "evidence": {
+    "file": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+    "line": 55,
+    "kind": "jsx-option-values",
+    "name": "JSX value attributes"
+  }
+}

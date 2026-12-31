@@ -31,17 +31,17 @@ function Workspace({ actor }: { actor: number }) {
   const save = (project: Project, body: Action) => run(() => productionAction(project,body));
   const mine = all.flatMap(project => project.tasks.filter(t => nextPerson(t) === actor).map(t => ({ project,t })))
     .sort((a,b) => a.t.due.localeCompare(b.t.due));
-  return <PageShell title="Producciones musicales" subtitle="Canciones, entregas y revisiones del equipo">
+  return <PageShell title="Proyectos y producciones" subtitle="Producciones musicales, eventos y concursos: tareas, entregas y revisiones del equipo">
     {saving && <Typography role="status">Guardando cambios…</Typography>}
     <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
     <Stack spacing={2}>
-      <details><summary>Nueva producción</summary><fieldset disabled={saving}><CreateProject save={body => void run(async () => {
+      <details><summary>Nuevo proyecto</summary><fieldset disabled={saving}><CreateProject save={body => void run(async () => {
         const created = await createProduction(body); setSelected(created.id); setView('Tablero por canción');
       })} /></fieldset></details>
       {projects.isPending && <CircularProgress aria-label="Cargando producciones" />}
       {projects.isError && <Alert severity="error" action={<Button onClick={() => void projects.refetch()}>Reintentar</Button>}>No se pudieron cargar tus producciones.</Alert>}
       {message && <Alert severity="error" onClose={() => setMessage('')}>{message}</Alert>}
-      {!projects.isPending && !projects.isError && !p && <p>Aún no tienes proyectos. Crea una producción para empezar.</p>}
+      {!projects.isPending && !projects.isError && !p && <p>Aún no tienes proyectos. Crea uno para empezar.</p>}
       {p && <Fragment key={p.id}>
         <label>Producción <select value={p.id} onChange={e => setSelected(e.target.value)}>{all.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
         <Typography variant="h5">{p.title}</Typography><Typography>{p.format} · Entrega final {p.delivery}</Typography>
@@ -52,7 +52,7 @@ function Workspace({ actor }: { actor: number }) {
         {p.role === 'producer' && view === 'Tablero por canción' && <Stack spacing={1}>
           <details><summary>Invitar al equipo</summary><Form submit="Dar acceso al proyecto" action={d => void save(p,{ op: 'invite', ...Object.fromEntries(d) })}>
             <Field name="username" title="Usuario de la cuenta TDF" /><SelectField name="role" title="Permiso del proyecto">
-              <option value="engineer">Ingeniería y producción</option><option value="client">Artista o cliente invitado</option><option value="producer">Productor con control del plan</option>
+              <option value="engineer">Ingeniería y producción</option><option value="staff">Equipo del proyecto</option><option value="guest">Invitado: solo sus tareas</option><option value="client">Artista o cliente invitado</option><option value="producer">Coordinación con control del plan</option>
             </SelectField></Form></details>
           <details><summary>Nueva tarea de proyecto o de canciones</summary><TaskForm project={p} save={body => void save(p,body)} /></details>
         </Stack>}
@@ -74,7 +74,7 @@ function Workspace({ actor }: { actor: number }) {
 }
 
 export default function ProductionWorkspacePage() {
-  useDocumentTitle('Producciones musicales');
+  useDocumentTitle('Proyectos y producciones');
   const { session } = useSession();
   return session?.partyId ? <Workspace key={session.partyId} actor={session.partyId} /> : <p>Inicia sesión para abrir tus producciones.</p>;
 }
