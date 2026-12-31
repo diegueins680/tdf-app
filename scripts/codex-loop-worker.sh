@@ -69,6 +69,7 @@ Constraints:
 - If you touch logic, add or update verification when practical.
 - Do not add a static list to code or tests (an array literal of strings or of records): the repository's list audit rejects every new one until a person reviews it, and the whole change is then discarded. Write a test fixture as one string, and reuse an existing list where the code already has one.
 - Every source or test file you add or change must be covered by a requirement in formal/system/requirements.json. When you add a file, add its path to the 'implementation' or 'tests' list of the requirement it serves; otherwise the change is discarded.
+- Do not change the loop's own tooling (scripts/continuous-improvement-loop*, scripts/codex-loop-worker.sh, scripts/lib/, scripts/__tests__/continuous-improvement-loop.test.mjs, scripts/__tests__/discovery-learning.test.mjs) unless the idea is about that tooling. Every open loop pull request that edits those files conflicts with the others.
 - If the task file is already satisfied, make no changes and explain why.
 - End your final response with exactly one of:
   RESULT: done
