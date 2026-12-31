@@ -19,7 +19,7 @@ function loadBacklog() {
   if (!fs.existsSync(BACKLOG_PATH)) return { ideas: [], lastId: 0 };
   const content = fs.readFileSync(BACKLOG_PATH, 'utf8');
   const ideas = [...content.matchAll(/### IDEA-(\d+):/g)];
-  const lastId = ideas.length > 0 ? Math.max(...ideas.map(m => parseInt(m[1]))) : 0;
+  const lastId = ideas.length > 0 ? Math.max(...ideas.map(m => parseInt(m[1], 10))) : 0;
   return { content, lastId };
 }
 
