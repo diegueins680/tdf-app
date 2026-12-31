@@ -1904,7 +1904,13 @@ test('a supervisor takes over a stale lock and releases it on exit', async () =>
       owner = (await fs.readFile(path.join(lockDir, 'pid'), 'utf8').catch(() => '')).trim();
     }
     assert.equal(owner, String(supervisor.pid));
-    await assert.rejects(() => fs.access(`${lockDir}.takeover`));
+    // The supervisor writes its PID first and removes the takeover guard just after.
+    let guardPresent = true;
+    for (let attempt = 0; attempt < 50 && guardPresent; attempt += 1) {
+      guardPresent = await fs.access(`${lockDir}.takeover`).then(() => true, () => false);
+      if (guardPresent) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.equal(guardPresent, false);
 
     supervisor.kill('SIGTERM');
     await exited;
