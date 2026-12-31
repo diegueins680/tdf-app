@@ -106,7 +106,9 @@ with the requests, whoever writes the row:
 | A request is withdrawn, rejected, blocked or closed | The owner's request notice is removed. Nobody is told. |
 | An approved follow ends | The follower's approval notice is removed. |
 
-In-app inbox only: no push and no email.
+In-app inbox only: no push and no email. Where the installation keeps an allowlist of
+notification types, the migration admits the two new types; without that a refused
+notice would cancel the follow.
 
 ## Other follow surfaces
 

@@ -362,6 +362,28 @@ END $$;
 -- chat notices: no name in the inbox. A notice does not outlive what it says:
 -- a withdrawn, rejected or blocked request removes its notice, and an approval
 -- notice goes when the follow ends.
+-- Installations that keep an allowlist of notification types would refuse the
+-- two new ones, and a refused notice would cancel the follow itself. Admit them
+-- the way 2026-12-01_course_notification_types does; installations without an
+-- allowlist stay without one. Safe to run again.
+DO $$
+DECLARE
+  previous text;
+  missing text;
+BEGIN
+  SELECT pg_get_expr(conbin, conrelid) INTO previous FROM pg_constraint
+  WHERE conrelid = 'notification'::regclass
+    AND conname = 'notification_notif_type_check' AND contype = 'c';
+  SELECT string_agg(quote_literal(wanted), ',' ORDER BY wanted) INTO missing
+  FROM unnest(ARRAY['social.follow.request', 'social.follow.approved']) AS wanted
+  WHERE position(quote_literal(wanted) IN previous) = 0;
+  IF previous IS NOT NULL AND missing IS NOT NULL THEN
+    ALTER TABLE notification DROP CONSTRAINT notification_notif_type_check;
+    EXECUTE format(
+      'ALTER TABLE notification ADD CONSTRAINT notification_notif_type_check CHECK ((%s) OR notif_type IN (%s))',
+      previous, missing);
+  END IF;
+END $$;
 CREATE OR REPLACE FUNCTION social_v2_pair_follow_notices() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE side record; fresh boolean := TG_OP='INSERT';

@@ -42,7 +42,9 @@ CREATE TABLE fan_profile_genre_membership(fan_party_id bigint, genre_id text);
 CREATE TABLE artist_profile_genre_membership(artist_party_id bigint, genre_id text);
 CREATE TABLE notification(id bigserial PRIMARY KEY, recipient_party_id bigint NOT NULL, notif_type text NOT NULL,
   title text NOT NULL, body text NOT NULL, target_type text, target_id bigint, target_key text,
-  is_read boolean NOT NULL, created_at timestamptz NOT NULL);
+  is_read boolean NOT NULL, created_at timestamptz NOT NULL,
+  -- Some installations keep an allowlist of types; the migration has to extend it.
+  CONSTRAINT notification_notif_type_check CHECK (notif_type IN ('chat.message')));
 -- What the listener chart and the neighbourhood map read, reduced.
 CREATE TABLE music_shared_listener_chart(party_id bigint PRIMARY KEY);
 CREATE TABLE music_playback_event(party_id bigint, recording_id bigint, eligible_play boolean, occurred_at timestamptz);
