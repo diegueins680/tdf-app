@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "2e8282194b5e666d4a58",
+  "reviewed": true,
+  "justification": "Preserve the 316 reviewed migrations of protected main e4349f3bb (Batalla de Bandas merged) in order and every applied SQL byte; append, in date order, the original SQL of the general projects branch: 2026-12-22_general_projects (general projects). The earlier review is kept unchanged as previousDecision.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "general-projects-20261227",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 317
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:dc1824db9bc93a3b59ad7711b9cfea4033ee49a3acd6c07aec2145bb6079548e"
+  }
+}
