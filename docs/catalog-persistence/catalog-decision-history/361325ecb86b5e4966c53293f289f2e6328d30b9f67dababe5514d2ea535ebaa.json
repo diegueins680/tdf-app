@@ -1,0 +1,17 @@
+{
+  "id": "b2e587a4db45dafa2a4e",
+  "classification": "dynamic-business-catalog",
+  "disposition": "retain-with-justification",
+  "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+  "priority": "P1-integrity",
+  "risk": "Changes alter an application contract or its controls.",
+  "justification": "Editable starting stages supplied by the project brief. Each production stores its own task stages and durations.",
+  "reviewed": true,
+  "reviewBatch": "music-production-workspace",
+  "evidence": {
+    "file": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+    "line": 41,
+    "kind": "array",
+    "name": "defaultStages"
+  }
+}

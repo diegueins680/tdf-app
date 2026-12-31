@@ -2,6 +2,7 @@
 """Exercise the production SQL API on a new network-isolated PostgreSQL 17 container."""
 import concurrent.futures
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -10,10 +11,14 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 container = 'tdf-workspace-test-' + uuid4().hex
 migration = ROOT / 'tdf-hq/sql/2026-11-18_production_workspace.sql'
+general = ROOT / 'tdf-hq/sql/2026-12-22_general_projects.sql'
+# Without Docker, TDF_TEST_PSQL names a psql command for a disposable local database instead.
+local_psql = os.environ.get('TDF_TEST_PSQL', '').split()
 
 
 def sql(statement):
-    result = subprocess.run(['docker','exec','-i',container,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres'],
+    psql = local_psql or ['docker','exec','-i',container,'psql','-U','postgres']
+    result = subprocess.run(psql + ['-XAtq','-v','ON_ERROR_STOP=1'],
                             input=statement, text=True, capture_output=True)
     if result.returncode:
         raise RuntimeError(result.stderr)
@@ -54,6 +59,8 @@ def exercise():
     sql((ROOT / 'tdf-hq/sql/2026-11-04_content_storage.sql').read_text())
     sql(migration.read_text())
     sql(migration.read_text())
+    sql(general.read_text())
+    sql(general.read_text())
     pid = create('Tres canciones',['Luna','Mar','Sal'])['id']
 
     def project(actor=1):
@@ -176,10 +183,55 @@ def exercise():
     second=create('Otro proyecto',['Una canción'])['id']
     assert second in [p['id'] for p in snapshot(1)] and second not in [p['id'] for p in snapshot(3)]
     assert len(snapshot(1))==2 and len(snapshot(2))==1
-    print('PASS three-song EP, one booking, two-project privacy, review history, exact file identity, three overlapping PostgreSQL writer pairs, immutable files and schedule confirmation')
+    general_projects()
+    print('PASS three-song EP, one booking, two-project privacy, review history, exact file identity, three overlapping PostgreSQL writer pairs, immutable files, schedule confirmation and a contest with staff and a scoped guest')
+
+
+def general_projects():
+    """PM-PROJECT-001: a contest without songs, staff and a guest limited to their own tasks."""
+    sql("""INSERT INTO party VALUES (7,'Staff'),(8,'Invitada');
+      INSERT INTO user_credential VALUES('staff',true,7),('invitada',true,8);""")
+    stages = [('Postulaciones',30),('Preselección',2),('Competencia de fans',5),('Anuncio',4),('Grabación',10)]
+    body = dict(title='Batalla de Bandas 2027', format='Concurso', delivery='2027-02-21', songs=[],
+                template=[dict(name=n,days=d) for n,d in stages])
+    assert call('create','1',literal(json.dumps({**body,'format':'EP'})))['error']==400
+    cid = call('create','1',literal(json.dumps(body)))['id']
+    contest = lambda actor=1: next(p for p in snapshot(actor) if p['id']==cid)
+    def command(actor=1, **b):
+        b.setdefault('revision', contest()['revision'])
+        return call('command',str(actor),'false',literal(cid),literal(json.dumps(b)))
+    tasks = {t['title']:t for t in contest()['tasks']}
+    assert contest()['songs']==[] and all(t['songs']==[] for t in tasks.values())
+    assert {n:tasks[n]['due'] for n,_ in stages}=={'Postulaciones':'2027-01-31','Preselección':'2027-02-02',
+        'Competencia de fans':'2027-02-07','Anuncio':'2027-02-11','Grabación':'2027-02-21'}
+    assert tasks['Grabación']['needs']==[tasks['Anuncio']['id']]
+    assert command(op='invite',username='staff',role='staff')['id']
+    assert command(op='invite',username='invitada',role='guest')['id']
+    assert command(op='invite',username='invitada',role='owner')['error']==400
+    promo = command(op='task',title='Piezas de difusión',stage='Postulaciones',songs=[],due='2027-01-10',owner=8,duration=3,collaborators=[7])['id']
+    staff_task = command(7,op='task',title='No permitido',stage='x',songs=[],due='2027-01-10',owner=7,duration=1)
+    assert staff_task['error']==403
+    guest = contest(8)
+    assert guest['role']=='guest' and [t['id'] for t in guest['tasks']]==[promo] and guest['proposals']==[]
+    assert sorted(p['id'] for p in guest['people'])==[7,8]
+    assert len(contest(7)['tasks'])==len(stages)+1
+    for op in [dict(op='task',title='x',stage='x',songs=[],due='2027-01-10',owner=8,duration=1),
+               dict(op='propose',task=promo,finish='2027-01-20'),
+               dict(op='progress',task=tasks['Anuncio']['id'],status='En curso')]:
+        assert command(8,**op)['error'] in (403,), op
+    assert command(8,op='progress',task=tasks['Anuncio']['id'],status='En curso')['error']==403
+    assert command(8,op='progress',task=promo,status='En curso')['id']
+    assert command(8,op='block',task=promo,note='Esperando el logo')['id']
+    assert command(7,op='progress',task=promo,status='Pendiente')['id']
+    assert next(t for t in contest()['tasks'] if t['id']==promo)['blockage']=='Esperando el logo'
+    assert command(7,op='propose',task=tasks['Anuncio']['id'],finish='2027-02-12')['id']
+    assert contest(8)['proposals']==[] and len(contest(7)['proposals'])==1
 
 
 if __name__=='__main__':
+    if local_psql:
+        exercise()
+        raise SystemExit
     subprocess.run(['docker','run','--rm','-d','--name',container,'--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17-alpine'],check=True,stdout=subprocess.DEVNULL)
     try:
         for _ in range(120):
