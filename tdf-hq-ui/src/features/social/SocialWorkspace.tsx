@@ -8,7 +8,7 @@ import { Alert, Button, Card, Checkbox, FormControlLabel, Stack, Tab, Tabs, Typo
 import { Link } from 'react-router-dom';
 import { SocialAPI } from '../../api/social';
 import { NETWORK_SUGGESTION_REASON, suggestionReasonLabel } from './suggestionReason';
-import { SocialV2, type SocialOperation, type SocialRelationship } from '../../api/socialV2';
+import { SocialV2, type SocialOperation, type SocialPreferenceChoice, type SocialRelationship } from '../../api/socialV2';
 import { useSession } from '../../session/SessionContext';
 import { isNotFoundError, retryUnlessNotFound } from '../../utils/notFoundError';
 
@@ -38,7 +38,14 @@ function RelationshipActions({ partyId, displayName, initial }: {
     </Alert>}
     <Stack direction="row" flexWrap="wrap" gap={1}>
       {data?.blocked ? action('Desbloquear', 'unblock') : <>
-        {action(data?.following ? 'Dejar de seguir' : 'Seguir', data?.following ? 'unfollow' : 'follow')}
+        {data?.following ? action('Dejar de seguir', 'unfollow')
+          : data?.followRequested ? action('Cancelar solicitud para seguir', 'unfollow')
+          : action(data?.private ? 'Solicitar seguir' : 'Seguir', 'follow')}
+        {data?.followRequestIncoming && <>
+          {action('Aprobar seguidor', 'approve')}
+          {action('Rechazar seguidor', 'reject')}
+        </>}
+        {data?.followedBy && action('Quitar seguidor', 'remove')}
         {data?.connected ? action('Desconectar', 'disconnect')
           : data?.incoming ? action('Aceptar conexión', 'accept')
           : data?.requested ? action('Cancelar solicitud', 'disconnect') : action('Conectar', 'request')}
@@ -46,6 +53,28 @@ function RelationshipActions({ partyId, displayName, initial }: {
         {action('Bloquear', 'block')}
         {action(data?.dismissed ? 'Volver a recomendar' : 'No me interesa', data?.dismissed ? 'undismiss' : 'dismiss')}
       </>}
+    </Stack>
+  </Stack>;
+}
+
+// The owner's answer to one waiting request. The list reloads after either answer.
+function FollowRequestActions({ partyId, displayName, revision }: {
+  partyId: number; displayName: string; revision: number;
+}) {
+  const { session } = useSession();
+  const qc = useQueryClient();
+  const root = ['social-v2', session?.partyId];
+  const answer = useMutation({
+    mutationFn: (operation: SocialOperation) => SocialV2.command(partyId, operation, revision, crypto.randomUUID()),
+    onSettled: () => { void qc.invalidateQueries({ queryKey: root }); },
+  });
+  return <Stack spacing={1}>
+    {answer.isError && <Alert severity="error">No se pudo responder esta solicitud. Vuelve a intentarlo.</Alert>}
+    <Stack direction="row" gap={1}>
+      <Button size="small" variant="contained" disabled={answer.isPending} onClick={() => answer.mutate('approve')}
+        aria-label={`Aprobar: ${displayName}`}>Aprobar</Button>
+      <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate('reject')}
+        aria-label={`Rechazar: ${displayName}`}>Rechazar</Button>
     </Stack>
   </Stack>;
 }
@@ -81,7 +110,7 @@ export default function SocialWorkspace() {
     return { person, rank: match?.rank ?? ranked.length, reason: match?.reason ?? reason };
   }).sort((a, b) => a.rank - b.rank);
   const preferences = useMutation({
-    mutationFn: (value: { discoverable: boolean; personalized: boolean }) => {
+    mutationFn: (value: SocialPreferenceChoice) => {
       if (!profile.data) throw new Error('Perfil no disponible');
       return SocialV2.preferences(value, profile.data.revision);
     },
@@ -102,7 +131,25 @@ export default function SocialWorkspace() {
       <FormControlLabel label="Personalizar con mis intereses y mi actividad" control={<Checkbox checked={profile.data.personalized}
         disabled={preferences.isPending} onChange={(_, personalized) => preferences.mutate({
           personalized, discoverable: profile.data.discoverable })} />} />
+      {profile.data.private !== undefined && profile.data.privateAllowed !== false && <>
+        <FormControlLabel label="Perfil privado" control={<Checkbox checked={profile.data.private}
+          disabled={preferences.isPending} onChange={(_, value) => preferences.mutate({
+            discoverable: profile.data.discoverable, personalized: profile.data.personalized, private: value })} />} />
+        <Typography variant="body2" color="text.secondary">
+          {profile.data.private
+            ? 'Tú apruebas quién te sigue. Quien no te sigue solo ve tu nombre y tu foto. Si lo vuelves público, se aprueban las solicitudes pendientes.'
+            : 'Tu perfil es público: cualquiera puede seguirte y ver tus publicaciones. Si lo vuelves privado, conservas a tus seguidores actuales.'}
+        </Typography>
+      </>}
       <Button component={Link} to="/fans">Editar mis intereses musicales</Button>
+    </Stack>}
+    {!profile.isError && (profile.data?.followRequests?.length ?? 0) > 0 && <Stack component="section"
+      aria-labelledby="social-follow-requests-title" spacing={2}>
+      <Typography id="social-follow-requests-title" variant="h6" component="h2">Solicitudes para seguirte</Typography>
+      {profile.data?.followRequests?.map((person) => <Card key={person.partyId} sx={{ p: 2 }}>
+        <UserProfileLink partyId={person.partyId}><Typography variant="h6" component="h3">{person.displayName}</Typography></UserProfileLink>
+        <FollowRequestActions partyId={person.partyId} displayName={person.displayName} revision={person.revision} />
+      </Card>)}
     </Stack>}
     <Tabs value={tab === 3 && !mapAvailable ? 0 : tab} onChange={(_, value: number) => setTab(value)} aria-label="Contenido social">
       <Tab id="social-following-tab" aria-controls="social-following-panel" label="Siguiendo" />
@@ -143,6 +190,9 @@ export default function SocialWorkspace() {
       {!profile.isError && profile.data?.relationships.map((person) => <Card key={person.partyId} sx={{ p: 2 }}>
         <UserProfileLink partyId={person.partyId}><Typography variant="h6">{person.displayName}</Typography></UserProfileLink>
         <Typography>{person.connected ? 'Conexión aceptada' : person.incoming ? 'Solicitud recibida' : person.requested ? 'Solicitud enviada' : ''}</Typography>
+        {person.followRequested && <Typography>Pediste seguir este perfil privado. Falta su aprobación.</Typography>}
+        {person.followRequestIncoming && <Typography>Quiere seguirte.</Typography>}
+        {person.followedBy && <Typography>Te sigue.</Typography>}
         <RelationshipActions partyId={person.partyId} displayName={person.displayName} initial={person} />
       </Card>)}
     </Stack>}

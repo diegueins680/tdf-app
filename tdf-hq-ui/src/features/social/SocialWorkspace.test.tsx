@@ -143,3 +143,75 @@ it('keeps Discover usable when the optional ranking fails', async () => {
   expect(screen.getByRole('button', { name: 'Seguir: Primera' })).toBeTruthy();
   expect(screen.queryByText('Cerca de tu red')).toBeNull();
 });
+
+// SOCIAL-PRIVATE-PROFILE-001
+const relation = (partyId: number, displayName: string, extra: Record<string, boolean> = {}) => ({
+  partyId, displayName, revision: 4, following: false, requested: false, incoming: false, connected: false,
+  blocked: false, muted: false, dismissed: false, ...extra,
+});
+const myProfile = (extra: Partial<SocialMe> = {}): SocialMe => ({
+  discoverable: true, personalized: true, revision: 3, relationships: [], private: false, privateAllowed: true,
+  followRequests: [], ...extra,
+});
+it('offers no privacy switch until the server knows private profiles', async () => {
+  show();
+  await screen.findByRole('checkbox', { name: 'Mostrar mi perfil en Descubrir' });
+  expect(screen.queryByRole('checkbox', { name: 'Perfil privado' })).toBeNull();
+});
+it('shows a public profile by default and sends the private choice with the other preferences', async () => {
+  me.mockResolvedValue(myProfile());
+  show();
+  const box = await screen.findByRole('checkbox', { name: 'Perfil privado' });
+  expect((box as HTMLInputElement).checked).toBe(false);
+  expect(screen.getByText(/Tu perfil es público: cualquiera puede seguirte/)).toBeTruthy();
+  fireEvent.click(box);
+  await waitFor(() => expect(preferences).toHaveBeenCalledWith({ discoverable: true, personalized: true, private: true }, 3));
+});
+it('leaves the privacy choice out when another preference changes', async () => {
+  me.mockResolvedValue(myProfile({ private: true }));
+  show();
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Mostrar mi perfil en Descubrir' }));
+  await waitFor(() => expect(preferences).toHaveBeenCalledWith({ discoverable: false, personalized: true }, 3));
+});
+it('offers no privacy switch to an artist', async () => {
+  me.mockResolvedValue(myProfile({ privateAllowed: false }));
+  show();
+  await screen.findByRole('checkbox', { name: 'Mostrar mi perfil en Descubrir' });
+  expect(screen.queryByRole('checkbox', { name: 'Perfil privado' })).toBeNull();
+});
+it.each([['Aprobar', 'approve'], ['Rechazar', 'reject']])('lets the owner answer a follow request with %s', async (label, op) => {
+  me.mockResolvedValue(myProfile({ private: true,
+    followRequests: [relation(7, 'Dani', { followRequestIncoming: true })] }));
+  command.mockResolvedValue({});
+  show();
+  await screen.findByRole('heading', { name: 'Solicitudes para seguirte' });
+  fireEvent.click(screen.getByRole('button', { name: `${label}: Dani` }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith(7, op, 4, expect.any(String)));
+});
+it('shows no request section when nobody is waiting', async () => {
+  me.mockResolvedValue(myProfile({ private: true }));
+  show();
+  await screen.findByRole('checkbox', { name: 'Perfil privado' });
+  expect(screen.queryByRole('heading', { name: 'Solicitudes para seguirte' })).toBeNull();
+});
+it('asks to follow a private profile and lets the request be withdrawn', async () => {
+  me.mockResolvedValue(myProfile({ relationships: [
+    relation(8, 'Privada', { private: true }),
+    relation(9, 'Pendiente', { private: true, followRequested: true }),
+    relation(10, 'Seguidora', { followedBy: true }),
+  ] }));
+  command.mockResolvedValue({});
+  show();
+  fireEvent.click(screen.getByRole('tab', { name: 'Conexiones' }));
+  await screen.findByRole('button', { name: 'Solicitar seguir: Privada' });
+  expect(screen.queryByRole('button', { name: 'Seguir: Privada' })).toBeNull();
+  expect(screen.getByText('Pediste seguir este perfil privado. Falta su aprobación.')).toBeTruthy();
+  expect(screen.getByText('Te sigue.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar solicitud para seguir: Pendiente' }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith(9, 'unfollow', 4, expect.any(String)));
+  cleanup(); command.mockClear();
+  show();
+  fireEvent.click(screen.getByRole('tab', { name: 'Conexiones' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitar seguidor: Seguidora' }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith(10, 'remove', 4, expect.any(String)));
+});

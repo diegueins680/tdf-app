@@ -15,4 +15,9 @@ main = hspec $ do
       (eitherDecode "{\"operation\":\"request\",\"expectedRevision\":0.5,\"requestKey\":\"x\"}" :: Either String Command)
         `shouldSatisfy` either (const True) (const False)
     it "preserves independent discoverability and personalization settings" $
-      eitherDecode (encode (Preferences True False 1)) `shouldBe` Right (Preferences True False 1)
+      eitherDecode (encode (Preferences True False 1 Nothing)) `shouldBe` Right (Preferences True False 1 Nothing)
+    it "reads no privacy choice from a client released before private profiles" $
+      eitherDecode "{\"discoverable\":true,\"personalized\":false,\"expectedRevision\":1}"
+        `shouldBe` Right (Preferences True False 1 Nothing)
+    it "round-trips the private profile choice" $
+      eitherDecode (encode (Preferences True False 1 (Just True))) `shouldBe` Right (Preferences True False 1 (Just True))

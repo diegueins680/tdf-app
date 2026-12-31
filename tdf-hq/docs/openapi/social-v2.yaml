@@ -309,6 +309,22 @@ components:
         blocked: *id004
         muted: *id004
         dismissed: *id004
+        followRequested: &id006
+          type: boolean
+          description: Present once private profiles are installed. The viewer asked
+            to follow this private profile and its owner has not answered.
+        followRequestIncoming: &id007
+          type: boolean
+          description: Present once private profiles are installed. This account asked
+            to follow the viewer's private profile.
+        followedBy: &id008
+          type: boolean
+          description: Present once private profiles are installed. This account
+            follows the viewer.
+        private: &id009
+          type: boolean
+          description: Present once private profiles are installed. Following this
+            profile needs its owner's approval.
     SocialV2Preferences:
       type: object
       additionalProperties: false
@@ -320,6 +336,7 @@ components:
         discoverable: *id004
         personalized: *id004
         revision: *id005
+        private: *id009
     SocialV2Me:
       type: object
       additionalProperties: false
@@ -359,6 +376,43 @@ components:
               blocked: *id004
               muted: *id004
               dismissed: *id004
+              followRequested: *id006
+              followRequestIncoming: *id007
+              followedBy: *id008
+              private: *id009
+              displayName:
+                type: string
+        private:
+          type: boolean
+          description: Present once private profiles are installed. The viewer's own
+            profile is private.
+        privateAllowed:
+          type: boolean
+          description: False for an account with an artist profile, which is always public.
+        followRequests:
+          type: array
+          maxItems: 50
+          description: Accounts waiting for the viewer's approval, oldest first.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - partyId
+            - revision
+            - displayName
+            properties:
+              partyId: *id003
+              revision: *id005
+              following: *id004
+              requested: *id004
+              incoming: *id004
+              connected: *id004
+              blocked: *id004
+              muted: *id004
+              dismissed: *id004
+              followRequested: *id006
+              followRequestIncoming: *id007
+              followedBy: *id008
               displayName:
                 type: string
     SocialV2Command:
@@ -383,6 +437,9 @@ components:
           - unmute
           - dismiss
           - undismiss
+          - approve
+          - reject
+          - remove
         expectedRevision: *id005
         requestKey:
           type: string
@@ -399,6 +456,10 @@ components:
         discoverable: *id004
         personalized: *id004
         expectedRevision: *id005
+        private:
+          type: boolean
+          description: Optional. true makes the profile private, false public; omitted
+            keeps the stored choice.
     SocialV2Feed:
       type: object
       additionalProperties: false

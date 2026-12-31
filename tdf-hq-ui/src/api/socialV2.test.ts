@@ -14,6 +14,36 @@ it('sends only own authenticated intent and explicit revision/request identity',
     operation: 'request', expectedRevision: 0, requestKey: 'retry-key',
   });
 });
+it('sends the privacy choice only when the owner changes it', async () => {
+  put.mockResolvedValue({ discoverable: true, personalized: false, revision: 4, private: true });
+  expect(await SocialV2.preferences({ discoverable: true, personalized: false, private: true }, 3))
+    .toEqual({ discoverable: true, personalized: false, revision: 4, private: true });
+  expect(put).toHaveBeenLastCalledWith('/social/v2/preferences', {
+    discoverable: true, personalized: false, private: true, expectedRevision: 3,
+  });
+  await SocialV2.preferences({ discoverable: true, personalized: false }, 4);
+  expect(put).toHaveBeenLastCalledWith('/social/v2/preferences', {
+    discoverable: true, personalized: false, expectedRevision: 4,
+  });
+});
+it('reads the follow request state and the owner approval command', async () => {
+  const waiting = { ...state, followRequested: true, followRequestIncoming: false, followedBy: false, private: true };
+  get.mockResolvedValue(waiting);
+  expect(await SocialV2.relationship(2)).toEqual(waiting);
+  post.mockResolvedValue({ ...state, followedBy: true });
+  await SocialV2.command(2, 'approve', 1, 'approve-key');
+  expect(post).toHaveBeenCalledWith('/social/v2/relationships/2', {
+    operation: 'approve', expectedRevision: 1, requestKey: 'approve-key',
+  });
+  get.mockResolvedValue({ ...state, followRequested: 'yes' });
+  await expect(SocialV2.relationship(2)).rejects.toThrow();
+});
+it('reads the profile of a server without private profiles', async () => {
+  get.mockResolvedValue({ discoverable: false, personalized: true, revision: 0, relationships: [] });
+  const profile = await SocialV2.me();
+  expect(profile.private).toBeUndefined();
+  expect(profile.followRequests).toBeUndefined();
+});
 it('rejects unsafe IDs and cursors before transport', async () => {
   await expect(SocialV2.relationship(Number.MAX_SAFE_INTEGER + 1)).rejects.toThrow();
   await expect(SocialV2.following('1&actor=3')).rejects.toThrow();

@@ -9,9 +9,18 @@ const relationship = z.object({
   partyId: id, revision, following: z.boolean(), requested: z.boolean(),
   incoming: z.boolean(), connected: z.boolean(), blocked: z.boolean(),
   muted: z.boolean(), dismissed: z.boolean(),
+  // Private profiles: absent from a server that has not installed them yet.
+  followRequested: z.boolean().optional(), followRequestIncoming: z.boolean().optional(),
+  followedBy: z.boolean().optional(), private: z.boolean().optional(),
 });
-const preferences = z.object({ discoverable: z.boolean(), personalized: z.boolean(), revision });
-const me = preferences.extend({ relationships: z.array(relationship.extend({ displayName: z.string() })).max(50) });
+const preferences = z.object({
+  discoverable: z.boolean(), personalized: z.boolean(), revision, private: z.boolean().optional(),
+});
+const person = relationship.extend({ displayName: z.string() });
+const me = preferences.extend({
+  relationships: z.array(person).max(50), privateAllowed: z.boolean().optional(),
+  followRequests: z.array(person).max(50).optional(),
+});
 const cursor = z.string().regex(/^[1-9]\d{0,18}$/);
 const page = z.object({
   items: z.array(z.object({
@@ -27,8 +36,8 @@ const discovery = z.object({
 });
 export type SocialRelationship = components['schemas']['SocialV2State'];
 export type SocialMe = components['schemas']['SocialV2Me'];
-export type SocialOperation = 'request' | 'accept' | 'disconnect' | 'follow' | 'unfollow'
-  | 'block' | 'unblock' | 'mute' | 'unmute' | 'dismiss' | 'undismiss';
+export type SocialOperation = components['schemas']['SocialV2Command']['operation'];
+export type SocialPreferenceChoice = Pick<SocialMe, 'discoverable' | 'personalized'> & { private?: boolean };
 export const SocialV2 = {
   neighborhood: async (mode: Mode, center?: number) => neighborhoodSchema.parse(await get<unknown>(route(mode, center))),
   saveMusicPreferences: (value: MusicPreferences) => put('/social/v2/neighborhood', value),
@@ -39,9 +48,12 @@ export const SocialV2 = {
     relationship.parse(await post<unknown>(`/social/v2/relationships/${id.parse(partyId)}`, {
       operation, expectedRevision: revision.parse(expectedRevision), requestKey: z.string().min(1).max(80).parse(requestKey),
     })),
-  preferences: async (value: Pick<SocialMe, 'discoverable' | 'personalized'>, expectedRevision: number) =>
+  // `private` is sent only when the owner changes it; without it the server keeps the stored choice.
+  preferences: async (value: SocialPreferenceChoice, expectedRevision: number) =>
     preferences.parse(await put<unknown>('/social/v2/preferences', {
-      ...value, expectedRevision: revision.parse(expectedRevision),
+      discoverable: value.discoverable, personalized: value.personalized,
+      ...(value.private === undefined ? {} : { private: value.private }),
+      expectedRevision: revision.parse(expectedRevision),
     })),
   following: async (before?: string) => page.parse(await get<unknown>(
     `/social/v2/following?limit=20${before ? `&cursor=${cursor.parse(before)}` : ''}`)),
