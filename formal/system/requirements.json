@@ -92288,6 +92288,160 @@
         ],
         "parent": "PAY-COURSE-PRICE-001"
       }
+    },
+    {
+      "id": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "title": "merchRailDecision function (store order payments)",
+      "statement": "merchRailDecision in TDF.Commerce.ProviderExecutionStore answers, for one of the five payment rails of a store order and the facts read about the order, either that the rail may be used or one refusal. In order it refuses: unless exactly three switches are on; unless the payout pilot of the store is open; an order whose checkout or payment failed; an order whose checkout is not awaiting payment or processing, whose commercial status is not created or whose payment status is not pending; an order whose stock is no longer held; any rail other than the bank transfer once a transfer was chosen; any rail while a payment on another rail has no final answer; the PayPal capture when the capture window is closed; and the bank transfer, the PayPal order and the Datafast form when the hold has ended. So no rail is allowed with a switch off, outside the pilot, for a failed or closed order, without held stock or beside another payment in progress, and after a transfer choice only the transfer rail is allowed.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-PAY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Rail: hosted, bank transfer, PayPal order, PayPal capture or Datafast",
+        "Order facts: checkout, commercial and payment status (any texts), number of switches on (Int64, the whole range), and six Booleans: stock held, transfer chosen, other rail in flight, within hold, pilot open, capture window open"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderExecutionStore.merchRailDecision; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A payment attempt while a store switch is off",
+        "A payment attempt for a store outside its merchant invitation's payout pilot",
+        "A second payment for a failed order",
+        "A hosted payment attempt for an order that chose a bank transfer",
+        "A payment attempt on one rail while a payment on another rail is in progress",
+        "A payment attempt for an order that released its stock"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-PAY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-PAY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-PAY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-merch-rail-decision.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The hosted rail is not refused here when the hold of the order has ended: the function reads the hold only for the bank transfer, the PayPal order and the Datafast form, and the capture window only for the PayPal capture.",
+        "Which attempts count as another rail in flight, how the three switches are counted and when the pilot is open are decided by the query that reads the facts.",
+        "The statuses are compared with the exact stored texts."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "merchRailDecision(rail, facts) is Nothing or the refusal of the first listed case that applies; Nothing implies three switches on, pilot open, an order awaiting payment with held stock, no other rail in flight, and no transfer choice unless the rail is the bank transfer",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderExecutionStore.merchRailDecision; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not part of this contract",
+        "obligations": [
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:decision",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-with-a-switch-off",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-outside-the-pilot",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-for-a-failed-order",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:only-an-order-awaiting-payment",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-without-held-stock",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:only-the-transfer-after-a-transfer-choice",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-beside-another-payment",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-a-capture-after-its-window",
+          "MKT-MERCH-RAIL-DECISION-FUNCTION-001:never-a-new-payment-after-the-hold"
+        ],
+        "parent": "MKT-MERCH-PAY-001"
+      }
+    },
+    {
+      "id": "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001",
+      "title": "validateApprovedManualPayment function (manual payments)",
+      "statement": "validateApprovedManualPayment in TDF.Commerce.CheckoutStore accepts a verified payment exactly when its evidence is \"staff_verified_manual\", its provider is the bank transfer, cash or the point of sale, its binding type is \"manual_evidence\" and its amount is positive; otherwise it gives the refusal of the first of these that fails. So a payment that staff did not verify, a payment of an online provider and an amount of zero or less are never accepted.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-TRANSFER-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Verified payment: provider (one of nine), binding type and evidence (any texts), amount in minor units (Int64, the whole range); its other fields are not read by the function"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Paid from a reported reference without an independent approval: a manual payment finalized without staff-verified evidence",
+        "A manual settlement recorded for an online provider",
+        "A manual settlement of zero or a negative amount"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-TRANSFER-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-TRANSFER-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-TRANSFER-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-manual-payment-approval.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent is the store-order transfer requirement; the same check guards every manual settlement of the canonical checkout (tickets, bookings, marketplace orders).",
+        "That the evidence row exists, was reviewed by another person and matches the binding is checked by the query that follows."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "validateApprovedManualPayment(p) is Right () iff evidence = \"staff_verified_manual\", provider in {bank transfer, cash, POS}, binding type = \"manual_evidence\" and amount > 0; else the refusal of the first failing condition",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not part of this contract",
+        "obligations": [
+          "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001:decision",
+          "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001:never-without-staff-verification",
+          "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001:never-for-an-online-provider",
+          "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001:never-with-another-binding-type",
+          "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001:never-a-non-positive-amount"
+        ],
+        "parent": "MKT-MERCH-TRANSFER-001"
+      }
     }
   ]
 }

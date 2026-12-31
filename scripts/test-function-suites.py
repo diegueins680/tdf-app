@@ -553,6 +553,43 @@ class FunctionContractLibraryTests(unittest.TestCase):
             reading = fc.Module(unread.replace('fStatus facts == "done"', 'null (fNotes facts)'))
             reading.use('second')
             reading.call('allowed', reading.variable('actor', 'Int64'), reading.variable('facts', 'Facts'))
+        # `Facts{..}` names every readable field; GHC gives these values for the written inputs.
+        wild = self.RECORD.replace('{-# LANGUAGE OverloadedStrings #-}', '{-# LANGUAGE OverloadedStrings #-}\n{-# LANGUAGE RecordWildCards #-}')
+        self.assertEqual(self.RECORD.count('allowed actor facts\n'), 1)
+        wild = wild[:wild.index('allowed actor facts\n')] + (
+            'allowed actor Facts{..}\n'
+            '  | fStatus == "done" = Left "Nothing is left"\n'
+            '  | actor == fOwner = Left "A second person is needed"\n'
+            '  | fRail == Transfer = Right 0\n'
+            '  | otherwise = Right fOwner\n')
+        module = fc.Module(wild)
+        actor, facts = module.variable('actor', 'Int64'), module.variable('facts', 'Facts')
+        accepted, payload, status, _ = module.call('allowed', actor, facts).term
+        fields = facts.term
+        done = hs.identical(fields['fStatus'], hs.text_literal('done'))
+        for given, wanted in (
+                ((done,), z3.And(z3.Not(accepted), status == -1)),
+                ((z3.Not(done), actor.term == 4, fields['fOwner'].term == 4), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 4,
+                  fields['fRail'].term == module.constructor('Transfer')), z3.And(accepted, payload == 0)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 4,
+                  fields['fRail'].term == module.constructor('Card')), z3.And(accepted, payload == 4))):
+            with self.subTest(wildcard=str(given)):
+                self.assertEqual(decided(*given, wanted), 'sat')
+                self.assertEqual(decided(*given, z3.Not(wanted)), 'unsat')
+        for name, changed in {
+            'wildcard against a number': wild.replace('allowed actor Facts{..}', 'allowed Facts{..} facts'),
+            'wildcard of another record': wild.replace('allowed actor Facts{..}', 'allowed actor Rail{..}'),
+            'wildcard with a field list': wild.replace('allowed actor Facts{..}', 'allowed actor Facts{fOwner, ..}'),
+            'wildcard that repeats a parameter': wild.replace('allowed actor Facts{..}', 'allowed fOwner Facts{..}'),
+            'field of an unread type named by a wildcard': wild.replace(
+                '  , fRail   :: Rail\n', '  , fRail   :: Rail\n  , fNotes  :: [(Text, Maybe Int64)]\n').replace(
+                'fStatus == "done"', 'null fNotes'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                changed_module = fc.Module(changed)
+                changed_module.call('allowed', changed_module.variable('actor', 'Int64'),
+                                    changed_module.variable('facts', 'Facts'))
         for written in ('Maybe Facts', 'Either Text Facts', 'Set Facts'):
             with self.subTest(type=written), self.assertRaises(hs.Unsupported):
                 fc.Module(self.RECORD).kind(written)
@@ -684,7 +721,21 @@ class ExtendedShapeTests(unittest.TestCase):
               'named raw\n'
               '  | raw == "open" = Just Open\n'
               '  | raw `elem` ["closed", "done"] = Just Closed\n'
-              '  | otherwise = Nothing\n')
+              '  | otherwise = Nothing\n\n'
+              'verdict :: Bool -> Bool -> State -> Maybe Text\n'
+              'verdict admin late state\n'
+              '  | not admin = Just $ case state of\n'
+              '      Draft -> "drafts are for administrators"\n'
+              '      Open -> "open items are for administrators"\n'
+              '      Closed -> "it is closed"\n'
+              '  | state == Draft && late =\n'
+              '      Just "a draft cannot be late"\n'
+              '  | otherwise = case state of\n'
+              '      Draft -> Nothing\n'
+              '      Open\n'
+              '        | late -> Just "too late"\n'
+              '        | otherwise -> Nothing\n'
+              '      _ -> Just "closed"\n')
     STATES, EVENTS = ('Draft', 'Open', 'Closed'), ('Send', 'Close', 'Reopen')
 
     def value(self, source, name, written, given, uses=()):
@@ -740,6 +791,16 @@ class ExtendedShapeTests(unittest.TestCase):
                             self.value(self.SOURCE, 'mayMove', ['Bool', 'State', 'State'], [admin, state, target],
                                        uses=['allowed']),
                             state != target and expected and (admin or target != 'Closed'))
+        # Guards written one per line, some ending in a case: the values GHC gives.
+        refusal = {'Draft': 'drafts are for administrators', 'Open': 'open items are for administrators', 'Closed': 'it is closed'}
+        for state in self.STATES:
+            for late in (False, True):
+                with self.subTest(state=state, late=late):
+                    self.assertEqual(self.value(self.SOURCE, 'verdict', ['Bool', 'Bool', 'State'], [False, late, state]),
+                                     refusal[state])
+                    self.assertEqual(self.value(self.SOURCE, 'verdict', ['Bool', 'Bool', 'State'], [True, late, state]),
+                                     {('Draft', False): None, ('Draft', True): 'a draft cannot be late', ('Open', False): None,
+                                      ('Open', True): 'too late', ('Closed', False): 'closed', ('Closed', True): 'closed'}[state, late])
         for budget, expected in ((None, None), (0, 0), (7, 7), (-1, None)):
             self.assertEqual(self.value(self.SOURCE, 'kept', ['Maybe Int'], [budget]), expected)
         for raw, expected in (('draft', 'Draft'), ('open', 'Open'), ('closed', 'Closed'), ('done', 'Closed'),
@@ -762,6 +823,18 @@ class ExtendedShapeTests(unittest.TestCase):
                                                    'allowed from to && (case (admin, to) of')),
             'case under a guard': ('kept', ['Maybe Int'], [], ('kept budget =\n  case budget of',
                                                                'kept budget\n  | True = case budget of')),
+            'guarded case that misses a state': ('verdict', ['Bool', 'Bool', 'State'], [], ('      Closed -> "it is closed"\n', '')),
+            'guarded case that is not the whole result': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                                          ('  | otherwise = case state of', '  | otherwise = id $ case state of')),
+            'guarded case of another type': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                             ('  | not admin = Just $ case state of', '  | not admin = case state of')),
+            'case in a guard condition': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                          ('  | state == Draft && late =\n      Just "a draft cannot be late"\n',
+                                           '  | case state of\n      Draft -> late\n      _ -> False\n    = Just "a draft cannot be late"\n')),
+            'guard line that steps back': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                           ('  | otherwise = case state of', ' | otherwise = case state of')),
+            'guards after a case without otherwise': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                                      ('  | otherwise = case state of', '  | admin = case state of')),
             'tuple pattern of the wrong size': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing',
                                                                                  '(Closed, _, _) -> Nothing')),
             'variable for a whole tuple': ('step', ['State', 'Event'], [], ('Just Closed\n  _ -> Nothing', 'Just Closed\n  other -> Nothing')),
@@ -21838,6 +21911,22 @@ GENERIC_CASES = {
          'guard that accepts early': ('  | priceMinor <= 0 = Left "Course price must be greater than zero"',
                                       '  | priceMinor <= 0 = calculateCoursePrice 1 taxBps paymentMode depositBps'),
          'policy answer read differently': ('          FullPaymentNow -> total', '          FullPaymentNow -> 0')}),
+    'merchraildecision': (
+        {'failed payment reported as closed': (' || mrfPaymentStatus == "failed" =', ' =', 'decision'),
+         'four switches accepted': ('mrfSwitchesOn /= 3', 'mrfSwitchesOn < 3', 'never-with-a-switch-off'),
+         'hosted payment beside another': ('  | rail == MerchRailHosted && mrfOtherRailInFlight =\n'
+                                           '      Just "Another payment for this order is in progress. Finish it or wait for its result"\n',
+                                           '',
+                                           'never-beside-another-payment')},
+        {'field of an unread type': ('  , mrfStockHeld         :: Bool\n', '  , mrfStockHeld         :: Double\n'),
+         'second constructor': ('  } deriving (Eq, Show)\n\nmerchRailSwitch', '  } | NoFacts deriving (Eq, Show)\n\nmerchRailSwitch')}),
+    'manualpaymentapproval': (
+        {'binding type not checked': ('  | vpResourceType /= "manual_evidence" =\n      Left "Manual payment binding type is invalid"\n',
+                                      '',
+                                      'never-with-another-binding-type'),
+         'point of sale refused': ('[ProviderBankTransfer, ProviderCash, ProviderPos]', '[ProviderBankTransfer, ProviderCash]', 'decision')},
+        {'reads a field of an unread type': ('  | vpAmountMinor <= 0 = Left', '  | vpOccurredAt /= vpOccurredAt = Left'),
+         'second constructor': ('  , vpCorrelationId    :: Text\n  }\n', '  , vpCorrelationId    :: Text\n  } | NoPayment\n')}),
     # GENERIC-CASE-ROWS
 }
 

@@ -3578,6 +3578,19 @@ GENERIC_FUNCTION_SUITES = {
         ('full-payment', 'deposit', 'deposit-turned-into-full-payment', 'full-payment-at-a-deposit-rate'),
         ('balance-not-reduced', 'tax-not-added', 'deposit-of-nothing', 'full-payment-at-any-rate',
          'total-above-64-bits')),
+    'merchraildecision': ('MKT-MERCH-RAIL-DECISION-FUNCTION-001', 'merch-rail-decision',
+        ('decision', 'never-with-a-switch-off', 'never-outside-the-pilot', 'never-for-a-failed-order',
+         'only-an-order-awaiting-payment', 'never-without-held-stock',
+         'only-the-transfer-after-a-transfer-choice', 'never-beside-another-payment',
+         'never-a-capture-after-its-window', 'never-a-new-payment-after-the-hold'),
+        ('hosted-payment-allowed', 'transfer-allowed-after-its-choice',
+         'hosted-refused-after-a-transfer-choice', 'two-switches-refuse-paypal'),
+        ('pilot-not-checked', 'transfer-choice-ignored', 'released-stock-ignored')),
+    'manualpaymentapproval': ('PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001', 'manual-payment-approval',
+        ('decision', 'never-without-staff-verification', 'never-for-an-online-provider',
+         'never-with-another-binding-type', 'never-a-non-positive-amount'),
+        ('verified-transfer-accepted', 'verified-cash-accepted', 'paypal-refused', 'zero-amount-refused'),
+        ('evidence-not-checked', 'zero-amount-accepted', 'any-provider-accepted')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():

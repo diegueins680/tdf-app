@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 806 requirements below are different in kind. Each
+no proof covers that much. The 808 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -820,6 +820,8 @@ completely, for every input in the declared domain.
 | EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001 | `TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode` | `division-is-defined`, `never-priced-outside-the-limits`, `face-value`, `platform-fee-is-both-fees`, `total-is-conserved`, `tax-inclusive-total-is-the-advertised-price`, `tax-exclusive-total-adds-the-tax`, `buyer-fee-is-the-rounded-rate`, `organizer-fee-is-the-rounded-rate`, `added-tax-is-the-rounded-rate`, `included-tax-is-the-rounded-share`, `face-value-is-not-negative`, `discount-is-not-negative`, `net-face-value-is-not-negative`, `buyer-fee-is-not-negative`, `organizer-fee-is-not-negative`, `tax-is-not-negative`, `checkout-total-is-not-negative`, `organizer-payable-is-not-negative`, `platform-fee-is-not-negative`, `organizer-fee-within-the-net-face-value`, `organizer-fee-and-included-tax-within-the-net-face-value`, `face-value-fits-64-bits`, `discount-fits-64-bits`, `net-face-value-fits-64-bits`, `buyer-fee-fits-64-bits`, `organizer-fee-fits-64-bits`, `tax-fits-64-bits`, `checkout-total-fits-64-bits`, `organizer-payable-fits-64-bits`, `platform-fee-fits-64-bits` | EVT-TICKET-001 |
 | MKT-MERCH-ORDER-MONEY-FUNCTION-001 | `TDF.Commerce.Merch.calculateMerchMoney` | `every-amount-fits-64-bits`, `never-priced-outside-the-limits`, `inputs-are-kept`, `total-is-the-sum`, `total-is-positive`, `commission-is-the-floor-of-the-rate`, `commission-within-the-discounted-products`, `total-is-conserved`, `seller-net-is-not-negative` | PAY-CHECKOUT-003 |
 | PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001 | `TDF.Commerce.CourseCheckout.calculateCoursePriceWith` | `every-amount-fits-64-bits`, `never-priced-outside-the-limits`, `total-is-price-plus-rounded-tax`, `due-now-plus-balance-is-the-total`, `full-payment-charges-the-total`, `due-now-within-the-total`, `a-deposit-leaves-a-balance` | PAY-COURSE-PRICE-001 |
+| MKT-MERCH-RAIL-DECISION-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.merchRailDecision` | `decision`, `never-with-a-switch-off`, `never-outside-the-pilot`, `never-for-a-failed-order`, `only-an-order-awaiting-payment`, `never-without-held-stock`, `only-the-transfer-after-a-transfer-choice`, `never-beside-another-payment`, `never-a-capture-after-its-window`, `never-a-new-payment-after-the-hold` | MKT-MERCH-PAY-001 |
+| PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001 | `TDF.Commerce.CheckoutStore.validateApprovedManualPayment` | `decision`, `never-without-staff-verification`, `never-for-an-online-provider`, `never-with-another-binding-type`, `never-a-non-positive-amount` | MKT-MERCH-TRANSFER-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -908,8 +910,9 @@ one independent input for every field of a type an input can have (a number, `Bo
 a character, a text, a constructor type, or a `Maybe` of one of them), each over its
 whole type, and the name of such a field applied to the record is that field. A field
 of any other type is not read: a body that applies its name is refused. Nothing else is
-read of a record: comparing two records, updating one, matching one against a pattern,
-returning one, and a record inside `Maybe`, `Either` or a set are refused. So is a
+read of a record, except the pattern `T{..}` in the place of a parameter, which names
+every such field by its field name: comparing two records, updating one, matching one
+against any other pattern, returning one, and a record inside `Maybe`, `Either` or a set are refused. So is a
 field name that the module declares or defines a second time, or that names a function
 the translator supplies, a record that holds a record, and a module that enables
 `DuplicateRecordFields`, `OverloadedRecordDot` or `NoFieldSelectors`, under which a
@@ -944,7 +947,10 @@ solver checks before anything is claimed. A clause may end in one `case` express
 on a value or on a tuple of values, with one alternative per line; alternatives are
 read in order, a tuple pattern must have the size of the tuple, an alternative may
 carry guards, and the alternatives must cover every case of their clause. The case
-may be the whole body or the last operand of the body (`a && case ... of`). A
+may be the whole body or the last operand of the body (`a && case ... of`). When the
+guards of a clause are written one per line, the result of a guard may be a `case`, or
+`Just $` a `case` in a function that returns a `Maybe`, with its alternatives on the
+deeper lines that follow; each such case must cover every value by itself. A
 clause may close with a `where` block of bindings, the first of which may stand on
 the line of `where`; a binding that reuses a name already visible, or that is
 defined twice, is refused. A binding is `name = expression`, or `name` followed by
@@ -15442,6 +15448,56 @@ full payment at any rate; total above 64 bits. The deposit policy and its values
 (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and
 rates, and the checkout that stores the breakdown are outside this contract.
 
+## Store orders: whether a payment rail may be used — MKT-MERCH-RAIL-DECISION-FUNCTION-001
+
+Contract [merch-rail-decision-function.json](merch-rail-decision-function.json), producer
+`scripts/verify-merch-rail-decision.py`. The rail ranges over its five values and the facts over every value of
+MerchRailFacts: any three status texts, any signed 64-bit count of switches and all
+values of the six Booleans. The record pattern of the definition names each field by
+its field name.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | merchRailDecision(rail, facts) is the answer of the first listed case that applies |
+| never-with-a-switch-off | Nothing implies exactly three switches on |
+| never-outside-the-pilot | Nothing implies the pilot is open |
+| never-for-a-failed-order | Nothing implies neither the checkout nor the payment failed |
+| only-an-order-awaiting-payment | Nothing implies checkout awaiting payment or processing, commercial status created, payment pending |
+| never-without-held-stock | Nothing implies the stock is held |
+| only-the-transfer-after-a-transfer-choice | Nothing and a transfer chosen imply the bank transfer rail |
+| never-beside-another-payment | Nothing implies no other rail in flight |
+| never-a-capture-after-its-window | Nothing on the PayPal capture implies the capture window is open |
+| never-a-new-payment-after-the-hold | Nothing on the bank transfer, the PayPal order or Datafast implies the hold has not ended |
+
+Witnesses: hosted payment allowed; transfer allowed after its choice; hosted refused
+after a transfer choice; two switches refuse paypal. Controls: pilot not checked;
+transfer choice ignored; released stock ignored. The query that reads the facts
+under the checkout lock, the switches and the pilot themselves, the payment runtime
+that acts on the answer and the expiry of orders are outside this contract.
+
+## Manual payments: what may be finalized — PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001
+
+Contract [manual-payment-approval-function.json](manual-payment-approval-function.json), producer
+`scripts/verify-manual-payment-approval.py`. The payment ranges over every value of the fields the function reads: the nine
+providers, any evidence text, any binding type text and the signed 64-bit amounts.
+The record pattern names each readable field; the fields of types that are not read
+(references, environment, time) get no name, and a body that used one would be
+refused.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | validateApprovedManualPayment(p) is Right () or the refusal of the first failing condition |
+| never-without-staff-verification | acceptance implies evidence = "staff_verified_manual" |
+| never-for-an-online-provider | acceptance implies provider is the bank transfer, cash or the point of sale |
+| never-with-another-binding-type | acceptance implies binding type = "manual_evidence" |
+| never-a-non-positive-amount | acceptance implies amount > 0 |
+
+Witnesses: verified transfer accepted; verified cash accepted; paypal refused; zero
+amount refused. Controls: evidence not checked; zero amount accepted; any provider
+accepted. The stored evidence row and its independent review, the provider binding,
+the checkout totals and the transaction that records the payment are outside this
+contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15465,7 +15521,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2495 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2510 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15490,7 +15546,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 806 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 808 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

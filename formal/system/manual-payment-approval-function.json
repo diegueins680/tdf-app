@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/CheckoutStore.hs": "68ddc1b2e1f7cad10725cb007d56d101e22232fc6aa00c77fe5b864d4a112014"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001",
+      "category": "source-derived-manualpaymentapproval-SMT",
+      "implementation": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The payment ranges over every value of the fields the function reads: the nine providers, any evidence text, any binding type text and the signed 64-bit amounts. The record pattern names each readable field; the fields of types that are not read (references, environment, time) get no name, and a body that used one would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not covered.",
+      "id": "decision",
+      "claim": "validateApprovedManualPayment accepts or gives one of four refusals, by the listed conditions in order."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001",
+      "category": "source-derived-manualpaymentapproval-SMT",
+      "implementation": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The payment ranges over every value of the fields the function reads: the nine providers, any evidence text, any binding type text and the signed 64-bit amounts. The record pattern names each readable field; the fields of types that are not read (references, environment, time) get no name, and a body that used one would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not covered.",
+      "id": "never-without-staff-verification",
+      "claim": "A payment whose evidence is not staff verified is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001",
+      "category": "source-derived-manualpaymentapproval-SMT",
+      "implementation": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The payment ranges over every value of the fields the function reads: the nine providers, any evidence text, any binding type text and the signed 64-bit amounts. The record pattern names each readable field; the fields of types that are not read (references, environment, time) get no name, and a body that used one would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not covered.",
+      "id": "never-for-an-online-provider",
+      "claim": "A payment of any other provider is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001",
+      "category": "source-derived-manualpaymentapproval-SMT",
+      "implementation": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The payment ranges over every value of the fields the function reads: the nine providers, any evidence text, any binding type text and the signed 64-bit amounts. The record pattern names each readable field; the fields of types that are not read (references, environment, time) get no name, and a body that used one would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not covered.",
+      "id": "never-with-another-binding-type",
+      "claim": "A payment bound to anything other than manual evidence is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001",
+      "category": "source-derived-manualpaymentapproval-SMT",
+      "implementation": "TDF.Commerce.CheckoutStore.validateApprovedManualPayment",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The payment ranges over every value of the fields the function reads: the nine providers, any evidence text, any binding type text and the signed 64-bit amounts. The record pattern names each readable field; the fields of types that are not read (references, environment, time) get no name, and a body that used one would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the stored evidence row and its independent review, the provider binding, the checkout totals and the transaction that records the payment are not covered.",
+      "id": "never-a-non-positive-amount",
+      "claim": "An amount of zero or less is never accepted."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
+      "reviewedAgainst": "34ef0acd7",
+      "currentSha256": "68ddc1b2e1f7cad10725cb007d56d101e22232fc6aa00c77fe5b864d4a112014",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
