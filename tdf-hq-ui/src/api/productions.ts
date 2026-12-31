@@ -10,7 +10,7 @@ const task = z.object({
   songs: z.array(z.string()), collaborators: z.array(z.number()), needs: z.array(z.string()), versions: z.array(version),
 });
 const project = z.object({
-  id: z.string(), title: z.string(), format: z.string(), delivery: z.string(), revision: z.number(), role: z.enum(['producer', 'engineer', 'client']),
+  id: z.string(), title: z.string(), format: z.string(), delivery: z.string(), revision: z.number(), role: z.enum(['producer', 'engineer', 'client', 'staff', 'guest']),
   people: z.array(z.object({ id: z.number(), name: z.string(), role: z.string() })),
   songs: z.array(z.object({ id: z.string(), title: z.string() })), tasks: z.array(task),
   proposals: z.array(z.object({ id: z.string(), base: z.number(), delivery: z.string(), confirmed: z.boolean(), backward: z.boolean(),
