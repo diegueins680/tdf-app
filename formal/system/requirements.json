@@ -62173,6 +62173,2150 @@
         ],
         "parent": "MSG-WHATSAPP-REDELIVERY-001"
       }
+    },
+    {
+      "id": "AUTH-AUTH-MODULE-NAME-FUNCTION-001",
+      "title": "moduleName function (Auth)",
+      "statement": "moduleName in TDF.Auth: For ModuleCRM, moduleName gives \"CRM\". For ModuleScheduling, moduleName gives \"Scheduling\". For ModulePackages, moduleName gives \"Packages\". For ModuleInvoicing, moduleName gives \"Invoicing\". For ModuleAdmin, moduleName gives \"Admin\". For ModuleInternships, moduleName gives \"Internships\". For ModuleOps, moduleName gives \"Ops\". For ModuleCatalog, moduleName gives \"Catalog\". Different values give different texts.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of ModuleAccess"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.moduleName; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-REGISTRY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-module-name.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: moduleName(ModuleCRM) is \"CRM\"; moduleName(ModuleScheduling) is \"Scheduling\"; moduleName(ModulePackages) is \"Packages\"; moduleName(ModuleInvoicing) is \"Invoicing\"; moduleName(ModuleAdmin) is \"Admin\"; moduleName(ModuleInternships) is \"Internships\"; moduleName(ModuleOps) is \"Ops\"; moduleName(ModuleCatalog) is \"Catalog\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.moduleName; what callers do with the result are not part of this contract",
+        "obligations": [
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-1",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-2",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-3",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-4",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-5",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-6",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-7",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:value-8",
+          "AUTH-AUTH-MODULE-NAME-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001",
+      "title": "moduleRegistryCode function (Auth)",
+      "statement": "moduleRegistryCode in TDF.Auth: For ModuleCRM, moduleRegistryCode gives \"crm\". For ModuleScheduling, moduleRegistryCode gives \"scheduling\". For ModulePackages, moduleRegistryCode gives \"packages\". For ModuleInvoicing, moduleRegistryCode gives \"invoicing\". For ModuleAdmin, moduleRegistryCode gives \"admin\". For ModuleInternships, moduleRegistryCode gives \"internships\". For ModuleOps, moduleRegistryCode gives \"ops\". For ModuleCatalog, moduleRegistryCode gives \"catalog\". Different values give different texts.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of ModuleAccess"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.moduleRegistryCode; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-REGISTRY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-module-registry-code.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: moduleRegistryCode(ModuleCRM) is \"crm\"; moduleRegistryCode(ModuleScheduling) is \"scheduling\"; moduleRegistryCode(ModulePackages) is \"packages\"; moduleRegistryCode(ModuleInvoicing) is \"invoicing\"; moduleRegistryCode(ModuleAdmin) is \"admin\"; moduleRegistryCode(ModuleInternships) is \"internships\"; moduleRegistryCode(ModuleOps) is \"ops\"; moduleRegistryCode(ModuleCatalog) is \"catalog\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.moduleRegistryCode; what callers do with the result are not part of this contract",
+        "obligations": [
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-1",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-2",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-3",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-4",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-5",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-6",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-7",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:value-8",
+          "AUTH-AUTH-MODULE-REGISTRY-CODE-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001",
+      "title": "authThrottleScopeText function (Throttle)",
+      "statement": "authThrottleScopeText in TDF.Auth.Throttle: For ThrottleLoginFailure, authThrottleScopeText gives \"login-failure\". For ThrottleSignup, authThrottleScopeText gives \"signup\". For ThrottlePasswordReset, authThrottleScopeText gives \"password-reset\". Different values give different texts.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-CREDENTIAL-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of AuthThrottleScope"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.Throttle.authThrottleScopeText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-CREDENTIAL-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-CREDENTIAL-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-CREDENTIAL-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth/Throttle.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-throttle-auth-throttle-scope-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: authThrottleScopeText(ThrottleLoginFailure) is \"login-failure\"; authThrottleScopeText(ThrottleSignup) is \"signup\"; authThrottleScopeText(ThrottlePasswordReset) is \"password-reset\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.Throttle.authThrottleScopeText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001:value-1",
+          "AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001:value-2",
+          "AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001:value-3",
+          "AUTH-AUTH-THROTTLE-AUTH-THROTTLE-SCOPE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "AUTH-CREDENTIAL-INTAKE-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-CHECKOUT-STORE-CHECKOUT-ENVIRONMENT-TEXT-FUNCTION-001",
+      "title": "checkoutEnvironmentText function (CheckoutStore)",
+      "statement": "checkoutEnvironmentText in TDF.Commerce.CheckoutStore: For CheckoutSandbox, checkoutEnvironmentText gives \"sandbox\". For CheckoutProduction, checkoutEnvironmentText gives \"production\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-CHECKOUT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of CheckoutEnvironment"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CheckoutStore.checkoutEnvironmentText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-CHECKOUT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-CHECKOUT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-CHECKOUT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-checkout-store-checkout-environment-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: checkoutEnvironmentText(CheckoutSandbox) is \"sandbox\"; checkoutEnvironmentText(CheckoutProduction) is \"production\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CheckoutStore.checkoutEnvironmentText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-CHECKOUT-STORE-CHECKOUT-ENVIRONMENT-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-CHECKOUT-STORE-CHECKOUT-ENVIRONMENT-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-CHECKOUT-STORE-CHECKOUT-ENVIRONMENT-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-CHECKOUT-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001",
+      "title": "paymentAttemptStageText function (CheckoutStore)",
+      "statement": "paymentAttemptStageText in TDF.Commerce.CheckoutStore: For AttemptCreated, paymentAttemptStageText gives \"created\". For AttemptRequiresCustomerAction, paymentAttemptStageText gives \"requires_customer_action\". For AttemptProcessing, paymentAttemptStageText gives \"processing\". For AttemptSucceeded, paymentAttemptStageText gives \"succeeded\". For AttemptFailed, paymentAttemptStageText gives \"failed\". For AttemptRequiresReview, paymentAttemptStageText gives \"requires_review\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-CHECKOUT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of PaymentAttemptStage"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CheckoutStore.paymentAttemptStageText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-CHECKOUT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-CHECKOUT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-CHECKOUT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-checkout-store-payment-attempt-stage-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: paymentAttemptStageText(AttemptCreated) is \"created\"; paymentAttemptStageText(AttemptRequiresCustomerAction) is \"requires_customer_action\"; paymentAttemptStageText(AttemptProcessing) is \"processing\"; paymentAttemptStageText(AttemptSucceeded) is \"succeeded\"; paymentAttemptStageText(AttemptFailed) is \"failed\"; paymentAttemptStageText(AttemptRequiresReview) is \"requires_review\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CheckoutStore.paymentAttemptStageText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:value-3",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:value-4",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:value-5",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:value-6",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-ATTEMPT-STAGE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-CHECKOUT-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001",
+      "title": "paymentOperationText function (CheckoutStore)",
+      "statement": "paymentOperationText in TDF.Commerce.CheckoutStore: For OperationCreate, paymentOperationText gives \"create\". For OperationAuthorize, paymentOperationText gives \"authorize\". For OperationCapture, paymentOperationText gives \"capture\". For OperationManualVerify, paymentOperationText gives \"manual_verify\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-CHECKOUT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of PaymentOperation"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CheckoutStore.paymentOperationText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-CHECKOUT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-CHECKOUT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-CHECKOUT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-checkout-store-payment-operation-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: paymentOperationText(OperationCreate) is \"create\"; paymentOperationText(OperationAuthorize) is \"authorize\"; paymentOperationText(OperationCapture) is \"capture\"; paymentOperationText(OperationManualVerify) is \"manual_verify\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CheckoutStore.paymentOperationText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001:value-3",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001:value-4",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-OPERATION-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-CHECKOUT-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001",
+      "title": "paymentProviderText function (CheckoutStore)",
+      "statement": "paymentProviderText in TDF.Commerce.CheckoutStore: For ProviderDatafast, paymentProviderText gives \"datafast\". For ProviderPayPal, paymentProviderText gives \"paypal\". For ProviderPlaceToPay, paymentProviderText gives \"placetopay\". For ProviderPayPhone, paymentProviderText gives \"payphone\". For ProviderStripe, paymentProviderText gives \"stripe\". For ProviderBankTransfer, paymentProviderText gives \"bank_transfer\". For ProviderCash, paymentProviderText gives \"cash\". For ProviderPos, paymentProviderText gives \"pos\". For ProviderCardano, paymentProviderText gives \"cardano\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-CHECKOUT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of PaymentProvider"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CheckoutStore.paymentProviderText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-CHECKOUT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-CHECKOUT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-CHECKOUT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-checkout-store-payment-provider-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: paymentProviderText(ProviderDatafast) is \"datafast\"; paymentProviderText(ProviderPayPal) is \"paypal\"; paymentProviderText(ProviderPlaceToPay) is \"placetopay\"; paymentProviderText(ProviderPayPhone) is \"payphone\"; paymentProviderText(ProviderStripe) is \"stripe\"; paymentProviderText(ProviderBankTransfer) is \"bank_transfer\"; paymentProviderText(ProviderCash) is \"cash\"; paymentProviderText(ProviderPos) is \"pos\"; paymentProviderText(ProviderCardano) is \"cardano\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CheckoutStore.paymentProviderText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-3",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-4",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-5",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-6",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-7",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-8",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:value-9",
+          "PAY-COMMERCE-CHECKOUT-STORE-PAYMENT-PROVIDER-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-CHECKOUT-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001",
+      "title": "courseEnrollmentStateText function (CourseCheckout)",
+      "statement": "courseEnrollmentStateText in TDF.Commerce.CourseCheckout: For EnrollmentSeatHeld, courseEnrollmentStateText gives \"seat_held\". For EnrollmentEnrolled, courseEnrollmentStateText gives \"enrolled\". For EnrollmentWaitlisted, courseEnrollmentStateText gives \"waitlisted\". For EnrollmentTransferRequested, courseEnrollmentStateText gives \"transfer_requested\". For EnrollmentTransferred, courseEnrollmentStateText gives \"transferred\". For EnrollmentCancelled, courseEnrollmentStateText gives \"cancelled\". For EnrollmentCompleted, courseEnrollmentStateText gives \"completed\". For EnrollmentExpired, courseEnrollmentStateText gives \"expired\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-COURSE-PRICE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of CourseEnrollmentState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CourseCheckout.courseEnrollmentStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-COURSE-PRICE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-COURSE-PRICE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-COURSE-PRICE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CourseCheckout.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-course-checkout-course-enrollment-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: courseEnrollmentStateText(EnrollmentSeatHeld) is \"seat_held\"; courseEnrollmentStateText(EnrollmentEnrolled) is \"enrolled\"; courseEnrollmentStateText(EnrollmentWaitlisted) is \"waitlisted\"; courseEnrollmentStateText(EnrollmentTransferRequested) is \"transfer_requested\"; courseEnrollmentStateText(EnrollmentTransferred) is \"transferred\"; courseEnrollmentStateText(EnrollmentCancelled) is \"cancelled\"; courseEnrollmentStateText(EnrollmentCompleted) is \"completed\"; courseEnrollmentStateText(EnrollmentExpired) is \"expired\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CourseCheckout.courseEnrollmentStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-3",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-4",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-5",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-6",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-7",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:value-8",
+          "PAY-COMMERCE-COURSE-CHECKOUT-COURSE-ENROLLMENT-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-COURSE-PRICE-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "title": "domoQuoteStateText function (DomoQuotes)",
+      "statement": "domoQuoteStateText in TDF.Commerce.DomoQuotes: For DomoDraft, domoQuoteStateText gives \"draft\". For DomoSent, domoQuoteStateText gives \"sent\". For DomoViewed, domoQuoteStateText gives \"viewed\". For DomoAccepted, domoQuoteStateText gives \"accepted\". For DomoDepositDue, domoQuoteStateText gives \"deposit_due\". For DomoDepositPaid, domoQuoteStateText gives \"deposit_paid\". For DomoInProgress, domoQuoteStateText gives \"in_progress\". For DomoBalanceDue, domoQuoteStateText gives \"balance_due\". For DomoCompleted, domoQuoteStateText gives \"completed\". For DomoCancelled, domoQuoteStateText gives \"cancelled\". For DomoExpired, domoQuoteStateText gives \"expired\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-DOMO-QUOTE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of DomoQuoteState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DomoQuotes.domoQuoteStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-DOMO-QUOTE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-DOMO-QUOTE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-DOMO-QUOTE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DomoQuotes.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-domo-quotes-domo-quote-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: domoQuoteStateText(DomoDraft) is \"draft\"; domoQuoteStateText(DomoSent) is \"sent\"; domoQuoteStateText(DomoViewed) is \"viewed\"; domoQuoteStateText(DomoAccepted) is \"accepted\"; domoQuoteStateText(DomoDepositDue) is \"deposit_due\"; domoQuoteStateText(DomoDepositPaid) is \"deposit_paid\"; domoQuoteStateText(DomoInProgress) is \"in_progress\"; domoQuoteStateText(DomoBalanceDue) is \"balance_due\"; domoQuoteStateText(DomoCompleted) is \"completed\"; domoQuoteStateText(DomoCancelled) is \"cancelled\"; domoQuoteStateText(DomoExpired) is \"expired\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DomoQuotes.domoQuoteStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-3",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-4",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-5",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-6",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-7",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-8",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-9",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-10",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:value-11",
+          "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-DOMO-QUOTE-001"
+      }
+    },
+    {
+      "id": "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001",
+      "title": "ticketFulfillmentStateText function (EventTickets)",
+      "statement": "ticketFulfillmentStateText in TDF.Commerce.EventTickets: For TicketSeatHeld, ticketFulfillmentStateText gives \"seat_held\". For TicketIssued, ticketFulfillmentStateText gives \"issued\". For TicketTransferRequested, ticketFulfillmentStateText gives \"transfer_requested\". For TicketTransferred, ticketFulfillmentStateText gives \"transferred\". For TicketCheckedIn, ticketFulfillmentStateText gives \"checked_in\". For TicketCancelled, ticketFulfillmentStateText gives \"cancelled\". For TicketRefunded, ticketFulfillmentStateText gives \"refunded\". For TicketExpired, ticketFulfillmentStateText gives \"expired\". Different values give different texts.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TICKET-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of TicketFulfillmentState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.EventTickets.ticketFulfillmentStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TICKET-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TICKET-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TICKET-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/EventTickets.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-event-tickets-ticket-fulfillment-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: ticketFulfillmentStateText(TicketSeatHeld) is \"seat_held\"; ticketFulfillmentStateText(TicketIssued) is \"issued\"; ticketFulfillmentStateText(TicketTransferRequested) is \"transfer_requested\"; ticketFulfillmentStateText(TicketTransferred) is \"transferred\"; ticketFulfillmentStateText(TicketCheckedIn) is \"checked_in\"; ticketFulfillmentStateText(TicketCancelled) is \"cancelled\"; ticketFulfillmentStateText(TicketRefunded) is \"refunded\"; ticketFulfillmentStateText(TicketExpired) is \"expired\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.EventTickets.ticketFulfillmentStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-1",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-2",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-3",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-4",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-5",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-6",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-7",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-8",
+          "EVT-COMMERCE-EVENT-TICKETS-TICKET-FULFILLMENT-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "EVT-TICKET-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001",
+      "title": "marketplaceCustomerRequestKindText function (MarketplaceOperations)",
+      "statement": "marketplaceCustomerRequestKindText in TDF.Commerce.MarketplaceOperations: For SaleCancellationRequest, marketplaceCustomerRequestKindText gives \"sale_cancellation\". For SaleReturnRequest, marketplaceCustomerRequestKindText gives \"sale_return\". For RentalCancellationRequest, marketplaceCustomerRequestKindText gives \"rental_cancellation\". For RentalExtensionRequest, marketplaceCustomerRequestKindText gives \"rental_extension\". For RentalDisputeRequest, marketplaceCustomerRequestKindText gives \"rental_dispute\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-BUYER-REQUESTS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceCustomerRequestKind"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceOperations.marketplaceCustomerRequestKindText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-BUYER-REQUESTS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-BUYER-REQUESTS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-BUYER-REQUESTS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-operations-marketplace-customer-request-kind-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceCustomerRequestKindText(SaleCancellationRequest) is \"sale_cancellation\"; marketplaceCustomerRequestKindText(SaleReturnRequest) is \"sale_return\"; marketplaceCustomerRequestKindText(RentalCancellationRequest) is \"rental_cancellation\"; marketplaceCustomerRequestKindText(RentalExtensionRequest) is \"rental_extension\"; marketplaceCustomerRequestKindText(RentalDisputeRequest) is \"rental_dispute\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceOperations.marketplaceCustomerRequestKindText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-KIND-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-BUYER-REQUESTS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001",
+      "title": "marketplaceCustomerRequestStatusText function (MarketplaceOperations)",
+      "statement": "marketplaceCustomerRequestStatusText in TDF.Commerce.MarketplaceOperations: For CustomerRequestSubmitted, marketplaceCustomerRequestStatusText gives \"submitted\". For CustomerRequestNeedsQuote, marketplaceCustomerRequestStatusText gives \"needs_quote\". For CustomerRequestApproved, marketplaceCustomerRequestStatusText gives \"approved\". For CustomerRequestRejected, marketplaceCustomerRequestStatusText gives \"rejected\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-BUYER-REQUESTS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceCustomerRequestStatus"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceOperations.marketplaceCustomerRequestStatusText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-BUYER-REQUESTS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-BUYER-REQUESTS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-BUYER-REQUESTS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-operations-marketplace-customer-request-status-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceCustomerRequestStatusText(CustomerRequestSubmitted) is \"submitted\"; marketplaceCustomerRequestStatusText(CustomerRequestNeedsQuote) is \"needs_quote\"; marketplaceCustomerRequestStatusText(CustomerRequestApproved) is \"approved\"; marketplaceCustomerRequestStatusText(CustomerRequestRejected) is \"rejected\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceOperations.marketplaceCustomerRequestStatusText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-CUSTOMER-REQUEST-STATUS-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-BUYER-REQUESTS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001",
+      "title": "marketplaceDepositSettlementMethodText function (MarketplaceOperations)",
+      "statement": "marketplaceDepositSettlementMethodText in TDF.Commerce.MarketplaceOperations: For DepositBankTransfer, marketplaceDepositSettlementMethodText gives \"bank_transfer\". For DepositCash, marketplaceDepositSettlementMethodText gives \"cash\". For DepositPos, marketplaceDepositSettlementMethodText gives \"pos\". For DepositForfeiture, marketplaceDepositSettlementMethodText gives \"forfeiture\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-BUYER-REQUESTS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceDepositSettlementMethod"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceOperations.marketplaceDepositSettlementMethodText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-BUYER-REQUESTS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-BUYER-REQUESTS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-BUYER-REQUESTS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-operations-marketplace-deposit-settlement-method-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceDepositSettlementMethodText(DepositBankTransfer) is \"bank_transfer\"; marketplaceDepositSettlementMethodText(DepositCash) is \"cash\"; marketplaceDepositSettlementMethodText(DepositPos) is \"pos\"; marketplaceDepositSettlementMethodText(DepositForfeiture) is \"forfeiture\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceOperations.marketplaceDepositSettlementMethodText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MARKETPLACE-OPERATIONS-MARKETPLACE-DEPOSIT-SETTLEMENT-METHOD-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-BUYER-REQUESTS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001",
+      "title": "marketplaceDepositStateText function (MarketplaceRentals)",
+      "statement": "marketplaceDepositStateText in TDF.Commerce.MarketplaceRentals: For DepositAwaitingPayment, marketplaceDepositStateText gives \"awaiting_payment\". For DepositCollected, marketplaceDepositStateText gives \"collected\". For DepositInspectionPending, marketplaceDepositStateText gives \"inspection_pending\". For DepositDeductionProposed, marketplaceDepositStateText gives \"deduction_proposed\". For DepositRefundDue, marketplaceDepositStateText gives \"refund_due\". For DepositPartialRefundDue, marketplaceDepositStateText gives \"partial_refund_due\". For DepositRefunded, marketplaceDepositStateText gives \"refunded\". For DepositPartiallyRefunded, marketplaceDepositStateText gives \"partially_refunded\". For DepositForfeited, marketplaceDepositStateText gives \"forfeited\". For DepositDisputed, marketplaceDepositStateText gives \"disputed\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-OPS-ORDERS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceDepositState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceRentals.marketplaceDepositStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-OPS-ORDERS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-OPS-ORDERS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-OPS-ORDERS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-rentals-marketplace-deposit-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceDepositStateText(DepositAwaitingPayment) is \"awaiting_payment\"; marketplaceDepositStateText(DepositCollected) is \"collected\"; marketplaceDepositStateText(DepositInspectionPending) is \"inspection_pending\"; marketplaceDepositStateText(DepositDeductionProposed) is \"deduction_proposed\"; marketplaceDepositStateText(DepositRefundDue) is \"refund_due\"; marketplaceDepositStateText(DepositPartialRefundDue) is \"partial_refund_due\"; marketplaceDepositStateText(DepositRefunded) is \"refunded\"; marketplaceDepositStateText(DepositPartiallyRefunded) is \"partially_refunded\"; marketplaceDepositStateText(DepositForfeited) is \"forfeited\"; marketplaceDepositStateText(DepositDisputed) is \"disputed\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceRentals.marketplaceDepositStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-6",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-7",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-8",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-9",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:value-10",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-DEPOSIT-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-OPS-ORDERS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001",
+      "title": "marketplaceRentalStateText function (MarketplaceRentals)",
+      "statement": "marketplaceRentalStateText in TDF.Commerce.MarketplaceRentals: For RentalOnHold, marketplaceRentalStateText gives \"on_hold\". For RentalConfirmed, marketplaceRentalStateText gives \"confirmed\". For RentalReadyForHandoff, marketplaceRentalStateText gives \"ready_for_handoff\". For RentalCheckedOut, marketplaceRentalStateText gives \"checked_out\". For RentalReturnDue, marketplaceRentalStateText gives \"return_due\". For RentalReturnedPendingInspection, marketplaceRentalStateText gives \"returned_pending_inspection\". For RentalDamageReview, marketplaceRentalStateText gives \"damage_review\". For RentalDepositRefundDue, marketplaceRentalStateText gives \"deposit_refund_due\". For RentalClosed, marketplaceRentalStateText gives \"closed\". For RentalCancellationRequested, marketplaceRentalStateText gives \"cancellation_requested\". For RentalCancelled, marketplaceRentalStateText gives \"cancelled\". For RentalNoShow, marketplaceRentalStateText gives \"no_show\". For RentalLost, marketplaceRentalStateText gives \"lost\". For RentalDisputed, marketplaceRentalStateText gives \"disputed\". For RentalExpired, marketplaceRentalStateText gives \"expired\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-OPS-ORDERS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceRentalState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceRentals.marketplaceRentalStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-OPS-ORDERS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-OPS-ORDERS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-OPS-ORDERS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-rentals-marketplace-rental-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceRentalStateText(RentalOnHold) is \"on_hold\"; marketplaceRentalStateText(RentalConfirmed) is \"confirmed\"; marketplaceRentalStateText(RentalReadyForHandoff) is \"ready_for_handoff\"; marketplaceRentalStateText(RentalCheckedOut) is \"checked_out\"; marketplaceRentalStateText(RentalReturnDue) is \"return_due\"; marketplaceRentalStateText(RentalReturnedPendingInspection) is \"returned_pending_inspection\"; marketplaceRentalStateText(RentalDamageReview) is \"damage_review\"; marketplaceRentalStateText(RentalDepositRefundDue) is \"deposit_refund_due\"; marketplaceRentalStateText(RentalClosed) is \"closed\"; marketplaceRentalStateText(RentalCancellationRequested) is \"cancellation_requested\"; marketplaceRentalStateText(RentalCancelled) is \"cancelled\"; marketplaceRentalStateText(RentalNoShow) is \"no_show\"; marketplaceRentalStateText(RentalLost) is \"lost\"; marketplaceRentalStateText(RentalDisputed) is \"disputed\"; marketplaceRentalStateText(RentalExpired) is \"expired\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceRentals.marketplaceRentalStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-6",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-7",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-8",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-9",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-10",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-11",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-12",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-13",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-14",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:value-15",
+          "MKT-COMMERCE-MARKETPLACE-RENTALS-MARKETPLACE-RENTAL-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-OPS-ORDERS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001",
+      "title": "marketplaceFulfillmentMethodText function (MarketplaceSales)",
+      "statement": "marketplaceFulfillmentMethodText in TDF.Commerce.MarketplaceSales: For MarketplacePickup, marketplaceFulfillmentMethodText gives \"pickup\". For MarketplaceLocalDelivery, marketplaceFulfillmentMethodText gives \"local_delivery\". For MarketplaceShipping, marketplaceFulfillmentMethodText gives \"shipping\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-OPS-ORDERS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceFulfillmentMethod"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceSales.marketplaceFulfillmentMethodText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-OPS-ORDERS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-OPS-ORDERS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-OPS-ORDERS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceSales.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-sales-marketplace-fulfillment-method-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceFulfillmentMethodText(MarketplacePickup) is \"pickup\"; marketplaceFulfillmentMethodText(MarketplaceLocalDelivery) is \"local_delivery\"; marketplaceFulfillmentMethodText(MarketplaceShipping) is \"shipping\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceSales.marketplaceFulfillmentMethodText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-METHOD-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-OPS-ORDERS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001",
+      "title": "marketplaceFulfillmentStateText function (MarketplaceSales)",
+      "statement": "marketplaceFulfillmentStateText in TDF.Commerce.MarketplaceSales: For MarketplaceOnHold, marketplaceFulfillmentStateText gives \"on_hold\". For MarketplaceReadyToFulfill, marketplaceFulfillmentStateText gives \"ready_to_fulfill\". For MarketplacePicking, marketplaceFulfillmentStateText gives \"picking\". For MarketplaceReadyForPickup, marketplaceFulfillmentStateText gives \"ready_for_pickup\". For MarketplaceShipped, marketplaceFulfillmentStateText gives \"shipped\". For MarketplaceDelivered, marketplaceFulfillmentStateText gives \"delivered\". For MarketplaceCancellationRequested, marketplaceFulfillmentStateText gives \"cancellation_requested\". For MarketplaceCancelled, marketplaceFulfillmentStateText gives \"cancelled\". For MarketplaceReturnRequested, marketplaceFulfillmentStateText gives \"return_requested\". For MarketplaceReturnAuthorized, marketplaceFulfillmentStateText gives \"return_authorized\". For MarketplaceReturnInTransit, marketplaceFulfillmentStateText gives \"return_in_transit\". For MarketplaceReturned, marketplaceFulfillmentStateText gives \"returned\". For MarketplaceClosed, marketplaceFulfillmentStateText gives \"closed\". For MarketplaceExpired, marketplaceFulfillmentStateText gives \"expired\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-OPS-ORDERS-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MarketplaceFulfillmentState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MarketplaceSales.marketplaceFulfillmentStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-OPS-ORDERS-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-OPS-ORDERS-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-OPS-ORDERS-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MarketplaceSales.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-marketplace-sales-marketplace-fulfillment-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: marketplaceFulfillmentStateText(MarketplaceOnHold) is \"on_hold\"; marketplaceFulfillmentStateText(MarketplaceReadyToFulfill) is \"ready_to_fulfill\"; marketplaceFulfillmentStateText(MarketplacePicking) is \"picking\"; marketplaceFulfillmentStateText(MarketplaceReadyForPickup) is \"ready_for_pickup\"; marketplaceFulfillmentStateText(MarketplaceShipped) is \"shipped\"; marketplaceFulfillmentStateText(MarketplaceDelivered) is \"delivered\"; marketplaceFulfillmentStateText(MarketplaceCancellationRequested) is \"cancellation_requested\"; marketplaceFulfillmentStateText(MarketplaceCancelled) is \"cancelled\"; marketplaceFulfillmentStateText(MarketplaceReturnRequested) is \"return_requested\"; marketplaceFulfillmentStateText(MarketplaceReturnAuthorized) is \"return_authorized\"; marketplaceFulfillmentStateText(MarketplaceReturnInTransit) is \"return_in_transit\"; marketplaceFulfillmentStateText(MarketplaceReturned) is \"returned\"; marketplaceFulfillmentStateText(MarketplaceClosed) is \"closed\"; marketplaceFulfillmentStateText(MarketplaceExpired) is \"expired\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MarketplaceSales.marketplaceFulfillmentStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-6",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-7",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-8",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-9",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-10",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-11",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-12",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-13",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:value-14",
+          "MKT-COMMERCE-MARKETPLACE-SALES-MARKETPLACE-FULFILLMENT-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-OPS-ORDERS-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001",
+      "title": "processorFeeSourceText function (MerchProcessorFee)",
+      "statement": "processorFeeSourceText in TDF.Commerce.MerchProcessorFee: For FeeProviderReported, processorFeeSourceText gives \"provider_reported\". For FeeStaffRecorded, processorFeeSourceText gives \"staff_recorded\". For FeeNone, processorFeeSourceText gives \"no_fee\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-FEE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of ProcessorFeeSource"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MerchProcessorFee.processorFeeSourceText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-FEE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-FEE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-FEE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-merch-processor-fee-processor-fee-source-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: processorFeeSourceText(FeeProviderReported) is \"provider_reported\"; processorFeeSourceText(FeeStaffRecorded) is \"staff_recorded\"; processorFeeSourceText(FeeNone) is \"no_fee\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MerchProcessorFee.processorFeeSourceText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-PROCESSOR-FEE-SOURCE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-MERCH-FEE-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001",
+      "title": "staffFeeRefusalMessage function (MerchProcessorFee)",
+      "statement": "staffFeeRefusalMessage in TDF.Commerce.MerchProcessorFee: For StaffFeeOrderMissing, staffFeeRefusalMessage gives \"Store order not found\". For StaffFeeNotPaid, staffFeeRefusalMessage gives \"A processor cost is recorded only for a paid order\". For StaffFeeProviderReported, staffFeeRefusalMessage gives \"The processor cost of this order was reported by its payment method and is not edited by hand\". For StaffFeeInSettlement, staffFeeRefusalMessage gives \"This order is already in a settlement; its processor cost can no longer change\". For StaffFeeAboveNet, staffFeeRefusalMessage gives \"The processor cost exceeds what the seller is owed for this order\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-FEE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of StaffFeeRefusal"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MerchProcessorFee.staffFeeRefusalMessage; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-FEE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-FEE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-FEE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-merch-processor-fee-staff-fee-refusal-message.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: staffFeeRefusalMessage(StaffFeeOrderMissing) is \"Store order not found\"; staffFeeRefusalMessage(StaffFeeNotPaid) is \"A processor cost is recorded only for a paid order\"; staffFeeRefusalMessage(StaffFeeProviderReported) is \"The processor cost of this order was reported by its payment method and is not edited by hand\"; staffFeeRefusalMessage(StaffFeeInSettlement) is \"This order is already in a settlement; its processor cost can no longer change\"; staffFeeRefusalMessage(StaffFeeAboveNet) is \"The processor cost exceeds what the seller is owed for this order\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MerchProcessorFee.staffFeeRefusalMessage; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001:value-5",
+          "MKT-COMMERCE-MERCH-PROCESSOR-FEE-STAFF-FEE-REFUSAL-MESSAGE-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-MERCH-FEE-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001",
+      "title": "executionStateText function (MerchRefundExecution)",
+      "statement": "executionStateText in TDF.Commerce.MerchRefundExecution: For Executing, executionStateText gives \"executing\". For AwaitingReadback, executionStateText gives \"awaiting_readback\". For OutcomeUnknown, executionStateText gives \"outcome_unknown\". For Succeeded, executionStateText gives \"succeeded\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-REFUND-EXEC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of ExecutionState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MerchRefundExecution.executionStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-REFUND-EXEC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-REFUND-EXEC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-REFUND-EXEC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-merch-refund-execution-execution-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: executionStateText(Executing) is \"executing\"; executionStateText(AwaitingReadback) is \"awaiting_readback\"; executionStateText(OutcomeUnknown) is \"outcome_unknown\"; executionStateText(Succeeded) is \"succeeded\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MerchRefundExecution.executionStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-EXECUTION-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-MERCH-REFUND-EXEC-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-MERCH-REFUND-EXECUTION-REFUND-RAIL-TEXT-FUNCTION-001",
+      "title": "refundRailText function (MerchRefundExecution)",
+      "statement": "refundRailText in TDF.Commerce.MerchRefundExecution: For RailPayPal, refundRailText gives \"paypal\". For RailManual, refundRailText gives \"manual\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-REFUND-EXEC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of RefundRail"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.MerchRefundExecution.refundRailText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-REFUND-EXEC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-REFUND-EXEC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-REFUND-EXEC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/MerchRefundExecution.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-merch-refund-execution-refund-rail-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: refundRailText(RailPayPal) is \"paypal\"; refundRailText(RailManual) is \"manual\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.MerchRefundExecution.refundRailText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-REFUND-RAIL-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-REFUND-RAIL-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-MERCH-REFUND-EXECUTION-REFUND-RAIL-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-MERCH-REFUND-EXEC-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-PAYMENT-INTENT-STORE-CAPTURE-METHOD-TEXT-FUNCTION-001",
+      "title": "captureMethodText function (PaymentIntentStore)",
+      "statement": "captureMethodText in TDF.Commerce.PaymentIntentStore: For CaptureAutomatic, captureMethodText gives \"automatic\". For CaptureManual, captureMethodText gives \"manual\". Different values give different texts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-INTENT-EXPIRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of CaptureMethod"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.PaymentIntentStore.captureMethodText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-INTENT-EXPIRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-INTENT-EXPIRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-INTENT-EXPIRY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-payment-intent-store-capture-method-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: captureMethodText(CaptureAutomatic) is \"automatic\"; captureMethodText(CaptureManual) is \"manual\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.PaymentIntentStore.captureMethodText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-PAYMENT-INTENT-STORE-CAPTURE-METHOD-TEXT-FUNCTION-001:value-1",
+          "PAY-COMMERCE-PAYMENT-INTENT-STORE-CAPTURE-METHOD-TEXT-FUNCTION-001:value-2",
+          "PAY-COMMERCE-PAYMENT-INTENT-STORE-CAPTURE-METHOD-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PAY-INTENT-EXPIRY-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001",
+      "title": "paymentCapabilityText function (ProviderCapabilities)",
+      "statement": "paymentCapabilityText in TDF.Commerce.ProviderCapabilities: For CapabilityOneTime, paymentCapabilityText gives \"one_time\". For CapabilityRecurring, paymentCapabilityText gives \"recurring\". For CapabilityTokenization, paymentCapabilityText gives \"tokenization\". For CapabilityThreeDS, paymentCapabilityText gives \"three_ds\". For CapabilityInstallments, paymentCapabilityText gives \"installments\". For CapabilityAuthorize, paymentCapabilityText gives \"authorize\". For CapabilityCapture, paymentCapabilityText gives \"capture\". For CapabilityVoid, paymentCapabilityText gives \"void\". For CapabilityFullRefund, paymentCapabilityText gives \"full_refund\". For CapabilityPartialRefund, paymentCapabilityText gives \"partial_refund\". For CapabilityDisputes, paymentCapabilityText gives \"disputes\". For CapabilityChargebacks, paymentCapabilityText gives \"chargebacks\". For CapabilityPaymentLink, paymentCapabilityText gives \"payment_link\". For CapabilitySignedWebhook, paymentCapabilityText gives \"signed_webhook\". For CapabilityServerVerification, paymentCapabilityText gives \"server_verification\". For CapabilityConnectedAccounts, paymentCapabilityText gives \"connected_accounts\". For CapabilitySplitSettlement, paymentCapabilityText gives \"split_settlement\". For CapabilitySellerPayouts, paymentCapabilityText gives \"seller_payouts\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of PaymentCapability"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.paymentCapabilityText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-provider-capabilities-payment-capability-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: paymentCapabilityText(CapabilityOneTime) is \"one_time\"; paymentCapabilityText(CapabilityRecurring) is \"recurring\"; paymentCapabilityText(CapabilityTokenization) is \"tokenization\"; paymentCapabilityText(CapabilityThreeDS) is \"three_ds\"; paymentCapabilityText(CapabilityInstallments) is \"installments\"; paymentCapabilityText(CapabilityAuthorize) is \"authorize\"; paymentCapabilityText(CapabilityCapture) is \"capture\"; paymentCapabilityText(CapabilityVoid) is \"void\"; paymentCapabilityText(CapabilityFullRefund) is \"full_refund\"; paymentCapabilityText(CapabilityPartialRefund) is \"partial_refund\"; paymentCapabilityText(CapabilityDisputes) is \"disputes\"; paymentCapabilityText(CapabilityChargebacks) is \"chargebacks\"; paymentCapabilityText(CapabilityPaymentLink) is \"payment_link\"; paymentCapabilityText(CapabilitySignedWebhook) is \"signed_webhook\"; paymentCapabilityText(CapabilityServerVerification) is \"server_verification\"; paymentCapabilityText(CapabilityConnectedAccounts) is \"connected_accounts\"; paymentCapabilityText(CapabilitySplitSettlement) is \"split_settlement\"; paymentCapabilityText(CapabilitySellerPayouts) is \"seller_payouts\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.paymentCapabilityText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-6",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-7",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-8",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-9",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-10",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-11",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-12",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-13",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-14",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-15",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-16",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-17",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:value-18",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-CAPABILITY-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001",
+      "title": "paymentMethodText function (ProviderCapabilities)",
+      "statement": "paymentMethodText in TDF.Commerce.ProviderCapabilities: For MethodCard, paymentMethodText gives \"card\". For MethodPayPalWallet, paymentMethodText gives \"paypal_wallet\". For MethodBankRedirect, paymentMethodText gives \"bank_redirect\". For MethodDeunaQr, paymentMethodText gives \"deuna_qr\". For MethodPayPhoneWallet, paymentMethodText gives \"payphone_wallet\". For MethodPaymentLink, paymentMethodText gives \"payment_link\". For MethodManualBankTransfer, paymentMethodText gives \"manual_bank_transfer\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of PaymentMethod"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.paymentMethodText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-provider-capabilities-payment-method-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: paymentMethodText(MethodCard) is \"card\"; paymentMethodText(MethodPayPalWallet) is \"paypal_wallet\"; paymentMethodText(MethodBankRedirect) is \"bank_redirect\"; paymentMethodText(MethodDeunaQr) is \"deuna_qr\"; paymentMethodText(MethodPayPhoneWallet) is \"payphone_wallet\"; paymentMethodText(MethodPaymentLink) is \"payment_link\"; paymentMethodText(MethodManualBankTransfer) is \"manual_bank_transfer\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.paymentMethodText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-6",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:value-7",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PAYMENT-METHOD-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001",
+      "title": "productFlowText function (ProviderCapabilities)",
+      "statement": "productFlowText in TDF.Commerce.ProviderCapabilities: For FlowMerchandise, productFlowText gives \"merchandise\". For FlowBooking, productFlowText gives \"booking\". For FlowProfessionalService, productFlowText gives \"professional_service\". For FlowCourse, productFlowText gives \"course\". For FlowEventTicket, productFlowText gives \"event_ticket\". For FlowDigitalProduct, productFlowText gives \"digital_product\". For FlowSubscription, productFlowText gives \"subscription\". For FlowMarketplace, productFlowText gives \"marketplace\". Different values give different texts.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of ProductFlow"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.productFlowText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-provider-capabilities-product-flow-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: productFlowText(FlowMerchandise) is \"merchandise\"; productFlowText(FlowBooking) is \"booking\"; productFlowText(FlowProfessionalService) is \"professional_service\"; productFlowText(FlowCourse) is \"course\"; productFlowText(FlowEventTicket) is \"event_ticket\"; productFlowText(FlowDigitalProduct) is \"digital_product\"; productFlowText(FlowSubscription) is \"subscription\"; productFlowText(FlowMarketplace) is \"marketplace\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.productFlowText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-1",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-2",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-3",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-4",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-5",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-6",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-7",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:value-8",
+          "MKT-COMMERCE-PROVIDER-CAPABILITIES-PRODUCT-FLOW-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001",
+      "title": "merchRailProvider function (ProviderExecutionStore)",
+      "statement": "merchRailProvider in TDF.Commerce.ProviderExecutionStore: For MerchRailHosted, merchRailProvider gives \"\". For MerchRailBankTransfer, merchRailProvider gives \"bank_transfer\". For one of MerchRailPayPal, MerchRailPayPalCapture, merchRailProvider gives \"paypal\". For MerchRailDatafast, merchRailProvider gives \"datafast\".",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-RETRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MerchRail"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderExecutionStore.merchRailProvider; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-RETRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-RETRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-RETRY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-provider-execution-store-merch-rail-provider.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: merchRailProvider(MerchRailHosted) is \"\"; merchRailProvider(MerchRailBankTransfer) is \"bank_transfer\"; merchRailProvider(MerchRailPayPal | MerchRailPayPalCapture) is \"paypal\"; merchRailProvider(MerchRailDatafast) is \"datafast\"",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderExecutionStore.merchRailProvider; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001:value-1",
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001:value-2",
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001:value-3",
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-PROVIDER-FUNCTION-001:value-4"
+        ],
+        "parent": "PAY-RETRY-001"
+      }
+    },
+    {
+      "id": "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001",
+      "title": "merchRailSwitch function (ProviderExecutionStore)",
+      "statement": "merchRailSwitch in TDF.Commerce.ProviderExecutionStore: For MerchRailHosted, merchRailSwitch gives \"merch.checkout.hosted\". For MerchRailBankTransfer, merchRailSwitch gives \"merch.checkout.manual\". For one of MerchRailPayPal, MerchRailPayPalCapture, merchRailSwitch gives \"merch.checkout.paypal\". For MerchRailDatafast, merchRailSwitch gives \"merch.checkout.datafast\".",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-RETRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MerchRail"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderExecutionStore.merchRailSwitch; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-RETRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-RETRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-RETRY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-provider-execution-store-merch-rail-switch.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: merchRailSwitch(MerchRailHosted) is \"merch.checkout.hosted\"; merchRailSwitch(MerchRailBankTransfer) is \"merch.checkout.manual\"; merchRailSwitch(MerchRailPayPal | MerchRailPayPalCapture) is \"merch.checkout.paypal\"; merchRailSwitch(MerchRailDatafast) is \"merch.checkout.datafast\"",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderExecutionStore.merchRailSwitch; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001:value-1",
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001:value-2",
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001:value-3",
+          "PAY-COMMERCE-PROVIDER-EXECUTION-STORE-MERCH-RAIL-SWITCH-FUNCTION-001:value-4"
+        ],
+        "parent": "PAY-RETRY-001"
+      }
+    },
+    {
+      "id": "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001",
+      "title": "serviceBookingStateText function (ServiceBookings)",
+      "statement": "serviceBookingStateText in TDF.Commerce.ServiceBookings: For BookingOnHold, serviceBookingStateText gives \"on_hold\". For BookingConfirmed, serviceBookingStateText gives \"confirmed\". For BookingScheduled, serviceBookingStateText gives \"scheduled\". For BookingInProgress, serviceBookingStateText gives \"in_progress\". For BookingBalanceDue, serviceBookingStateText gives \"balance_due\". For BookingCompleted, serviceBookingStateText gives \"completed\". For BookingRescheduleRequested, serviceBookingStateText gives \"reschedule_requested\". For BookingCancellationRequested, serviceBookingStateText gives \"cancellation_requested\". For BookingCancelled, serviceBookingStateText gives \"cancelled\". For BookingNoShow, serviceBookingStateText gives \"no_show\". For BookingOvertimeReview, serviceBookingStateText gives \"overtime_review\". For BookingDisputed, serviceBookingStateText gives \"disputed\". For BookingExpired, serviceBookingStateText gives \"expired\". Different values give different texts.",
+      "domain": "BOOK",
+      "actors": [
+        "Caller of the named function; see BOOK-PUBLIC-INTAKE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of ServiceBookingState"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ServiceBookings.serviceBookingStateText; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; BOOK-PUBLIC-INTAKE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to BOOK-PUBLIC-INTAKE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; BOOK-PUBLIC-INTAKE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ServiceBookings.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-commerce-service-bookings-service-booking-state-text.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: serviceBookingStateText(BookingOnHold) is \"on_hold\"; serviceBookingStateText(BookingConfirmed) is \"confirmed\"; serviceBookingStateText(BookingScheduled) is \"scheduled\"; serviceBookingStateText(BookingInProgress) is \"in_progress\"; serviceBookingStateText(BookingBalanceDue) is \"balance_due\"; serviceBookingStateText(BookingCompleted) is \"completed\"; serviceBookingStateText(BookingRescheduleRequested) is \"reschedule_requested\"; serviceBookingStateText(BookingCancellationRequested) is \"cancellation_requested\"; serviceBookingStateText(BookingCancelled) is \"cancelled\"; serviceBookingStateText(BookingNoShow) is \"no_show\"; serviceBookingStateText(BookingOvertimeReview) is \"overtime_review\"; serviceBookingStateText(BookingDisputed) is \"disputed\"; serviceBookingStateText(BookingExpired) is \"expired\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ServiceBookings.serviceBookingStateText; what callers do with the result are not part of this contract",
+        "obligations": [
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-1",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-2",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-3",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-4",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-5",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-6",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-7",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-8",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-9",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-10",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-11",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-12",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:value-13",
+          "BOOK-COMMERCE-SERVICE-BOOKINGS-SERVICE-BOOKING-STATE-TEXT-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "BOOK-PUBLIC-INTAKE-001"
+      }
+    },
+    {
+      "id": "COMMUNITY-FANS-ARTIST-RECOMMENDATIONS-RECOMMENDATION-REASON-CODE-FUNCTION-001",
+      "title": "recommendationReasonCode function (ArtistRecommendations)",
+      "statement": "recommendationReasonCode in TDF.Fans.ArtistRecommendations: For SimilarFans, recommendationReasonCode gives \"similar_fans\". For Popular, recommendationReasonCode gives \"popular\". Different values give different texts.",
+      "domain": "COMMUNITY",
+      "actors": [
+        "Caller of the named function; see COMMUNITY-FAN-RECOMMENDATION-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of RecommendationReason"
+      ],
+      "state": {
+        "boundary": "TDF.Fans.ArtistRecommendations.recommendationReasonCode; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; COMMUNITY-FAN-RECOMMENDATION-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to COMMUNITY-FAN-RECOMMENDATION-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; COMMUNITY-FAN-RECOMMENDATION-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Fans/ArtistRecommendations.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-fans-artist-recommendations-recommendation-reason-code.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: recommendationReasonCode(SimilarFans) is \"similar_fans\"; recommendationReasonCode(Popular) is \"popular\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Fans.ArtistRecommendations.recommendationReasonCode; what callers do with the result are not part of this contract",
+        "obligations": [
+          "COMMUNITY-FANS-ARTIST-RECOMMENDATIONS-RECOMMENDATION-REASON-CODE-FUNCTION-001:value-1",
+          "COMMUNITY-FANS-ARTIST-RECOMMENDATIONS-RECOMMENDATION-REASON-CODE-FUNCTION-001:value-2",
+          "COMMUNITY-FANS-ARTIST-RECOMMENDATIONS-RECOMMENDATION-REASON-CODE-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "COMMUNITY-FAN-RECOMMENDATION-001"
+      }
+    },
+    {
+      "id": "PRIV-SERVER-EXTRA-META-CHANNEL-LABEL-FUNCTION-001",
+      "title": "metaChannelLabel function (ServerExtra)",
+      "statement": "metaChannelLabel in TDF.ServerExtra: For MetaInstagram, metaChannelLabel gives \"instagram\". For MetaFacebook, metaChannelLabel gives \"facebook\". Different values give different texts.",
+      "domain": "PRIV",
+      "actors": [
+        "Caller of the named function; see PRIV-WEBHOOK-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Any constructor of MetaChannel"
+      ],
+      "state": {
+        "boundary": "TDF.ServerExtra.metaChannelLabel; what callers do with the result are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A result other than the one stated for the value"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PRIV-WEBHOOK-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PRIV-WEBHOOK-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PRIV-WEBHOOK-001",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerExtra.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-server-extra-meta-channel-label.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function reads one value; what its callers do with the result belongs to the callers."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every value: metaChannelLabel(MetaInstagram) is \"instagram\"; metaChannelLabel(MetaFacebook) is \"facebook\"; different values have different texts",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerExtra.metaChannelLabel; what callers do with the result are not part of this contract",
+        "obligations": [
+          "PRIV-SERVER-EXTRA-META-CHANNEL-LABEL-FUNCTION-001:value-1",
+          "PRIV-SERVER-EXTRA-META-CHANNEL-LABEL-FUNCTION-001:value-2",
+          "PRIV-SERVER-EXTRA-META-CHANNEL-LABEL-FUNCTION-001:distinct-texts"
+        ],
+        "parent": "PRIV-WEBHOOK-001"
+      }
     }
   ]
 }
