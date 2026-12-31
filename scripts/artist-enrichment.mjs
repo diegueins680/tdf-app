@@ -284,6 +284,17 @@ export function apiRequestTimeoutMs(rawValue = process.env.TDF_API_TIMEOUT_MS) {
   return parsed;
 }
 
+export function runTimeBudgetMs(rawValue = process.env.ARTIST_ENRICHMENT_TIME_BUDGET_MINUTES) {
+  if (rawValue == null || String(rawValue).trim() === '') return 90 * 60_000;
+  const parsed = Number(rawValue);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 600) {
+    throw new Error('ARTIST_ENRICHMENT_TIME_BUDGET_MINUTES must be an integer between 1 and 600');
+  }
+  return parsed * 60_000;
+}
+
+export const runTimeBudgetExceeded = (startedAtMs, nowMs, budgetMs) => nowMs - startedAtMs >= budgetMs;
+
 function createApiClient(baseUrl, adminToken) {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
   const timeoutMs = apiRequestTimeoutMs();
@@ -1523,6 +1534,20 @@ export async function runPipeline(options) {
   let checkpointWrite = Promise.resolve();
   let attempted = 0;
   let halted = false;
+  const runStartedAtMs = Date.now();
+  const timeBudgetMs = runTimeBudgetMs();
+  let timeBudgetError = null;
+  // The hosted job is killed at its own time limit without a chance to close
+  // the backend run, and a run left "running" blocks every later run. Stop
+  // starting new work before that limit so the run is always closed here.
+  const outOfTime = () => {
+    if (!timeBudgetError && runTimeBudgetExceeded(runStartedAtMs, Date.now(), timeBudgetMs)) {
+      timeBudgetError = new Error(`Artist enrichment stopped after its ${timeBudgetMs / 60_000}-minute time budget; the remaining artists were not processed`);
+      halted = true;
+      log('error', 'run_time_budget_exceeded', { budgetMinutes: timeBudgetMs / 60_000 });
+    }
+    return timeBudgetError != null;
+  };
   let executionError = null;
   const persistProgress = async () => {
     checkpoint.completedArtists = [...completed].sort((a, b) => a - b);
@@ -1552,7 +1577,7 @@ export async function runPipeline(options) {
   };
   try {
     for (const inventoryRows of selectedInventory) {
-      if (halted) break;
+      if (halted || outOfTime()) break;
       const normalizedName = inventoryRows[0].airNormalizedName;
       attempted += 1;
       try {
@@ -1582,7 +1607,7 @@ export async function runPipeline(options) {
       await persistProgress();
     }
     await mapConcurrent(selected, options.concurrency, async (profile) => {
-    if (halted) return;
+    if (halted || outOfTime()) return;
     attempted += 1;
     try {
       const enrichment = enrichmentById.get(profile.apArtistId);
@@ -1655,12 +1680,13 @@ export async function runPipeline(options) {
     // summary written by an earlier failed attempt with the same run key.
     aeruErrorSummary: JSON.stringify({
       artists: checkpoint.errors.slice(0, 20),
-      execution: executionError?.message ?? null,
+      execution: executionError?.message ?? timeBudgetError?.message ?? null,
     }),
   });
   const failed = halted || report.errors.length > 0;
   log(failed ? 'error' : 'info', failed ? 'run_failed' : 'run_completed', { runId: report.runId, artists: report.artists.length, errors: report.errors.length, report: options.report });
   if (executionError) throw executionError;
+  if (timeBudgetError) throw timeBudgetError;
   if (halted) throw new Error('Artist enrichment stopped after reaching the configured safety error threshold');
   if (report.errors.length > 0) throw new Error(`Artist enrichment finished with ${report.errors.length} failed item(s); inspect the retained report before retrying`);
   return report;
