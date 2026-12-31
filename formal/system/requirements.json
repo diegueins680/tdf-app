@@ -91956,7 +91956,7 @@
     {
       "id": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
       "title": "calculateTicketPriceWithTaxMode function (ticket order price)",
-      "statement": "calculateTicketPriceWithTaxMode in TDF.Commerce.EventTickets prices an order only when the unit price is positive, the quantity is between 1 and 100, the discount is between zero and the face value (unit price times quantity) and the three rates are between 0 and 10000 basis points. For a priced order: the net face value is the face value less the discount; the buyer fee and the organizer fee are their rates of the net face value rounded to the nearest unit, a half rounded up, and the platform fee is their sum; with tax added, the tax is its rate of net face value plus buyer fee, rounded the same way, and the checkout total is net face value plus buyer fee plus tax; with tax included, the checkout total is exactly net face value plus buyer fee and the tax is the share rate / (10000 + rate) of it, rounded to the nearest unit; in both modes the checkout total equals organizer payable plus platform fee plus tax, no amount is negative, and neither fee exceeds the net face value.",
+      "statement": "calculateTicketPriceWithTaxMode in TDF.Commerce.EventTickets prices an order only when the unit price is positive, the quantity is between 1 and 100, the discount is between zero and the face value (unit price times quantity) and the three rates are between 0 and 10000 basis points. For a priced order: the net face value is the face value less the discount; the buyer fee and the organizer fee are their rates of the net face value rounded to the nearest unit, a half rounded up, and the platform fee is their sum; with tax added, the tax is its rate of net face value plus buyer fee, rounded the same way, and the checkout total is net face value plus buyer fee plus tax; with tax included, the checkout total is exactly net face value plus buyer fee and the tax is the share rate / (10000 + rate) of it, rounded to the nearest unit; in both modes the checkout total equals organizer payable plus platform fee plus tax, no amount is negative or above the largest 64-bit value, and the organizer fee plus an included tax never exceeds the net face value.",
       "domain": "EVT",
       "actors": [
         "Caller of the named function; see EVT-TICKET-001 for the people and systems behind it"
@@ -92004,6 +92004,7 @@
       "critical": true,
       "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
       "ambiguity": [
+        "That the buyer fee does not exceed the net face value follows from its rate being at most 10000 basis points. Z3 proves it, but CVC5 does not answer within the 30 seconds the independent check allows, so it is not among the claims.",
         "The parent requirement states conservation and that tax-inclusive pricing preserves the advertised total; the rounding of each fee is the one the function has, stated here, not one the parent fixes.",
         "A fully discounted order is priced with a checkout total of zero; whether such an order may be sold is decided by the checkout, not here."
       ],
@@ -92019,20 +92020,37 @@
       "proofDischarge": {
         "boundary": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not part of this contract",
         "obligations": [
-          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:every-amount-fits-64-bits",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:division-is-defined",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:never-priced-outside-the-limits",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:face-value",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:platform-fee-is-both-fees",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:total-is-conserved",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:tax-inclusive-total-is-the-advertised-price",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:tax-exclusive-total-adds-the-tax",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:buyer-fee-is-the-rounded-rate",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-fee-is-the-rounded-rate",
-          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:platform-fee-is-both-fees",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:added-tax-is-the-rounded-rate",
           "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:included-tax-is-the-rounded-share",
-          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:no-amount-is-negative",
-          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:no-fee-exceeds-the-net-face-value"
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:face-value-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:discount-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:net-face-value-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:buyer-fee-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-fee-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:tax-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:checkout-total-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-payable-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:platform-fee-is-not-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-fee-within-the-net-face-value",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-fee-and-included-tax-within-the-net-face-value",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:face-value-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:discount-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:net-face-value-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:buyer-fee-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-fee-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:tax-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:checkout-total-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-payable-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:platform-fee-fits-64-bits"
         ],
         "parent": "EVT-TICKET-001"
       }
@@ -92113,6 +92131,83 @@
           "MKT-MERCH-ORDER-MONEY-FUNCTION-001:seller-net-is-not-negative"
         ],
         "parent": "PAY-CHECKOUT-003"
+      }
+    },
+    {
+      "id": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "title": "calculateCoursePriceWith function (course price)",
+      "statement": "calculateCoursePriceWith in TDF.Commerce.CourseCheckout prices a course only when the price is positive, the tax rate is between 0 and 10000 basis points, a deposit course has a deposit rate between 1 and 9999 and a full-payment course has the rate 10000. For a priced course: the subtotal is the price, the tax is its rate of the price rounded to the nearest unit, a half rounded up, and the total is price plus tax; the amount due now plus the balance equals the total; a full-payment course is charged the whole total now; the amount due now is at least 1 and at most the total, so the balance is never negative; and when the deposit policy gives a deposit, a balance of at least 1 is left. Which deposit the policy gives is left open here, within what its own contract (PAY-DEPOSIT-POLICY-FUNCTION-001) states.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-COURSE-PRICE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Price (64-bit integer, whole range)",
+        "Tax rate and deposit rate in basis points (64-bit integers, whole range)",
+        "Payment mode: full payment or deposit",
+        "Answer of the deposit policy: a deposit (any amount its contract allows) or full payment"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A priced course with a price of zero or less, a tax rate outside 0 to 10000, a deposit rate outside 1 to 9999 on a deposit course, or a rate other than 10000 on a full-payment course",
+        "An amount due now plus a balance different from the total",
+        "An amount due now of zero or less, or above the total",
+        "A full-payment course charged less than its total"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-COURSE-PRICE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-COURSE-PRICE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-COURSE-PRICE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/CourseCheckout.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-course-price-breakdown.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent requirement says a deposit course charges its rate rounded half up; PAY-DEPOSIT-POLICY-001 then raises that deposit to a minimum or turns it into full payment. This contract proves the bounds of the amount due now for any answer the policy contract allows, not the rate itself."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "accepted implies the limits; total = price + rounded tax; due now + balance = total; full payment implies due now = total; 1 <= due now <= total",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not part of this contract",
+        "obligations": [
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:every-amount-fits-64-bits",
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:never-priced-outside-the-limits",
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:total-is-price-plus-rounded-tax",
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:due-now-plus-balance-is-the-total",
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:full-payment-charges-the-total",
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:due-now-within-the-total",
+          "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001:a-deposit-leaves-a-balance"
+        ],
+        "parent": "PAY-COURSE-PRICE-001"
       }
     }
   ]

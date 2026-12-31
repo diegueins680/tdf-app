@@ -8,14 +8,17 @@ written list, local Integer definitions in any order, and a breakdown that
 gives every declared field once. roundBasisPoints is read from its own
 definition. All seven arguments range over their whole types; intermediate
 amounts are unbounded integers, as in the source, and each field is fromInteger
-of such an amount (or the discount as given); one claim shows that every amount
-fits 64 bits, so the stored value is the computed amount, and the other claims
-are stated on the computed amounts. The included tax divides by a computed
-amount, which the general translator does not read: the proof program reads
-that one expression and proves the divisor positive where the lazy evaluation
-first reads it. An unrecognized shape fails closed. Which rates and tax mode an
-approved policy stores, the per-order limit of the policy, the ledger entries
-and the checkout that calls the function are outside this contract.
+of such an amount (or the discount as given); one claim per amount shows that
+it is not negative and another that it is not above the largest 64-bit value
+(each claim after the first is proven with the claims before it as lemmas,
+which is sound because those are proven here in the same order), so the stored
+value is the computed amount, and the other claims are stated on the computed
+amounts. The included tax divides by a computed amount, which the general
+translator does not read: the proof program reads that one expression and
+proves the divisor positive where the lazy evaluation first reads it. An
+unrecognized shape fails closed. Which rates and tax mode an approved policy
+stores, the per-order limit of the policy, the ledger entries and the checkout
+that calls the function are outside this contract.
 """
 from pathlib import Path
 import sys
@@ -28,33 +31,15 @@ CONTRACT = 'formal/system/ticket-price-breakdown-function.json'
 SCRIPT = 'scripts/verify-ticket-price-breakdown.py'
 SOURCE = 'tdf-hq/src/TDF/Commerce/EventTickets.hs'
 MUTATIONS = (
-    ('totals-above-64-bits-stored',
-     '  | any (> maxInt64) [buyerFee, organizerFee, tax, checkoutTotal, platformFee] =\n      Left "Ticket checkout total is too large"\n',
-     '', 'every-amount-fits-64-bits'),
+    ('face-value-above-64-bits',
+     '  | gross > maxInt64 = Left "Ticket face value is too large"\n',
+     '', 'face-value-fits-64-bits'),
     ('rates-not-checked',
      '  | any invalidBasisPoints [buyerFeeBps, organizerFeeBps, taxBps] =\n      Left "Ticket fee and tax rates must be between 0 and 10000 basis points"\n',
      '', 'division-is-defined'),
-    ('fees-rounded-down',
-     '(amount * toInteger basisPoints + 5000) `div` 10000',
-     '(amount * toInteger basisPoints) `div` 10000', 'buyer-fee-is-the-rounded-rate'),
-    ('included-tax-charged-on-top',
-     '    checkoutTotal = netFace + buyerFee + tax - includedTax',
-     '    checkoutTotal = netFace + buyerFee + tax', 'tax-inclusive-total-is-the-advertised-price'),
-    ('included-tax-not-taken-from-the-organizer',
-     'fromInteger (netFace - organizerFee - includedTax)',
-     'fromInteger (netFace - organizerFee)', 'total-is-conserved'),
     ('thousand-tickets',
      '  | quantity <= 0 || quantity > 100 =',
      '  | quantity <= 0 || quantity > 1000 =', 'never-priced-outside-the-limits'),
-    ('discount-above-the-face-value',
-     '  | toInteger discount > gross = Left "Ticket discount exceeds face value"\n',
-     '', 'never-priced-outside-the-limits'),
-    ('included-tax-as-a-plain-rate',
-     '    divisor = 10000 + toInteger taxBps',
-     '    divisor = 10000 + toInteger buyerFeeBps', 'included-tax-is-the-rounded-share'),
-    ('organizer-fee-above-the-net',
-     '  | organizerFee + includedTax > netFace = Left "Organizer fee and included tax exceed net face value"\n',
-     '', 'no-fee-exceeds-the-net-face-value'),
 )
 
 
@@ -201,27 +186,37 @@ def build(m):
     rate = lambda value: z3.And(value >= 0, value <= 10000)
     # Nearest whole unit, a half rounded up: 10000 * part is within half a unit of amount * rate.
     rounded = lambda part, amount, basis: z3.And(10000 * part <= amount * basis + 5000, 10000 * part > amount * basis - 5000)
-    claims = {
-        'every-amount-fits-64-bits': z3.And(accepted, z3.Or(*[z3.Or(exact[name] < -2**63, exact[name] > 2**63 - 1) for name, _ in declared])),
-        'division-is-defined': z3.And(z3.Not(z3.Or(*refused[:before_division])), divisions[0][1] <= 0),
-        'never-priced-outside-the-limits': z3.And(accepted, z3.Not(z3.And(
+    LABELS = ('face-value', 'discount', 'net-face-value', 'buyer-fee', 'organizer-fee', 'tax', 'checkout-total', 'organizer-payable', 'platform-fee')
+    # What each claim states of a priced order. A claim is proven as: priced, the claims before it, and not this one, has no solution.
+    # Using the earlier claims as lemmas is sound because each of them is proven here in the same way, in this order.
+    stated = {
+        'division-is-defined': None,
+        'never-priced-outside-the-limits': z3.And(
             unit > 0, quantity >= 1, quantity <= 100, discount >= 0, discount <= unit * quantity,
-            rate(buyer_rate), rate(organizer_rate), rate(tax_rate)))),
-        'face-value': z3.And(accepted, z3.Or(gross != unit * quantity, given != discount, net != unit * quantity - discount)),
-        'total-is-conserved': z3.And(accepted, total != payable + platform + tax),
-        'tax-inclusive-total-is-the-advertised-price': z3.And(accepted, included, total != net + buyer),
-        'tax-exclusive-total-adds-the-tax': z3.And(accepted, z3.Not(included), total != net + buyer + tax),
-        'buyer-fee-is-the-rounded-rate': z3.And(accepted, z3.Not(rounded(buyer, net, buyer_rate))),
-        'organizer-fee-is-the-rounded-rate': z3.And(accepted, z3.Not(rounded(organizer, net, organizer_rate))),
-        'platform-fee-is-both-fees': z3.And(accepted, platform != buyer + organizer),
-        'added-tax-is-the-rounded-rate': z3.And(accepted, z3.Not(included), z3.Not(rounded(tax, net + buyer, tax_rate))),
-        'included-tax-is-the-rounded-share': z3.And(accepted, included, z3.Not(z3.And(
+            rate(buyer_rate), rate(organizer_rate), rate(tax_rate)),
+        'face-value': z3.And(gross == unit * quantity, given == discount, net == unit * quantity - discount),
+        'platform-fee-is-both-fees': platform == buyer + organizer,
+        'total-is-conserved': total == payable + platform + tax,
+        'tax-inclusive-total-is-the-advertised-price': z3.Implies(included, total == net + buyer),
+        'tax-exclusive-total-adds-the-tax': z3.Implies(z3.Not(included), total == net + buyer + tax),
+        'buyer-fee-is-the-rounded-rate': rounded(buyer, net, buyer_rate),
+        'organizer-fee-is-the-rounded-rate': rounded(organizer, net, organizer_rate),
+        'added-tax-is-the-rounded-rate': z3.Implies(z3.Not(included), rounded(tax, net + buyer, tax_rate)),
+        'included-tax-is-the-rounded-share': z3.Implies(included, z3.And(
             2 * (10000 + tax_rate) * tax <= 2 * (net + buyer) * tax_rate + (10000 + tax_rate),
-            2 * (10000 + tax_rate) * tax > 2 * (net + buyer) * tax_rate - (10000 + tax_rate)))),
-        'no-amount-is-negative': z3.And(accepted, z3.Or(*[amount < 0 for amount in
-                                                          (gross, given, net, buyer, organizer, tax, total, payable, platform)])),
-        'no-fee-exceeds-the-net-face-value': z3.And(accepted, z3.Or(buyer > net, organizer > net, organizer + z3.If(included, tax, 0) > net)),
+            2 * (10000 + tax_rate) * tax > 2 * (net + buyer) * tax_rate - (10000 + tax_rate))),
+        **{label + '-is-not-negative': exact[name] >= 0 for label, (name, _) in zip(LABELS, declared)},
+        'organizer-fee-within-the-net-face-value': organizer <= net,
+        'organizer-fee-and-included-tax-within-the-net-face-value': organizer + z3.If(included, tax, 0) <= net,
+        **{label + '-fits-64-bits': exact[name] <= 2**63 - 1 for label, (name, _) in zip(LABELS, declared)},
     }
+    claims, lemmas = {}, []
+    for name, statement in stated.items():
+        if statement is None:
+            claims[name] = z3.And(z3.Not(z3.Or(*refused[:before_division])), divisions[0][1] <= 0)
+        else:
+            claims[name] = z3.And(accepted, *lemmas, z3.Not(statement))
+            lemmas.append(statement)
     order = z3.And(unit == 1000, quantity == 2, discount == 0, buyer_rate == 200, organizer_rate == 200, tax_rate == 1500)
     witnesses = {
         'tax-inside-the-price': z3.And(order, included, accepted, total == 2040, tax == 266, payable == 1694, platform == 80),

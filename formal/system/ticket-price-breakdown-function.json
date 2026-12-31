@@ -11,26 +11,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
-      "assumptions": [
-        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
-        "Standard Prelude semantics for the operators and functions the translator recognizes",
-        "Int has 64 bits, as on the supported platforms",
-        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
-        "Z3 4.13.3 soundness"
-      ],
-      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "every-amount-fits-64-bits",
-      "claim": "Every amount of a priced order fits the 64-bit field it is stored in, so fromInteger stores it unchanged."
-    },
-    {
-      "risk": "P0",
-      "specification": "formal/system/function-contracts.md",
-      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
-      "category": "source-derived-ticketpricebreakdown-SMT",
-      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
-      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -49,7 +30,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -68,7 +49,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -87,102 +68,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
-      "assumptions": [
-        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
-        "Standard Prelude semantics for the operators and functions the translator recognizes",
-        "Int has 64 bits, as on the supported platforms",
-        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
-        "Z3 4.13.3 soundness"
-      ],
-      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "total-is-conserved",
-      "claim": "The checkout total always equals organizer payable plus platform fee plus tax."
-    },
-    {
-      "risk": "P0",
-      "specification": "formal/system/function-contracts.md",
-      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
-      "category": "source-derived-ticketpricebreakdown-SMT",
-      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
-      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
-      "assumptions": [
-        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
-        "Standard Prelude semantics for the operators and functions the translator recognizes",
-        "Int has 64 bits, as on the supported platforms",
-        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
-        "Z3 4.13.3 soundness"
-      ],
-      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "tax-inclusive-total-is-the-advertised-price",
-      "claim": "With tax included, the checkout total is exactly the net face value plus the buyer fee."
-    },
-    {
-      "risk": "P0",
-      "specification": "formal/system/function-contracts.md",
-      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
-      "category": "source-derived-ticketpricebreakdown-SMT",
-      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
-      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
-      "assumptions": [
-        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
-        "Standard Prelude semantics for the operators and functions the translator recognizes",
-        "Int has 64 bits, as on the supported platforms",
-        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
-        "Z3 4.13.3 soundness"
-      ],
-      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "tax-exclusive-total-adds-the-tax",
-      "claim": "With tax added, the checkout total is the net face value plus the buyer fee plus the tax."
-    },
-    {
-      "risk": "P0",
-      "specification": "formal/system/function-contracts.md",
-      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
-      "category": "source-derived-ticketpricebreakdown-SMT",
-      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
-      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
-      "assumptions": [
-        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
-        "Standard Prelude semantics for the operators and functions the translator recognizes",
-        "Int has 64 bits, as on the supported platforms",
-        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
-        "Z3 4.13.3 soundness"
-      ],
-      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "buyer-fee-is-the-rounded-rate",
-      "claim": "The buyer fee is its rate of the net face value rounded to the nearest unit, a half up."
-    },
-    {
-      "risk": "P0",
-      "specification": "formal/system/function-contracts.md",
-      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
-      "category": "source-derived-ticketpricebreakdown-SMT",
-      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
-      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
-      "assumptions": [
-        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
-        "Standard Prelude semantics for the operators and functions the translator recognizes",
-        "Int has 64 bits, as on the supported platforms",
-        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
-        "Z3 4.13.3 soundness"
-      ],
-      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "organizer-fee-is-the-rounded-rate",
-      "claim": "The organizer fee is its rate of the net face value rounded to the nearest unit, a half up."
-    },
-    {
-      "risk": "P0",
-      "specification": "formal/system/function-contracts.md",
-      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
-      "category": "source-derived-ticketpricebreakdown-SMT",
-      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
-      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -201,7 +87,102 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "total-is-conserved",
+      "claim": "The checkout total always equals organizer payable plus platform fee plus tax."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "tax-inclusive-total-is-the-advertised-price",
+      "claim": "With tax included, the checkout total is exactly the net face value plus the buyer fee."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "tax-exclusive-total-adds-the-tax",
+      "claim": "With tax added, the checkout total is the net face value plus the buyer fee plus the tax."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "buyer-fee-is-the-rounded-rate",
+      "claim": "The buyer fee is its rate of the net face value rounded to the nearest unit, a half up."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-fee-is-the-rounded-rate",
+      "claim": "The organizer fee is its rate of the net face value rounded to the nearest unit, a half up."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -220,7 +201,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -239,7 +220,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -248,8 +229,8 @@
         "Z3 4.13.3 soundness"
       ],
       "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "no-amount-is-negative",
-      "claim": "No amount of a priced order is negative."
+      "id": "face-value-is-not-negative",
+      "claim": "The face value of a priced order is never negative."
     },
     {
       "risk": "P0",
@@ -258,7 +239,7 @@
       "category": "source-derived-ticketpricebreakdown-SMT",
       "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
       "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
-      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim shows that every amount fits 64 bits, so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
       "assumptions": [
         "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
         "Standard Prelude semantics for the operators and functions the translator recognizes",
@@ -267,8 +248,350 @@
         "Z3 4.13.3 soundness"
       ],
       "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
-      "id": "no-fee-exceeds-the-net-face-value",
-      "claim": "Neither fee exceeds the net face value, and the organizer fee plus an included tax does not either."
+      "id": "discount-is-not-negative",
+      "claim": "The discount of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "net-face-value-is-not-negative",
+      "claim": "The net face value of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "buyer-fee-is-not-negative",
+      "claim": "The buyer fee of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-fee-is-not-negative",
+      "claim": "The organizer fee of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "tax-is-not-negative",
+      "claim": "The tax of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "checkout-total-is-not-negative",
+      "claim": "The checkout total of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-payable-is-not-negative",
+      "claim": "The organizer payable of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "platform-fee-is-not-negative",
+      "claim": "The platform fee of a priced order is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-fee-within-the-net-face-value",
+      "claim": "The organizer fee never exceeds the net face value."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-fee-and-included-tax-within-the-net-face-value",
+      "claim": "The organizer fee plus an included tax never exceeds the net face value, so the organizer payable is not negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "face-value-fits-64-bits",
+      "claim": "The face value of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "discount-fits-64-bits",
+      "claim": "The discount of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "net-face-value-fits-64-bits",
+      "claim": "The net face value of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "buyer-fee-fits-64-bits",
+      "claim": "The buyer fee of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-fee-fits-64-bits",
+      "claim": "The organizer fee of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "tax-fits-64-bits",
+      "claim": "The tax of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "checkout-total-fits-64-bits",
+      "claim": "The checkout total of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "organizer-payable-fits-64-bits",
+      "claim": "The organizer payable of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-ticketpricebreakdown-SMT",
+      "implementation": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, `any` of a local test or of a bound over a written list, local Integer definitions in any order, and a breakdown that gives every declared field once. roundBasisPoints is read from its own definition. All seven arguments range over their whole types; intermediate amounts are unbounded integers, as in the source, and each field is fromInteger of such an amount (or the discount as given); one claim per amount shows that it is not negative and another that it is not above the largest 64-bit value (each claim after the first is proven with the claims before it as lemmas, which is sound because those are proven here in the same order), so the stored value is the computed amount, and the other claims are stated on the computed amounts. The included tax divides by a computed amount, which the general translator does not read: the proof program reads that one expression and proves the divisor positive where the lazy evaluation first reads it.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not covered.",
+      "id": "platform-fee-fits-64-bits",
+      "claim": "The platform fee of a priced order is never above the largest 64-bit value, so fromInteger stores it unchanged."
     }
   ],
   "sourceContextReviews": [

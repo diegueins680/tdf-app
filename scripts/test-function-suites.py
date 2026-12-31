@@ -21792,6 +21792,18 @@ GENERIC_CASES = {
                                 '  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } | NoActivation deriving (Eq, Show)')}),
     'ticketpricebreakdown': (
         {'buyer fee left out of the platform fee': ('    platformFee = buyerFee + organizerFee', '    platformFee = organizerFee', 'platform-fee-is-both-fees'),
+         'discount above the face value': ('  | toInteger discount > gross = Left "Ticket discount exceeds face value"\n', '', 'never-priced-outside-the-limits'),
+         'fees rounded down': ('(amount * toInteger basisPoints + 5000) `div` 10000', '(amount * toInteger basisPoints) `div` 10000', 'buyer-fee-is-the-rounded-rate'),
+         'included tax as a plain rate': ('    divisor = 10000 + toInteger taxBps', '    divisor = 10000 + toInteger buyerFeeBps', 'included-tax-is-the-rounded-share'),
+         'included tax charged on top': ('    checkoutTotal = netFace + buyerFee + tax - includedTax',
+                                         '    checkoutTotal = netFace + buyerFee + tax',
+                                         'total-is-conserved'),
+         'included tax not taken from the organizer': ('fromInteger (netFace - organizerFee - includedTax)',
+                                                       'fromInteger (netFace - organizerFee)',
+                                                       'total-is-conserved'),
+         'tax modes swapped in the total': ('    includedTax = if taxIncluded then tax else 0',
+                                            '    includedTax = if taxIncluded then 0 else tax',
+                                            'tax-inclusive-total-is-the-advertised-price'),
          'tax on the net alone': ('      else roundBasisPoints (netFace + buyerFee) taxBps',
                                   '      else roundBasisPoints netFace taxBps',
                                   'added-tax-is-the-rounded-rate')},
@@ -21815,6 +21827,17 @@ GENERIC_CASES = {
                                                     '    commissionBase extra more = toInteger subtotal - toInteger discount'),
          'local definitions that name each other': ('    commissionBase = toInteger subtotal - toInteger discount',
                                                     '    commissionBase = toInteger subtotal - sellerNet')}),
+    'coursepricebreakdown': (
+        {'tax rate above the whole': ('  | taxBps < 0 || taxBps > 10000 =', '  | taxBps < 0 || taxBps > 20000 =', 'never-priced-outside-the-limits'),
+         'total stored as due now': ('      , cpbDueNowMinor = fromInteger dueNow\n',
+                                     '      , cpbDueNowMinor = fromInteger total\n',
+                                     'due-now-plus-balance-is-the-total')},
+        {'deposit taken as computed': ('          DepositOf raised -> toInteger raised', '          DepositOf raised -> toInteger raised + 1'),
+         'field given twice': ('      , cpbBalanceMinor = fromInteger (total - dueNow)\n',
+                               '      , cpbBalanceMinor = fromInteger (total - dueNow)\n      , cpbTaxMinor = 0\n'),
+         'guard that accepts early': ('  | priceMinor <= 0 = Left "Course price must be greater than zero"',
+                                      '  | priceMinor <= 0 = calculateCoursePrice 1 taxBps paymentMode depositBps'),
+         'policy answer read differently': ('          FullPaymentNow -> total', '          FullPaymentNow -> 0')}),
     # GENERIC-CASE-ROWS
 }
 
