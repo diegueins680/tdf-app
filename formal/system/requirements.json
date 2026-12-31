@@ -34269,11 +34269,11 @@
     {
       "id": "PAY-PLACETOPAY-CERT-001",
       "title": "Placetopay sessions carry the buyer and the checkout meets the WebCheckout certification checklist",
-      "statement": "A Placetopay session is created only with a buyer structure (name, surname except for a RUC company, email, document type CI/RUC/PPN with a valid number, and mobile in international form) validated by the adapter before any attempt is recorded; the checkout shows the Placetopay logo from static.placetopay.com linked to its information page, the accepted card networks, and two explicit consents (terms and privacy, on a page reachable without an account) that must be checked before a new Placetopay start, and a link to the public payment FAQ from Placetopay's merchant document (guide 7.5); the session request carries no notificationUrl, which WebCheckout registers per site; the authorized status read returns the merchant reference, amount, currency and last change so the return page names the outcome Aprobada, Rechazada, Pendiente or Fallida with date, time and amount.",
+      "statement": "A Placetopay session is created only with a buyer structure (name, surname except for a RUC company, email, document type CI/RUC/PPN with a valid number, and mobile in international form) validated by the adapter before any attempt is recorded; the checkout shows the Placetopay logo from static.placetopay.com linked to its information page, the accepted card networks, and two explicit consents (terms and privacy, on a page reachable without an account) that must be checked before a new Placetopay start, and a link to the public payment FAQ from Placetopay's merchant document (guide 7.5); the session request carries no notificationUrl, which WebCheckout registers per site; the authorized status read returns the merchant reference, amount, currency and last change so the return page names the outcome Aprobada, Rechazada, Pendiente or Fallida with date, time and amount. The buyer's payment history (checklist item \"Histórico de transacciones\") lists, newest first, every stored payment session of the checkouts whose lookup token this browser holds, with reference, date and time in Ecuador time, the same status word as the return summary, amount with currency and the provider authorization code; GET /commerce/checkouts/{checkoutId}/payment-sessions returns them only to the holder of the checkout lookup token and never carries a redirect URL. The authorization code is the one a Placetopay session answer names for its single approved transaction; it is stored after the query result is applied, for display only, and takes no part in admitting a payment.",
       "domain": "PAY",
       "authority": "Placetopay WebCheckout certification checklist V3 and guide 1.7 (Evertec, March 2026), received 2026-12-14; PAY-HOSTED-SESSION-001; PAY-RECOVERY-001.",
       "source": "Placetopay integration kit e-mail of 2026-12-14 (confidential documents kept outside the repository); docs/payments/operator-runbooks.md",
-      "property": "buildCreate(p) = Right r => r.body.buyer is complete and valid; buyer invalid or absent => Left before beginPaymentAttempt; new Placetopay start in the web client requires both consents; getPaymentSession returns reference, amountMinor, currency, updatedAt of the authorized attempt.",
+      "property": "buildCreate(p) = Right r => r.body.buyer is complete and valid; buyer invalid or absent => Left before beginPaymentAttempt; new Placetopay start in the web client requires both consents; getPaymentSession returns reference, amountMinor, currency, updatedAt of the authorized attempt.; listPaymentSessions(checkout, token) = sessions of that checkout iff sha256(token) = checkout.lookup_token_hash, else 404; stored authorization code => attempt succeeded for the same provider; a failed code insert never changes payment reconciliation.",
       "contract": "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
       "actors": [
         "Buyer",
@@ -34300,12 +34300,15 @@
       },
       "allowedTransitions": [
         "valid buyer -> session request",
-        "authorized read -> summary with receipt fields"
+        "authorized read -> summary with receipt fields",
+        "applied approved query answer -> authorization code stored once per attempt"
       ],
       "forbiddenTransitions": [
         "Placetopay session request without a buyer",
         "new Placetopay start without both consents",
-        "buyer identity stored in browser storage"
+        "buyer identity stored in browser storage",
+        "payment session list without the checkout lookup token",
+        "authorization code deciding or changing a payment state"
       ],
       "effects": [
         "Buyer identity is sent to Placetopay only; it is not stored by TDF and is not part of the request fingerprint."
@@ -34333,10 +34336,18 @@
         "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
         "tdf-hq-ui/public/payments/placetopay-franquicias.png",
         "formal/payments/placetopay_query_admission.py",
-        "docs/payments/operator-runbooks.md"
+        "docs/payments/operator-runbooks.md",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
+        "tdf-hq/sql/2026-12-24_commerce_provider_authorization_code.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/api/providerPaymentSessions.ts",
+        "tdf-hq-ui/src/components/payments/PaymentHistory.tsx",
+        "tdf-hq-ui/src/utils/paymentSessionDisplay.ts",
+        "tdf-hq-ui/src/pages/MyTicketsPage.tsx",
+        "formal/system/public-routes.json"
       ],
-      "verification": "hspec contract tests for the buyer structure and refusals; jest tests for logo, consents, single request and the return summary; the source-pinned Z3 query-admission proof re-run after re-pinning (query parser unchanged).",
-      "evidence": "tdf-hq-test provider adapter contracts; tdf-hq-ui HostedProviderCheckout and ProviderPaymentReturnPage suites.",
+      "verification": "hspec contract tests for the buyer structure and refusals; jest tests for logo, consents, single request and the return summary; the source-pinned Z3 query-admission proof re-run after re-pinning (query parser unchanged). A pure hspec test for the approved-transaction authorization code; a jest test for the history rows on the tickets page. No PostgreSQL test of the list endpoint or of the code capture yet.",
+      "evidence": "tdf-hq-test provider adapter contracts; tdf-hq-ui HostedProviderCheckout and ProviderPaymentReturnPage suites. tdf-hq-test ProviderAdapterBindingSpec (authorization code); tdf-hq-ui MyTicketsPage suite.",
       "status": "specified and implemented",
       "historicalStatus": null,
       "critical": true,
@@ -34347,7 +34358,9 @@
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
         "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx",
         "tdf-hq-ui/src/pages/SecurityPage.test.tsx",
-        "tdf-hq-ui/src/routes/publicRoutes.test.tsx"
+        "tdf-hq-ui/src/routes/publicRoutes.test.tsx",
+        "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
+        "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx"
       ],
       "formalModels": [
         "formal/payments/placetopay_query_admission.py"

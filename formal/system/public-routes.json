@@ -219,6 +219,12 @@
    "boundary": "public-read"
   },
   {
+   "method": "GET",
+   "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
+   "boundary": "capability-header",
+   "header": "X-Checkout-Lookup-Token"
+  },
+  {
    "method": "POST",
    "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
    "boundary": "capability-header",

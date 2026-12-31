@@ -1606,6 +1606,11 @@
       "id": "2026-12-18_music_contest_jury",
       "path": "tdf-hq/sql/2026-12-18_music_contest_jury.sql",
       "introducedBy": "c1442c58df479656804cf3985392ac848049ff57"
+    },
+    {
+      "id": "2026-12-24_commerce_provider_authorization_code",
+      "path": "tdf-hq/sql/2026-12-24_commerce_provider_authorization_code.sql",
+      "introducedBy": "2505fcedc5b203f6b9e83c25dd40034cf1ebe85f"
     }
   ]
 }
