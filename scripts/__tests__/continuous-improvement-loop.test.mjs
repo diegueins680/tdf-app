@@ -61,10 +61,12 @@ const loopPollingScriptPath = path.resolve(testDir, '..', 'set-loop-github-polli
 
 // Fixture loops set their own disk reserve independently of the supervising loop.
 const inheritedReserve = process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
-delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
-test.after(() => {
-  if (inheritedReserve !== undefined) process.env.CONTINUOUS_LOOP_MIN_FREE_MB = inheritedReserve;
-});
+if (inheritedReserve !== undefined) {
+  delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
+  test.after(() => {
+    process.env.CONTINUOUS_LOOP_MIN_FREE_MB = inheritedReserve;
+  });
+}
 
 test('expandTemplate substitutes known placeholders and leaves unknown ones intact', () => {
   const rendered = expandTemplate('idea={idea_file} missing={unknown}', {
