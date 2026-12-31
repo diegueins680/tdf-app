@@ -91952,6 +91952,168 @@
         ],
         "parent": "MKT-AGREEMENT-PAYMENT-001"
       }
+    },
+    {
+      "id": "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001",
+      "title": "calculateTicketPriceWithTaxMode function (ticket order price)",
+      "statement": "calculateTicketPriceWithTaxMode in TDF.Commerce.EventTickets prices an order only when the unit price is positive, the quantity is between 1 and 100, the discount is between zero and the face value (unit price times quantity) and the three rates are between 0 and 10000 basis points. For a priced order: the net face value is the face value less the discount; the buyer fee and the organizer fee are their rates of the net face value rounded to the nearest unit, a half rounded up, and the platform fee is their sum; with tax added, the tax is its rate of net face value plus buyer fee, rounded the same way, and the checkout total is net face value plus buyer fee plus tax; with tax included, the checkout total is exactly net face value plus buyer fee and the tax is the share rate / (10000 + rate) of it, rounded to the nearest unit; in both modes the checkout total equals organizer payable plus platform fee plus tax, no amount is negative, and neither fee exceeds the net face value.",
+      "domain": "EVT",
+      "actors": [
+        "Caller of the named function; see EVT-TICKET-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Tax included or added (Boolean)",
+        "Unit price and discount (64-bit integers, whole range)",
+        "Quantity, buyer fee rate, organizer fee rate and tax rate (64-bit integers, whole range)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A priced order with a unit price of zero or less, a quantity outside 1 to 100, a negative discount, a discount above the face value, or a rate outside 0 to 10000",
+        "A checkout total different from organizer payable plus platform fee plus tax",
+        "A tax-inclusive checkout total different from the advertised net face value plus buyer fee",
+        "A negative organizer payable, fee, tax or total"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; EVT-TICKET-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to EVT-TICKET-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; EVT-TICKET-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/EventTickets.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-ticket-price-breakdown.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent requirement states conservation and that tax-inclusive pricing preserves the advertised total; the rounding of each fee is the one the function has, stated here, not one the parent fixes.",
+        "A fully discounted order is priced with a checkout total of zero; whether such an order may be sold is decided by the checkout, not here."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "accepted implies the limits; total = payable + platform fee + tax; tax included implies total = net + buyer fee; fees and tax are the rounded rates; nothing is negative",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode; which rates and tax mode an approved policy stores, the per-order limit of the policy, the ledger entries and the checkout that calls the function are not part of this contract",
+        "obligations": [
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:every-amount-fits-64-bits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:division-is-defined",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:never-priced-outside-the-limits",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:face-value",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:total-is-conserved",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:tax-inclusive-total-is-the-advertised-price",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:tax-exclusive-total-adds-the-tax",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:buyer-fee-is-the-rounded-rate",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:organizer-fee-is-the-rounded-rate",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:platform-fee-is-both-fees",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:added-tax-is-the-rounded-rate",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:included-tax-is-the-rounded-share",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:no-amount-is-negative",
+          "EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001:no-fee-exceeds-the-net-face-value"
+        ],
+        "parent": "EVT-TICKET-001"
+      }
+    },
+    {
+      "id": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "title": "calculateMerchMoney function (store order money)",
+      "statement": "calculateMerchMoney in TDF.Commerce.Merch gives the money of a store order only when the product subtotal is positive, the discount is between zero and the subtotal, tax, shipping and processor fee are not negative and the commission rate is between 0 and 10000 basis points. For such an order: the six inputs are kept as given; the total is subtotal less discount plus tax plus shipping, and is positive; the commission is the rate of the discounted products (subtotal less discount), rounded down, so it is never negative nor above the discounted products; the seller net is the total less the commission less the processor fee and is never negative; and the total equals seller net plus commission plus processor fee.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-CHECKOUT-003 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Product subtotal, discount, tax, shipping and processor fee (64-bit integers, whole range)",
+        "Commission rate in basis points (64-bit integer, whole range)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.Merch.calculateMerchMoney; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Order money with a subtotal of zero or less, a discount outside zero to the subtotal, a negative tax, shipping or processor fee, or a rate outside 0 to 10000",
+        "A total different from seller net plus commission plus processor fee",
+        "A negative seller net or a total of zero or less",
+        "A commission above the discounted products, or rounded up"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-CHECKOUT-003 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-CHECKOUT-003.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-CHECKOUT-003",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/Merch.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-merch-order-money.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The commission is taken on the discounted products only, not on tax or shipping: this is what the function does and the parent requirement (floor commission) does not say which base.",
+        "An order whose discount equals the subtotal is accepted when tax or shipping make the total positive; discountLeavesAmountToPay, proven apart, is what the checkout applies first."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "accepted implies the limits; total = subtotal - discount + tax + shipping > 0; commission = floor((subtotal - discount) * rate / 10000); seller net = total - commission - processor fee >= 0",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.Merch.calculateMerchMoney; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not part of this contract",
+        "obligations": [
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:every-amount-fits-64-bits",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:never-priced-outside-the-limits",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:inputs-are-kept",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:total-is-the-sum",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:total-is-positive",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:commission-is-the-floor-of-the-rate",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:commission-within-the-discounted-products",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:total-is-conserved",
+          "MKT-MERCH-ORDER-MONEY-FUNCTION-001:seller-net-is-not-negative"
+        ],
+        "parent": "PAY-CHECKOUT-003"
+      }
     }
   ]
 }

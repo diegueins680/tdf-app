@@ -21790,6 +21790,31 @@ GENERIC_CASES = {
         {'reads a list field': ('  paFeatureEnabled activation\n', '  null (paVerifiedMethods activation)\n'),
          'second constructor': ('  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } deriving (Eq, Show)',
                                 '  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } | NoActivation deriving (Eq, Show)')}),
+    'ticketpricebreakdown': (
+        {'buyer fee left out of the platform fee': ('    platformFee = buyerFee + organizerFee', '    platformFee = organizerFee', 'platform-fee-is-both-fees'),
+         'tax on the net alone': ('      else roundBasisPoints (netFace + buyerFee) taxBps',
+                                  '      else roundBasisPoints netFace taxBps',
+                                  'added-tax-is-the-rounded-rate')},
+        {'field given twice': ('      , tpbPlatformFeeMinor = fromInteger platformFee\n',
+                               '      , tpbPlatformFeeMinor = fromInteger platformFee\n      , tpbTaxMinor = 0\n'),
+         'guard that prices early': ('  | discount < 0 = Left "Ticket discount must not be negative"',
+                                     '  | discount < 0 = calculateTicketPrice unitPrice quantity 0 0 0 0'),
+         'local definition with two parameters': ('    invalidBasisPoints value = value < 0 || value > 10000',
+                                                  '    invalidBasisPoints value limit = value < 0 || value > limit'),
+         'local definitions that name each other': ('    divisor = 10000 + toInteger taxBps', '    divisor = 10000 + tax'),
+         'other test over the list': ('  | any (> maxInt64) [buyerFee', '  | any (>= maxInt64) [buyerFee')}),
+    'merchordermoney': (
+        {'shipping left out of the total': ('    total = commissionBase + toInteger tax + toInteger shipping',
+                                            '    total = commissionBase + toInteger tax',
+                                            'total-is-the-sum'),
+         'tax stored as shipping': ('      , merchTaxMinor = tax\n', '      , merchTaxMinor = shipping\n', 'inputs-are-kept')},
+        {'field given twice': ('      , merchTotalMinor = fromInteger total\n', '      , merchTotalMinor = fromInteger total\n      , merchTaxMinor = 0\n'),
+         'guard that accepts early': ('  | tax < 0 = Left "Tax cannot be negative"',
+                                      '  | tax < 0 = calculateMerchMoney subtotal discount 0 shipping processorFee commissionBps'),
+         'local definition with a parameter pair': ('    commissionBase = toInteger subtotal - toInteger discount',
+                                                    '    commissionBase extra more = toInteger subtotal - toInteger discount'),
+         'local definitions that name each other': ('    commissionBase = toInteger subtotal - toInteger discount',
+                                                    '    commissionBase = toInteger subtotal - sellerNet')}),
     # GENERIC-CASE-ROWS
 }
 

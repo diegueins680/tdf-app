@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 803 requirements below are different in kind. Each
+no proof covers that much. The 805 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -817,6 +817,8 @@ completely, for every input in the declared domain.
 | PAY-PAYMENT-EVENT-TABLE-FUNCTION-001 | `TDF.Commerce.StateMachine.applyPaymentEvent` | `event-table`, `final-states-take-no-event`, `refund-only-of-captured-money`, `capture-only-before-completion`, `void-only-of-an-authorization`, `authorization-only-before-money-moved`, `amounts-change-only-in-the-amount-functions`, `chargeback-only-after-a-dispute` | SYS-MONEY-001 |
 | AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001 | `TDF.Auth.hasOperationsAccess`, `TDF.Auth.hasAiToolingAccess`, `TDF.Auth.hasSocialSyncAccess`, `TDF.Auth.hasSocialInboxAccess` | `operations-access`, `ai-tooling-access`, `social-sync-access`, `social-inbox-access`, `no-access-without-a-valid-party`, `no-access-with-repeated-roles`, `inbox-needs-a-staff-role`, `inbox-needs-the-crm-module`, `sync-needs-the-admin-role-and-module` | AUTH-REGISTRY-001 |
 | PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.activationReady` | `ready`, `never-ready-with-the-feature-off`, `never-ready-without-validated-credentials`, `never-ready-without-an-approved-contract` | MKT-AGREEMENT-PAYMENT-001 |
+| EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001 | `TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode` | `every-amount-fits-64-bits`, `division-is-defined`, `never-priced-outside-the-limits`, `face-value`, `total-is-conserved`, `tax-inclusive-total-is-the-advertised-price`, `tax-exclusive-total-adds-the-tax`, `buyer-fee-is-the-rounded-rate`, `organizer-fee-is-the-rounded-rate`, `platform-fee-is-both-fees`, `added-tax-is-the-rounded-rate`, `included-tax-is-the-rounded-share`, `no-amount-is-negative`, `no-fee-exceeds-the-net-face-value` | EVT-TICKET-001 |
+| MKT-MERCH-ORDER-MONEY-FUNCTION-001 | `TDF.Commerce.Merch.calculateMerchMoney` | `every-amount-fits-64-bits`, `never-priced-outside-the-limits`, `inputs-are-kept`, `total-is-the-sum`, `total-is-positive`, `commission-is-the-floor-of-the-rate`, `commission-within-the-discounted-products`, `total-is-conserved`, `seller-net-is-not-negative` | PAY-CHECKOUT-003 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -15321,6 +15323,78 @@ credentials not required. The environment match, the verified methods and
 capabilities, the stored activation rows and the routing that uses the verdict are
 outside this contract.
 
+## Tickets: price, fees, tax and organizer payable of an order — EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001
+
+Contract [ticket-price-breakdown-function.json](ticket-price-breakdown-function.json), producer
+`scripts/verify-ticket-price-breakdown.py`. The guards, the local definitions and the fields of the returned breakdown are read
+from the source by a reader that accepts only the shapes present: refusing guards
+with a written message, `any` of a local test or of a bound over a written list,
+local Integer definitions in any order, and a breakdown that gives every declared
+field once. roundBasisPoints is read from its own definition. All seven arguments
+range over their whole types; intermediate amounts are unbounded integers, as in the
+source, and each field is fromInteger of such an amount (or the discount as given);
+one claim shows that every amount fits 64 bits, so the stored value is the computed
+amount, and the other claims are stated on the computed amounts. The included tax
+divides by a computed amount, which the general translator does not read: the proof
+program reads that one expression and proves the divisor positive where the lazy
+evaluation first reads it.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-amount-fits-64-bits | each amount computed for a field of the breakdown is between -2^63 and 2^63 - 1 |
+| division-is-defined | past the guards that precede the first reading of the tax, the divisor 10000 + tax rate is positive |
+| never-priced-outside-the-limits | accepted implies unit > 0, 1 <= quantity <= 100, 0 <= discount <= unit * quantity, rates in 0..10000 |
+| face-value | gross = unit * quantity, discount as given, net = gross - discount |
+| total-is-conserved | total = organizer payable + platform fee + tax |
+| tax-inclusive-total-is-the-advertised-price | tax included implies total = net + buyer fee |
+| tax-exclusive-total-adds-the-tax | tax added implies total = net + buyer fee + tax |
+| buyer-fee-is-the-rounded-rate | buyer fee is net * rate / 10000 rounded, half up |
+| organizer-fee-is-the-rounded-rate | organizer fee is net * rate / 10000 rounded, half up |
+| platform-fee-is-both-fees | platform fee = buyer fee + organizer fee |
+| added-tax-is-the-rounded-rate | tax added implies tax is (net + buyer fee) * rate / 10000 rounded, half up |
+| included-tax-is-the-rounded-share | tax included implies tax is (net + buyer fee) * rate / (10000 + rate) rounded, half up |
+| no-amount-is-negative | every field of the breakdown is >= 0 |
+| no-fee-exceeds-the-net-face-value | buyer fee <= net, organizer fee + included tax <= net |
+
+Witnesses: tax inside the price; tax added to the price; organizer fee and included
+tax above the net; hundred tickets fully discounted. Controls: totals above 64 bits
+stored; rates not checked; fees rounded down; included tax charged on top; included
+tax not taken from the organizer; thousand tickets; discount above the face value;
+included tax as a plain rate; organizer fee above the net. Which rates and tax mode
+an approved policy stores, the per-order limit of the policy, the ledger entries and
+the checkout that calls the function are outside this contract.
+
+## Store orders: total, commission and seller net — MKT-MERCH-ORDER-MONEY-FUNCTION-001
+
+Contract [merch-order-money-function.json](merch-order-money-function.json), producer
+`scripts/verify-merch-order-money.py`. The guards, the local definitions and the fields of the returned record are read
+from the source by a reader that accepts only the shapes present: refusing guards
+with a written message, local Integer definitions in any order, and a record that
+gives every declared field once, each an argument as given or fromInteger of a
+computed amount. All six arguments range over their whole types; computed amounts
+are unbounded integers, as in the source. One claim shows that every amount fits 64
+bits, so the stored value is the computed amount; the other claims are stated on the
+computed amounts.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-amount-fits-64-bits | each amount of the result is between -2^63 and 2^63 - 1 |
+| never-priced-outside-the-limits | accepted implies subtotal > 0, 0 <= discount <= subtotal, tax, shipping, processor fee >= 0, rate in 0..10000 |
+| inputs-are-kept | the six inputs are stored as given |
+| total-is-the-sum | total = subtotal - discount + tax + shipping |
+| total-is-positive | total > 0 |
+| commission-is-the-floor-of-the-rate | commission = floor((subtotal - discount) * rate / 10000) |
+| commission-within-the-discounted-products | 0 <= commission <= subtotal - discount |
+| total-is-conserved | total = seller net + commission + processor fee |
+| seller-net-is-not-negative | seller net >= 0 |
+
+Witnesses: order with commission and cost; commission rounded down; cost above what
+is left; full discount with shipping. Controls: commission on the whole total;
+processor fee not taken; negative seller net; discount above the subtotal; rate
+above the whole; total above 64 bits. The prices and quantities the subtotal comes
+from, the discount terms, the shipping rules, the processor cost recorded later
+(MKT-MERCH-FEE-001) and the rows the checkout stores are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15344,7 +15418,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2448 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2471 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15369,7 +15443,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 803 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 805 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
