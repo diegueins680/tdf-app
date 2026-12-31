@@ -393,7 +393,6 @@ export default function MyTicketsPage() {
           scope={`${pageScope}:${identity.ownerId ?? 'guest'}:${identity.authEpoch}`}
           english={english}
           locale={locale}
-          timezone={timezone}
         />
 
         {!signedIn && (

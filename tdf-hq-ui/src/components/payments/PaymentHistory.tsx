@@ -17,18 +17,21 @@ const statusColor = (state: ProviderPaymentSession['state']): 'success' | 'error
 
 const columns = { xs: '1fr', md: 'minmax(0, 2.4fr) minmax(0, 1.6fr) auto minmax(0, 1fr) minmax(0, 1fr)' };
 
+// Payment times read in Ecuador time, as on the payment summary after the
+// return, whatever zone the browser or the account prefers.
+const PAYMENT_TIME_ZONE = 'America/Guayaquil';
+
 /**
  * Payment history of the purchases saved in this browser (Placetopay
  * certification): approved, pending and rejected transactions, newest first,
  * with reference, date and time, status, amount with currency and
  * authorization. Each row is the stored state the payment summary shows.
  */
-export default function PaymentHistory({ orders, scope, english, locale, timezone }: {
+export default function PaymentHistory({ orders, scope, english, locale }: {
   orders: PaymentHistoryOrder[];
   scope: string;
   english: boolean;
   locale: string;
-  timezone?: string;
 }) {
   const results = useQueries({
     queries: orders.map((order) => ({
@@ -50,7 +53,7 @@ export default function PaymentHistory({ orders, scope, english, locale, timezon
   const when = (value: string | null | undefined): string => {
     const parsed = value ? new Date(value) : null;
     if (!parsed || Number.isNaN(parsed.getTime())) return '—';
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium', timeZone: timezone })
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium', timeZone: PAYMENT_TIME_ZONE })
       .format(parsed);
   };
   const labels = english
