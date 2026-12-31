@@ -138,8 +138,10 @@ export default function LabelReleasesPage() {
     },
   });
 
-  // New releases belong in the studio. Until this account can use it (the server keeps
-  // it switched off per environment), the form on this page is the only way to add one.
+  // The server keeps the studio switched off per environment, so its link shows only once it answers.
+  // A 403 means it is on but this account has no releases of its own to list; it may still manage
+  // another artist there. Neither answer proves this account may create a release for an artist
+  // (the studio also asks for artist-team permission), so the form below always stays.
   const studioQuery = useQuery({
     queryKey: ['music-releases', 'mine', partyId],
     queryFn: () => musicReleases.listMine(partyId),
@@ -147,11 +149,8 @@ export default function LabelReleasesPage() {
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
-  const studioReady = studioQuery.isSuccess;
-  const showLegacyForm = partyId <= 0 || studioQuery.isError;
-  // A 403 means the studio is on but this account has no releases of its own to list. It may
-  // still manage another artist there, so it keeps the studio link next to the form.
-  const showStudioLink = studioReady || (studioQuery.error instanceof ApiError && studioQuery.error.status === 403);
+  const showStudioLink = studioQuery.isSuccess
+    || (studioQuery.error instanceof ApiError && studioQuery.error.status === 403);
 
   const recordsQuery = useQuery({
     queryKey: ['records-feed', 'es'],
@@ -290,26 +289,6 @@ export default function LabelReleasesPage() {
   }).length;
 
   const alertMessage = error ?? banner;
-  const reloadButton = (
-    <Button
-      size="small"
-      startIcon={<RefreshIcon />}
-      onClick={() => {
-        void qc.invalidateQueries({ queryKey: ['admin', 'artists'] });
-        void qc.invalidateQueries({ queryKey: ['admin', 'artist-releases'] });
-      }}
-    >
-      Recargar
-    </Button>
-  );
-  const artistsErrorAlert = artistsError && (
-    <Alert
-      severity="error"
-      action={<Button size="small" color="inherit" onClick={() => { void artistsQuery.refetch(); }}>Reintentar</Button>}
-    >
-      No pudimos cargar los artistas. {artistsError}
-    </Alert>
-  );
 
   return (
     <SessionGate message="Inicia sesión como admin para gestionar releases.">
@@ -320,9 +299,7 @@ export default function LabelReleasesPage() {
           {showStudioLink && <Button component={RouterLink} to="/label/releases/nuevo" variant="contained" startIcon={<AddIcon />}>Crear en el estudio</Button>}
         </Stack>
         <Typography variant="body1" color="text.secondary">
-          {studioReady
-            ? 'Consulta los lanzamientos del catálogo por artista, con sus enlaces para el hub de fans.'
-            : 'Gestiona lanzamientos del catálogo, vincúlalos a artistas y agrega links de streaming para el hub de fans.'}
+          Gestiona lanzamientos del catálogo, vincúlalos a artistas y agrega links de streaming para el hub de fans.
         </Typography>
       </Stack>
 
@@ -332,13 +309,6 @@ export default function LabelReleasesPage() {
           Algunos campos internos pueden no estar disponibles.
         </Alert>
       )}
-
-      {studioReady && (
-        <Alert severity="info" action={reloadButton}>
-          Los lanzamientos nuevos se crean en el estudio. Los que ya estaban en esta lista quedan solo para consulta.
-        </Alert>
-      )}
-      {!showLegacyForm && artistsErrorAlert}
 
       {alertMessage && (
         <Alert severity={error ? 'error' : 'success'} onClose={() => (error ? setError(null) : setBanner(null))}>
@@ -422,16 +392,42 @@ export default function LabelReleasesPage() {
         </Stack>
       </Stack>
       <Grid container spacing={2}>
-        {showLegacyForm && <Grid item xs={12} md={7}>
+        <Grid item xs={12} md={7}>
           <Card>
             <CardContent>
               <Stack spacing={2}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="h6">Nuevo release</Typography>
-                  {reloadButton}
+                  <Button
+                    size="small"
+                    startIcon={<RefreshIcon />}
+                    onClick={() => {
+                      void qc.invalidateQueries({ queryKey: ['admin', 'artists'] });
+                      void qc.invalidateQueries({ queryKey: ['admin', 'artist-releases'] });
+                    }}
+                  >
+                    Recargar
+                  </Button>
                 </Stack>
 
-                {artistsErrorAlert}
+                {artistsError && (
+                  <Alert
+                    severity="error"
+                    action={
+                      <Button
+                        size="small"
+                        color="inherit"
+                        onClick={() => {
+                          void artistsQuery.refetch();
+                        }}
+                      >
+                        Reintentar
+                      </Button>
+                    }
+                  >
+                    No pudimos cargar los artistas. {artistsError}
+                  </Alert>
+                )}
 
                 <Autocomplete
                   options={artists}
@@ -563,9 +559,9 @@ export default function LabelReleasesPage() {
               </Stack>
             </CardContent>
           </Card>
-        </Grid>}
+        </Grid>
 
-        <Grid item xs={12} md={showLegacyForm ? 5 : 12}>
+        <Grid item xs={12} md={5}>
           <Card>
             <CardContent>
               <Stack spacing={2}>
@@ -692,7 +688,7 @@ export default function LabelReleasesPage() {
                                     >
                                       YouTube
                                     </Button>
-                                    {showLegacyForm && <Button
+                                    <Button
                                       size="small"
                                       variant="text"
                                       onClick={() => {
@@ -711,7 +707,7 @@ export default function LabelReleasesPage() {
                                       }}
                                     >
                                       Duplicar
-                                    </Button>}
+                                    </Button>
                                   </>
                                 );
                               })()}

@@ -143,17 +143,12 @@ it('keeps both the studio link and the form for a member who only manages anothe
   client.clear();
 });
 
-it('sends new releases to the studio and leaves the earlier list for reading once the studio answers', async () => {
+it('offers the studio once it answers and keeps the form, because listing does not prove permission to create there', async () => {
   listMine.mockReset().mockResolvedValue([]);
-  listPublic.mockResolvedValueOnce([]);
-  getReleases.mockResolvedValueOnce([{ arArtistId: 17, arReleaseId: 1, arTitle: 'Legacy title', arReleaseDate: '2025-01-01' }] as ArtistReleaseDTO[]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><MemoryRouter><LabelReleasesPage /></MemoryRouter></QueryClientProvider>);
   expect((await screen.findByRole('link', { name: 'Crear en el estudio' })).getAttribute('href')).toBe('/label/releases/nuevo');
   expect(listMine).toHaveBeenCalledWith(7);
-  expect(await screen.findByText('Legacy title')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Agregar release' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Duplicar' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Recargar' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Agregar release' })).toBeTruthy();
   client.clear();
 });
