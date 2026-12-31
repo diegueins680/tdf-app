@@ -44,13 +44,13 @@ def check_context(text, source):
 
 
 def unicode_tables_current():
-    """True when scripts/lib/unicode_tables.json was generated for the resolver in tdf-hq/stack.yaml."""
+    """True when scripts/lib/unicode_tables.json and case_tables.json were generated for the resolver in tdf-hq/stack.yaml."""
     try:
         stack = (smt_suite.ROOT/'tdf-hq/stack.yaml').read_text()
     except OSError:
         return False
     resolvers = re.findall(r'(?m)^(?:resolver|snapshot):[ \t]*(\S+)[ \t]*$', stack)
-    return resolvers == [hs.unicode_tables()['resolver']]
+    return resolvers == [hs.unicode_tables()['resolver']] == [hs.case_versions()['resolver']]
 
 
 def character_imports(text):
@@ -182,6 +182,12 @@ class Module:
         """
         self.kind('Text')
         return self.texts.variable(name)
+
+    def optional_text_input(self, name):
+        """A named optional text input: absent, or a text read as characters."""
+        import z3
+        self.kind('Text')
+        return hs.Value((z3.Bool('has_' + name), self.texts.variable(name).term), 'Maybe Text')
 
     def _range(self, term, kind):
         if kind in hs.FIXED:
