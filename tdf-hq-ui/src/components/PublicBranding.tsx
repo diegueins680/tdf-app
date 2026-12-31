@@ -19,6 +19,7 @@ import SessionMenu from './SessionMenu';
 import { OfflineBanner } from './OfflineBanner';
 import UpcomingEventsCarousel, { EVENTS_PATH } from './events/UpcomingEventsCarousel';
 import MarketplaceCartButton from './MarketplaceCartButton';
+import PeopleSearchButton from './people/PeopleSearchButton';
 import { useSession } from '../session/SessionContext';
 import { useOptionalThemeMode } from '../theme/themeModeContext';
 import { PublicShellQuietContext } from '../utils/publicShellQuiet';
@@ -289,6 +290,7 @@ export default function PublicBranding({
               <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }} sx={{ maxWidth: '100%', minWidth: 0 }}>
                 {!focusedPurchase && <MarketplaceCartButton />}
                 {!focusedPurchase && <IconButton component={RouterLink} to="/buscar" aria-label={t('authEntry.search')} sx={{ minWidth: 44, minHeight: 44 }}><SearchIcon /></IconButton>}
+                {!focusedPurchase && <PeopleSearchButton />}
                 {session ? (
                   <>
                     <Suspense fallback={null}>
