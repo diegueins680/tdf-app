@@ -29,9 +29,13 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import YouTubeIcon from '@mui/icons-material/YouTube';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
 import { Admin } from '../api/admin';
 import { Fans } from '../api/fans';
 import { Records } from '../api/records';
+import { musicReleases } from '../api/musicReleases';
+import { ApiError } from '../api/client';
+import { useSession } from '../session/SessionContext';
 import ReleaseArtwork from '../features/releases/ReleaseArtwork';
 import { getReleaseArtworkSources } from '../features/releases/resolveReleaseArtwork';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -80,6 +84,8 @@ const isValidYoutube = (url?: string | null) => {
 export default function LabelReleasesPage() {
   useDocumentTitle('Label / Lanzamientos');
   const qc = useQueryClient();
+  const { session } = useSession();
+  const partyId = session?.partyId ?? 0;
   const [form, setForm] = useState(emptyForm);
   const [coverFileName, setCoverFileName] = useState('');
   const [search, setSearch] = useState('');
@@ -131,6 +137,20 @@ export default function LabelReleasesPage() {
       return { legacy, canonical, partial: catalogs.some((catalog) => catalog.unavailableSources.length > 0) };
     },
   });
+
+  // The server keeps the studio switched off per environment, so its link shows only once it answers.
+  // A 403 means it is on but this account has no releases of its own to list; it may still manage
+  // another artist there. Neither answer proves this account may create a release for an artist
+  // (the studio also asks for artist-team permission), so the form below always stays.
+  const studioQuery = useQuery({
+    queryKey: ['music-releases', 'mine', partyId],
+    queryFn: () => musicReleases.listMine(partyId),
+    enabled: partyId > 0,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const showStudioLink = studioQuery.isSuccess
+    || (studioQuery.error instanceof ApiError && studioQuery.error.status === 403);
 
   const recordsQuery = useQuery({
     queryKey: ['records-feed', 'es'],
@@ -276,7 +296,7 @@ export default function LabelReleasesPage() {
       <Stack spacing={0.5}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }}>
           <Typography variant="h4" fontWeight={700} flex={1}>Label / Releases</Typography>
-          <Button href="/label/releases/nuevo" variant="contained" startIcon={<AddIcon />}>Crear lanzamiento canónico</Button>
+          {showStudioLink && <Button component={RouterLink} to="/label/releases/nuevo" variant="contained" startIcon={<AddIcon />}>Crear en el estudio</Button>}
         </Stack>
         <Typography variant="body1" color="text.secondary">
           Gestiona lanzamientos del catálogo, vincúlalos a artistas y agrega links de streaming para el hub de fans.
