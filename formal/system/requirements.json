@@ -33018,6 +33018,104 @@
       "historicalStatus": null
     },
     {
+      "id": "SOCIAL-PRIVATE-PROFILE-001",
+      "title": "Private profiles: the owner approves who follows",
+      "statement": "A social profile is public unless its owner makes it private. Anyone follows a public profile at once and its posts reach the follower's feed. A follow of a private profile waits as a request until the owner approves it; the owner can reject a request or remove a follower, and followers the profile had before it became private stay. Someone who is not an approved follower of a private profile reads its name and photo only: bio, city, feed posts and event activity are withheld. An account with an artist profile is always public. Making a private profile public approves the waiting requests. Routes: POST /social/v2/relationships/{partyId}, PUT /social/v2/preferences, GET /social/v2/me, GET /social/v2/following, GET /social/profiles, GET /social-events/profiles/{partyId}/rsvp-feed.",
+      "domain": "SOCIAL",
+      "authority": "Owner request of 2026-12-31 (public by default, anyone follows a public profile and receives its content, the owner of a private profile approves follows) and the owner's four decisions of the same day: people only, name and photo for non-followers, existing followers stay, built on the canonical social graph. Approval of waiting requests on going public, access for mutual connections and the club-post rule were chosen by the implementer and reported. formal/system/social-private-profiles.md.",
+      "source": "formal/system/social-private-profiles.md",
+      "contract": "formal/system/social-private-profiles.md",
+      "property": "private(p) = private_profile(p) /\\ p has no artist profile. For every pair and side x: ~(follow_x /\\ follow_request_x); block on either side => no waiting request. follow of a target with private(target) and not yet followed sets follow_request and not follow; follow becomes true for such a target only by the target's approve or by the target going public; approve without the other side's waiting request changes nothing and answers no_request. A post of an author with private(author) is in feed(v) only if v = author or follow(v, author). bio and city of a target with private(target) are returned to v only if v = target, follow(v, target) or mutual consent, and no block. Changing public to private changes no pair row.",
+      "actors": [
+        "Fan",
+        "Authenticated live account holder"
+      ],
+      "preconditions": [
+        "Authenticated bearer session, SOCIAL_V2_ENABLED and the social runtime switch, as before",
+        "tdf-hq/sql/2026-12-31_social_private_profiles.sql applied for any private profile or follow request"
+      ],
+      "inputs": [
+        "POST /social/v2/relationships/{partyId} with operation follow, unfollow, approve, reject or remove, expected revision and request key",
+        "PUT /social/v2/preferences with the optional field private",
+        "The stored privacy choice of the target and the pair row of actor and target"
+      ],
+      "state": {
+        "pair": "social_v2_pair.follow_a, follow_b, follow_request_a, follow_request_b",
+        "preference": "social_v2_preference.private_profile",
+        "receipt": "social_v2_command"
+      },
+      "allowedTransitions": [
+        "follow of a public or already followed profile: follow",
+        "follow of a private profile not yet followed: waiting request",
+        "unfollow: no follow and no waiting request",
+        "approve by the owner with a waiting request: follow, no waiting request",
+        "reject by the owner: no waiting request",
+        "remove by the owner: no follow and no waiting request",
+        "private to public: every waiting request of a pair without a block becomes a follow",
+        "public to private: no pair row changes"
+      ],
+      "forbiddenTransitions": [
+        "A follow of a private profile without the owner's approval",
+        "The requester approving the requester's own request",
+        "A waiting request delivering posts, bio, city or event activity",
+        "A waiting request surviving a block or the closure of either account",
+        "A profile becoming private removing a follower",
+        "An account with an artist profile being private",
+        "A rejected or removed follower being restored when the profile becomes public"
+      ],
+      "effects": [
+        "Pair follow, waiting request and revision",
+        "Preference privacy choice and revision",
+        "Command receipt in the same transaction"
+      ],
+      "authorization": "The actor is taken from the session. approve, reject and remove act on the other side's follow toward the actor, so only the owner of the followed profile can issue them with effect. The privacy choice is the actor's own.",
+      "privacy": "Default public, unchanged from before. For a private profile a viewer who is not the owner, an approved follower or a mutual connection reads name and photo only from the profile endpoints, no post of the owner in the feed and no event activity. The list of waiting requests is returned to the owner only. Not covered and listed in the contract: other people's follower lists, the club page, the music neighbourhood, notifications and the older friends follow.",
+      "concurrency": "social_v2_mutate locks both accounts, their credentials and the pair row in a fixed order; social_v2_preferences locks the actor's account first. A follow and a change of the target's privacy are therefore serialized, and approval is serialized with withdrawal. A trigger keeps the two pair invariants for every writer of the row.",
+      "idempotency": "Existing actor and request-key replay: a repeated command returns the current state without a second effect. reject, remove and unfollow are idempotent in their effect.",
+      "failure": "Existing responses: disabled or unavailable 404, invalid 400, revision or key conflict and no_request 409, rate limit 429. A server with this change on a database without the migration serves every request that does not send private.",
+      "recovery": "Additive migration; the four-argument social_v2_preferences is kept, so an earlier server release runs on the migrated database and ignores requests and privacy. There is no down migration: dropping the columns would turn waiting requests into nothing and private profiles into public ones.",
+      "observability": "HTTP status only.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-31_social_private_profiles.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/Social/API.hs",
+        "tdf-hq/src/TDF/Social/Server.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/docs/openapi/social-v2.yaml",
+        "tdf-hq-ui/src/api/generated/social-v2.ts",
+        "tdf-hq-ui/src/api/socialV2.ts",
+        "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
+        "docs/social/policy.md"
+      ],
+      "tests": [
+        "scripts/test-social-private-profiles-sql.py",
+        "scripts/test-social-private-profiles-postgres.sh",
+        "scripts/social/ApiContractSpec.hs",
+        "tdf-hq-ui/src/api/socialV2.test.ts",
+        "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
+        ".github/workflows/event-operations-formal.yml"
+      ],
+      "formalModels": [],
+      "verification": "TESTED on PostgreSQL 16 (real social foundation, read-model, profile-read and block-revocation migrations plus this migration applied twice, other tables reduced to the columns read): 34 checks covering the default, immediate follow of a public profile, request on a private one, approval only by the owner, rejection, withdrawal, removal, existing followers kept, feed and profile fields before and after approval, a private author in a club followed through the artist, block and closure clearing requests through the function and through a direct write, going public, and the artist rule. TESTED once by hand on 2026-12-31: the whole migration manifest including this migration applied to the production schema fixture, followed by a follow, approve and block sequence. TESTED (Jest): client contract and the community page. The Haskell changes were not compiled locally. No model of the transitions exists.",
+      "evidence": "scripts/test-social-private-profiles-postgres.sh output; Jest runs of socialV2.test.ts and SocialWorkspace.test.tsx.",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "Good for the SQL rules on the tested cases. Not proved. Concurrency rests on the lock order of the existing functions and was not exercised with concurrent sessions.",
+      "ambiguity": [
+        "No formal model; the invariants are enforced by a trigger and tested, not proved.",
+        "No concurrent test of follow against a privacy change or of approval against withdrawal.",
+        "The event-activity rule is in a Haskell handler with no automated test of its own.",
+        "Surfaces not covered are listed in the contract and must be settled before the canonical graph is switched on for users.",
+        "The owner learns of a request only by opening the community page; there is no notification.",
+        "Mobile has no screen for this."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Rules tested on the SQL and the web client; handler compilation, the event-activity rule, concurrency and the surfaces listed as not covered are not established."
+      },
+      "historicalStatus": "new"
+    },
+    {
       "id": "CAMP-TEC-OFFER-001",
       "title": "What a Tu Escena Conectada invitation offers each segment, and where its address leads",
       "domain": "CAMP",

@@ -36,7 +36,9 @@ const discovery = z.object({
 });
 export type SocialRelationship = components['schemas']['SocialV2State'];
 export type SocialMe = components['schemas']['SocialV2Me'];
-export type SocialOperation = components['schemas']['SocialV2Command']['operation'];
+export type SocialOperation = 'request' | 'accept' | 'disconnect' | 'follow' | 'unfollow'
+  | 'block' | 'unblock' | 'mute' | 'unmute' | 'dismiss' | 'undismiss'
+  | 'approve' | 'reject' | 'remove';
 export type SocialPreferenceChoice = Pick<SocialMe, 'discoverable' | 'personalized'> & { private?: boolean };
 export const SocialV2 = {
   neighborhood: async (mode: Mode, center?: number) => neighborhoodSchema.parse(await get<unknown>(route(mode, center))),

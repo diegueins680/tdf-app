@@ -12889,14 +12889,23 @@
       "reviewed": true
     },
     {
-      "id": "7b92aacf2fc26768a779",
+      "id": "9303ea763a5995b27e53",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing wire keys or dispatch codes without versioned server compatibility breaks authorization and clients.",
-      "justification": "Versioned social mutation operation codes select modeled permission transitions. Administrative catalog editing must not invent new commands or authorization paths; changes require a reviewed server/model/client contract change.",
-      "reviewed": true
+      "justification": "Adds approve, reject and remove, the owner's answers to a follow of a private profile, to the versioned social mutation operation codes. The server function social_v2_mutate of tdf-hq/sql/2026-12-31_social_private_profiles.sql, the OpenAPI contract and this client change together (SOCIAL-PRIVATE-PROFILE-001, formal/system/social-private-profiles.md); the transitions are tested on PostgreSQL, not modeled. Administrative catalog editing must still not invent commands or authorization paths.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/socialV2.ts",
+        "line": 39
+      },
+      "reviewBatch": "private-profiles-20261231",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "previousDecision": {
+        "$historyRef": "sha256:a992abad8ff26273dc9572ac5b012ec678fef7e7a9fb86d06b1fa85573215daa"
+      }
     },
     {
       "id": "b6543b76090287ae642d",
@@ -33989,20 +33998,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "2e8282194b5e666d4a58",
+      "id": "011f2cee3680cdb05fcc",
       "reviewed": true,
-      "justification": "Preserve the 316 reviewed migrations of protected main e4349f3bb (Batalla de Bandas merged) in order and every applied SQL byte; append, in date order, the original SQL of the general projects branch: 2026-12-22_general_projects (general projects). The earlier review is kept unchanged as previousDecision.",
+      "justification": "Preserve the 317 reviewed migrations of protected main c9b5f5940 (general projects merged) in order and every applied SQL byte; append the original SQL of the private profiles branch: 2026-12-31_social_private_profiles (private profiles and follow approval, SOCIAL-PRIVATE-PROFILE-001). The earlier review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "general-projects-20261227",
+      "reviewBatch": "private-profiles-20261231",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 317
+        "valueCount": 318
       },
       "previousDecision": {
-        "$historyRef": "sha256:dc1824db9bc93a3b59ad7711b9cfea4033ee49a3acd6c07aec2145bb6079548e"
+        "$historyRef": "sha256:555823f5bd6a57ea0b9d616880035919ea3ca960eeb86aac43d91aad43cef7e5"
       }
     },
     {

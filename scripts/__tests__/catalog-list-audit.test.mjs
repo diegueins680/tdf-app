@@ -6759,22 +6759,69 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
+// SOCIAL-PRIVATE-PROFILE-001: the private profiles migration appends after the general projects migration.
+const PRIVATE_PROFILE_ENTRIES = [
+  ['2026-12-31_social_private_profiles', '83a1c37c34e87eb4f3a553529bf6702ad501a787'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforePrivateProfiles(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-PRIVATE_PROFILE_ENTRIES.length), PRIVATE_PROFILE_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -PRIVATE_PROFILE_ENTRIES.length) };
+}
+function privateProfilesDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'private-profiles-20261231');
+  return tip;
+}
+
+async function recordedBeforePrivateProfiles(tip) {
+  assert.equal(tip.reviewBatch, 'private-profiles-20261231');
+  const ref = tip.previousDecision.$historyRef;
+  const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
+    'docs/catalog-persistence/catalog-decision-history', ref.slice('sha256:'.length) + '.json'), 'utf8'));
+  assert.equal(objectHash(stored), ref);
+  return stored;
+}
+
+test('the private profiles migration appends its SQL after the general projects migration and keeps the protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was created.
+  const base = 'c9b5f5940b77ddd5615c67fa109c6ff43bf253c7';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...PRIVATE_PROFILE_ENTRIES] });
+  assert.deepEqual(beforePrivateProfiles(manifest), parent);
+  for (const added of PRIVATE_PROFILE_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const current = privateProfilesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
+  const tip = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+});
+
 // PM-PROJECT-001: the general projects migration appends after the Batalla de Bandas migrations.
 const GENERAL_PROJECT_ENTRIES = [
   ['2026-12-22_general_projects', 'c3188ad899e854e791bd2f36ba9aaefe65553c47'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeGeneralProjects(manifest) {
-  assert.deepEqual(manifest.migrations.slice(-GENERAL_PROJECT_ENTRIES.length), GENERAL_PROJECT_ENTRIES);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) };
+  const prefix = beforePrivateProfiles(manifest);
+  assert.deepEqual(prefix.migrations.slice(-GENERAL_PROJECT_ENTRIES.length), GENERAL_PROJECT_ENTRIES);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) };
 }
 function generalProjectsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = privateProfilesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'general-projects-20261227');
   return tip;
 }
 
-async function recordedBeforeGeneralProjects(tip) {
+// Takes the recorded tip of the decisions file, which is the private profiles review.
+async function recordedBeforeGeneralProjects(recordedTip) {
+  const tip = await recordedBeforePrivateProfiles(recordedTip);
   assert.equal(tip.reviewBatch, 'general-projects-20261227');
   const ref = tip.previousDecision.$historyRef;
   const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
@@ -6788,9 +6835,9 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   // Protected main when the branch was last synchronised.
   const base = 'e4349f3bbab0587bb5e7bd5e88043983a22de16b';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforePrivateProfiles(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...GENERAL_PROJECT_ENTRIES] });
-  assert.deepEqual(beforeGeneralProjects(manifest), parent);
+  assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) }, parent);
   for (const added of GENERAL_PROJECT_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
     assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
@@ -6800,7 +6847,7 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
   // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
-  const tip = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  const tip = await recordedBeforePrivateProfiles(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
   assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
   assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
 });

@@ -1,0 +1,10 @@
+{
+  "id": "7b92aacf2fc26768a779",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Changing wire keys or dispatch codes without versioned server compatibility breaks authorization and clients.",
+  "justification": "Versioned social mutation operation codes select modeled permission transitions. Administrative catalog editing must not invent new commands or authorization paths; changes require a reviewed server/model/client contract change.",
+  "reviewed": true
+}
