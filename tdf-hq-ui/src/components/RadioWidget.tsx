@@ -44,7 +44,7 @@ import { Taxonomy } from '../api/taxonomy';
 import { useTranslation } from 'react-i18next';
 import { useProfileCityDefault } from './taxonomyFilters/useProfileCityDefault';
 import TaxonomyFilterBar from './taxonomyFilters/TaxonomyFilterBar';
-import { isTaxonomySelectionEmpty, taxonomySuggestions, toggleTaxonomyValue, withGenreAncestors } from './taxonomyFilters/taxonomyFilterModel';
+import { carriedTaxonomyValues, isTaxonomySelectionEmpty, taxonomySuggestions, toggleTaxonomyValue } from './taxonomyFilters/taxonomyFilterModel';
 import { useSurfaceTaxonomyFilters, useTaxonomyFilterOptions } from './taxonomyFilters/useTaxonomyFilters';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StarIcon from '@mui/icons-material/Star';
@@ -116,8 +116,6 @@ interface Station {
   catalogAssetId?: string;
 }
 
-/** The most stations one `GET /radio/streams` answer holds (the server's limit). */
-const RADIO_STREAM_PAGE_SIZE = 400;
 const RADIO_STATION_INITIAL_ROWS_PER_PAGE: number = 3 * 8;
 const RADIO_STATION_ROWS_PER_PAGE_OPTIONS = [
   RADIO_STATION_INITIAL_ROWS_PER_PAGE,
@@ -795,31 +793,29 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     () => new Map(genreOptions.map((genre) => [genre.id, genre.name])),
     [genreOptions],
   );
-  // Quick chips offer only countries and genres that a station in the list
-  // carries, so a chip never leads to an empty catalog. A full page of the
-  // unfiltered catalog may leave stations out, so then the facets decide alone.
+  // Quick chips offer a country or genre only when a station the widget has
+  // loaded and would show carries it under the other active filters, so a
+  // chip never leads to an empty catalog. The facet counts alone cannot say
+  // that: they also count stations the list withholds. Stations past the
+  // loaded page stay reachable through the filter bar.
   const { suggestedCountries, suggestedGenres } = useMemo(() => {
-    const countryIds = new Set<string>();
-    const genreIds = new Set<string>();
-    const catalogComplete = (fullCatalog.data?.length ?? 0) < RADIO_STREAM_PAGE_SIZE;
-    for (const stream of [...(fullCatalog.data ?? []), ...(radioSearch.data ?? [])]) {
+    const shown = (fullCatalog.data ?? []).concat(radioSearch.data ?? []).filter((stream) => {
       const key = stream.rsStreamUrl?.toLowerCase();
-      if (!key || stream.rsActive === false) continue;
-      if ((!showHidden && hiddenSet.has(key)) || (showFavoritesOnly && !favoriteSet.has(key))) continue;
-      if (stream.rsCountryId) countryIds.add(stream.rsCountryId);
-      if (stream.rsGenreId) genreIds.add(stream.rsGenreId);
-    }
+      return !!key && stream.rsActive !== false
+        && (showHidden || !hiddenSet.has(key)) && (!showFavoritesOnly || favoriteSet.has(key));
+    });
+    const carried = carriedTaxonomyValues(
+      shown.map((stream) => ({ countryId: stream.rsCountryId, genreId: stream.rsGenreId })),
+      taxonomySelection, taxonomyOptions.data);
     const label = (item: CatalogItem) => ({ id: item.id, label: item.name });
     return {
       suggestedCountries: taxonomySuggestions(
-        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds,
-        catalogComplete ? countryIds : null),
+        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds, carried.countryIds),
       suggestedGenres: taxonomySuggestions(
-        genreOptions.map(label), radioFacets.data?.genres, taxonomySelection.genreIds,
-        catalogComplete ? withGenreAncestors(taxonomyOptions.data?.genres ?? [], genreIds) : null),
+        genreOptions.map(label), radioFacets.data?.genres, taxonomySelection.genreIds, carried.genreIds),
     };
-  }, [countryOptions, genreOptions, fullCatalog.data, radioSearch.data, radioFacets.data, taxonomyOptions.data?.genres,
-    taxonomySelection.countryIds, taxonomySelection.genreIds, showHidden, hiddenSet, showFavoritesOnly, favoriteSet]);
+  }, [countryOptions, genreOptions, fullCatalog.data, radioSearch.data, radioFacets.data, taxonomyOptions.data,
+    taxonomySelection, showHidden, hiddenSet, showFavoritesOnly, favoriteSet]);
   const stationPrompts = promptState[activeStation.id] ?? activeStation.prompts;
   useEffect(() => {
     updateCatalog({

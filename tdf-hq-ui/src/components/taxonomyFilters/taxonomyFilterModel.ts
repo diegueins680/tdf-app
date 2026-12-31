@@ -249,6 +249,41 @@ export const withGenreAncestors = (genres: readonly TaxonomyGenreOption[], ids: 
  * list withholds). Values with the most items come first; a selected value
  * stays so it can be switched off.
  */
+/**
+ * Countries and genres that the given items carry once the other active
+ * filters apply, as the server matches them: an item answers a country chip
+ * only if it passes the genre and place selections, and a genre chip only if
+ * it passes the country and place selections. A selected region or city
+ * admits its country; until the options load, no place is admitted.
+ */
+export const carriedTaxonomyValues = (
+  items: readonly { countryId?: string | null; genreId?: string | null }[],
+  selection: TaxonomySelection,
+  options: Pick<TaxonomyFilterOptions, 'regions' | 'cities' | 'genres'> | null | undefined,
+): { countryIds: Set<string>; genreIds: Set<string> } => {
+  const genres = asArray(options?.genres);
+  const selectedCountries = new Set(selection.countryIds);
+  const selectedGenres = new Set(selection.genreIds);
+  const placeIds = new Set(selection.regionIds.concat(selection.cityIds));
+  const placeCountries = new Set(
+    asArray<{ id: string; countryId: string }>(options?.regions).concat(asArray(options?.cities))
+      .filter((place) => placeIds.has(place.id)).map((place) => place.countryId),
+  );
+  const inPlace = (countryId: string) => placeIds.size === 0 || placeCountries.has(countryId);
+  const countryIds = new Set<string>();
+  const genreIds = new Set<string>();
+  for (const { countryId, genreId } of items) {
+    const lineage = genreId ? withGenreAncestors(genres, [genreId]) : null;
+    const genreMatches = selectedGenres.size === 0
+      || (lineage !== null && selection.genreIds.some((id) => lineage.has(id)));
+    if (countryId && genreMatches && inPlace(countryId)) countryIds.add(countryId);
+    const countryMatches = selectedCountries.size === 0 || (!!countryId && selectedCountries.has(countryId));
+    const placeMatches = placeIds.size === 0 || (!!countryId && placeCountries.has(countryId));
+    if (lineage && countryMatches && placeMatches) lineage.forEach((id) => genreIds.add(id));
+  }
+  return { countryIds, genreIds };
+};
+
 export const taxonomySuggestions = (
   items: readonly { id: string; label: string }[],
   facetCounts: TaxonomyFacets['genres'] | null | undefined,

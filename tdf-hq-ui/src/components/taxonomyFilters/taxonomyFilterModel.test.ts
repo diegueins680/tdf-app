@@ -1,5 +1,6 @@
 import type { TaxonomyFilterOptions } from '../../api/taxonomy';
 import {
+  carriedTaxonomyValues,
   emptyTaxonomySelection,
   genreOptions,
   hasTaxonomyUrlState,
@@ -139,6 +140,27 @@ describe('TAX-FILTER-001 taxonomy filter model', () => {
   it('adds the ancestors of the genres that items carry', () => {
     expect([...withGenreAncestors(options.genres, [CUMBIA])].sort()).toEqual([CUMBIA, LATIN].sort());
     expect([...withGenreAncestors(options.genres, [ROCK, 'unknown'])].sort()).toEqual([ROCK, 'unknown'].sort());
+  });
+
+  it('counts a value as carried only under the other active filters', () => {
+    const station = (countryId: string | null, genreId: string | null) => ({ countryId, genreId });
+    const stations = [station(EC, CUMBIA), station(CO, ROCK), station(null, null)];
+    const carried = (selection: Partial<ReturnType<typeof emptyTaxonomySelection>>) => {
+      const result = carriedTaxonomyValues(stations, { ...emptyTaxonomySelection(), ...selection }, options);
+      return { countries: [...result.countryIds].sort(), genres: [...result.genreIds].sort() };
+    };
+    // No filter: everything carried counts, each genre with its ancestors.
+    expect(carried({})).toEqual({ countries: [EC, CO].sort(), genres: [CUMBIA, LATIN, ROCK].sort() });
+    // A genre filter narrows the countries, through the parent genre too, and leaves the genres alone.
+    expect(carried({ genreIds: [LATIN] })).toEqual({ countries: [EC], genres: [CUMBIA, LATIN, ROCK].sort() });
+    // A country filter narrows the genres and leaves the countries alone.
+    expect(carried({ countryIds: [CO] })).toEqual({ countries: [EC, CO].sort(), genres: [ROCK] });
+    // A selected region or city admits its country only.
+    expect(carried({ regionIds: [GUAYAS] })).toEqual({ countries: [EC], genres: [CUMBIA, LATIN].sort() });
+    expect(carried({ cityIds: [BOGOTA], genreIds: [CUMBIA] })).toEqual({ countries: [], genres: [ROCK] });
+    // Without the options a place selection admits nothing.
+    expect(carriedTaxonomyValues(stations, { ...emptyTaxonomySelection(), cityIds: [BOGOTA] }, null))
+      .toEqual({ countryIds: new Set(), genreIds: new Set() });
   });
 
   it('labels chips in dimension order and keeps unknown ids removable', () => {

@@ -456,19 +456,24 @@ it('offers quick chips only for countries and genres that listed stations carry'
   }
 });
 
-// The server answers with at most 400 stations. A full answer may leave some
-// out, so it cannot show that no station carries a value: the facets decide.
-it('trusts the facet counts for quick chips when the station list is a full page', async () => {
-  const [EC, US] = [1, 2].map((n) => `bbbbbbbb-0000-4000-8000-00000000000${n}`) as [string, string];
+// The facet counts include stations the list withholds, and the list is one
+// page of the catalog. Neither a full page nor an active filter may let a chip
+// through that no loaded station answers.
+it('keeps quick chips to loaded stations on a full page and under the other active filter', async () => {
+  const [EC, US, CO, ROCK, JAZZ] = [1, 2, 3, 4, 5].map((n) => `bbbbbbbb-0000-4000-8000-00000000000${n}`) as [string, string, string, string, string];
   const item = (id: string, name: string, sortOrder: number) => ({ id, name, sortOrder, active: true, workflowState: 'published' });
   listItems.mockImplementation(async (catalog) => {
-    const items = catalog === 'countries' ? [item(EC, 'Ecuador', 1), item(US, 'Estados Unidos', 2)] : [];
+    const items = catalog === 'countries'
+      ? [item(EC, 'Ecuador', 1), item(US, 'Estados Unidos', 2), item(CO, 'Colombia', 3)]
+      : [item(ROCK, 'Rock', 1), item(JAZZ, 'Jazz', 2)];
     return { items, total: items.length };
   });
+  // Colombia is counted through a withheld station only; Ecuador also through a withheld jazz station.
   const counted = (...ids: string[]) => ids.map((id) => ({ id, count: 3 }));
-  radioFacets.mockResolvedValue({ countries: counted(US) });
+  radioFacets.mockResolvedValue({ countries: counted(CO, EC, US), genres: counted(ROCK, JAZZ) });
+  const tagged = (index: number) => (index === 0 ? { rsCountryId: EC, rsGenreId: ROCK } : index === 1 ? { rsCountryId: US, rsGenreId: JAZZ } : {});
   search.mockResolvedValue(Array.from({ length: 400 }, (_, index) => ({
-    rsId: index + 1, rsName: `Radio ${index}`, rsStreamUrl: `https://radio.test/${index}`, rsActive: true,
+    rsId: index + 1, rsName: `Radio ${index}`, rsStreamUrl: `https://radio.test/${index}`, rsActive: true, ...tagged(index),
   } as RadioStreamDTO)));
   setViewportWidth(1280);
   const { container, unmount } = await renderWidget();
@@ -478,8 +483,16 @@ it('trusts the facet counts for quick chips when the station list is a full page
     await act(async () => {
       fireEvent.click(container.querySelector('[aria-label="Expandir radio"]')!);
     });
-    await waitFor(() => expect(chip('Estados Unidos')).toBeDefined());
-    expect(chip('Ecuador')).toBeUndefined();
+    await waitFor(() => expect(chip('Ecuador')).toBeDefined());
+    expect(chip('Estados Unidos')).toBeDefined();
+    expect(chip('Colombia')).toBeUndefined();
+
+    await act(async () => {
+      fireEvent.click(chip('Jazz')!);
+    });
+    await waitFor(() => expect(chip('Ecuador')).toBeUndefined());
+    expect(chip('Estados Unidos')).toBeDefined();
+    expect(chip('Rock')).toBeDefined();
   } finally {
     await unmount();
     search.mockResolvedValue([]);
