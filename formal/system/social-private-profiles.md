@@ -76,8 +76,10 @@ Closing social participation clears follows and requests in both directions.
   `GET /social-events/directory-profiles/{slug}/rsvp-feed`): the previous rule and `open(viewer, target)`. On a database
   without this migration the previous rule stands alone.
 - **Own state** (`GET /social/v2/me`): `private`, `privateAllowed` and up to 50
-  `followRequests`, oldest first. Relationship states carry `followRequested`,
-  `followRequestIncoming`, `followedBy` and `private`.
+  `followRequests`, oldest first. Every relationship state, including those in
+  `GET /social/v2/discover`, carries `followRequested`, `followRequestIncoming`,
+  `followedBy` and `private` (the target is private), so a client can tell a
+  follow that is immediate from one that needs approval.
 
 ## Compatibility
 

@@ -215,3 +215,15 @@ it('asks to follow a private profile and lets the request be withdrawn', async (
   fireEvent.click(await screen.findByRole('button', { name: 'Quitar seguidor: Seguidora' }));
   await waitFor(() => expect(command).toHaveBeenCalledWith(10, 'remove', 4, expect.any(String)));
 });
+it('offers a request, not an immediate follow, for a private profile in Discover', async () => {
+  const hidden = profileItem(8, 'Privada');
+  discover.mockResolvedValue({ personalized: false, items: [
+    { ...hidden, relationship: { ...hidden.relationship, private: true } }, profileItem(9, 'Pública')] });
+  command.mockResolvedValue({});
+  show();
+  fireEvent.click(screen.getByRole('tab', { name: 'Descubrir' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Solicitar seguir: Privada' }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith(8, 'follow', 17, expect.any(String)));
+  expect(screen.getByRole('button', { name: 'Seguir: Pública' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Seguir: Privada' })).toBeNull();
+});

@@ -194,6 +194,14 @@ def main():
            flags(w.command(CARO, BETO, 'unfollow'), 'following', 'followRequested'),
            {'following': False, 'followRequested': False})
 
+    # Discover tells a follow that needs approval from an immediate one.
+    psql(url, f'UPDATE social_v2_preference SET discoverable=true WHERE party_id={BETO};'
+              f'INSERT INTO social_v2_preference(party_id,discoverable) VALUES ({EVA},true)'
+              ' ON CONFLICT(party_id) DO UPDATE SET discoverable=true;')
+    found = {item['partyId']: item['relationship']['private']
+             for item in w.value(f'social_v2_discover({DANI},50)')['items']}
+    expect('Discover marks the private profile', found, {BETO: True, EVA: False})
+
     # A fan of the artist does not read a private member's posts through the club.
     expect('a private author is absent from a stranger feed', w.feed(DANI), [3, 1])
 

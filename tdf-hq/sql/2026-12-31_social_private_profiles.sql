@@ -54,9 +54,12 @@ LANGUAGE sql STABLE AS $$
         OR (p.consent_a AND p.consent_b)))
 $$;
 
--- Pure DTO constructor: callers must establish live account/visibility policy.
+-- DTO constructor: callers must establish live account/visibility policy.
+-- STABLE, no longer IMMUTABLE: it reads whether the target is private, so that
+-- every payload built from it (state, own relationships, both Discover
+-- functions) tells a follow that is immediate from one that needs approval.
 CREATE OR REPLACE FUNCTION social_v2_pair_json(viewer bigint, target bigint, p social_v2_pair)
-RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT jsonb_build_object('partyId',target,'revision',coalesce(p.revision,0),
     'following',CASE WHEN viewer=p.party_a THEN p.follow_a ELSE coalesce(p.follow_b,false) END,
     'requested',CASE WHEN viewer=p.party_a THEN p.consent_a ELSE coalesce(p.consent_b,false) END,
@@ -67,12 +70,12 @@ RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
     'dismissed',CASE WHEN viewer=p.party_a THEN p.dismiss_a ELSE coalesce(p.dismiss_b,false) END,
     'followRequested',CASE WHEN viewer=p.party_a THEN p.follow_request_a ELSE coalesce(p.follow_request_b,false) END,
     'followRequestIncoming',CASE WHEN viewer=p.party_a THEN p.follow_request_b ELSE coalesce(p.follow_request_a,false) END,
-    'followedBy',CASE WHEN viewer=p.party_a THEN p.follow_b ELSE coalesce(p.follow_a,false) END)
+    'followedBy',CASE WHEN viewer=p.party_a THEN p.follow_b ELSE coalesce(p.follow_a,false) END,
+    'private',social_v2_private(target))
 $$;
 CREATE OR REPLACE FUNCTION social_v2_state(viewer bigint, target bigint) RETURNS jsonb
 LANGUAGE sql STABLE AS $$
   SELECT social_v2_pair_json(viewer,target,p)
-    || jsonb_build_object('private',social_v2_private(target))
   FROM (VALUES(1)) seed(n) LEFT JOIN social_v2_pair p
     ON p.party_a=least(viewer,target) AND p.party_b=greatest(viewer,target)
 $$;
@@ -311,8 +314,7 @@ BEGIN
     WHERE party_id=actor),false),'personalized',coalesce((SELECT personalized FROM social_v2_preference
     WHERE party_id=actor),true),'revision',coalesce((SELECT revision FROM social_v2_preference
     WHERE party_id=actor),0),'relationships',coalesce((
-      SELECT jsonb_agg(social_v2_pair_json(actor,id,pair_state)||jsonb_build_object('displayName',display_name,
-        'private',social_v2_private(id))) FROM (
+      SELECT jsonb_agg(social_v2_pair_json(actor,id,pair_state)||jsonb_build_object('displayName',display_name)) FROM (
         SELECT a.id,a.display_name,p AS pair_state FROM social_v2_pair p JOIN party a
           ON a.id=CASE WHEN p.party_a=actor THEN p.party_b ELSE p.party_a END
         WHERE (p.party_a=actor OR p.party_b=actor) AND social_v2_live(a.id)

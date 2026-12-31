@@ -413,6 +413,7 @@ components:
               followRequested: *id006
               followRequestIncoming: *id007
               followedBy: *id008
+              private: *id009
               displayName:
                 type: string
     SocialV2Command:

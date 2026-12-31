@@ -231,6 +231,8 @@ export interface components {
                 followRequestIncoming?: boolean;
                 /** @description Present once private profiles are installed. This account follows the viewer. */
                 followedBy?: boolean;
+                /** @description Present once private profiles are installed. Following this profile needs its owner's approval. */
+                private?: boolean;
                 displayName: string;
             }[];
         };
