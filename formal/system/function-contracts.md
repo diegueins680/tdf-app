@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 800 requirements below are different in kind. Each
+no proof covers that much. The 803 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -814,6 +814,9 @@ completely, for every input in the declared domain.
 | MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement` | `settlement`, `refund-and-deduction-are-the-deposit`, `never-outside-the-deposit`, `forfeiture-returns-nothing`, `refund-method-returns-money` | MKT-OPS-REVIEWS-001 |
 | PAY-HOSTED-SESSION-CAN-RETRY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.hostedSessionCanRetry`, `TDF.Commerce.ProviderCapabilities.safeToFallback` | `retry`, `no-retry-while-the-outcome-is-ambiguous`, `no-retry-after-success` | PAY-RETRY-001 |
 | MKT-MERCH-REFUND-DECIDE-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.decideProviderReference`, `TDF.Commerce.MerchRefundExecution.independent` | `decision`, `recorded-identifier-is-not-replaced`, `never-by-the-requester`, `never-before-independent-approval`, `only-for-paypal`, `only-while-the-outcome-is-open` | MKT-MERCH-REFUND-EXEC-001 |
+| PAY-PAYMENT-EVENT-TABLE-FUNCTION-001 | `TDF.Commerce.StateMachine.applyPaymentEvent` | `event-table`, `final-states-take-no-event`, `refund-only-of-captured-money`, `capture-only-before-completion`, `void-only-of-an-authorization`, `authorization-only-before-money-moved`, `amounts-change-only-in-the-amount-functions`, `chargeback-only-after-a-dispute` | SYS-MONEY-001 |
+| AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001 | `TDF.Auth.hasOperationsAccess`, `TDF.Auth.hasAiToolingAccess`, `TDF.Auth.hasSocialSyncAccess`, `TDF.Auth.hasSocialInboxAccess` | `operations-access`, `ai-tooling-access`, `social-sync-access`, `social-inbox-access`, `no-access-without-a-valid-party`, `no-access-with-repeated-roles`, `inbox-needs-a-staff-role`, `inbox-needs-the-crm-module`, `sync-needs-the-admin-role-and-module` | AUTH-REGISTRY-001 |
+| PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.activationReady` | `ready`, `never-ready-with-the-feature-off`, `never-ready-without-validated-credentials`, `never-ready-without-an-approved-contract` | MKT-AGREEMENT-PAYMENT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -897,10 +900,11 @@ flag with a payload, built by `Just` and `Nothing`; a function may return one.
 
 A record is accepted as an input only. Its type is declared once as
 `data T = T { field :: Type, ... }`: one constructor of the type's own name, written
-with named fields, each of a type an input can have (a number, `Bool`, a character,
-a text, a constructor type, or a `Maybe` of one of them); a strictness mark on a
-field is dropped. An input of the type is one independent input per field, each over
-its whole type, and a field name applied to the record is that field. Nothing else is
+with named fields; a strictness mark on a field is dropped. An input of the type is
+one independent input for every field of a type an input can have (a number, `Bool`,
+a character, a text, a constructor type, or a `Maybe` of one of them), each over its
+whole type, and the name of such a field applied to the record is that field. A field
+of any other type is not read: a body that applies its name is refused. Nothing else is
 read of a record: comparing two records, updating one, matching one against a pattern,
 returning one, and a record inside `Maybe`, `Either` or a set are refused. So is a
 field name that the module declares or defines a second time, or that names a function
@@ -15237,6 +15241,86 @@ refund the facts are read from, the administrator check on the actor, the
 transaction that takes the refund permit, the provider transport and the receipt
 evidence are outside this contract.
 
+## Payment state machine: which event is taken in which state — PAY-PAYMENT-EVENT-TABLE-FUNCTION-001
+
+Contract [payment-event-table-function.json](payment-event-table-function.json), producer
+`scripts/verify-payment-event-table.py`. The state ranges over the 13 constructors of PaymentState and the event over the 10
+constructors of PaymentEvent, both read from the source. The case expression of
+applyPaymentEvent is read alternative by alternative, the first that matches
+deciding as in Haskell: an alternative names one state and one event, or one event
+and a written list of states, and gives either the same lifecycle with only its
+state replaced or one of the four amount functions applied to the lifecycle and the
+amount of the event. Any other shape stops the suite, as does a table that does not
+end in the refusing fallback or that anything but transitionPayment calls.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| event-table | outcome(s, e) = the listed outcome, or a refusal for an unlisted pair |
+| final-states-take-no-event | s in {voided, cancelled, refunded, chargeback} implies refusal |
+| refund-only-of-captured-money | refund is called only for s in {captured, partially-refunded} |
+| capture-only-before-completion | capture is called only for the three early states, authorized and partially-captured |
+| void-only-of-an-authorization | voidAuthorization is called only for s in {authorized, partially-captured} |
+| authorization-only-before-money-moved | authorize is called only for the three early states |
+| amounts-change-only-in-the-amount-functions | an amount function is called iff an event that carries an amount is taken |
+| chargeback-only-after-a-dispute | chargeback is entered only from disputed |
+
+Witnesses: capture of an authorization; refund of a captured payment; refund of a
+voided payment refused; failed payment cancelled. Controls: refund of a voided
+payment; refunded payment disputed; capture after failure; chargeback without
+dispute. The amount functions themselves (proved by their own contracts), the guards
+of transitionPayment, the stored payment intent, its history rows and the
+verification of the provider event that leads to a call are outside this contract.
+
+## Access: operations, AI tooling, social sync and social inbox — AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001
+
+Contract [auth-composed-access-function.json](auth-composed-access-function.json), producer
+`scripts/verify-auth-composed-access.py`. The definitions of the four predicates and of the three they are built from
+(hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess)
+are read whole from the source as conjunctions and disjunctions of named tests; any
+other shape stops the suite. The party identifier ranges over the signed 64-bit
+integers; membership of each role in the list and of each module in the set are
+independent Booleans; whether the roles are unique and whether all are in the strict
+scope are Booleans the claims hold for either way.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| operations-access | hasOperationsAccess iff party > 0, roles unique, Ops or Admin module granted |
+| ai-tooling-access | hasAiToolingAccess iff party > 0, roles unique, Ops or Admin module granted |
+| social-sync-access | hasSocialSyncAccess iff party > 0, roles unique, Admin role, strict scope, Admin module granted |
+| social-inbox-access | hasSocialInboxAccess iff party > 0, roles unique, CRM module granted, one of the eight staff roles |
+| no-access-without-a-valid-party | any of the four implies party > 0 |
+| no-access-with-repeated-roles | any of the four implies the roles are unique |
+| inbox-needs-a-staff-role | hasSocialInboxAccess implies one of the eight staff roles |
+| inbox-needs-the-crm-module | hasSocialInboxAccess implies the CRM module |
+| sync-needs-the-admin-role-and-module | hasSocialSyncAccess implies the Admin role and the Admin module |
+
+Witnesses: operator; reception reads the inbox; crm module alone is refused;
+administrator syncs. Controls: inbox without the crm module; customer reads the
+inbox; sync without strict administrator; operations for crm. How a user and its
+modules are loaded, the role list type and rolesAreUnique (covered by AUTH-
+PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are outside
+this contract.
+
+## Payment providers: when an activation is ready — PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001
+
+Contract [provider-activation-ready-function.json](provider-activation-ready-function.json), producer
+`scripts/verify-provider-activation-ready.py`. The activation ranges over every value of its three Boolean gates. Its provider,
+merchant reference, environment and the lists of verified methods and capabilities
+are fields the function does not read; a body that read one of the lists would be
+refused.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| ready | activationReady(a) iff the three gates hold |
+| never-ready-with-the-feature-off | activationReady(a) implies feature enabled |
+| never-ready-without-validated-credentials | activationReady(a) implies credentials validated |
+| never-ready-without-an-approved-contract | activationReady(a) implies contract approved |
+
+Witnesses: all three gates; contract pending. Controls: contract not required;
+credentials not required. The environment match, the verified methods and
+capabilities, the stored activation rows and the routing that uses the verdict are
+outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15260,7 +15344,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2427 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2448 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15285,7 +15369,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 800 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 803 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

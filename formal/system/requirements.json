@@ -91723,6 +91723,235 @@
         ],
         "parent": "MKT-MERCH-REFUND-EXEC-001"
       }
+    },
+    {
+      "id": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "title": "applyPaymentEvent function (payment state machine)",
+      "statement": "applyPaymentEvent in TDF.Commerce.StateMachine takes exactly 25 of the 130 pairs of a payment state and an event and refuses the rest. Customer action, processing, failure, cancellation, dispute and chargeback events change only the state: to requires-customer-action from requires-method; to processing from requires-method or requires-customer-action; to failed from the three states before authorization; to cancelled from those three or from failed; to disputed from captured or partially-refunded; to chargeback from disputed. The four events that carry an amount are handed to the amount functions and to nothing else: authorize from the three states before authorization, capture from those three or from authorized or partially-captured, voidAuthorization from authorized or partially-captured, refund from captured or partially-refunded. So a voided, cancelled, refunded or charged-back payment takes no event, money is refunded only from a captured or partially refunded payment, and no amount of a payment changes outside the four amount functions.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Payment state (one of its 13 values)",
+        "Payment event (one of its 10 constructors; the amount an event carries is not read here)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.StateMachine.applyPaymentEvent; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Any event taken by a voided, cancelled, refunded or charged-back payment",
+        "A refund of a payment that is not captured or partially refunded",
+        "A capture after a void, a refund, a failure, a cancellation or a dispute",
+        "A state change that also changes an amount outside authorize, capture, voidAuthorization and refund"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SYS-MONEY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-event-table.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The approved state model lists failed among the terminal paths; the table lets a failed payment be cancelled and nothing else.",
+        "The model draws authorization before capture; the table also hands a capture to the capture function before any authorization, where the function bounds it by the payment amount.",
+        "A partially captured payment is not refunded until it is captured in full or its remaining authorization is voided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "For every state s and event e: the outcome of applyPaymentEvent(s, e) is the one the listed table gives, and a refusal for every pair it does not list",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.StateMachine.applyPaymentEvent; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not part of this contract",
+        "obligations": [
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:event-table",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:final-states-take-no-event",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:refund-only-of-captured-money",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:capture-only-before-completion",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:void-only-of-an-authorization",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:authorization-only-before-money-moved",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:amounts-change-only-in-the-amount-functions",
+          "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001:chargeback-only-after-a-dispute"
+        ],
+        "parent": "SYS-MONEY-001"
+      }
+    },
+    {
+      "id": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "title": "Operations, AI tooling, social sync and social inbox access predicates",
+      "statement": "Four access predicates of TDF.Auth, each requiring a positive party identifier and a role list without a repeated role. hasOperationsAccess and hasAiToolingAccess hold exactly when, besides that, the Ops or the Admin module is granted. hasSocialSyncAccess holds exactly when, besides that, Admin is among the roles, every role is in the strict administrator scope and the Admin module is granted. hasSocialInboxAccess holds exactly when, besides that, the CRM module is granted and at least one of these roles is present: Admin, Manager, StudioManager, Reception, LiveSessionsProducer, Producer, AandR, Webmaster. So the CRM module alone does not open the social inbox, and none of the four admits a user with an invalid party identifier or a repeated role.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Party identifier (a 64-bit key)",
+        "For each role: whether it is in the role list",
+        "For each of the eight modules: whether it is in the module set",
+        "Whether the role list has no repeated role, and whether every role is in the strict administrator scope (both left open)"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Any of the four accesses for a user with a party identifier of zero or less, or with a repeated role",
+        "Social inbox access without the CRM module or without one of the eight staff roles",
+        "Social sync access without the Admin role, the strict administrator scope or the Admin module",
+        "Operations or AI tooling access without the Ops or the Admin module"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-REGISTRY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-composed-access.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Which modules a role grants is decided where the user is loaded, not by these predicates.",
+        "hasStrictAdminAccess and hasModuleAccess have their own contracts (AUTH-PREDICATE-STRICT-ADMIN-001, AUTH-PREDICATE-MODULE-ACCESS-001); here uniqueness of the roles and the strict scope are opaque facts."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "hasOperationsAccess = hasAiToolingAccess = valid and unique and (Ops or Admin granted); hasSocialSyncAccess = valid and unique and Admin role and strict scope and Admin granted; hasSocialInboxAccess = valid and unique and CRM granted and a listed staff role",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not part of this contract",
+        "obligations": [
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:operations-access",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:ai-tooling-access",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:social-sync-access",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:social-inbox-access",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:no-access-without-a-valid-party",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:no-access-with-repeated-roles",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:inbox-needs-a-staff-role",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:inbox-needs-the-crm-module",
+          "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001:sync-needs-the-admin-role-and-module"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001",
+      "title": "activationReady function (payment providers)",
+      "statement": "activationReady in TDF.Commerce.ProviderCapabilities holds exactly when the feature is enabled, the credentials are validated and the contract is approved. So a provider activation that lacks any one of the three gates is never ready.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-AGREEMENT-PAYMENT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Provider activation: feature enabled, credentials validated, contract approved (three Booleans); its other fields are not read"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.activationReady; the environment match, the verified methods and capabilities, the stored activation rows and the routing that uses the verdict are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A ready activation whose feature is off",
+        "A ready activation whose credentials are not validated",
+        "A ready activation whose contract is not approved"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-AGREEMENT-PAYMENT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-AGREEMENT-PAYMENT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-AGREEMENT-PAYMENT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-provider-activation-ready.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "No requirement of the register states the three gates; the approved payment audit (docs/payments/ecuador-payment-platform-audit-2026-09-09.md, section 9) does, and the parent is the registered requirement this module is mapped to.",
+        "The match of the activation environment with the checkout environment and the verified methods are checked by the routing that calls this function."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "activationReady(a) iff feature enabled and credentials validated and contract approved",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderCapabilities.activationReady; the environment match, the verified methods and capabilities, the stored activation rows and the routing that uses the verdict are not part of this contract",
+        "obligations": [
+          "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001:ready",
+          "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001:never-ready-with-the-feature-off",
+          "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001:never-ready-without-validated-credentials",
+          "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001:never-ready-without-an-approved-contract"
+        ],
+        "parent": "MKT-AGREEMENT-PAYMENT-001"
+      }
     }
   ]
 }

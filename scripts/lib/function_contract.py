@@ -250,16 +250,22 @@ class Module:
                 # Every field is of a type an input can have; the field names become the selectors.
                 if written in self.reading:
                     raise hs.Unsupported('A record that holds itself: ' + written)
+                # A field of a type no input can have stays in the record without a value: its selector refuses.
+                readable = []
                 self.reading.add(written)
                 try:
-                    kinds = [(field, self.kind(of)) for field, of in fields]
+                    for field, of in fields:
+                        try:
+                            kind = self.kind(of)
+                        except hs.Unsupported:
+                            continue
+                        if not (kind.startswith(('Set ', 'Either ', 'record ')) or kind in ('Left', 'Error', 'Bytes')):
+                            readable.append((field, of))
                 finally:
                     self.reading.discard(written)
-                if any(kind.startswith(('Set ', 'Either ', 'record ')) or kind in ('Left', 'Error', 'Bytes')
-                       for _, kind in kinds) or any(field in self.names or field in hs.builtins() or hs.taken(field)
-                                                    for field, _ in fields):
+                if any(field in self.names or field in hs.builtins() or hs.taken(field) for field, _ in fields):
                     raise hs.Unsupported('Unsupported field in ' + written)
-                self.records[written] = fields
+                self.records[written] = readable
                 self.names.update({field: hs.selector(written, field) for field, _ in fields})
                 return hs.record(written)
             self.types[written] = names
@@ -318,7 +324,7 @@ class Module:
                 fields[field] = (self.text_input(name + '_' + field) if inner == 'Text'
                                  else self.optional_text_input(name + '_' + field) if inner == 'Maybe Text'
                                  else self.variable(name + '_' + field, of))
-            return hs.Value(fields, kind)
+            return hs.Value(hs.Fields(fields), kind)
         if kind == 'Bool':
             return hs.Value(z3.Bool(name), kind)
         if kind == 'Text':

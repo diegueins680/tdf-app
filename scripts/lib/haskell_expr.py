@@ -1706,7 +1706,7 @@ def record_fields(source, name):
         raise Unsupported('Expected one constructor with named fields in ' + name)
     fields = []
     for item in match.group(1).split(' , '):
-        field = re.fullmatch(r"([a-z][A-Za-z0-9_']*) :: !?(\(?[A-Z][A-Za-z0-9_'. ]*\)?)", item.strip())
+        field = re.fullmatch(r"([a-z][A-Za-z0-9_']*) :: !?([^!{}=|].*)", item.strip())
         if not field:
             raise Unsupported('Unsupported field in ' + name + ': ' + item.strip())
         fields.append((field.group(1), field.group(2)))
@@ -1725,11 +1725,22 @@ def record(name):
     return 'record ' + name
 
 
+class Fields(dict):
+    """The readable fields of a record input, by name. Asking for any other field is refused."""
+    def __missing__(self, field):
+        raise Unsupported('The field ' + str(field) + ' is of a type that is not read')
+
+
 def selector(name, field):
-    """The function a field name is: the field of a value of its record type."""
+    """The function a field name is: the field of a value of its record type.
+
+    A field of a type that no input can have is not among the fields of the value: reading it is refused.
+    """
     def apply(value):
         if value.kind != record(name) or not isinstance(value.term, dict):
             raise Unsupported('The field ' + field + ' is read only of a ' + name)
+        if field not in value.term:
+            raise Unsupported('The field ' + field + ' of ' + name + ' is of a type that is not read')
         return value.term[field]
     return Function(1, apply)
 

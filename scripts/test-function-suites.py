@@ -540,6 +540,19 @@ class FunctionContractLibraryTests(unittest.TestCase):
                 changed_module.use('second')
                 changed_module.call('allowed', changed_module.variable('actor', 'Int64'),
                                     changed_module.variable('facts', 'Facts'))
+        # A field of a type no input can have stays unread: the record is read as long as the body leaves it alone.
+        unread = self.RECORD.replace('  , fRail   :: Rail\n', '  , fRail   :: Rail\n  , fNotes  :: [(Text, Maybe Int64)]\n')
+        module = fc.Module(unread)
+        module.use('second')
+        facts = module.variable('facts', 'Facts')
+        self.assertEqual(list(facts.term), ['fStatus', 'fOwner', 'fSecond', 'fRail'])
+        self.assertEqual(module.call('allowed', module.variable('actor', 'Int64'), facts).kind, 'Either Int64')
+        with self.assertRaises(hs.Unsupported):
+            facts.term['fNotes']
+        with self.assertRaises(hs.Unsupported):
+            reading = fc.Module(unread.replace('fStatus facts == "done"', 'null (fNotes facts)'))
+            reading.use('second')
+            reading.call('allowed', reading.variable('actor', 'Int64'), reading.variable('facts', 'Facts'))
         for written in ('Maybe Facts', 'Either Text Facts', 'Set Facts'):
             with self.subTest(type=written), self.assertRaises(hs.Unsupported):
                 fc.Module(self.RECORD).kind(written)
@@ -21742,6 +21755,41 @@ GENERIC_CASES = {
          'guards without otherwise': ('names its provider refund"\n  | otherwise = Right ()', 'names its provider refund"'),
          'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
                                 '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'paymenteventtable': (
+        {'failure after authorization': ('| state `elem` [PaymentRequiresMethod, PaymentRequiresCustomerAction, PaymentProcessing] ->',
+                                         '| state `elem` [PaymentRequiresMethod, PaymentRequiresCustomerAction, PaymentProcessing, PaymentAuthorized] ->',
+                                         'event-table'),
+         'void of a captured payment': ('  (PaymentPartiallyCaptured, PaymentVoidVerified amount) ->',
+                                        '  (PaymentCaptured, PaymentVoidVerified amount) ->',
+                                        'void-only-of-an-authorization')},
+        {'amount handed to another function': ('  (PaymentCaptured, PaymentRefundVerified amount) -> refund lifecycle amount',
+                                               '  (PaymentCaptured, PaymentRefundVerified amount) -> settle lifecycle amount'),
+         'amount replaced': ('  (PaymentCaptured, PaymentRefundVerified amount) -> refund lifecycle amount',
+                             '  (PaymentCaptured, PaymentRefundVerified amount) -> refund lifecycle (amount + 1)'),
+         'event with two fields': ('  | PaymentRefundVerified Int64\n', '  | PaymentRefundVerified Int64 Int64\n'),
+         'fallback that accepts': ('invalidPaymentTransition lifecycle event =\n  Left\n', 'invalidPaymentTransition lifecycle event =\n  Right lifecycle <* Left\n'),
+         'state change that also sets an amount': ('    Right lifecycle { paymentState = PaymentChargeback }',
+                                                   '    Right lifecycle { paymentState = PaymentChargeback, paymentRefundedMinor = 0 }'),
+         'table called from elsewhere': ('eventName :: CheckoutEvent -> Text',
+                                         'again :: PaymentLifecycle -> PaymentEvent -> Either Text PaymentLifecycle\n'
+                                         'again = applyPaymentEvent\n'
+                                         '\n'
+                                         'eventName :: CheckoutEvent -> Text'),
+         'table without its fallback': ('  _ -> invalidPaymentTransition lifecycle event\n', '')}),
+    'authcomposedaccess': (
+        {'module access without coherent grants': ('  hasCoherentRoleGrants user && moduleTag `Set.member` auModules',
+                                                   '  moduleTag `Set.member` auModules',
+                                                   'no-access-with-repeated-roles')},
+        {'ai tooling defined apart': ('hasAiToolingAccess = hasOperationsAccess', 'hasAiToolingAccess user = hasOperationsAccess user || True'),
+         'every listed role required': ('    && any (`elem` auRoles)', '    && all (`elem` auRoles)'),
+         'identity test changed': ('  fromSqlKey auPartyId > 0', '  fromSqlKey auPartyId >= 0'),
+         'negated test': ('  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user',
+                          '  not (hasModuleAccess ModuleOps user) || hasModuleAccess ModuleAdmin user')}),
+    'provideractivationready': (
+        {'feature gate replaced': ('  paFeatureEnabled activation\n', '  paContractApproved activation\n', 'never-ready-with-the-feature-off')},
+        {'reads a list field': ('  paFeatureEnabled activation\n', '  null (paVerifiedMethods activation)\n'),
+         'second constructor': ('  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } deriving (Eq, Show)',
+                                '  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } | NoActivation deriving (Eq, Show)')}),
     # GENERIC-CASE-ROWS
 }
 
