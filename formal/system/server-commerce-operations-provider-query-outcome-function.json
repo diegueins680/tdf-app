@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-1",
+      "claim": "Case 1: the text is \"retry_exhausted\"; then providerQueryOutcome gives \"retry_exhausted\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-2",
+      "claim": "Case 2: the text is \"process_switch_disabled\"; then providerQueryOutcome gives \"process_switch_disabled\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-3",
+      "claim": "Case 3: the text is \"binding_changed\"; then providerQueryOutcome gives \"binding_changed\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-4",
+      "claim": "Case 4: the text is \"query_unavailable\"; then providerQueryOutcome gives \"query_unavailable\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-5",
+      "claim": "Case 5: the text is \"query_unsupported\"; then providerQueryOutcome gives \"query_unsupported\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-6",
+      "claim": "Case 6: the text is \"query_binding_mismatch\"; then providerQueryOutcome gives \"query_binding_mismatch\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-7",
+      "claim": "Case 7: the text is \"query_application_rejected\"; then providerQueryOutcome gives \"query_application_rejected\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-8",
+      "claim": "Case 8: the text is \"query_applied\"; then providerQueryOutcome gives \"query_applied\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-9",
+      "claim": "Case 9: the text is \"provider_nonterminal\"; then providerQueryOutcome gives \"provider_nonterminal\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-10",
+      "claim": "Case 10: the text is \"provider_requires_review\"; then providerQueryOutcome gives \"provider_requires_review\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-11",
+      "claim": "Case 11: the text is \"configuration_revoked\"; then providerQueryOutcome gives \"configuration_revoked\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-12",
+      "claim": "Case 12: the text is \"operation_already_terminal\"; then providerQueryOutcome gives \"operation_already_terminal\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-13",
+      "claim": "Case 13: the text is \"immutable_binding_unavailable\"; then providerQueryOutcome gives \"immutable_binding_unavailable\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-COMMERCE-OPERATIONS-PROVIDER-QUERY-OUTCOME-FUNCTION-001",
+      "category": "source-derived-servercommerceoperationsproviderqueryoutcome-SMT",
+      "implementation": "TDF.Server.CommerceOperations.providerQueryOutcome",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "other-texts",
+      "claim": "For every other text, providerQueryOutcome gives \"unrecognized\"."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Server/CommerceOperations.hs",
+      "reviewedAgainst": "286f54315",
+      "currentSha256": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

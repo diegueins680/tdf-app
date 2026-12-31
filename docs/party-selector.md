@@ -26,7 +26,10 @@ o a un miembro editor del equipo logístico de ese evento.
   acotado y sólo debe reutilizarse con la misma consulta y filtros.
 - Sólo devuelve nombre, username si existe, estado de cuenta, tipo, etiqueta
   secundaria y la URL de avatar disponible. Los contextos públicos no
-  buscan ni devuelven el nombre legal usado por CRM.
+  buscan ni devuelven el nombre legal usado por CRM ni el username: el
+  nombre de acceso es un correo, un identificador del proveedor de identidad
+  o un nombre derivado de ellos, no un alias que la persona eligió publicar
+  (COMMUNITY-PEOPLE-SEARCH-001).
 - La autorización se ejecuta en el backend; los filtros del cliente no
   otorgan descubribilidad adicional.
 - El backend reduce `kind` y `accountOnly` a `person`/`true` en contextos

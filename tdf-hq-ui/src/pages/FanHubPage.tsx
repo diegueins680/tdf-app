@@ -1421,7 +1421,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
           )}
         </Stack>
         {!focusArtist && myEventsPanel}
-        {!focusArtist && <CommunityDiscovery />}
+        {!focusArtist && <CommunityDiscovery viewerPartyId={session?.partyId} />}
         {onboarding.loading && <CircularProgress size={20} aria-label={t('fanHubOnboarding.loading')} />}
         {onboarding.loadError && (
           <Alert severity="warning" action={<Button color="inherit" onClick={onboarding.retryLoad}>{t('fanHubOnboarding.retry')}</Button>}>
