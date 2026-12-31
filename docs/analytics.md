@@ -62,8 +62,12 @@ Both keys are **client-side** PostHog project keys (start with `phc_`). They are
 |---|---|---|---|
 | `$identify` | mobile + web | on partyId becoming known | opaque `partyId` distinct id only; no person properties |
 | `$screen` (mobile) / `$pageview` (web) | mobile + web | PostHog autocapture | route, screen name |
-| `experiment_assigned` | mobile (web TODO when ExperimentProvider lands on web) | `ExperimentProvider` on first assignment | `experimentId`, `variant`, `source: 'client_local'` |
-| `experiment_viewed`, `experiment_converted`, … | mobile + web | wherever `useExperimentEvent().track(...)` is called | `experimentId`, `variant`, free-form metadata |
+| `experiment_assigned` | mobile only | `ExperimentProvider` when the server returns `newlyAssigned: true` for the signed-in party | `experimentId`, `experimentVersion`, `variant`, `source: 'authenticated_identity_server'` |
+| `experiment_viewed`, `experiment_converted`, … | mobile only | wherever `useExperimentEvent().track(...)` is called | `experimentId`, `variant`, free-form metadata |
+
+The server assigns a variant once per party and experiment version. Reading an
+existing assignment on reconnect or foreground refresh emits no assignment
+event. Use `experiment_viewed` to measure exposure.
 
 ### Community growth funnel (web)
 
@@ -139,9 +143,13 @@ Web RSVP conversion now requires a successful response action and a known transi
 - **Sensitive URLs are redacted before delivery.** Web analytics masks reset/OAuth credentials, camel-case ticket lookup and transfer credentials, buyer fields, and private order/ticket resource IDs and known private navigation capabilities (including inventory scans and enrollment completion). Private order and payment-return pages redact every query value (including provider-specific `id`); URL fragments and embedded URL credentials are removed. Public event IDs and allowlisted UTM/referral query parameters on public pages remain available. All other query values are masked by default, including future notification or account-detail parameters. This applies to SDK-generated URL properties through `before_send`, including the top-level `$set` and `$set_once` person-property envelopes used for initial URLs/referrers and identification, not only explicit calls. SDK exceptions are not logged because they can echo payloads. New URL-bearing events must use the shared sanitizer and its sentinel-secret regression tests. A route-inventory test derives sensitive parameter cases from both public and protected route declarations. This protects telemetry; it does not replace backend authorization or implement financial attribution.
 - **DOM autocapture is disabled.** Track only reviewed, named events from the shared taxonomy so labels and user-authored text are not collected implicitly.
 - **No server-side event emission for v1.** When we add it for high-value actions (e.g. RSVP broadcast confirmation from `tdf-hq` Haskell), it gets its own doc + a PostHog `phs_` key in the Haskell env, not in the client envs.
-- **No experiment assignment on the server yet.** `ExperimentProvider` still rolls dice client-side. When traffic grows enough that sticky-across-devices assignment matters, swap to PostHog feature flags.
 
 ## Smoke-checking the wiring locally
+
+To verify assignment tracking without a PostHog key, run
+`npm test -- --testTimeout=30000 --runTestsByPath __tests__/ExperimentProvider.test.tsx` in
+`tdf-mobile`. The suite checks the four properties above for a new assignment
+and verifies that a paused experiment emits no `experiment_assigned` event.
 
 ```bash
 # Mobile
