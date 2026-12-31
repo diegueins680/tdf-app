@@ -30539,13 +30539,27 @@
       "title": "Decimal numbering for creative backlog ideas",
       "statement": "Parse existing idea numbers explicitly in base 10 and start the next batch one above the highest number.",
       "domain": "SYS",
-      "actors": ["Creative Director"],
-      "preconditions": ["Idea numbers and their successors are safe integers."],
-      "inputs": ["Markdown backlog with IDEA headings"],
-      "state": {"lastId": "Maximum decimal idea number, or zero if none exists"},
-      "allowedTransitions": ["Append consecutive ideas starting at lastId + 1."],
-      "forbiddenTransitions": ["Infer the radix from the idea number."],
-      "effects": ["Append generated prompts to backlog.md."],
+      "actors": [
+        "Creative Director"
+      ],
+      "preconditions": [
+        "Idea numbers and their successors are safe integers."
+      ],
+      "inputs": [
+        "Markdown backlog with IDEA headings"
+      ],
+      "state": {
+        "lastId": "Maximum decimal idea number, or zero if none exists"
+      },
+      "allowedTransitions": [
+        "Append consecutive ideas starting at lastId + 1."
+      ],
+      "forbiddenTransitions": [
+        "Infer the radix from the idea number."
+      ],
+      "effects": [
+        "Append generated prompts to backlog.md."
+      ],
       "authorization": "The generator runs with local file permissions.",
       "privacy": "The backlog stays local.",
       "concurrency": "Assumes a single writer.",
@@ -30557,8 +30571,12 @@
       "source": "agents/tdf-label-creative/TOOLS.md",
       "property": "The first new ID after IDEA-009 and IDEA-002 is IDEA-010.",
       "contract": "agents/tdf-label-creative/TOOLS.md",
-      "implementation": ["agents/tdf-label-creative/scripts/generate-ideas.js"],
-      "tests": ["agents/tdf-label-creative/scripts/generate-ideas.test.js"],
+      "implementation": [
+        "agents/tdf-label-creative/scripts/generate-ideas.js"
+      ],
+      "tests": [
+        "agents/tdf-label-creative/scripts/generate-ideas.test.js"
+      ],
       "formalModels": [],
       "verification": "Run the generator with a checked parseInt and inspect the first appended heading.",
       "evidence": "node --test agents/tdf-label-creative/scripts/generate-ideas.test.js",
@@ -92477,6 +92495,84 @@
           "PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001:never-a-non-positive-amount"
         ],
         "parent": "MKT-MERCH-TRANSFER-001"
+      }
+    },
+    {
+      "id": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "title": "validatePaypalWebhookCaptureBinding function (PayPal webhook)",
+      "statement": "validatePaypalWebhookCaptureBinding in TDF.Commerce.PaypalWebhook accepts a capture reported by a PayPal webhook for a stored payment exactly when the amount parser accepts its amount, its status is \"COMPLETED\", its PayPal order identifier equals the stored one, its merchant equals both the configured merchant and the stored merchant, the parsed amount equals the stored amount, and the currency check written in the source holds; otherwise it gives the parser's refusal or the refusal of the first of these checks that fails. So a capture that is not completed, or whose PayPal order, merchant or amount differs from the stored payment, is never accepted.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-PAYPAL-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Configured merchant (any text)",
+        "Stored payment: PayPal order identifier, merchant, currency (any texts), expected amount (Int64, the whole range); its other fields are not used",
+        "Reported capture: status, amount, currency, merchant, PayPal order identifier (any texts)",
+        "What parseDatafastCents answers for the reported amount: a refusal or any amount (an input, not read)",
+        "Whether the reported currency equals the upper-case, trimmed stored currency (one open fact, not decided here)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Paid from a capture whose amount, currency, merchant or reference differ",
+        "Paid from a webhook capture that is not completed"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-PAYPAL-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-PAYPAL-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-PAYPAL-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-paypal-webhook-capture-binding.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The amount parser parseDatafastCents is not read: the contract holds for whatever it answers. That a written amount such as \"25.00\" becomes 2500 is not proven here.",
+        "The currency check is `pwcCurrency capture == T.toUpper (T.strip (bpcCurrency bound))`. Equality with a case-converted text is not decided by the translator, so the check is one open fact: the contract proves that acceptance needs it, not what the conversion gives.",
+        "The stored payment is found by the capture identifier and the PayPal order before this function runs; the parent names the store order, and the same check serves every checkout paid through PayPal."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "validatePaypalWebhookCaptureBinding(merchant, bound, capture) is Right () iff the amount parses, status = \"COMPLETED\", order identifiers equal, merchant = configured = stored, parsed amount = expected amount and the currency check holds; else the first refusal in that order",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not part of this contract",
+        "obligations": [
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:decision",
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-an-unparsed-amount",
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-an-incomplete-capture",
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-another-paypal-order",
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-another-merchant",
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-another-amount",
+          "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-without-the-currency-check"
+        ],
+        "parent": "MKT-MERCH-PAYPAL-001"
       }
     }
   ]

@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 808 requirements below are different in kind. Each
+no proof covers that much. The 809 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -822,6 +822,7 @@ completely, for every input in the declared domain.
 | PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001 | `TDF.Commerce.CourseCheckout.calculateCoursePriceWith` | `every-amount-fits-64-bits`, `never-priced-outside-the-limits`, `total-is-price-plus-rounded-tax`, `due-now-plus-balance-is-the-total`, `full-payment-charges-the-total`, `due-now-within-the-total`, `a-deposit-leaves-a-balance` | PAY-COURSE-PRICE-001 |
 | MKT-MERCH-RAIL-DECISION-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.merchRailDecision` | `decision`, `never-with-a-switch-off`, `never-outside-the-pilot`, `never-for-a-failed-order`, `only-an-order-awaiting-payment`, `never-without-held-stock`, `only-the-transfer-after-a-transfer-choice`, `never-beside-another-payment`, `never-a-capture-after-its-window`, `never-a-new-payment-after-the-hold` | MKT-MERCH-PAY-001 |
 | PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001 | `TDF.Commerce.CheckoutStore.validateApprovedManualPayment` | `decision`, `never-without-staff-verification`, `never-for-an-online-provider`, `never-with-another-binding-type`, `never-a-non-positive-amount` | MKT-MERCH-TRANSFER-001 |
+| PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding` | `decision`, `never-an-unparsed-amount`, `never-an-incomplete-capture`, `never-another-paypal-order`, `never-another-merchant`, `never-another-amount`, `never-without-the-currency-check` | MKT-MERCH-PAYPAL-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -15498,6 +15499,32 @@ accepted. The stored evidence row and its independent review, the provider bindi
 the checkout totals and the transaction that records the payment are outside this
 contract.
 
+## PayPal webhook: when a capture matches its stored payment — PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001
+
+Contract [paypal-webhook-capture-binding-function.json](paypal-webhook-capture-binding-function.json), producer
+`scripts/verify-paypal-webhook-capture-binding.py`. Every text ranges over all texts and the expected amount over the signed 64-bit
+integers. The definition is a do block, which the translator does not read: the
+proof program reads it with a reader of its own that accepts only the shape present,
+one parsed amount followed by `unless (condition) $ Left "message"` statements, and
+stops on anything else. Each condition except the currency check is read by the
+translator.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | the result is Right () or the first refusal, by the parser and the five checks in order |
+| never-an-unparsed-amount | acceptance implies the amount parsed |
+| never-an-incomplete-capture | acceptance implies status = "COMPLETED" |
+| never-another-paypal-order | acceptance implies equal PayPal order identifiers |
+| never-another-merchant | acceptance implies merchant = configured merchant = stored merchant |
+| never-another-amount | acceptance implies parsed amount = expected amount |
+| never-without-the-currency-check | acceptance implies the currency check |
+
+Witnesses: matching capture accepted; other amount refused; pending capture refused.
+Controls: amount not compared; stored merchant not compared; status not checked. The
+authentication of the webhook, the lookup of the stored payment, the amount parser,
+the case conversion of the currency, and the recording of the payment or of a
+reconciliation case are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15521,7 +15548,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2510 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2517 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15546,7 +15573,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 808 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 809 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

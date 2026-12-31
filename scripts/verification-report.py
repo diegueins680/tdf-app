@@ -3591,6 +3591,12 @@ GENERIC_FUNCTION_SUITES = {
          'never-with-another-binding-type', 'never-a-non-positive-amount'),
         ('verified-transfer-accepted', 'verified-cash-accepted', 'paypal-refused', 'zero-amount-refused'),
         ('evidence-not-checked', 'zero-amount-accepted', 'any-provider-accepted')),
+    'paypalwebhookcapturebinding': ('PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001', 'paypal-webhook-capture-binding',
+        ('decision', 'never-an-unparsed-amount', 'never-an-incomplete-capture',
+         'never-another-paypal-order', 'never-another-merchant', 'never-another-amount',
+         'never-without-the-currency-check'),
+        ('matching-capture-accepted', 'other-amount-refused', 'pending-capture-refused'),
+        ('amount-not-compared', 'stored-merchant-not-compared', 'status-not-checked')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():

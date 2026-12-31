@@ -21927,6 +21927,36 @@ GENERIC_CASES = {
          'point of sale refused': ('[ProviderBankTransfer, ProviderCash, ProviderPos]', '[ProviderBankTransfer, ProviderCash]', 'decision')},
         {'reads a field of an unread type': ('  | vpAmountMinor <= 0 = Left', '  | vpOccurredAt /= vpOccurredAt = Left'),
          'second constructor': ('  , vpCorrelationId    :: Text\n  }\n', '  , vpCorrelationId    :: Text\n  } | NoPayment\n')}),
+    'paypalwebhookcapturebinding': (
+        {'checks in another order': ('  unless (pwcStatus capture == "COMPLETED") $\n'
+                                     '    Left "PayPal webhook capture is not completed"\n'
+                                     '  unless (pwcPaypalOrderId capture == bpcPaypalOrderId bound) $\n'
+                                     '    Left "PayPal webhook order ID does not match the immutable provider binding"\n',
+                                     '  unless (pwcPaypalOrderId capture == bpcPaypalOrderId bound) $\n'
+                                     '    Left "PayPal webhook order ID does not match the immutable provider binding"\n'
+                                     '  unless (pwcStatus capture == "COMPLETED") $\n'
+                                     '    Left "PayPal webhook capture is not completed"\n',
+                                     'decision'),
+         'currency not compared': ('  unless (pwcCurrency capture == T.toUpper (T.strip (bpcCurrency bound))) $\n'
+                                   '    Left "PayPal webhook currency does not match the immutable checkout"\n',
+                                   '',
+                                   'never-without-the-currency-check'),
+         'order identifier not compared': ('  unless (pwcPaypalOrderId capture == bpcPaypalOrderId bound) $\n'
+                                           '    Left "PayPal webhook order ID does not match the immutable provider binding"\n',
+                                           '',
+                                           'never-another-paypal-order')},
+        {'a statement that returns': ('    Left "PayPal webhook currency does not match the immutable checkout"\n',
+                                      '    Left "PayPal webhook currency does not match the immutable checkout"\n  pure ()\n'),
+         'amount parsed later': ('  capturedMinor <- fromIntegral <$> parseDatafastCents (pwcAmount capture)\n'
+                                 '  unless (pwcStatus capture == "COMPLETED") $\n'
+                                 '    Left "PayPal webhook capture is not completed"\n',
+                                 '  unless (pwcStatus capture == "COMPLETED") $\n'
+                                 '    Left "PayPal webhook capture is not completed"\n'
+                                 '  capturedMinor <- fromIntegral <$> parseDatafastCents (pwcAmount capture)\n'),
+         'local unless': ('\nparseDatafastCents :: Text -> Either Text Int\n',
+                          '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nparseDatafastCents :: Text -> Either Text Int\n'),
+         'parser of another type': ('parseDatafastCents :: Text -> Either Text Int\n', 'parseDatafastCents :: Text -> Either Text Integer\n'),
+         'when in the place of unless': ('  unless (pwcStatus capture == "COMPLETED") $', '  when (pwcStatus capture == "COMPLETED") $')}),
     # GENERIC-CASE-ROWS
 }
 
