@@ -546,6 +546,7 @@
       "path": "/admin/users",
       "basis": "named",
       "requirements": [
+        "COMMUNITY-PEOPLE-SEARCH-001",
         "ID-ADMIN-USER-CREATE-001"
       ]
     },
@@ -1115,7 +1116,8 @@
       "path": "/contests/{edition}/{action}",
       "basis": "named",
       "requirements": [
-        "EVENT-MUSIC-CONTEST-001"
+        "EVENT-MUSIC-CONTEST-001",
+        "EVENT-OPEN-CALL-001"
       ]
     },
     {
@@ -3336,7 +3338,8 @@
       "path": "/productions",
       "basis": "named",
       "requirements": [
-        "MUSIC-PRODUCTION-001"
+        "MUSIC-PRODUCTION-001",
+        "PM-PROJECT-001"
       ]
     },
     {
@@ -3344,7 +3347,8 @@
       "path": "/productions/{project}/actions",
       "basis": "named",
       "requirements": [
-        "MUSIC-PRODUCTION-001"
+        "MUSIC-PRODUCTION-001",
+        "PM-PROJECT-001"
       ]
     },
     {

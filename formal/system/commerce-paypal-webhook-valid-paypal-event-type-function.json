@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "STORE-COMMERCE-PAYPAL-WEBHOOK-VALID-PAYPAL-EVENT-TYPE-FUNCTION-001",
+      "category": "source-derived-commercepaypalwebhookvalidpaypaleventtype-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validPaypalEventType",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the verdict and any normalization before the call are not covered.",
+      "id": "accepted-texts",
+      "claim": "validPaypalEventType accepts a text exactly when it has between 1 and 100 characters; and every character is one of: - to ., 0 to 9, A to Z and _."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "STORE-COMMERCE-PAYPAL-WEBHOOK-VALID-PAYPAL-EVENT-TYPE-FUNCTION-001",
+      "category": "source-derived-commercepaypalwebhookvalidpaypaleventtype-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validPaypalEventType",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the verdict and any normalization before the call are not covered.",
+      "id": "length-range",
+      "claim": "Every text validPaypalEventType accepts: it has between 1 and 100 characters."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
+      "reviewedAgainst": "bd8ee87f4",
+      "currentSha256": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
