@@ -47,18 +47,19 @@ export function CreateProject({ save }: { save: (body: Action) => void }) {
   const tracks = useQuery({ queryKey: ['production-source-tracks',session?.partyId], queryFn: () => Label.listTracks(session?.partyId),
     enabled: canLink && showTracks && !!session?.partyId });
   const [format, setFormat] = useState('Sencillo');
+  const [template, setTemplate] = useState('Producción musical');
   const [stages, setStages] = useState(projectTemplates['Producción musical']!);
+  const pick = (name: string) => { setTemplate(name); setStages(projectTemplates[name]!); };
   const music = musicFormats.includes(format);
   return <Form submit="Crear proyecto privado" action={data => save({ title: data.get('title'), format: data.get('format'), delivery: data.get('delivery'),
     songs: [...linkedTracks.map(track => ({ track })), ...textValue(data, 'songs').split('\n').map(title => title.trim()).filter(Boolean).map(title => ({ title }))], template: stages })}>
     <Field name="title" title="Nombre del proyecto" />
     <label>Tipo de proyecto<select aria-label="Tipo de proyecto" name="format" value={format} style={{ display: 'block', padding: 8, maxWidth: '100%' }}
-      onChange={e => { setFormat(e.target.value); setStages(projectTemplates[e.target.value === 'Concurso' ? 'Batalla de Bandas'
-        : musicFormats.includes(e.target.value) ? 'Producción musical' : 'Evento']!); }}>
+      onChange={e => { setFormat(e.target.value); pick(e.target.value === 'Concurso' ? 'Batalla de Bandas'
+        : musicFormats.includes(e.target.value) ? 'Producción musical' : 'Evento'); }}>
       {projectFormats.map(option => <option key={option}>{option}</option>)}</select></label>
     <label>Plantilla de etapas<select aria-label="Plantilla de etapas" style={{ display: 'block', padding: 8, maxWidth: '100%' }}
-      onChange={e => setStages(projectTemplates[e.target.value]!)} defaultValue="">
-      <option value="" disabled>Elegir otra plantilla</option>
+      value={template} onChange={e => pick(e.target.value)}>
       {Object.keys(projectTemplates).map(name => <option key={name}>{name}</option>)}</select></label>
     <Field name="delivery" title={music ? 'Entrega final' : 'Fecha final del proyecto'} type="date" />
     <TextField required={music && !linkedTracks.length} multiline minRows={3} label={music ? 'Canciones, una por línea' : 'Canciones, una por línea (opcional)'} name="songs" />

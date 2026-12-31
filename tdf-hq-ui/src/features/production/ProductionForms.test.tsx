@@ -39,3 +39,22 @@ it('creates a contest without songs from the Batalla de Bandas template', async 
     await act(async () => { root.unmount(); }); container.remove();
   }
 });
+
+it('shows the template whose stages a project type change applies', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement('div'); document.body.append(container);
+  const root = createRoot(container), ui = within(container);
+  try {
+    await act(async () => {
+      root.render(<QueryClientProvider client={new QueryClient()}><CreateProject save={jest.fn<(body: Action) => void>()} /></QueryClientProvider>);
+    });
+    const template = container.querySelector<HTMLSelectElement>('select[aria-label="Plantilla de etapas"]')!;
+    expect(template.value).toBe('Producción musical');
+    await act(async () => { fireEvent.change(template, { target: { value: 'Evento' } }); });
+    expect(template.value).toBe('Evento');
+    await act(async () => { fireEvent.change(ui.getByRole('combobox', { name: 'Tipo de proyecto' }), { target: { value: 'Concurso' } }); });
+    expect(template.value).toBe('Batalla de Bandas');
+  } finally {
+    await act(async () => { root.unmount(); }); container.remove();
+  }
+});
