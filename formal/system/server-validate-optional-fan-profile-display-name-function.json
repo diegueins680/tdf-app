@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/Server.hs": "19769385986f85e3730c605095022e977d4d6d5f15e1ac19bf0e8bfa2dbec096"
+    "tdf-hq/src/TDF/Server.hs": "1c424119853f9fd449f12f4b1f24ada4726b3c22622d29b71b012d6da5ee6b24"
   },
   "obligations": [
     {
@@ -155,8 +155,8 @@
   "sourceContextReviews": [
     {
       "source": "tdf-hq/src/TDF/Server.hs",
-      "reviewedAgainst": "8d8ec939d",
-      "currentSha256": "19769385986f85e3730c605095022e977d4d6d5f15e1ac19bf0e8bfa2dbec096",
+      "reviewedAgainst": "a925759a6",
+      "currentSha256": "1c424119853f9fd449f12f4b1f24ada4726b3c22622d29b71b012d6da5ee6b24",
       "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
       "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
     }
