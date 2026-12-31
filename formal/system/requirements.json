@@ -33083,6 +33083,8 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/docs/openapi/social-v2.yaml",
         "tdf-hq-ui/src/api/generated/social-v2.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/socialV2.ts",
         "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
         "docs/social/policy.md"
