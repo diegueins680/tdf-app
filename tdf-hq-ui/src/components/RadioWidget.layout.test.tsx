@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
-import { fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, waitFor, within } from '@testing-library/react';
 
 import type { RadioStreamDTO } from '../api/radio';
 
@@ -241,6 +241,65 @@ it.each([320, 360, 1024])('minimizes a restored floating player at %ipx without 
     await act(async () => { fireEvent.keyDown(content, { key: 'Escape' }); });
     expect(container.querySelector('[data-testid="radio-floating-panel"]')).toBeNull();
     expect(container.querySelector('[data-testid="radio-docked-bar"]')).not.toBeNull();
+  } finally {
+    await unmount();
+  }
+});
+
+it('opens and focuses the prompt from a native button without hijacking other radio controls', async () => {
+  setViewportWidth(360);
+  window.localStorage.setItem('radio-mini-visible', '0');
+  const { bar, unmount } = await renderWidget(false);
+  try {
+    const panel = within(bar);
+    await act(async () => { fireEvent.click(panel.getByLabelText('Silenciar al cargar')); });
+    expect(panel.getByLabelText('Mostrar panel completo de radio').getAttribute('aria-expanded')).toBe('false');
+
+    const toggle = panel.getByRole('button', { name: 'Escribir prompt' });
+    expect(toggle).toBeInstanceOf(HTMLButtonElement);
+    expect(toggle.tabIndex).toBe(0);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      toggle.focus();
+      toggle.click();
+    });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const input = await panel.findByRole<HTMLInputElement>('textbox', { name: 'Nuevo prompt' });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    await act(async () => { fireEvent.change(input, { target: { value: 'Quenas' } }); });
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    await act(async () => { toggle.click(); });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input.value).toBe('Quenas');
+    expect(window.localStorage.getItem('radio-mute-on-load')).toBe('1');
+  } finally {
+    await unmount();
+  }
+});
+
+it('keeps focus on the full panel toggle even when the prompt finishes opening', async () => {
+  setViewportWidth(360);
+  window.localStorage.setItem('radio-mini-visible', '0');
+  const { bar, unmount } = await renderWidget(false);
+  try {
+    const panel = within(bar);
+    const prompt = panel.getByRole('button', { name: 'Escribir prompt' });
+    const toggle = panel.getByRole('button', { name: 'Mostrar panel completo de radio' });
+    await act(async () => { prompt.click(); });
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(toggle);
+    const prompts = document.getElementById(prompt.getAttribute('aria-controls')!);
+    await waitFor(() => expect(prompts?.classList.contains('MuiCollapse-entered')).toBe(true));
+    expect(document.activeElement).toBe(toggle);
+
+    await act(async () => { panel.getByRole('textbox', { name: 'Nuevo prompt' }).focus(); });
+    await act(async () => { toggle.click(); });
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(prompt.getAttribute('aria-expanded')).toBe('true');
   } finally {
     await unmount();
   }
