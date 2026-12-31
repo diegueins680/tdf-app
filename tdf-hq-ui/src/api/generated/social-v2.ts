@@ -151,6 +151,10 @@ export interface components {
             following: boolean;
             /** Format: int64 */
             revision: number;
+            /** @description A follow of this account waits for its owner's approval */
+            private?: boolean;
+            /** @description The viewer's request to follow this account is waiting */
+            followRequested?: boolean;
         };
         SocialV2State: {
             /** Format: int64 */

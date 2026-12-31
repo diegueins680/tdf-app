@@ -356,7 +356,156 @@ BEGIN
     ORDER BY r.ordinal;
 END $$;
 
+-- The owner hears of a new request and the follower of its approval through
+-- the existing inbox. An AFTER trigger, so every writer of the pair row is
+-- covered: the command, going public, a block, closure. Minimized content like
+-- chat notices: no name in the inbox. A notice does not outlive what it says:
+-- a withdrawn, rejected or blocked request removes its notice, and an approval
+-- notice goes when the follow ends.
+CREATE OR REPLACE FUNCTION social_v2_pair_follow_notices() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE side record; fresh boolean := TG_OP='INSERT';
+BEGIN
+  FOR side IN SELECT * FROM (VALUES
+      (NEW.party_a,NEW.party_b,NEW.follow_request_a,NEW.follow_a,
+        CASE WHEN fresh THEN false ELSE OLD.follow_request_a END,CASE WHEN fresh THEN false ELSE OLD.follow_a END),
+      (NEW.party_b,NEW.party_a,NEW.follow_request_b,NEW.follow_b,
+        CASE WHEN fresh THEN false ELSE OLD.follow_request_b END,CASE WHEN fresh THEN false ELSE OLD.follow_b END))
+      v(follower,owner,waits,follows,waited,followed)
+  LOOP
+    IF side.waited AND NOT side.waits OR side.waits AND NOT side.waited THEN
+      DELETE FROM notification WHERE recipient_party_id=side.owner
+        AND notif_type='social.follow.request' AND target_type='social_follow_request'
+        AND target_id=side.follower;
+    END IF;
+    IF side.followed AND NOT side.follows OR side.waits AND NOT side.waited THEN
+      DELETE FROM notification WHERE recipient_party_id=side.follower
+        AND notif_type='social.follow.approved' AND target_type='party_profile'
+        AND target_id=side.owner;
+    END IF;
+    IF side.waits AND NOT side.waited THEN
+      INSERT INTO notification(recipient_party_id,notif_type,title,body,target_type,target_id,is_read,created_at)
+        VALUES(side.owner,'social.follow.request','Nueva solicitud para seguirte',
+          'Una persona quiere seguirte en TDF. Aprueba o rechaza la solicitud en Comunidad.',
+          'social_follow_request',side.follower,false,clock_timestamp());
+    ELSIF side.waited AND side.follows AND NOT side.followed THEN
+      INSERT INTO notification(recipient_party_id,notif_type,title,body,target_type,target_id,is_read,created_at)
+        VALUES(side.follower,'social.follow.approved','Solicitud aprobada',
+          'Aprobaron tu solicitud para seguir un perfil en TDF.',
+          'party_profile',side.owner,false,clock_timestamp());
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS social_v2_pair_follow_notices ON social_v2_pair;
+CREATE TRIGGER social_v2_pair_follow_notices AFTER INSERT OR UPDATE ON social_v2_pair
+  FOR EACH ROW EXECUTE FUNCTION social_v2_pair_follow_notices();
+
+-- The text of 2026-12-02_music_neighborhood with two changes: a follow that
+-- starts or ends at a private profile is drawn only for a viewer that profile
+-- admits (its sharing switch still applies), and each item says whether a
+-- follow needs approval and whether the viewer's request is waiting.
+CREATE OR REPLACE FUNCTION music_neighborhood(actor bigint, focus bigint, mode text)
+RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
+DECLARE personal boolean;
+BEGIN
+  IF NOT EXISTS (SELECT FROM social_v2_runtime WHERE enabled) THEN RETURN '{"error":"disabled"}'; END IF;
+  IF mode NOT IN ('artist','collaborator') THEN RETURN '{"error":"invalid"}'; END IF;
+  IF NOT interaction_actor_live(actor) THEN RETURN '{"error":"unavailable"}'; END IF;
+  SELECT coalesce((SELECT personalized FROM social_v2_preference WHERE party_id=actor),true) INTO personal;
+  RETURN (WITH visible AS MATERIALIZED (
+    SELECT p.id,p.display_name, coalesce(n.share_edges,false) AS shares,n.style,n.offers,
+      social_v2_pair_json(actor,p.id,r) AS relationship
+    FROM social_v2_preference s JOIN party p ON p.id=s.party_id
+    LEFT JOIN music_neighborhood_profile n ON n.party_id=p.id
+    LEFT JOIN social_v2_pair r ON r.party_a=least(actor,p.id) AND r.party_b=greatest(actor,p.id)
+    WHERE p.id<>actor AND s.discoverable AND NOT s.closed AND interaction_actor_live(p.id) AND NOT interaction_blocked(actor,p.id)
+      AND NOT coalesce(CASE WHEN actor=r.party_a THEN r.mute_a OR r.dismiss_a ELSE r.mute_b OR r.dismiss_b END,false)
+  ), edges AS MATERIALIZED (
+    -- Only the viewer sees their own outgoing edges without joint publication consent.
+    SELECT e.src,e.dst FROM social_v2_pair p
+    CROSS JOIN LATERAL (VALUES(p.party_a,p.party_b,p.follow_a),(p.party_b,p.party_a,p.follow_b)) e(src,dst,follows)
+    JOIN visible dest ON dest.id=e.dst LEFT JOIN visible src ON src.id=e.src
+    WHERE e.follows AND NOT interaction_blocked(e.src,e.dst)
+      AND (e.src=actor OR (src.shares AND dest.shares
+        AND social_v2_profile_open(actor,e.src) AND social_v2_profile_open(actor,e.dst)))
+  ), mutuals AS (
+    SELECT b.src,count(*) AS total FROM edges a JOIN edges b ON b.dst=a.dst
+    WHERE personal AND a.src=actor AND b.src<>actor GROUP BY b.src
+  ), recordings AS (
+    SELECT recording_id FROM music_favorite WHERE party_id=actor
+    UNION SELECT recording_id FROM music_playback_history WHERE party_id=actor AND play_count>=2
+  ), listening_artists AS (
+    SELECT DISTINCT pub.artist_party_id FROM music_neighborhood_profile me
+    JOIN recordings ON true JOIN music_release_track track USING(recording_id)
+    JOIN music_public_release pub ON pub.release_version_id=track.release_version_id
+    JOIN visible source ON source.id=pub.artist_party_id
+    WHERE me.party_id=actor AND personal AND me.use_listening AND mode='artist'
+  ), listening_genres AS (
+    SELECT DISTINCT g.genre_id FROM listening_artists a JOIN artist_profile_genre_membership g USING(artist_party_id)
+  ), candidates AS (
+    SELECT v.*, (outgoing.dst IS NOT NULL) AS edge,
+      personal AND music_neighborhood_overlap(me.seeks,v.offers)>0 AS skill,
+      CASE WHEN personal THEN (music_neighborhood_overlap(me.style,v.style) + (SELECT count(*)
+        FROM fan_profile_genre_membership f JOIN artist_profile_genre_membership g USING(genre_id)
+        WHERE f.fan_party_id=actor AND g.artist_party_id=v.id)) ELSE 0 END AS genres,
+      coalesce(m.total,0) AS mutual,
+      EXISTS(SELECT FROM listening_genres l JOIN artist_profile_genre_membership g USING(genre_id) WHERE g.artist_party_id=v.id) AS listening,
+      EXISTS(SELECT FROM artist_profile ap WHERE ap.artist_party_id=v.id) AS artist
+    FROM visible v LEFT JOIN edges outgoing ON outgoing.src=focus AND outgoing.dst=v.id
+    LEFT JOIN mutuals m ON m.src=v.id LEFT JOIN music_neighborhood_profile me ON me.party_id=actor
+    WHERE v.id<>focus
+  ), scored AS (
+    SELECT *, (CASE WHEN mode='collaborator' AND skill THEN 3 ELSE 0 END + least(2,genres + listening::int)) AS fit
+    FROM candidates WHERE (focus=actor OR edge) AND
+      (edge OR CASE WHEN mode='artist' THEN artist ELSE coalesce(offers,'')<>'' END)
+  ), weighted AS (
+    SELECT s.*,coalesce(m.genres_weight*least(s.genres,5)/5.0 + m.mutual_weight*least(s.mutual,10)/10.0,0) AS learned
+    FROM scored s LEFT JOIN music_neighborhood_model m ON m.mode=$3 AND personal
+  ), ranked AS (
+    SELECT *,row_number() OVER (PARTITION BY edge ORDER BY fit DESC,learned DESC,mutual DESC,md5(id::text||current_date::text),id) AS pos FROM weighted
+  )
+  SELECT CASE WHEN focus<>actor AND NOT EXISTS(SELECT FROM visible WHERE id=focus)
+    THEN '{"error":"unavailable"}'::jsonb ELSE jsonb_build_object(
+    'center',(SELECT display_name FROM party WHERE id=focus),
+    'preferences',(SELECT jsonb_build_object('style',style,'offers',offers,'seeks',seeks,'shareEdges',share_edges,'useListening',use_listening)
+      FROM music_neighborhood_profile WHERE party_id=actor),
+    'items',coalesce((SELECT jsonb_agg(jsonb_build_object('partyId',id,'displayName',display_name,
+      'edge',edge,'fit',fit,'mutual',mutual,'genre',genres>0,'listening',listening,'skill',coalesce(skill,false) AND mode='collaborator',
+      'following',(relationship->>'following')::boolean,'revision',(relationship->>'revision')::bigint,
+      'private',(relationship->>'private')::boolean,'followRequested',(relationship->>'followRequested')::boolean)
+      ORDER BY fit DESC,learned DESC,mutual DESC,pos,id) FROM ranked WHERE pos<=10),'[]'::jsonb)) END);
+END $$;
+
+-- The text of 2026-12-02_listener_charts; a private owner's shared chart is
+-- read by the owner and by viewers the profile admits. A signed-out viewer
+-- (NULL) reads the chart of a public owner only.
+CREATE OR REPLACE FUNCTION music_listener_chart(owner_id bigint, viewer_id bigint, territory text)
+RETURNS jsonb LANGUAGE sql STABLE AS $$
+  WITH visibility AS (
+    SELECT EXISTS (SELECT FROM music_shared_listener_chart s WHERE s.party_id=owner_id) AS shared
+  )
+  SELECT jsonb_build_object('published',shared,'songs',COALESCE((
+    SELECT jsonb_agg(item || jsonb_build_object('playCount',plays)
+                     ORDER BY plays DESC,last_play DESC,recording_id)
+    FROM (
+      SELECT r.item,counts.* FROM (
+        SELECT e.recording_id,count(*) AS plays,max(e.occurred_at) AS last_play
+        FROM music_playback_event e
+        WHERE e.party_id=owner_id AND e.eligible_play
+          AND e.occurred_at > CURRENT_TIMESTAMP - interval '720 hours'
+          AND e.occurred_at <= CURRENT_TIMESTAMP
+        GROUP BY e.recording_id
+      ) counts
+      JOIN LATERAL music_profile_recordings(NULL,counts.recording_id,territory) r ON TRUE
+      ORDER BY plays DESC,last_play DESC,counts.recording_id LIMIT 10
+    ) ranked
+  ),'[]'::jsonb))
+  FROM visibility WHERE owner_id=viewer_id OR (shared AND social_v2_profile_open(viewer_id,owner_id))
+$$;
+
 REVOKE ALL ON FUNCTION social_v2_feed(bigint,bigint,integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION social_v2_me(bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION social_v2_close(bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION music_neighborhood(bigint,bigint,text) FROM PUBLIC;
 COMMIT;

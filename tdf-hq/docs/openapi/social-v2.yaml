@@ -282,6 +282,8 @@ components:
         skill: {type: boolean}
         following: {type: boolean, description: The viewer follows this account}
         revision: {type: integer, format: int64, minimum: 0}
+        private: {type: boolean, description: A follow of this account waits for its owner's approval}
+        followRequested: {type: boolean, description: The viewer's request to follow this account is waiting}
     SocialV2State:
       type: object
       additionalProperties: false

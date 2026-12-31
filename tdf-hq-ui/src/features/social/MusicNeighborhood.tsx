@@ -4,6 +4,7 @@ import { Alert, Button, Checkbox, FormControlLabel, Stack, TextField, Typography
 import { SocialV2 } from '../../api/socialV2';
 import { emptyPreferences, project, reason } from './neighborhoodModel';
 
+import { followLabel } from '../../api/musicNeighborhood';
 import type { Mode, MusicNode, MusicPreferences } from '../../api/musicNeighborhood';
 
 export default function MusicNeighborhood({ actor }: { actor: number }) {
@@ -63,12 +64,12 @@ export default function MusicNeighborhood({ actor }: { actor: number }) {
       {node && <Stack aria-label="Perfil seleccionado">
         <Typography role="status">{node.displayName} · {reason(node)}</Typography>
         <Button onClick={() => move(node.partyId)}>Centrar el mapa aquí</Button>
-        <Button disabled={node.following || follow.isPending} onClick={() => follow.mutate(node)}>Seguir perfil seleccionado</Button>
+        <Button disabled={node.following || Boolean(node.followRequested) || follow.isPending} onClick={() => follow.mutate(node)}>{node.following ? 'Seguir perfil seleccionado' : followLabel(node, 'perfil seleccionado')}</Button>
       </Stack>}
       {data.items.map(n => <Stack key={n.partyId} spacing={0.5}>
         <strong>{n.displayName}</strong><span>{n.edge ? data.center+' sigue este perfil' : 'Sugerencia para ti'} · {reason(n)}</span>
         <Stack direction="row"><Button onClick={() => move(n.partyId)}>Explorar {n.displayName}</Button>
-        <Button disabled={n.following || follow.isPending} onClick={() => follow.mutate(n)}>{n.following?'Siguiendo':'Seguir'} {n.displayName}</Button></Stack>
+        <Button disabled={n.following || Boolean(n.followRequested) || follow.isPending} onClick={() => follow.mutate(n)}>{followLabel(n, n.displayName)}</Button></Stack>
       </Stack>)}
     </>}
     {(save.isError || follow.isError) && <Alert severity="error">No se pudo guardar el cambio.</Alert>}

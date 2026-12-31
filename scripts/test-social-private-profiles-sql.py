@@ -5,6 +5,7 @@ PostgreSQL and check the rules of formal/system/social-private-profiles.md.
 The database gets the real social foundation, read-model, profile-read and block
 revocation migrations and the new migration (applied twice). The other tables are
 reduced to the columns the functions read.
+The notification, listener chart and neighbourhood tables are reduced the same way.
 
 Usage: test-social-private-profiles-sql.py DATABASE_URL   (a disposable, empty database)
 """
@@ -12,6 +13,8 @@ import itertools
 import json
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +22,7 @@ SQL = ROOT / 'tdf-hq/sql'
 MIGRATION = SQL / '2026-12-31_social_private_profiles.sql'
 
 ANA, BETO, CARO, DANI, ARTIST, ORG, EVA = 1, 2, 3, 4, 5, 6, 7
+GABI, HUGO, INES, JUAN = 8, 9, 10, 11
 KEYS = itertools.count(1)
 
 SCHEMA = """
@@ -36,6 +40,24 @@ CREATE TABLE party_follow(follower_party_id bigint, following_party_id bigint);
 CREATE TABLE fan_club_officer(club_id bigint, fan_party_id bigint);
 CREATE TABLE fan_profile_genre_membership(fan_party_id bigint, genre_id text);
 CREATE TABLE artist_profile_genre_membership(artist_party_id bigint, genre_id text);
+CREATE TABLE notification(id bigserial PRIMARY KEY, recipient_party_id bigint NOT NULL, notif_type text NOT NULL,
+  title text NOT NULL, body text NOT NULL, target_type text, target_id bigint, target_key text,
+  is_read boolean NOT NULL, created_at timestamptz NOT NULL);
+-- What the listener chart and the neighbourhood map read, reduced.
+CREATE TABLE music_shared_listener_chart(party_id bigint PRIMARY KEY);
+CREATE TABLE music_playback_event(party_id bigint, recording_id bigint, eligible_play boolean, occurred_at timestamptz);
+CREATE FUNCTION music_profile_recordings(owner bigint, recording bigint, territory text) RETURNS TABLE(item jsonb)
+  LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('recordingId',recording) $$;
+CREATE TABLE music_neighborhood_profile(party_id bigint PRIMARY KEY, style text, offers text, seeks text,
+  share_edges boolean NOT NULL DEFAULT false, use_listening boolean NOT NULL DEFAULT false);
+CREATE TABLE music_neighborhood_model(mode text PRIMARY KEY, genres_weight double precision, mutual_weight double precision);
+CREATE TABLE music_favorite(party_id bigint, recording_id bigint);
+CREATE TABLE music_playback_history(party_id bigint, recording_id bigint, play_count integer);
+CREATE TABLE music_release_track(recording_id bigint, release_version_id bigint);
+CREATE TABLE music_public_release(release_version_id bigint, artist_party_id bigint);
+CREATE FUNCTION interaction_actor_live(p bigint) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
+CREATE FUNCTION interaction_blocked(a bigint, b bigint) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+CREATE FUNCTION music_neighborhood_overlap(a text, b text) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 0 $$;
 """
 
 PEOPLE = """
@@ -105,6 +127,33 @@ class World:
     def pair(self, a, b):
         return self.value('SELECT to_jsonb(p) FROM social_v2_pair p WHERE '
                           f'p.party_a={min(a, b)} AND p.party_b={max(a, b)}')
+
+
+    def notices(self, recipient):
+        """The follow notices in a person's inbox: (type, target type, target id)."""
+        rows = self.value("SELECT coalesce(jsonb_agg(jsonb_build_array(notif_type,target_type,target_id) ORDER BY id),"
+                          f"'[]') FROM notification WHERE recipient_party_id={recipient}")
+        return [tuple(row) for row in rows]
+
+    def chart(self, owner, viewer):
+        return self.value(f"SELECT coalesce(music_listener_chart({owner},{viewer},'EC')->'published','null')")
+
+    def neighbours(self, actor, focus):
+        graph = self.value(f"music_neighborhood({actor},{focus},'collaborator')")
+        return {item['partyId']: item for item in graph['items']}
+
+
+def together(url, first, second):
+    """Run two sessions that overlap: the second starts while the first holds its
+    transaction open, so it has to wait for the locks the first one took."""
+    out = {}
+    held = threading.Thread(target=lambda: out.update(first=psql(
+        url, f'BEGIN; SELECT ({first})::text; SELECT pg_sleep(1.5); COMMIT;')))
+    held.start()
+    time.sleep(0.5)
+    out['second'] = json.loads(psql(url, f'SELECT ({second})::jsonb::text;'))
+    held.join()
+    return out['second']
 
 
 def expect(label, actual, wanted):
@@ -239,6 +288,83 @@ def main():
     expect('the request waits', w.pair(CARO, EVA)['follow_request_b'], True)
     psql(url, f'SELECT social_v2_close({EVA});')
     expect('closing withdraws it', w.pair(CARO, EVA)['follow_request_b'], False)
+
+    # The inbox: the owner hears of a request, the follower of its approval, and
+    # a notice does not outlive what it says.
+    psql(url, "INSERT INTO party VALUES (8,'Gabi',false),(9,'Hugo',false),(10,'Ines',false),(11,'Juan',false);"
+              'INSERT INTO user_credential SELECT id,id,true FROM party WHERE id>=8;'
+              'DELETE FROM notification;')
+    w.privacy(GABI, 'true')
+    w.command(INES, GABI, 'follow')
+    request, approval = ('social.follow.request', 'social_follow_request'), ('social.follow.approved', 'party_profile')
+    expect('the owner is told of the request', w.notices(GABI), [request + (INES,)])
+    expect('the requester is told nothing yet', w.notices(INES), [])
+    w.command(INES, GABI, 'unfollow')
+    expect('a withdrawn request takes its notice with it', w.notices(GABI), [])
+    w.command(INES, GABI, 'follow')
+    w.command(GABI, INES, 'approve')
+    expect('an approved request leaves the owner inbox', w.notices(GABI), [])
+    expect('the follower is told of the approval', w.notices(INES), [approval + (GABI,)])
+    w.command(GABI, INES, 'remove')
+    expect('a removed follower loses the approval notice', w.notices(INES), [])
+    w.command(HUGO, GABI, 'follow')
+    w.command(GABI, HUGO, 'reject')
+    expect('a rejected request leaves no notice', (w.notices(GABI), w.notices(HUGO)), ([], []))
+    w.command(HUGO, GABI, 'follow')
+    w.command(GABI, HUGO, 'block')
+    expect('a block removes the request notice', w.notices(GABI), [])
+    w.command(GABI, HUGO, 'unblock')
+    w.command(HUGO, GABI, 'follow')
+    w.privacy(GABI, 'false')
+    expect('going public tells the waiting requester', (w.notices(GABI), w.notices(HUGO)), ([], [approval + (GABI,)]))
+    w.command(JUAN, GABI, 'follow')
+    expect('a follow of a public profile sends no notice', (w.notices(GABI), w.notices(JUAN)), ([], []))
+    w.command(JUAN, GABI, 'unfollow')
+    w.command(HUGO, GABI, 'unfollow')
+
+    # The shared listener chart of a private owner is for the viewers it admits.
+    psql(url, f'INSERT INTO music_shared_listener_chart VALUES ({GABI});')
+    expect('a public chart is read signed out', w.chart(GABI, 'NULL'), True)
+    w.privacy(GABI, 'true')
+    w.command(INES, GABI, 'follow')
+    w.command(GABI, INES, 'approve')
+    expect('the owner reads the own chart', w.chart(GABI, GABI), True)
+    expect('an approved follower reads the chart', w.chart(GABI, INES), True)
+    expect('a stranger does not', w.chart(GABI, HUGO), None)
+    expect('a signed-out viewer does not', w.chart(GABI, 'NULL'), None)
+
+    # The neighbourhood map: a follow that ends at a private profile is drawn
+    # for the viewers that profile admits, and a suggestion says it needs approval.
+    psql(url, 'INSERT INTO social_v2_preference(party_id,discoverable) SELECT id,true FROM party WHERE id>=8'
+              ' ON CONFLICT(party_id) DO UPDATE SET discoverable=true;'
+              "INSERT INTO music_neighborhood_profile(party_id,offers,share_edges) SELECT id,'bajo',true"
+              ' FROM party WHERE id>=8;')
+    expect('a stranger does not see who follows a private profile', GABI in w.neighbours(HUGO, INES), False)
+    suggestion = flags(w.neighbours(HUGO, HUGO)[GABI], 'edge', 'private', 'followRequested')
+    expect('the map says the profile needs approval', suggestion,
+           {'edge': False, 'private': True, 'followRequested': False})
+    w.command(HUGO, GABI, 'follow')
+    expect('and that the request is waiting', w.neighbours(HUGO, HUGO)[GABI]['followRequested'], True)
+    w.command(GABI, HUGO, 'approve')
+    expect('an approved follower sees it', w.neighbours(HUGO, INES)[GABI]['edge'], True)
+    w.privacy(GABI, 'false')
+    expect('everyone sees it once the profile is public', w.neighbours(JUAN, INES)[GABI]['edge'], True)
+
+    # A follow that overlaps a change of privacy waits for it and obeys it.
+    me = w.me(GABI)
+    revision = w.value(f'social_v2_state({JUAN},{GABI})')['revision']
+    crossed = together(url, f"social_v2_preferences({GABI},true,true,true,{me['revision']})",
+                       f"social_v2_mutate({JUAN},{GABI},'follow',{revision},'k{next(KEYS)}')")
+    expect('a follow that meets the change to private waits for approval',
+           flags(crossed, 'following', 'followRequested'), {'following': False, 'followRequested': True})
+    w.command(JUAN, GABI, 'unfollow')
+    w.privacy(GABI, 'false')
+    me = w.me(GABI)
+    revision = w.value(f'social_v2_state({JUAN},{GABI})')['revision']
+    after = together(url, f"social_v2_mutate({JUAN},{GABI},'follow',{revision},'k{next(KEYS)}')",
+                     f"social_v2_preferences({GABI},true,true,true,{me['revision']})")
+    expect('the change to private that meets a follow goes through', after['private'], True)
+    expect('and the follow made while public stays', w.state(JUAN, GABI)['following'], True)
     print('private profiles: all checks passed')
 
 

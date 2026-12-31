@@ -33078,7 +33078,8 @@
       "state": {
         "pair": "social_v2_pair.follow_a, follow_b, follow_request_a, follow_request_b",
         "preference": "social_v2_preference.private_profile",
-        "receipt": "social_v2_command"
+        "receipt": "social_v2_command",
+        "notice": "notification rows of type social.follow.request and social.follow.approved"
       },
       "allowedTransitions": [
         "follow of a public or already followed profile: follow",
@@ -33102,10 +33103,11 @@
       "effects": [
         "Pair follow, waiting request and revision",
         "Preference privacy choice and revision",
-        "Command receipt in the same transaction"
+        "Command receipt in the same transaction",
+        "Inbox notice to the owner for a new request and to the follower for an approval; removed when the request or the follow ends"
       ],
       "authorization": "The actor is taken from the session. approve, reject and remove act on the other side's follow toward the actor, so only the owner of the followed profile can issue them with effect. The privacy choice is the actor's own.",
-      "privacy": "Default public, unchanged from before. For a private profile a viewer who is not the owner, an approved follower or a mutual connection reads name and photo only from the profile endpoints, no post of the owner in the feed and no event activity. The list of waiting requests is returned to the owner only. Not covered and listed in the contract: other people's follower lists, the club page, the music neighbourhood, notifications and the older friends follow.",
+      "privacy": "Default public, unchanged from before. For a private profile a viewer who is not the owner, an approved follower or a mutual connection reads name and photo only from the profile endpoints, no post of the owner in the feed and no event activity. The list of waiting requests is returned to the owner only. On the neighbourhood map a follow that starts or ends at a private profile is drawn only for viewers the profile admits, and a private owner's shared listener chart is returned to the owner and those viewers. Notices of a request and of an approval carry no name. No endpoint returns another person's follower list, and the older friends follow is retired for every pair before privacy can be chosen. A private person's post in an artist's club stays visible to the club (implementer's decision, in the contract).",
       "concurrency": "social_v2_mutate locks both accounts, their credentials and the pair row in a fixed order; social_v2_preferences locks the actor's account first. A follow and a change of the target's privacy are therefore serialized, and approval is serialized with withdrawal. A trigger keeps the two pair invariants for every writer of the row.",
       "idempotency": "Existing actor and request-key replay: a repeated command returns the current state without a second effect. reject, remove and unfollow are idempotent in their effect.",
       "failure": "Existing responses: disabled or unavailable 404, invalid 400, revision or key conflict and no_request 409, rate limit 429. A server with this change on a database without the migration serves every request that does not send private.",
@@ -33123,6 +33125,10 @@
         "tdf-mobile/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/socialV2.ts",
         "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
+        "tdf-hq-ui/src/api/musicNeighborhood.ts",
+        "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.ts",
+        "tdf-mobile/src/navigation/notificationTarget.ts",
         "docs/social/policy.md"
       ],
       "tests": [
@@ -33131,25 +33137,27 @@
         "scripts/social/ApiContractSpec.hs",
         "tdf-hq-ui/src/api/socialV2.test.ts",
         "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
+        "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.test.ts",
         ".github/workflows/event-operations-formal.yml"
       ],
       "formalModels": [],
-      "verification": "TESTED on PostgreSQL 16 (real social foundation, read-model, profile-read and block-revocation migrations plus this migration applied twice, other tables reduced to the columns read): 35 checks covering the default, immediate follow of a public profile, request on a private one, approval only by the owner, rejection, withdrawal, removal, existing followers kept, feed and profile fields before and after approval, a private author in a club followed through the artist, block and closure clearing requests through the function and through a direct write, the privacy flag in Discover, going public, and the artist rule. TESTED once by hand on 2026-12-31: the whole migration manifest including this migration applied to the production schema fixture, followed by a follow, approve and block sequence. TESTED (Jest): client contract and the community page. The Haskell changes were not compiled locally. No model of the transitions exists.",
-      "evidence": "scripts/test-social-private-profiles-postgres.sh output; Jest runs of socialV2.test.ts and SocialWorkspace.test.tsx.",
+      "verification": "TESTED on PostgreSQL 16 (real social foundation, read-model, profile-read and block-revocation migrations plus this migration applied twice, other tables reduced to the columns read): 58 checks covering the default, immediate follow of a public profile, request on a private one, approval only by the owner, rejection, withdrawal, removal, existing followers kept, feed and profile fields before and after approval, a private author in a club followed through the artist, block and closure clearing requests through the function and through a direct write, the privacy flag in Discover, going public, the artist rule, the inbox notices and their removal, the listener chart, the neighbourhood map, and a follow overlapping a change of privacy in two sessions, in both orders. TESTED once by hand on 2026-12-31: the whole migration manifest including this migration applied to the production schema fixture, followed by a follow, approve and block sequence. TESTED (Jest): client contract, the community page, the map wording and the notice destination on web. The mobile screens are in TDF-mobile #328 on current mobile main, with their own Jest tests; the commit pinned here carries only the generated files. The server compiled and its tests passed in CI. No model of the transitions exists.",
+      "evidence": "scripts/test-social-private-profiles-postgres.sh output; Jest runs of socialV2.test.ts, SocialWorkspace.test.tsx, MusicNeighborhood.test.tsx and notificationTarget.test.ts on web.",
       "critical": true,
       "status": "specified and implemented",
-      "confidence": "Good for the SQL rules on the tested cases. Not proved. Concurrency rests on the lock order of the existing functions and was not exercised with concurrent sessions.",
+      "confidence": "Good for the SQL rules on the tested cases, including one overlap of a follow with a privacy change in each order. Not proved.",
       "ambiguity": [
         "No formal model; the invariants are enforced by a trigger and tested, not proved.",
-        "No concurrent test of follow against a privacy change or of approval against withdrawal.",
-        "The event-activity rule is in a Haskell handler with no automated test of its own.",
-        "Surfaces not covered are listed in the contract and must be settled before the canonical graph is switched on for users.",
-        "The owner learns of a request only by opening the community page; there is no notification.",
-        "Mobile has no screen for this."
+        "Approval against withdrawal is serialized by the same locks but has no two-session test.",
+        "The event-activity rule is in a Haskell handler with no automated test of its own; the predicate it calls is tested.",
+        "The two notices reach the in-app inbox only; there is no push or email.",
+        "A private person's post in an artist's club stays visible to the club: decided by the implementer, to be confirmed by the owner.",
+        "The mobile screens are not at the pinned mobile commit; they are in TDF-mobile #328 and were not tried on a device."
       ],
       "conformance": {
         "classification": "PARTIAL",
-        "reason": "Rules tested on the SQL and the web client; handler compilation, the event-activity rule, concurrency and the surfaces listed as not covered are not established."
+        "reason": "Rules tested on the SQL and the web client; the mobile screens are tested in their own repository. The event-activity handler rule has no test of its own, and the transitions are not modelled."
       },
       "historicalStatus": "new"
     },

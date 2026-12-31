@@ -25,7 +25,13 @@ Decided by the implementer and reported to the owner, not asked beforehand:
 - A mutual connection (both consents) reads the whole profile, like an approved
   follower.
 - A private person's posts in an artist's club do not appear in the feed of someone
-  who follows only the artist. The club page itself is not changed.
+  who follows only the artist.
+- Inside the club they stay visible to the club. A post in an artist's club is
+  addressed to that club, not to the author's followers; hiding it there would
+  break the club's conversations. The author shows there with name and photo, which
+  a private profile shows to everyone.
+- Notices carry no name, like chat notices: "Nueva solicitud para seguirte" and
+  "Solicitud aprobada". The names are on the list the notice opens.
 
 ## State
 
@@ -75,11 +81,57 @@ Closing social participation clears follows and requests in both directions.
 - **Event activity** (`GET /social-events/profiles/{partyId}/rsvp-feed` and
   `GET /social-events/directory-profiles/{slug}/rsvp-feed`): the previous rule and `open(viewer, target)`. On a database
   without this migration the previous rule stands alone.
+- **Neighbourhood map** (`GET /social/v2/neighborhood`): the previous rule, and a
+  follow that starts or ends at a private profile is drawn, and counted as shared,
+  only for a viewer with `open(viewer, that profile)`. The sharing switch of both
+  ends still applies. Each item carries `private` and `followRequested`.
+- **Listener chart**: a private owner's shared chart is returned to the owner and to
+  viewers with `open(viewer, owner)`. A signed-out viewer reads the chart of a
+  public owner only.
 - **Own state** (`GET /social/v2/me`): `private`, `privateAllowed` and up to 50
   `followRequests`, oldest first. Every relationship state, including those in
   `GET /social/v2/discover`, carries `followRequested`, `followRequestIncoming`,
   `followedBy` and `private` (the target is private), so a client can tell a
   follow that is immediate from one that needs approval.
+
+## Notices
+
+A trigger after every write of the pair row keeps the inbox (`notification`) in step
+with the requests, whoever writes the row:
+
+| Change | Notice |
+|---|---|
+| A request starts waiting | To the owner: type `social.follow.request`, target `social_follow_request` with the requester's id. Opens the request list. |
+| A waiting request becomes a follow (approval, or the profile going public) | To the follower: type `social.follow.approved`, target `party_profile` with the owner's id. The owner's request notice is removed. |
+| A request is withdrawn, rejected, blocked or closed | The owner's request notice is removed. Nobody is told. |
+| An approved follow ends | The follower's approval notice is removed. |
+
+In-app inbox only: no push and no email.
+
+## Other follow surfaces
+
+- **The older "friends" follow** (`party_follow`). Its writers answer 410 for every
+  pair once the canonical graph has been activated (`social_v2_dm_required` reads the
+  activation latch), and privacy can be chosen only while that graph is enabled. So a
+  private profile cannot receive an older follow. Rows written before activation
+  stay as history; they grant no read of a private profile: the feed and profile
+  reads do not use them, and event activity also requires `open(viewer, target)`.
+- **Follower lists of another person.** No endpoint returns them: `/social/followers`,
+  `/social/following` and `/social/friends` are the caller's own lists. The count
+  suggestions of the older graph stop at activation. Discover gives no reason drawn
+  from who follows whom. The one surface that drew other people's follows was the
+  neighbourhood map, covered above.
+
+## Clients
+
+- Web community page: privacy switch, request list with approve and reject, request
+  wording on Discover and on the neighbourhood map.
+- Mobile (TDF-mobile #328, on current mobile main): the community tab has the
+  privacy switch, the request list with approve and reject, and the request, cancel,
+  approve, reject and remove actions; the one-tap follow reports a request; the
+  neighbourhood map has the request wording; a request notice opens the community
+  tab. The mobile commit pinned by this repository is far behind mobile main and
+  carries only the generated API types and notification routing.
 
 ## Compatibility
 
@@ -87,27 +139,19 @@ Additive. The four-argument `social_v2_preferences` is kept and never changes th
 privacy choice, so a server released before this change keeps working after the
 migration. A server with this change on a database without the migration works for
 every request that does not send `private`. New response fields are optional in the
-contract. Mobile has no canonical social screens and is not changed.
+contract.
 
 ## Not covered
 
-Before the canonical graph is switched on for users, these still need the same rule
-or an explicit decision (see `docs/social/policy.md`, "Do not activate new privacy
-controls until…"):
-
-- Follower and following lists of another person, and mutual counts in suggestions.
-- The club page, where a private member's posts stay visible to the club.
-- The music neighbourhood map and the listener chart, which have their own sharing
-  switches.
-- Notifications to the owner when a request arrives and to the follower when it is
-  approved. Requests are shown on the community page only.
-- The older "friends" follow, which has no approval step. After activation the
-  canonical pair governs and that writer is retired (410) for governed pairs.
-- Mobile screens.
+- Push or email for the two notices. They reach the in-app inbox only.
+- The mobile screens were tested with Jest and not tried on a device.
+- The event-activity rule is wired in the server handler and has no automated test
+  of its own. The predicate it calls is tested here.
 
 ## Verification
 
 `scripts/test-social-private-profiles-sql.py` applies the real foundation,
 read-model, profile-read and block-revocation migrations and this migration (twice)
 on PostgreSQL 16, with the other tables reduced to the columns read, and checks
-each rule above. Tested, not proved: there is no model of these transitions.
+each rule above, the notices, the chart, the map, and a follow that overlaps a
+change of privacy in two sessions. Tested, not proved: there is no model of these transitions.

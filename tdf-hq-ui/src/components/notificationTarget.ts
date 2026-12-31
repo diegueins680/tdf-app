@@ -16,6 +16,8 @@ export function notificationTargetPath(notification: NotificationDTO): string | 
     case 'interaction_comment': return key ? `/conversacion/comment/${key}` : null;
     case 'chat_thread': return activity ? `/chat?threadId=${activity}` : null;
     case 'party_profile': return id ? `/perfil/${id}` : null;
+    // Requests to follow a private profile are answered from one list.
+    case 'social_follow_request': return id ? '/social' : null;
     case 'feature_access_request': return id ? `/solicitudes-acceso?request=${id}` : null;
     case 'event_memories': return id && key ? `/social/eventos/${id}?compose=1&invitation=${key}#momentos` : null;
     case 'event_logistics': return id ? `/social/eventos/${id}/logistica${activity ? `?activity=${activity}` : ''}` : null;
@@ -47,6 +49,7 @@ export function notificationTargetPath(notification: NotificationDTO): string | 
 export function notificationFallbackPath(notification: NotificationDTO): string {
   const kind = notification.nTargetType;
   if (kind === 'chat_thread') return '/chat';
+  if (kind === 'social_follow_request') return '/social';
   if (kind === 'feature_access_request') return '/solicitudes-acceso';
   if (kind?.startsWith('directory_')) return '/mis-clasificados';
   if (kind === 'internal_feedback_report') return '/feedback/interno';

@@ -32,3 +32,12 @@ test('explores with the keyboard and follows the selected musician', async () =>
     else Reflect.deleteProperty(crypto,'randomUUID');
   }
 });
+
+test('says when a follow needs approval and when the request is already waiting', async () => {
+  const {followLabel} = await import('../../api/musicNeighborhood');
+  const open = node(4, 'Mar', false);
+  expect(followLabel(open, 'Mar')).toBe('Seguir Mar');
+  expect(followLabel({...open, private: true}, 'Mar')).toBe('Solicitar seguir a Mar');
+  expect(followLabel({...open, private: true, followRequested: true}, 'Mar')).toBe('Solicitud enviada a Mar');
+  expect(followLabel({...open, private: true, following: true}, 'Mar')).toBe('Siguiendo Mar');
+});
