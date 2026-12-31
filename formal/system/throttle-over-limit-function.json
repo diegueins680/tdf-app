@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Auth/Throttle.hs": "32444975e77373416fec2c1c379e5975713cc0857123d82930752bca5b0ef43f"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001",
+      "category": "source-derived-throttleoverlimit-SMT",
+      "implementation": "TDF.Auth.Throttle.authThrottleOverLimit, TDF.Auth.Throttle.authThrottleLimit",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The scope ranges over the three constructors of AuthThrottleScope and the count over every signed 64-bit value; authThrottleLimit is read from its own definition.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when an attempt is consumed and what the client is told are not covered.",
+      "id": "over-beyond-the-limit",
+      "claim": "authThrottleOverLimit holds exactly when the consumed attempts exceed the limit of the scope."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-THROTTLE-OVER-LIMIT-FUNCTION-001",
+      "category": "source-derived-throttleoverlimit-SMT",
+      "implementation": "TDF.Auth.Throttle.authThrottleOverLimit, TDF.Auth.Throttle.authThrottleLimit",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The scope ranges over the three constructors of AuthThrottleScope and the count over every signed 64-bit value; authThrottleLimit is read from its own definition.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when an attempt is consumed and what the client is told are not covered.",
+      "id": "limit-itself-served",
+      "claim": "Five or fewer consumed attempts are never over the limit."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Auth/Throttle.hs",
+      "reviewedAgainst": "6ce766b5d",
+      "currentSha256": "32444975e77373416fec2c1c379e5975713cc0857123d82930752bca5b0ef43f",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

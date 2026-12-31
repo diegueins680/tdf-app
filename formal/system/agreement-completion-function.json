@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMPLETION-FUNCTION-001",
+      "category": "source-derived-agreementcompletion-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCompletionTarget, agreementParticipantCancelAllowed",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of agreementCompletionTarget, the body of agreementParticipantCancelAllowed and the constructors of AgreementStatus are read from the pinned source and lowered by the restricted expression translator; a status is the position of its constructor and the balance a 64-bit integer",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit",
+        "Standard Prelude semantics for &&, not, > and guard selection",
+        "Both flags range over both truth values and the balance over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; who may request the transition, how the settlement flag, the paid deposit and the balance are read from stored rows, and the agreement transition relation are not covered.",
+      "id": "completion-waits-for-balance",
+      "claim": "When the agreement is settled on the platform and a positive balance is owed, agreementCompletionTarget returns the balance-due state."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMPLETION-FUNCTION-001",
+      "category": "source-derived-agreementcompletion-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCompletionTarget, agreementParticipantCancelAllowed",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of agreementCompletionTarget, the body of agreementParticipantCancelAllowed and the constructors of AgreementStatus are read from the pinned source and lowered by the restricted expression translator; a status is the position of its constructor and the balance a 64-bit integer",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit",
+        "Standard Prelude semantics for &&, not, > and guard selection",
+        "Both flags range over both truth values and the balance over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; who may request the transition, how the settlement flag, the paid deposit and the balance are read from stored rows, and the agreement transition relation are not covered.",
+      "id": "completion-completes-otherwise",
+      "claim": "In every other case agreementCompletionTarget returns the completed state."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-AGREEMENT-COMPLETION-FUNCTION-001",
+      "category": "source-derived-agreementcompletion-SMT",
+      "implementation": "TDF.Directory.Policy.agreementCompletionTarget, agreementParticipantCancelAllowed",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of agreementCompletionTarget, the body of agreementParticipantCancelAllowed and the constructors of AgreementStatus are read from the pinned source and lowered by the restricted expression translator; a status is the position of its constructor and the balance a 64-bit integer",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit",
+        "Standard Prelude semantics for &&, not, > and guard selection",
+        "Both flags range over both truth values and the balance over the whole signed 64-bit domain",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; who may request the transition, how the settlement flag, the paid deposit and the balance are read from stored rows, and the agreement transition relation are not covered.",
+      "id": "cancel-rule",
+      "claim": "agreementParticipantCancelAllowed holds exactly when the agreement is not settled on the platform or its deposit has not been paid."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "dedd5862c",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "The module defines no operator and shadows no Prelude name; it imports Int64 from Data.Int and hides nothing. AgreementStatus has eight constructors without fields. Each function has one clause; their callers are the agreement status handler, which passes a missing balance as 0.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definition before the pin is updated."
+    }
+  ]
+}

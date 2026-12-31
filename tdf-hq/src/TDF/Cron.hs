@@ -99,7 +99,8 @@ import           TDF.Services.InstagramMessaging (sendInstagramText)
 import           TDF.Services.FacebookMessaging (sendFacebookText)
 import           TDF.Services.InstagramSync (InstagramMedia(..), fetchUserMedia)
 import           TDF.Services.EventDiscovery
-  ( DiscoverySyncStats(..)
+  ( DiscoveryInventory(..)
+  , DiscoverySyncStats(..)
   , DiscoveredEvent(..)
   , DiscoveredVenue(..)
   , EventDiscoveryCity(..)
@@ -765,10 +766,10 @@ runEventDiscoveryOnce Env{..} = do
             fetched <- fetchAndSyncSource now cities source
             case fetched of
               Left errText -> pure (Left errText)
-              Right (processedCities, events, totals) -> do
+              Right (processedCities, inventory, totals) -> do
                 completedAt <- getCurrentTime
                 completeEventDiscoverySourceRun envPool sourceKey handle completedAt
-                  provider processedCities (map discoveredEventExternalId events) totals
+                  provider processedCities inventory totals
                 pure (Right totals)
           finishedAt <- getCurrentTime
           case outcome of
@@ -805,27 +806,27 @@ runEventDiscoveryOnce Env{..} = do
           "ticketmaster" ->
             case ticketmasterApiKey envConfig of
               Nothing -> pure (Left "TICKETMASTER_API_KEY is not configured")
-              Just apiKey -> fetchTicketmasterCities apiKey cities
+              Just apiKey -> targeted (fetchTicketmasterCities apiKey cities)
           "buenplan" -> do
             result <- fetchBuenPlanEvents envConfig cities now
             pure $
               case result of
                 Left err -> Left err
-                Right events ->
-                  Right
-                    ( filter ((== "EC") . eventDiscoveryCityCountryCode) cities
-                    , events
-                    )
-          "ical" -> fetchConfiguredFeed "ical"
-          "json" -> fetchConfiguredFeed "json"
-          "jsonld" -> fetchLinkedDataSource
+                Right (events, sales) ->
+                  Right (filter ((== "EC") . eventDiscoveryCityCountryCode) cities, events, sales)
+          "ical" -> targeted (fetchConfiguredFeed "ical")
+          "json" -> targeted (fetchConfiguredFeed "json")
+          "jsonld" -> targeted (fetchLinkedDataSource)
           _ -> pure (Left "Unsupported event discovery source type")
       case fetched of
         Left err -> pure (Left err)
-        Right (processedCities, events) -> do
+        Right (processedCities, events, sales) -> do
           totals <- foldM (syncOne now) zeroDiscoverySyncStats events
-          pure (Right (processedCities, events, totals))
+          let inventory = DiscoveryInventory (map discoveredEventExternalId events) sales
+          pure (Right (processedCities, inventory, totals))
       where
+        targeted = fmap (fmap (\(targets, events) -> (targets, events, Nothing)))
+
         fetchTicketmasterCities apiKey requestedCities = do
           (processedCities, events, errors) <-
             foldM

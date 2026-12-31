@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-OFFER-AMOUNT-FUNCTION-001",
+      "category": "source-derived-offeramount-SMT",
+      "implementation": "TDF.Directory.Policy.offerAmountAcceptable",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three clauses of offerAmountAcceptable and the constructors of PriceMode are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; a Maybe Int64 is a presence flag with a 64-bit integer, and a price mode is the position of its constructor",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit",
+        "Standard Prelude semantics for ==, /=, >=, && and for first-match clause selection",
+        "The derived Eq instances of PriceMode and Maybe Int64 are structural",
+        "The price mode is one of the three constructors; the reference and the offered amount are each absent or any signed 64-bit number",
+        "For accepted-amount-bounds the reference is absent or not negative",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the currency comparison made beside the call, the stored reference price, its database constraints and the handlers that call the function are not covered.",
+      "id": "fixed-exact",
+      "claim": "For a fixed price, offerAmountAcceptable holds exactly when a reference amount exists and the offer carries that same amount."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-OFFER-AMOUNT-FUNCTION-001",
+      "category": "source-derived-offeramount-SMT",
+      "implementation": "TDF.Directory.Policy.offerAmountAcceptable",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three clauses of offerAmountAcceptable and the constructors of PriceMode are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; a Maybe Int64 is a presence flag with a 64-bit integer, and a price mode is the position of its constructor",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit",
+        "Standard Prelude semantics for ==, /=, >=, && and for first-match clause selection",
+        "The derived Eq instances of PriceMode and Maybe Int64 are structural",
+        "The price mode is one of the three constructors; the reference and the offered amount are each absent or any signed 64-bit number",
+        "For accepted-amount-bounds the reference is absent or not negative",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the currency comparison made beside the call, the stored reference price, its database constraints and the handlers that call the function are not covered.",
+      "id": "negotiable-non-negative",
+      "claim": "For an open or suggested price, offerAmountAcceptable holds exactly when the offer carries no amount or an amount that is not negative, whatever the reference."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-OFFER-AMOUNT-FUNCTION-001",
+      "category": "source-derived-offeramount-SMT",
+      "implementation": "TDF.Directory.Policy.offerAmountAcceptable",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The three clauses of offerAmountAcceptable and the constructors of PriceMode are read from the pinned source. The restricted expression translator matches the clause patterns in source order, checks that they cover every case and lowers each body; a Maybe Int64 is a presence flag with a 64-bit integer, and a price mode is the position of its constructor",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit",
+        "Standard Prelude semantics for ==, /=, >=, && and for first-match clause selection",
+        "The derived Eq instances of PriceMode and Maybe Int64 are structural",
+        "The price mode is one of the three constructors; the reference and the offered amount are each absent or any signed 64-bit number",
+        "For accepted-amount-bounds the reference is absent or not negative",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the currency comparison made beside the call, the stored reference price, its database constraints and the handlers that call the function are not covered.",
+      "id": "accepted-amount-bounds",
+      "claim": "When the reference is absent or not negative, no accepted offer carries a negative amount."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "dedd5862c",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "The module defines no operator and shadows no Prelude name; it imports Int64 from Data.Int and hides nothing. PriceMode has three constructors without fields and derives Eq. offerAmountAcceptable has three clauses directly after its signature; its only caller is the offer creation handler, which also compares currencies for a fixed price.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definition before the pin is updated."
+    }
+  ]
+}

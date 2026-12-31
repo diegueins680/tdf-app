@@ -162,6 +162,49 @@ export interface MerchOrderExportRow {
   sellerNetMinor?: number;
 }
 
+/**
+ * What a seller with the finance permission reads about an order's processor
+ * cost. Null when the server did not send it (no finance permission).
+ */
+/**
+ * The value of a `datetime-local` input for an instant, in the browser's own
+ * time zone: a form reads the field back as local time when it is sent.
+ */
+export const localDateTimeInputValue = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+/**
+ * Where a "when was it paid" field starts: this minute, unless that would fall
+ * before the moment it must not precede (the refund request, the settlement
+ * approval). The field shows whole minutes, so within that first minute it
+ * starts at the next whole minute after that moment instead.
+ */
+export const localDateTimeInputDefault = (now: Date, notBefore?: string | null) => {
+  const minute = 60_000;
+  const thisMinute = Math.floor(now.getTime() / minute) * minute;
+  const earliest = notBefore ? Date.parse(notBefore) : Number.NaN;
+  const start = Number.isFinite(earliest) && thisMinute < earliest ? Math.ceil(earliest / minute) * minute : thisMinute;
+  return localDateTimeInputValue(new Date(start));
+};
+
+export const merchSellerProcessorFeeLine = (
+  order: { currency: string; processorFeeMinor?: number | null; processorFeeStatus?: string | null; sellerNetMinor?: number | null },
+  language: 'es' | 'en',
+): string | null => {
+  if (!order.processorFeeStatus) return null;
+  const en = language === 'en';
+  if (order.processorFeeStatus === 'unknown' || order.processorFeeMinor == null) {
+    return en
+      ? 'Processor cost: not recorded yet. It is deducted from your net once known, before this order is settled.'
+      : 'Costo del procesador: aún sin registrar. Se descuenta de tu neto cuando se conozca, antes de liquidar este pedido.';
+  }
+  const net = order.sellerNetMinor == null ? '' : ` · ${en ? 'Your net' : 'Tu neto'}: ${formatMerchMoney(order.sellerNetMinor, order.currency)}`;
+  if (order.processorFeeStatus === 'no_fee') {
+    return `${en ? 'Processor cost: none (bank transfer)' : 'Costo del procesador: ninguno (transferencia bancaria)'}${net}`;
+  }
+  return `${en ? 'Processor cost' : 'Costo del procesador'}: ${formatMerchMoney(order.processorFeeMinor, order.currency)}${net}`;
+};
+
 export const buildMerchOrdersCsv = (
   orders: MerchOrderExportRow[],
   language: 'es' | 'en',

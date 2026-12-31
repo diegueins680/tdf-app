@@ -7,6 +7,7 @@ import qualified Data.Aeson.KeyMap as KM
 import qualified Data.Text.Encoding as TE
 import qualified Data.ByteString.Lazy as BL
 import qualified Data.ByteString.Lazy.Char8 as BL8
+import Control.Exception (bracket)
 import Control.Monad (forM_)
 import Control.Monad.Logger (runNoLoggingT)
 import Data.Pool (destroyAllResources)
@@ -26,6 +27,7 @@ import TDF.Services.EventDiscovery
   ( DiscoveredArtist(..)
   , DiscoveredEvent(..)
   , DiscoveredVenue(..)
+  , DiscoveryInventory(..)
   , DiscoverySyncStats(..)
   , EventDiscoveryCity(..)
   , eventDiscoveryDailySlot
@@ -35,6 +37,8 @@ import TDF.Services.EventDiscovery
   , beginEventDiscoveryRun
   , buildTicketmasterRequestUrl
   , countImportedDiscoveryEvents
+  , completeEventDiscoverySourceRun
+  , decodeBuenPlanPage
   , decodeBuenPlanResponse
   , discoveredEventFitsPilotLimit
   , normalizeTicketmasterResponse
@@ -541,6 +545,95 @@ spec = do
               (addUTCTime (90 * 86400) now)
               buenPlanExpiredFixture
       result `shouldBe` Right []
+
+  describe "individually approved research sales" $ around withResearchSale $ do
+    it "keeps an exact sale through repeated draft refreshes without replacing edits" $
+      \(pool, event, key) -> do
+        runSqlPool (update key [Social.SocialEventTitle =. "Reviewed show"]) pool
+        forM_ [5, 10] $ \minute -> do
+          let now = fixtureTime 10 minute
+          _ <- syncDiscoveredEventDraft pool now event
+          _ <- reconcileProviderEvents pool now "buenplan" [saleQuito] ["bp-quito"]
+          _ <- reconcileImportedEvents pool now [saleQuito]
+          expectSale pool key True "on_sale" 0
+          Just stored <- runSqlPool (get key) pool
+          Social.socialEventTitle stored `shouldBe` "Reviewed show"
+
+    forM_ [("beyond the lookahead", [saleQuito]), ("outside subscribed cities", [saleCuenca])] $
+      \(reason, cities) ->
+        it ("uses national sale evidence " <> reason <> " and honors real omissions") $
+          \(pool, _, key) -> do
+            let run minute body = do
+                  let now = fixtureTime 10 minute
+                  _ <- reconcileImportedEvents pool now cities
+                  Right (_, [], sales) <- pure (decodeBuenPlanPage "USD" cities now
+                    (addUTCTime 86400 now) body)
+                  Just (Entity source _) <- runSqlPool
+                    (getBy (Social.UniqueEventDiscoverySource "buenplan")) pool
+                  Just handle <- beginEventDiscoveryRun pool "buenplan" now now
+                  completeEventDiscoverySourceRun pool source handle now "buenplan" cities
+                    (DiscoveryInventory [] (Just sales)) (DiscoverySyncStats 0 0 0 0 0)
+                emptyPage = "{\"data\":[],\"meta\":{\"pageCount\":1}}"
+            run 5 emptyPage
+            expectSale pool key True "on_sale" 1
+            forM_ [10, 15] $ \minute -> do
+              run minute buenPlanFixture
+              expectSale pool key True "on_sale" 0
+            run 20 emptyPage
+            expectSale pool key True "on_sale" 1
+            run 25 emptyPage
+            expectSale pool key False "missing" 2
+
+    forM_ [ ("a stale revision", "UPDATE event_research_candidate SET content_hash='changed'")
+          , ("a pilot-only receipt", "UPDATE event_research_change SET after_value='{}'")
+          , ("another event", "UPDATE event_research_change SET event_id=99")
+          , ("another source", "UPDATE event_research_candidate SET provider='other'")
+          , ("a discarded candidate",
+             "UPDATE event_research_candidate SET review_state='discarded'")
+          ] $ \(reason, mutation) ->
+      it ("rejects " <> reason) $ \(pool, event, key) -> do
+        runSqlPool (rawExecute mutation []) pool
+        _ <- syncDiscoveredEventDraft pool (fixtureTime 10 5) event
+        _ <- reconcileImportedEvents pool (fixtureTime 10 6) []
+        expectSale pool key False "draft:on_sale" 0
+
+    forM_ ["cancelled", "postponed", "removed", "announced"] $ \status ->
+      it ("does not mask a draft status change to " <> T.unpack status) $ \(pool, event, key) -> do
+        _ <- syncDiscoveredEventDraft pool (fixtureTime 10 5) event{discoveredEventStatus=status}
+        _ <- reconcileImportedEvents pool (fixtureTime 10 6) [saleQuito]
+        expectSale pool key False ("draft:" <> status) 0
+
+    it "does not transfer approval to another performance" $ \(pool, event, key) -> do
+      _ <- syncDiscoveredEventDraft pool (fixtureTime 10 5)
+        event{discoveredEventStart=addUTCTime 86400 (discoveredEventStart event)}
+      _ <- reconcileImportedEvents pool (fixtureTime 10 6) [saleQuito]
+      expectSale pool key False "draft:on_sale" 0
+
+    it "does not transfer approval to a changed purchase link" $ \(pool, event, key) -> do
+      _ <- syncDiscoveredEventDraft pool (fixtureTime 10 5)
+        event{discoveredEventTicketUrl=Just "https://www.buenplan.com.ec/event/replacement"}
+      _ <- reconcileImportedEvents pool (fixtureTime 10 6) [saleQuito]
+      expectSale pool key False "draft:on_sale" 0
+
+    forM_ ["suppressed", "materialization_draft:on_sale"] $ \status ->
+      it ("preserves a " <> T.unpack status <> " reference") $ \(pool, event, key) -> do
+        runSqlPool (rawExecute "UPDATE external_event_ref SET source_status=?"
+          [toPersistValue status]) pool
+        _ <- syncDiscoveredEventDraft pool (fixtureTime 10 5) event
+        _ <- reconcileImportedEvents pool (fixtureTime 10 6) [saleQuito]
+        expectSale pool key False status 0
+
+    it "does not restore a manually hidden sale" $ \(pool, event, key) -> do
+      runSqlPool (update key [Social.SocialEventMetadata =. Just "{\"isPublic\":false}"]) pool
+      _ <- syncDiscoveredEventDraft pool (fixtureTime 10 5) event
+      _ <- reconcileImportedEvents pool (fixtureTime 10 6) [saleQuito]
+      expectSale pool key False "draft:on_sale" 0
+
+    it "still expires an approved event" $ \(pool, event, key) -> do
+      let end = addUTCTime 3600 (discoveredEventStart event)
+      runSqlPool (update key [Social.SocialEventEndTime =. Just end]) pool
+      _ <- reconcileImportedEvents pool (addUTCTime 1 end) []
+      expectSale pool key False "on_sale" 0
 
   describe "event publication validation" $ do
     it "requires verified lineup and sale URL even after source approval" $ do
@@ -1387,6 +1480,46 @@ spec = do
       retriedClaim <- beginEventDiscoveryRun pool "ticketmaster" nextSlot now
       isJust retriedClaim `shouldBe` True
 
+saleQuito, saleCuenca :: EventDiscoveryCity
+saleQuito = EventDiscoveryCity "Quito" "EC" (Just "America/Guayaquil")
+saleCuenca = EventDiscoveryCity "Cuenca" "EC" (Just "America/Guayaquil")
+
+withResearchSale :: ((ConnectionPool, DiscoveredEvent, Social.SocialEventId) -> IO ()) -> IO ()
+withResearchSale action =
+  bracket (runNoLoggingT (createSqlitePool ":memory:" 1)) destroyAllResources $ \pool -> do
+    let now = fixtureTime 10 0
+    runSqlPool initializeEventDiscoverySchema pool
+    Right [sale] <- pure (decodeBuenPlanResponse "USD" [saleQuito] now
+      (addUTCTime (90 * 86400) now) buenPlanFixture)
+    let event = sale{discoveredEventType="festival"}
+    _ <- syncDiscoveredEvent pool now event
+    Just (Entity _ ref) <- runSqlPool
+      (getBy (Social.UniqueExternalEventRef "buenplan" "bp-quito")) pool
+    let key = Social.externalEventRefEventId ref
+    runSqlPool (do
+      rawExecute "INSERT INTO event_discovery_source(source_key,name,source_type) \
+        \VALUES ('buenplan','Buen Plan','buenplan')" []
+      rawExecute "INSERT INTO event_research_candidate \
+        \SELECT 1,provider,external_id,event_id,'draft','high',start_time,source_url,NULL,'rev' \
+        \FROM external_event_ref JOIN social_event ON social_event.id=event_id" []
+      rawExecute "INSERT INTO event_research_change \
+        \VALUES (1,?,'bp-quito','materialized','published',?)"
+        [ toPersistValue key
+        , toPersistValue ("{\"publicationApprovedByPartyId\":\"42\",\
+            \\"erCandidateContentHash\":\"rev\"}" :: T.Text)
+        ]) pool
+    action (pool, event, key)
+
+expectSale :: ConnectionPool -> Social.SocialEventId -> Bool -> T.Text -> Int -> Expectation
+expectSale pool key visible status misses = do
+  Just (Entity _ ref) <- runSqlPool
+    (getBy (Social.UniqueExternalEventRef "buenplan" "bp-quito")) pool
+  Social.externalEventRefSourceStatus ref `shouldBe` status
+  Social.externalEventRefMissingRuns ref `shouldBe` misses
+  Just stored <- runSqlPool (get key) pool
+  Just (Object fields) <- pure (Social.socialEventMetadata stored >>= decodeStrict' . TE.encodeUtf8)
+  KM.lookup "isPublic" fields `shouldBe` Just (Bool visible)
+
 fixtureTime :: Integer -> Integer -> UTCTime
 fixtureTime hour minute =
   UTCTime
@@ -1451,6 +1584,11 @@ ticketmasterFixtureWithStatus sourceStatus =
 
 initializeEventDiscoverySchema :: SqlPersistT IO ()
 initializeEventDiscoverySchema = do
+  rawExecute "CREATE TABLE event_research_candidate (id INTEGER, provider TEXT, \
+    \external_id TEXT, event_id INTEGER, review_state TEXT, confidence TEXT, start_time TIMESTAMP, \
+    \source_url TEXT, purchase_url TEXT, content_hash TEXT)" []
+  rawExecute "CREATE TABLE event_research_change (candidate_id INTEGER, event_id INTEGER, \
+    \external_id TEXT, action TEXT, result TEXT, after_value TEXT)" []
   rawExecute
     "CREATE TABLE workflow_definition (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, active BOOLEAN NOT NULL)"
     []

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Social/DiscoverAffinity.hs": "d37a547b6e260debb2de3082325a7d07f969798164baba708c24b484f3f33000"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001",
+      "category": "source-derived-discoverevidenceunits-SMT",
+      "implementation": "TDF.Social.DiscoverAffinity.evidenceUnits, TDF.Social.DiscoverAffinity.interactionCap, TDF.Social.DiscoverAffinity.replyWeight",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The cap and the reply weight are read from their own definitions. The counts range over every signed 64-bit value with wrapping arithmetic; the claims about the sum assume counts between minus and plus one thousand million.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "For capped-weighted-sum and unit-bounds both counts are between -10^9 and 10^9",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how reactions and replies are counted, the window and how units order candidates are not covered.",
+      "id": "cap-and-weight",
+      "claim": "The cap is 20 units and a reply weighs 2."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001",
+      "category": "source-derived-discoverevidenceunits-SMT",
+      "implementation": "TDF.Social.DiscoverAffinity.evidenceUnits, TDF.Social.DiscoverAffinity.interactionCap, TDF.Social.DiscoverAffinity.replyWeight",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The cap and the reply weight are read from their own definitions. The counts range over every signed 64-bit value with wrapping arithmetic; the claims about the sum assume counts between minus and plus one thousand million.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "For capped-weighted-sum and unit-bounds both counts are between -10^9 and 10^9",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how reactions and replies are counted, the window and how units order candidates are not covered.",
+      "id": "capped-weighted-sum",
+      "claim": "For counts up to one thousand million, evidenceUnits is the reactions plus twice the replies, negative counts ignored, capped at 20."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "SOCIAL-DISCOVER-EVIDENCE-UNITS-FUNCTION-001",
+      "category": "source-derived-discoverevidenceunits-SMT",
+      "implementation": "TDF.Social.DiscoverAffinity.evidenceUnits, TDF.Social.DiscoverAffinity.interactionCap, TDF.Social.DiscoverAffinity.replyWeight",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The cap and the reply weight are read from their own definitions. The counts range over every signed 64-bit value with wrapping arithmetic; the claims about the sum assume counts between minus and plus one thousand million.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "For capped-weighted-sum and unit-bounds both counts are between -10^9 and 10^9",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how reactions and replies are counted, the window and how units order candidates are not covered.",
+      "id": "unit-bounds",
+      "claim": "For the same counts the result is between 0 and 20."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
+      "reviewedAgainst": "5def54821",
+      "currentSha256": "d37a547b6e260debb2de3082325a7d07f969798164baba708c24b484f3f33000",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

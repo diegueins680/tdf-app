@@ -19,7 +19,10 @@ async function main() {
     excludedFiles = Array.isArray(parsed) ? parsed : [];
   }
 
-  const idea = await discoverImprovementIdea(process.cwd(), { excludedFiles });
+  const idea = await discoverImprovementIdea(process.cwd(), {
+    excludedFiles,
+    learningStatePath: process.env.CONTINUOUS_LOOP_LEARNING_STATE_FILE ?? '',
+  });
   if (values.json) {
     console.log(JSON.stringify(idea, null, 2));
     return;

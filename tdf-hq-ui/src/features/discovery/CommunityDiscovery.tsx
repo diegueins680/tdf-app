@@ -10,6 +10,7 @@ import { useSurfaceTaxonomyFilters, useTaxonomyFilterOptions } from '../../compo
 import { useProfileCityDefault } from '../../components/taxonomyFilters/useProfileCityDefault';
 import { isArtistPlaceholderImage } from '../../utils/artistFallbacks';
 import ArtistProfileImage from '../../components/ArtistProfileImage';
+import { PeopleSearchResults } from '../../components/people/PeopleSearch';
 import { type DirectorySearchQuery } from '../../api/directory';
 import { directoryResultPath, useDebouncedSearch, useDirectorySearch } from './useDirectorySearch';
 
@@ -22,7 +23,8 @@ const hasPicture = (imageUrl: unknown) => {
 const picturedResultsFirst = <T extends { imageUrl?: unknown }>(items: readonly T[]): T[] =>
   [...items].sort((left, right) => Number(hasPicture(right.imageUrl)) - Number(hasPicture(left.imageUrl)));
 
-export default function CommunityDiscovery() {
+/** `viewerPartyId` adds the accounts that match the search (COMMUNITY-PEOPLE-SEARCH-001). */
+export default function CommunityDiscovery({ viewerPartyId }: { viewerPartyId?: number | null }) {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const [draft, setDraft] = useState(query);
@@ -128,6 +130,7 @@ export default function CommunityDiscovery() {
     {taxonomyOptions.isError && <Alert severity="warning" action={<Button onClick={() => { void taxonomyOptions.refetch(); }}>Reintentar</Button>}>No pudimos cargar los filtros. Puedes seguir buscando por nombre.</Alert>}
     {results.isError && <Alert severity="error" action={<Button onClick={retryResults}>Reintentar</Button>}>No pudimos cargar los perfiles. Intenta de nuevo.</Alert>}
     <Typography role="status" aria-live="polite" mb={2}>{results.isFetching ? 'Buscando perfiles…' : `${total} perfiles · Ordenados por relevancia`}</Typography>
+    <PeopleSearchResults viewerPartyId={viewerPartyId} query={query} heading="Personas en TDF" />
     {!results.isPending && !results.isError && !catchingUp && !items.length && <Alert severity="info">No encontramos perfiles con esta búsqueda. Prueba otro nombre o <Button onClick={clear}>explora todos los perfiles</Button>.</Alert>}
     <Box data-scroll-restoration-pending={results.isPending ? 'true' : undefined} aria-busy={results.isFetching} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
       {items.map((item) => <Card key={`${item.type}:${item.id}`} component="article" variant="outlined">

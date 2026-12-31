@@ -13,7 +13,7 @@ module TDF.Server.MerchBankTransfer
   , reviewTransfer
   ) where
 
-import           Control.Monad (forM_, unless, when)
+import           Control.Monad (forM_, unless, void, when)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, asks)
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -35,6 +35,7 @@ import           TDF.API.Merch (MerchBankTransferEvidenceRequest(..), MerchBankT
 import           TDF.Auth (AuthedUser(..), hasStrictAdminAccess)
 import qualified TDF.CMS.Models as CMS
 import qualified TDF.Commerce.CheckoutStore as Checkout
+import           TDF.Commerce.MerchProcessorFee (recordNoProcessorFee)
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Commerce.ProviderExecutionStore as ProviderExecutionStore
 import           TDF.DB (Env(..))
@@ -338,6 +339,8 @@ reviewTransfer user recordDecision orderId MerchBankTransferReviewRequest{..} = 
                 when paid $ rawExecute
                   "INSERT INTO merch_fulfillment_event(order_id,event_type,actor_party_id,public_note) VALUES(?::uuid,'payment_confirmed',?,'Bank transfer confirmed')"
                   [PersistText orderReference,PersistInt64 reviewerId]
+                -- MKT-MERCH-FEE-001: a transfer to TDF's own account has no processor.
+                when paid $ void (recordNoProcessorFee orderReference "bank_transfer")
                 recordDecision (UUID.fromText storeId)
                   (if paid then "order.bank_transfer_approved" else "order.bank_transfer_rejected")
                   orderReference (object ["evidenceId" .= evidenceId])

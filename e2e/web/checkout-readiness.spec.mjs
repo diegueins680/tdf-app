@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Synthetic transport: no payment, inventory mutation or account request reaches a service.
 for (const locale of ['es', 'en']) {
-  test(`Checkout preserves input and permits retry/cancel without payment readiness (${locale}) @critical`, async ({ page, baseURL }) => {
+  test(`The event page buys tickets through the public ticket page only (${locale}) @critical`, async ({ page, baseURL }) => {
     let intents = 0;
     const origin = new URL(baseURL).origin;
     const preferences = { locale, currency: 'USD', timezone: 'America/Guayaquil' };
@@ -33,6 +33,18 @@ for (const locale of ['es', 'en']) {
         ticketTierName: 'General', ticketTierPriceCents: 500, ticketTierCurrency: 'USD',
         ticketTierQuantityTotal: 100, ticketTierQuantitySold: 0, ticketTierActive: true,
       }] });
+      if (path === '/public/events/9999/tickets') return route.fulfill({ json: {
+        eventId: 9999, title: 'Synthetic Checkout', description: null,
+        startsAt: '2030-12-01T20:00:00Z', endsAt: null, timezone: 'America/Guayaquil',
+        venueName: null, venueAddress: null, checkoutAvailable: true, unavailableReason: null,
+        policy: {
+          policyVersion: 'synthetic-v1', currency: 'USD', buyerFeeBps: 200, organizerFeeBps: 200, taxBps: 0,
+          holdMinutes: 15, termsVersion: 'synthetic-terms-v1', termsSummary: 'Condiciones sintéticas.',
+          refundPolicy: 'Reembolso total.', transferAllowed: true,
+        },
+        tiers: [{ tierId: 9999, code: 'GENERAL', name: 'General', description: null, unitPriceMinor: 500,
+          currency: 'USD', remaining: 100, salesStart: null, salesEnd: null, transfersAllowed: true }],
+      } });
       if (path === '/social-events/stripe/create-payment-intent') {
         intents++;
         return route.fulfill({ status: 503, json: { error: 'Unexpected payment request' } });
@@ -44,25 +56,16 @@ for (const locale of ['es', 'en']) {
     const card = page.getByRole('link', { name: 'Ver evento Synthetic Checkout', exact: true });
     await expect(card).toBeVisible();
     await expect(page.getByText('Invitar', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Comprar con tarjeta' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Comprar entradas' })).toHaveCount(0);
     await expect(page.getByText('Finanzas del evento', { exact: true })).toHaveCount(0);
     await card.click();
     await expect(page).toHaveURL(/\/social\/eventos\/9999$/);
     await expect(page.locator('a[href="/social/eventos?city=Quito"]')).toHaveAccessibleName('Eventos');
-    await page.getByRole('button', { name: 'Comprar con tarjeta' }).click();
-    const dialog = page.getByRole('dialog');
-    const name = dialog.getByLabel(locale === 'es' ? 'Tu nombre' : 'Your Name', { exact: false });
-    await name.fill('Comprador sintético');
-    await dialog.getByLabel(locale === 'es' ? 'Correo electrónico' : 'Email', { exact: false }).fill('buyer@example.test');
-    const next = dialog.getByRole('button', { name: locale === 'es' ? 'Continuar al pago' : 'Continue to Payment', exact: true });
-    await next.click();
-    await expect(dialog.getByRole('alert')).toContainText(locale === 'es' ? 'El pago no está disponible' : 'Payment is unavailable');
+    // A signed-in visitor gets the same purchase flow as everyone else, never the Stripe dialog.
+    await page.getByRole('link', { name: 'Comprar entradas', exact: true }).click();
+    await expect(page).toHaveURL(/\/eventos\/9999\/entradas$/);
+    await expect(page.getByText(locale === 'es' ? 'Elige tus entradas' : 'Choose tickets', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(intents).toBe(0);
-    await expect(name).toHaveValue('Comprador sintético');
-    // Ordinary clicks detect a radio/player layer obscuring the modal footer.
-    await next.click();
-    expect(intents).toBe(0);
-    await dialog.getByRole('button', { name: locale === 'es' ? 'Cancelar' : 'Cancel', exact: true }).click();
-    await expect(dialog).toHaveCount(0);
   });
 }

@@ -6,6 +6,7 @@ const putMock = jest.fn();
 const patchMock = jest.fn();
 const deleteMock = jest.fn();
 const postFormMock = jest.fn();
+const postEmptyMock = jest.fn();
 
 jest.unstable_mockModule('./client', () => ({
   get: getMock,
@@ -14,6 +15,7 @@ jest.unstable_mockModule('./client', () => ({
   patch: patchMock,
   del: deleteMock,
   postForm: postFormMock,
+  postEmpty: postEmptyMock,
 }));
 
 const {
@@ -183,5 +185,58 @@ describe('merch API capabilities and idempotency', () => {
     expect(form.get('file')).toBe(file);
     expect(form.get('externalReference')).toBe('SYNTHETIC-REFERENCE-001');
     expect(Array.from(form.keys()).sort()).toEqual(['externalReference', 'file', 'notes', 'paidAt']);
+  });
+  it('executes and reconciles an approved refund with no request body, so a repeat carries nothing new', async () => {
+    postEmptyMock.mockResolvedValue({ id: 'refund-id', status: 'processing' });
+
+    await Merch.executeAdminRefund('refund/id');
+    await Merch.reconcileAdminRefund('refund/id');
+
+    expect(postEmptyMock).toHaveBeenNthCalledWith(1, '/merch/admin/refunds/refund%2Fid/execute');
+    expect(postEmptyMock).toHaveBeenNthCalledWith(2, '/merch/admin/refunds/refund%2Fid/reconcile');
+  });
+
+  it('sends only the provider refund id and the processor cost fields that staff typed', async () => {
+    postMock.mockResolvedValue({});
+
+    await Merch.recordAdminRefundProviderReference('refund/id', 'SYNTHETIC-REFUND-001');
+    await Merch.recordOrderProcessorFee('order/id', {
+      amountMinor: 0,
+      evidenceReference: 'SYNTHETIC-STATEMENT-001',
+      note: null,
+    });
+
+    expect(postMock).toHaveBeenCalledWith(
+      '/merch/admin/refunds/refund%2Fid/provider-reference',
+      { providerRefundId: 'SYNTHETIC-REFUND-001' },
+    );
+    expect(postMock).toHaveBeenCalledWith(
+      '/merch/admin/orders/order%2Fid/processor-fee',
+      { amountMinor: 0, evidenceReference: 'SYNTHETIC-STATEMENT-001', note: null },
+    );
+  });
+
+  it('records the receipt of a refund made outside TDF as multipart with an idempotency key', async () => {
+    postFormMock.mockClear();
+    postFormMock.mockResolvedValueOnce({ id: 'refund-id', status: 'completed' });
+    const file = new File(['synthetic-image'], 'refund-receipt.png', { type: 'image/png' });
+
+    await Merch.recordAdminRefundManualEvidence(
+      'refund/id',
+      file,
+      '2026-12-24T18:00:00.000Z',
+      'SYNTHETIC-REFUND-RECEIPT-001',
+      null,
+      'refund-receipt-key-001',
+    );
+
+    expect(postFormMock).toHaveBeenCalledWith(
+      '/merch/admin/refunds/refund%2Fid/manual-evidence',
+      expect.any(FormData),
+      { headers: { 'Idempotency-Key': 'refund-receipt-key-001' } },
+    );
+    const form = postFormMock.mock.calls[0]?.[1] as FormData;
+    expect(form.get('file')).toBe(file);
+    expect(Array.from(form.keys()).sort()).toEqual(['externalReference', 'file', 'refundedAt']);
   });
 });

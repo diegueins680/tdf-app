@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-24T19:14:00Z",
+  "previousEvidence": "distribution-2026-12-22.json",
+  "publishedManifest": "https://www.tdfrecords.net/mobile-distribution.json",
+  "ios": {
+    "method": "Anonymous read of the public App Store listing",
+    "listingUrl": "https://apps.apple.com/app/tdf-records-mobile/id6779786470",
+    "listingChecks": {
+      "us": "public page, title 'TDF Records Mobile App - App Store', free, iPhone, iOS 15.1 or later; the version was not visible in this read"
+    },
+    "validUntil": "2027-01-07T01:25:00Z"
+  },
+  "android": {
+    "method": "Not re-read. Carries the Play Console observation of 2026-12-23T01:25:00Z; verifiedAt is unchanged",
+    "release": "1.0.1 (24) on closed testing, as observed on 2026-12-23T01:25:00Z",
+    "extension": "Longer than the usual seven days so that access requests stay open while the 14-day closed test runs. Confirm in Play Console that closed testing is still active before merging",
+    "optInUrl": "https://play.google.com/apps/testing/com.tdf.records",
+    "validUntil": "2027-01-07T01:25:00Z"
+  }
+}

@@ -177,7 +177,9 @@ def run(report_dir, tools, out):
                     raise ValueError('Missing/changed SMT input: '+key)
                 target = directory/(identity+'.smt2')
                 target.write_bytes(original_bytes)
-                result = execute([str(tools/'cvc5'), '--lang=smt2', '--tlimit=30000', str(target)], target)
+                # --mbqi lets CVC5 build models of inputs with quantifiers (texts read as
+                # characters); it changes nothing for an input without them.
+                result = execute([str(tools/'cvc5'), '--lang=smt2', '--tlimit=30000', '--mbqi', str(target)], target)
                 lines = result.stdout.splitlines()
                 matched = result.returncode == 0 and not result.stderr and (lines == [expected] or
                     lines == ['unsupported', expected] and target.read_text().startswith('(set-option :timeout 30000)\n'))

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/Money.hs": "52545229a4f9015140658ded13b2e708a541187b47d6dfd3143e32914dae136c"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-CART-SUBTOTAL-FUNCTION-001",
+      "category": "source-derived-cartamount-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards and results of the two functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for toInteger, fromInteger, maxBound and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; checkedCheckoutSubtotals and checkedCartTotal work on lists and are not covered, nor are the callers or stored rows.",
+      "id": "subtotal-admission",
+      "implementation": "TDF.Commerce.Money.checkedCartSubtotal",
+      "claim": "A subtotal is returned iff quantity > 0, unit >= 0 and quantity * unit (exact) does not exceed the Int maximum."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-CART-SUBTOTAL-FUNCTION-001",
+      "category": "source-derived-cartamount-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards and results of the two functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for toInteger, fromInteger, maxBound and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; checkedCheckoutSubtotals and checkedCartTotal work on lists and are not covered, nor are the callers or stored rows.",
+      "id": "subtotal-exact",
+      "implementation": "TDF.Commerce.Money.checkedCartSubtotal",
+      "claim": "A returned subtotal equals quantity * unit exactly and is not negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-CART-SUBTOTAL-FUNCTION-001",
+      "category": "source-derived-cartamount-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards and results of the two functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int is signed 64-bit and wraps as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for toInteger, fromInteger, maxBound and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness",
+        "The exact amount is not below the Int minimum (both callers pass non-negative amounts; the function is not exported)"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; checkedCheckoutSubtotals and checkedCartTotal work on lists and are not covered, nor are the callers or stored rows.",
+      "id": "narrow-exact",
+      "implementation": "TDF.Commerce.Money.narrowCartAmount",
+      "claim": "For an exact amount not below the Int minimum, the amount is returned iff it does not exceed the Int maximum, and the returned value equals it."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/Money.hs",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "52545229a4f9015140658ded13b2e708a541187b47d6dfd3143e32914dae136c",
+      "semanticReview": "The module imports only Int32, Int64 and Text (checked by the producer), defines no operator and shadows no Prelude name; narrowCartAmount is not exported and is called only by checkedCartSubtotal and checkedCartTotal.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and their imports before the pin is updated."
+    }
+  ]
+}
