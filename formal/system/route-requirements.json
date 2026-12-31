@@ -546,6 +546,7 @@
       "path": "/admin/users",
       "basis": "named",
       "requirements": [
+        "COMMUNITY-PEOPLE-SEARCH-001",
         "ID-ADMIN-USER-CREATE-001"
       ]
     },

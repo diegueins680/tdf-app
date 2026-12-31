@@ -198,7 +198,7 @@ class ExpressionTests(unittest.TestCase):
                  'n': hs.Value(z3.Int('n'), 'Int'), 'flag': hs.Value(z3.Bool('flag'), 'Bool')}
         for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
                      'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
-                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
+                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let a = b in a', 'let x = a y = b in x', 'let x = a',
                      'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"te\\axt"', '"te\\x41xt"', '"text" + 1', "a + 'c'",
                      'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
                      '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
@@ -330,7 +330,8 @@ class ExpressionTests(unittest.TestCase):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
         for text in ('mode == 1', 'mode < On', 'mode + 1', 'chosen == fallback', 'chosen < other', 'Nothing == Nothing',
-                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else other',
+                     'Just 1 == chosen', 'Just flag', 'Just chosen', 'max mode On', 'if flag then chosen else fallback',
+                     'if flag then Nothing else Nothing', 'if flag then chosen else mode',
                      'mode == flag', 'chosen == On', 'Just (fromInteger 1) == chosen', 'chosen && flag', 'Just'):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, {**names, 'fromInteger': hs.from_integer('Int64')})
@@ -351,7 +352,7 @@ class ExpressionTests(unittest.TestCase):
             'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
             'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
             'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
-            'where binding with a parameter': source.replace(last, last + '  where\n    spare x = x\n'),
+            'where binding with two parameters': source.replace(last, last + '  where\n    spare x y = x\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.assertNotEqual(changed, source)
@@ -674,6 +675,429 @@ class ExtendedShapeTests(unittest.TestCase):
         self.assertTrue(z3.is_false(z3.simplify(hs.lower('"a" == "A"', {}).term)))
         self.assertEqual(z3.simplify(hs.lower('"a\\"b\\\\c\\n"', {}).term).as_string(), 'a"b\\c\n')
 
+    TEXT_MODULE = ('{-# LANGUAGE OverloadedStrings #-}\nmodule M where\nimport Data.Char\nimport Data.Text (Text)\n'
+                   'import qualified Data.Text as T\n')
+    # (expression over the text t, the text, the value). Every value is what GHC 9.10.3 with
+    # its text package printed for the expression; the cases are kept here, not compiled in CI.
+    TEXT_CASES = [
+            ('T.null t', '', True), ('T.null t', ' ', False), ('T.length t', 'a\U0001f600b', 3),
+            ('T.length t', '', 0), ('T.all isDigit t', '', True), ('T.all isDigit t', '0129', True),
+            ('T.all isDigit t', '01a9', False), ('T.any isDigit t', '', False), ('T.any isDigit t', 'ab3', True),
+            ('T.any isDigit t', 'abc', False), ("T.all (\\c -> c >= 'a' && c <= 'f' || isDigit c) t", 'dead00', True),
+            ("T.all (\\c -> c >= 'a' && c <= 'f' || isDigit c) t", 'deaf0g', False),
+            ("T.any (== '-') t", 'a-b', True), ("T.any (== '-') t", 'ab', False), ("T.all (/= ' ') t", 'a b', False),
+            ('"ab" `T.isPrefixOf` t', 'abc', True), ('"ab" `T.isPrefixOf` t', 'a', False),
+            ('T.isPrefixOf "" t', '', True), ('"bc" `T.isSuffixOf` t', 'abc', True),
+            ('"bc" `T.isSuffixOf` t', 'c', False), ('T.isSuffixOf "bc" t', 'bcd', False),
+            ('"<b" `T.isInfixOf` t', 'a<b>', True), ('"<b" `T.isInfixOf` t', 'a<c<', False),
+            ('"" `T.isInfixOf` t', '', True), ('"aa" `T.isInfixOf` t', 'baab', True),
+            ('"aba" `T.isInfixOf` t', 'abba', False), ('T.strip t', ' \t\xa0x y\u2003\n', 'x y'),
+            ('T.strip t', ' \n\t ', ''), ('T.strip t', '', ''), ('T.strip t', 'a', 'a'),
+            ('T.strip t', '\u200bx\u200b', '\u200bx\u200b'),
+            ('T.strip t', '\u2028x\u2029\u3000\u1680\x0b\x0c\r\x85', '\u2028x\u2029\u3000\u1680\x0b\x0c\r\x85'),
+            ('T.strip t', '\u3000\u1680\x0b\x0c\rx\u2000', 'x'), ('T.strip t', '\x1fx\x1c', '\x1fx\x1c'),
+            ('T.stripStart t', ' \t\xa0x y\u2003\n', 'x y\u2003\n'),
+            ('T.stripEnd t', ' \t\xa0x y\u2003\n', ' \t\xa0x y'), ('T.length (T.strip t)', ' \t\xa0x y\u2003\n', 3),
+            ('T.null (T.strip t)', ' \xa0 ', True), ('t == T.strip t', 'a b', True),
+            ('t == T.strip t', 'a b ', False), ('T.strip t == "x y"', ' \t\xa0x y\u2003\n', True),
+            ('T.strip t `elem` ["NEW", "x y"]', ' \t\xa0x y\u2003\n', True), ('T.take 2 t', 'abc', 'ab'),
+            ('T.take 5 t', 'abc', 'abc'), ('T.take 0 t', 'abc', ''), ('T.drop 2 t', 'abc', 'c'),
+            ('T.drop 5 t', 'abc', ''), ('T.takeEnd 2 t', 'abc', 'bc'), ('T.takeEnd 9 t', 'abc', 'abc'),
+            ('T.dropEnd 2 t', 'abc', 'a'), ('T.dropEnd 9 t', 'abc', ''), ('T.dropWhile isDigit t', '12ab3', 'ab3'),
+            ('T.dropWhile isDigit t', '123', ''), ('T.takeWhile isDigit t', '12ab3', '12'),
+            ('T.takeWhile isDigit t', 'ab', ''), ('T.dropWhileEnd isDigit t', '1ab23', '1ab'),
+            ('T.takeWhileEnd isDigit t', '1ab23', '23'), ("T.dropAround (== '/') t", '//a/b/', 'a/b'),
+            ("T.dropAround (== '/') t", '///', ''), ('T.all isAlphaNum (T.drop 1 t)', '-ab', True),
+            ('"x" `T.isPrefixOf` T.strip t', '  xy', True), ('T.length (T.take 3 (T.drop 1 t)) == 3', 'abcd', True),
+            ('T.takeEnd 1 (T.dropEnd 1 t) == "c"', 'abcd', True),
+            ('let s = T.strip t in not (T.null s) && T.length s <= 3', '  abc ', True),
+            ('let s = T.strip t in not (T.null s) && T.length s <= 3', '  abcd ', False),
+            ('T.all isSpace t', '\xa0\u2000 \t', True), ('T.any isUpper t', 'a\xc9', True),
+            ('T.all isAscii t', 'a\xe9', False),
+    ]
+
+    def test_text_functions_give_the_values_of_the_text_package_on_written_cases(self):
+        import z3
+        for expression, characters, expected in self.TEXT_CASES:
+            with self.subTest(expression=expression, text=characters):
+                module = fc.Module(self.TEXT_MODULE)
+                text = module.text_input('t')
+                fixed = z3.And(text.term.length == len(characters),
+                               *[text.term.at(index) == ord(character) for index, character in enumerate(characters)])
+                value = hs.lower(expression, {**module.names, 't': text})
+                differs = (z3.Not(hs.identical(value, hs.text_literal(expected))) if isinstance(expected, str)
+                           else value.term != expected)
+                for formula, result in ((differs, z3.unsat), (z3.Not(differs), z3.sat)):
+                    solver = z3.Solver()
+                    solver.set(timeout=30_000)
+                    solver.add(module.domain(), fixed, formula)
+                    self.assertEqual(solver.check(), result)
+
+    OPTIONAL_TEXTS = TEXT_MODULE + '''
+nonBlank :: Text -> Maybe Text
+nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value
+
+clean :: Maybe Text -> Maybe Text
+clean Nothing = Nothing
+clean (Just raw)
+  | T.null (T.strip raw) = Nothing
+  | otherwise = Just (T.strip raw)
+
+orWhole :: Text -> Text
+orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
+'''
+
+    def test_optional_texts_and_choices_between_runs_of_one_text(self):
+        import z3
+        cases = [('nonBlank', '  a b ', 'a b'), ('nonBlank', ' \u00a0 ', None), ('nonBlank', '', None), ('nonBlank', 'x', 'x'),
+                 ('clean', ' x', 'x'), ('clean', '   ', None), ('clean', None, None),
+                 ('orWhole', '  ', '  '), ('orWhole', ' a ', 'a')]
+        for name, given, expected in cases:
+            with self.subTest(function=name, given=given):
+                module = fc.Module(self.OPTIONAL_TEXTS)
+                if name == 'clean':
+                    value = module.optional_text_input('value')
+                    text = value.term[1]
+                    fixed = [value.term[0] == (given is not None)]
+                else:
+                    value = module.text_input('value')
+                    text = value.term
+                    fixed = []
+                given = given or ''
+                fixed += [text.length == len(given), *[text.at(index) == ord(character) for index, character in enumerate(given)]]
+                result = module.call(name, value)
+                if name == 'orWhole':
+                    agrees = hs.identical(result, hs.text_literal(expected))
+                elif expected is None:
+                    agrees = z3.Not(result.term[0])
+                else:
+                    agrees = z3.And(result.term[0], hs.identical(hs.Value(result.term[1], 'Text'), hs.text_literal(expected)))
+                for formula, answer in ((z3.Not(agrees), z3.unsat), (agrees, z3.sat)):
+                    solver = z3.Solver()
+                    solver.set(timeout=30_000)
+                    solver.add(module.domain(), *fixed, formula)
+                    self.assertEqual(solver.check(), answer)
+        chosen = hs.lower('if flag then chosen else other', {
+            'flag': hs.Value(z3.Bool('flag'), 'Bool'), 'chosen': hs.Value((z3.Bool('has_c'), z3.Int('c')), 'Maybe Int'),
+            'other': hs.Value((z3.Bool('has_o'), z3.Int('o')), 'Maybe Int')})
+        self.assertEqual(chosen.kind, 'Maybe Int')
+        solver = z3.Solver()
+        solver.add(z3.Bool('flag'), z3.Or(chosen.term[0] != z3.Bool('has_c'), chosen.term[1] != z3.Int('c')))
+        self.assertEqual(solver.check(), z3.unsat)
+
+    # Values that GHC 9.10.3 with text-2.1.3 printed for the same definitions and texts.
+    CONVERTED_CASES = [
+        ('T.toLower raw == "open"', [
+         ('OPEN', True), ('Open', True), ('open', True), ('op\xe9n', False), ('ope', False), ('openn', False),
+         ('\u212a', False)]),
+        ('T.toLower raw == "kit"', [('\u212aIT', True), ('K\u0130T', False), ('kit', True), ('KIT', True)]),
+        ('T.toLower raw == "i\u0307x"', [('\u0130x', True), ('\u0130X', True), ('I\u0307X', True), ('ix', False)]),
+        ('T.toCaseFold raw == "first"', [
+         ('\ufb01rst', True), ('FIRST', True), ('\ufb01r\ufb06', True), ('fir\ufb05', True), ('fist', False),
+         ('FIRS\u0164', False)]),
+        ('T.toCaseFold raw == "strasse"', [
+         ('STRASSE', True), ('stra\xdfe', True), ('STRA\u1e9eE', True), ('strase', False)]),
+        ('T.toUpper raw == "SS"', [('\xdf', True), ('ss', True), ('sS', True), ('\xdf\xdf', False), ('s', False)]),
+        ('T.toUpper raw == "\u1f08\u0399"', [
+         ('\u1f80', True), ('\u1f88', True), ('\u1f00\u03b9', True), ('\u1f08\u0345', True), ('a', False)]),
+        ('"http" `T.isPrefixOf` T.toLower raw', [
+         ('HTTP://x', True), ('hTtPs', True), ('htt', False), ('xhttp', False), ('', False)]),
+        ('"s" `T.isPrefixOf` T.toCaseFold raw', [
+         ('\xdfx', True), ('Sx', True), ('\ufb06', True), ('x\xdf', False), ('', False)]),
+        ('"ss" `T.isSuffixOf` T.toCaseFold raw', [
+         ('a\xdf', True), ('aSS', True), ('as', False), ('\xdf', True), ('ass\u017f', True)]),
+        ('"s" `T.isSuffixOf` T.toCaseFold raw', [
+         ('a\xdf', True), ('fir\ufb06', False), ('\ufb06', False), ('st', False)]),
+        ('"i" `T.isSuffixOf` T.toCaseFold raw', [('\ufb01', True), ('\ufb03', True), ('\ufb00', False), ('I', True)]),
+        ('"t" `T.isSuffixOf` T.toCaseFold raw', [('\ufb06', True), ('\ufb05', True), ('\u1e97', False), ('T', True)]),
+        ('"i" `T.isPrefixOf` T.toLower raw', [('\u0130', True), ('I', True), ('\u0131', False)]),
+        ('T.null (T.toLower (T.strip raw))', [('  ', True), ('', True), (' a ', False), ('\xa0', True)]),
+        ('T.toLower (T.strip raw) == "ab"', [
+         (' AB ', True), ('\xa0aB\u2003', True), ('a b', False), ('AB\u200b', False)]),
+        ('T.strip (T.toUpper raw) == "A"', [(' a ', True), ('a', True), ('  ', False), ('\xa0A ', True)]),
+        ('T.all isLower (T.toLower raw)', [
+         ('ABC', True), ('aBc', True), ('a1', False), ('\u0130', False), ('\u01c5', True), ('', True),
+         ('\u03a3', True)]),
+        ('T.any isUpper (T.toUpper raw)', [
+         ('abc', True), ('123', False), ('\xdf', True), ('', False), ('\u0149', True)]),
+        ("T.all (\\c -> c >= 'a' && c <= 'z') (T.toLower raw)", [
+         ('ABC', True), ('\u212a', True), ('\u0130', False), ('a-b', False)]),
+        ('T.all isAscii (T.toUpper raw)', [
+         ('\xdf', True), ('\u017f', True), ('\u0131', True), ('\xe9', False), ('ok', True)]),
+        ("T.any (== '\\x307') (T.toLower raw)", [('\u0130', True), ('I', False), ('i\u0307', True)]),
+        ('T.length (T.toLower raw) == 3', [
+         ('abc', True), ('a\u0130', True), ('\u0130\u0130', False), ('ab', False), ('\u0130', False)]),
+        ('T.length (T.toUpper raw) <= 4', [
+         ('\xdf\xdf', True), ('\xdf\xdfa', False), ('\ufb03x', True), ('\u0390\u0390', False), ('abcde', False),
+         ('', True)]),
+        ('T.toLower raw `elem` ["a", "b\xe9", "c"]', [
+         ('A', True), ('B\xc9', True), ('b\xe9', True), ('C ', False), ('d', False)]),
+        ('T.toLower "ABC\u0130" == raw', [('abci\u0307', True), ('abc\u0130', False), ('ABC', False)]),
+        ('T.toCaseFold raw == "\u03c3"', [('\u03a3', True), ('\u03c2', True), ('\u03c3', True), ('s', False)]),
+        ('T.toLower raw == "\u03c3\u03c3"', [
+         ('\u03a3\u03a3', True), ('\u03c3\u03c2', False), ('\u03a3\u03c3', True)]),
+    ]
+    BUILT_CASES = [
+        (' raw = "id:" <> T.take 3 raw', [('abcdef', 'id:abc'), ('', 'id:'), ('a\xe9', 'id:a\xe9')]),
+        (' raw = "a" <> "b" <> raw <> "!"', [('xy', 'abxy!'), ('', 'ab!')]),
+        (' raw = if T.null raw then "none" else T.strip raw', [('', 'none'), (' q ', 'q'), ('   ', '')]),
+        (' raw = T.take 4 ("ab" <> raw <> "cd")', [('x', 'abxc'), ('', 'abcd'), ('wxyz', 'abwx')]),
+        (' raw = T.dropWhile (== \'a\') ("aa" <> raw)', [('abc', 'bc'), ('aaa', ''), ('', '')]),
+        (' raw = T.strip ("  " <> raw <> " ") <> "."', [(' k ', 'k.'), ('', '.'), ('a b', 'a b.')]),
+        (' raw = T.dropWhileEnd (== \'.\') (raw <> "..") <> T.takeWhile (/= \'-\') raw', [
+         ('a.-b', 'a.-ba.'), ('..', '..'), ('x', 'xx')]),
+        (' raw = if "x" `T.isPrefixOf` raw then raw <> "1" else "y" <> raw', [('xa', 'xa1'), ('a', 'ya'), ('', 'y')]),
+        (" = T.dropAround (== ' ') . T.strip", [('\xa0 a b \xa0', 'a b'), ('  ', ''), ('', '')]),
+        (" = T.take 3 . T.dropWhile (== '.') . T.strip", [(' ..abcd ', 'abc'), ('...', ''), ('', '')]),
+        (' = T.strip', [(' a ', 'a'), ('', '')]),
+        (" = T.dropWhile (\\c -> c == '.' || c == ' ') . T.stripEnd", [(' . a. ', 'a.'), ('', '')]),
+        (' raw = let value = T.strip raw in if T.null value then "-" else value', [('  ', '-'), (' v ', 'v')]),
+    ]
+
+    def test_case_conversions_give_the_values_of_the_text_package_on_written_cases(self):
+        import z3
+        for body, pairs in self.CONVERTED_CASES:
+            for given, expected in pairs:
+                with self.subTest(body=body, given=given):
+                    module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Bool\nf raw = ' + body + '\n')
+                    value = module.text_input('value')
+                    result = module.call('f', value)
+                    fixed = [value.term.length == len(given),
+                             *[value.term.at(index) == ord(character) for index, character in enumerate(given)]]
+                    for formula, answer in ((result.term == expected, z3.sat), (result.term != expected, z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *fixed, formula)
+                        self.assertEqual(solver.check(), answer)
+
+    def test_built_texts_and_compositions_give_the_values_of_the_text_package_on_written_cases(self):
+        import z3
+        for definition, pairs in self.BUILT_CASES:
+            for given, expected in pairs:
+                with self.subTest(definition=definition, given=given):
+                    module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Text\nf' + definition + '\n')
+                    value = module.text_input('value')
+                    agrees = hs.identical(module.call('f', value), hs.text_literal(expected))
+                    fixed = [value.term.length == len(given),
+                             *[value.term.at(index) == ord(character) for index, character in enumerate(given)]]
+                    for formula, answer in ((agrees, z3.sat), (z3.Not(agrees), z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *fixed, formula)
+                        self.assertEqual(solver.check(), answer)
+
+    def test_case_tables_and_spellings(self):
+        self.assertEqual(hs.case_versions(), {'compiler': 'ghc-9.10.3', 'text': 'text-2.1.3', 'resolver': 'lts-24.42'})
+        self.assertEqual(hs.case_table('toLower')[0x130], (0x69, 0x307))
+        self.assertEqual(hs.case_table('toUpper')[0xDF], (0x53, 0x53))
+        self.assertEqual(hs.convert_written('toCaseFold', 'Stra\xdfe'), 'strasse')
+        self.assertEqual(hs.spellings('toLower', 'k'), [[[0x4B, 0x6B, 0x212A]]])
+        self.assertEqual(hs.spellings('toLower', 'K'), [])
+        self.assertEqual(sorted(map(len, hs.spellings('toCaseFold', 'ss'))), [1, 2])
+        self.assertTrue(hs.keeps_test('toUpper', hs.unicode_tables()['predicates']['isSpace']))
+        self.assertFalse(hs.keeps_test('toUpper', hs.unicode_tables()['predicates']['isUpper']))
+        with self.assertRaises(hs.Unsupported):
+            hs.spellings('toCaseFold', 's' * 40)
+        names = fc.Module(self.TEXT_MODULE)
+        value = names.text_input('value')
+        scope = {**names.names, 'raw': value}
+        for expression in ('T.toLower (T.toUpper raw)', 'T.take 2 (T.toLower raw)', 'T.toLower raw <> "x"', 'T.toLower raw == raw',
+                           'T.isInfixOf "a" (T.toLower raw)', 'T.dropWhile isSpace (T.toLower raw)',
+                           'if T.null raw then T.toLower raw else raw', 'if T.null raw then T.toLower raw else T.toUpper raw',
+                           '1 + 2 <> raw', 'raw <> 1'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, scope)
+
+    def test_definitions_without_parameters_are_compositions_of_plain_applications(self):
+        for body in ('T.take 3 <> T.strip', '(T.take 3)', '\\x -> x', 'T.take 3 $ T.strip', 'if True then T.strip else T.strip',
+                     "T.strip . T.take 2 . g ' ' '.'", 'T.strip . (T.take 2)'):
+            with self.subTest(body=body), self.assertRaises(hs.Unsupported):
+                module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Text\nf = ' + body + '\n')
+                module.call('f', module.text_input('value'))
+
+    OPTIONAL_CASES = [
+        (' = (>>= nonBlank)',
+         [(None, None), (' AB ', 'AB'), ('  ', None), ('ab', 'ab')]),
+        (' value = value >>= nonBlank',
+         [(None, None), (' AB ', 'AB'), ('', None)]),
+        (' value = T.toLower <$> (value >>= nonBlank)',
+         [(None, None), (' A\u0130 ', 'ai\u0307'), ('  ', None)]),
+        (' = fmap T.toLower . (>>= nonBlank)',
+         [(None, None), (' AB ', 'ab'), ('  ', None)]),
+        (' value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+         [(None, None), (' AB ', 'AB'), ('  ', None), ('ab', 'ab')]),
+        (' value = fmap T.strip value',
+         [(None, None), (' AB ', 'AB'), ('  ', '')]),
+        (' value = value >>= (\\t -> if T.null t then Nothing else Just t)',
+         [(None, None), (' AB ', ' AB '), ('', None)]),
+        (' value = T.take 1 <$> value',
+         [(None, None), (' AB ', ' '), ('', '')]),
+        (" value = fmap (T.dropWhile (== '@')) (value >>= nonBlank)",
+         [(None, None), (' @@a@ ', 'a@'), ('@', '')]),
+        (' Nothing = Nothing\nf (Just raw)\n  | T.null (T.strip raw) = Nothing\n  | otherwise = Just (T.strip raw <> "!")',
+         [(None, None), (' a ', 'a!'), (' ', None)]),
+    ]
+
+    def test_functions_over_optional_texts_give_the_values_of_ghc_on_written_cases(self):
+        import z3
+        head = self.TEXT_MODULE + ('nonBlank :: Text -> Maybe Text\n'
+                                   'nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value\n\n')
+        for definition, pairs in self.OPTIONAL_CASES:
+            for given, expected in pairs:
+                with self.subTest(definition=definition, given=given):
+                    module = fc.Module(head + 'f :: Maybe Text -> Maybe Text\nf' + definition + '\n')
+                    module.use('nonBlank')
+                    value = module.optional_text_input('value')
+                    result, text, characters = module.call('f', value), value.term[1], given or ''
+                    fixed = [value.term[0] == (given is not None), text.length == len(characters),
+                             *[text.at(index) == ord(character) for index, character in enumerate(characters)]]
+                    agrees = z3.Not(result.term[0]) if expected is None else z3.And(
+                        result.term[0], hs.identical(hs.Value(result.term[1], 'Text'), hs.text_literal(expected)))
+                    for formula, answer in ((agrees, z3.sat), (z3.Not(agrees), z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *fixed, formula)
+                        self.assertEqual(solver.check(), answer)
+        module = fc.Module(head)
+        module.use('nonBlank')
+        scope = {**module.names, 'value': module.optional_text_input('value'), 'raw': module.text_input('raw')}
+        for expression in ('nonBlank <$> value', 'value >>= T.strip', 'T.strip <$> raw', 'raw >>= nonBlank', 'T.strip <$> value == value',
+                           'value >>= (== raw)', 'fmap T.strip', 'T.strip <$> T.strip <$> value'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, scope)
+
+    def test_a_part_of_the_text_is_told_from_a_text_built_or_chosen_apart_from_it(self):
+        import z3
+        for body, part in (('T.strip raw', True), ('T.toLower (T.strip raw)', True), ('T.drop 1 (T.strip raw)', True),
+                           ('T.takeWhile isDigit raw', True), ('T.take 0 raw', True),
+                           ('T.strip (if raw == "b" then "c" else raw)', False),
+                           ('T.toLower (T.strip (if raw == "b" then "c" else raw))', False),
+                           ('T.strip ("x" <> raw)', False), ('if T.null raw then "none" else T.strip raw', False)):
+            with self.subTest(body=body):
+                module = fc.Module(self.TEXT_MODULE + 'f :: Text -> Text\nf raw = ' + body + '\n')
+                value = module.text_input('value')
+                result = module.call('f', value).term
+                run = result.source if isinstance(result, hs.Converted) else result
+                solver = z3.Solver()
+                solver.set(timeout=30_000)
+                solver.add(module.domain(), z3.Not(hs.part_of(run, value.term)))
+                self.assertEqual(solver.check(), z3.unsat if part else z3.sat)
+
+    def test_text_functions_are_read_only_under_their_conditions(self):
+        import z3
+        module = fc.Module(self.TEXT_MODULE)
+        scope = {**module.names, 't': module.text_input('t'), 'plain': module.variable('plain', 'Text')}
+        for expression in ('T.null plain', 'T.length', 'T.all isDigit', 'T.toTitle t', 'T.all t t', 'T.all (T.null) t',
+                           '(\\c -> isDigit c)', 'T.take t t',
+                           'T.all (\\c -> T.null (T.strip t)) t', 'T.isPrefixOf t t', 'if T.null t then t else plain', 'if T.null t then Just t else Just plain',
+                           'let t = T.strip t in T.null t', 'let s = T.strip t s2 = s in T.null s', 't == plain',
+                           '1 + 2 `T.isPrefixOf` t', 'T.all (\\isDigit -> isDigit == \'a\') t', 'T.any (== 1) t',
+                           'T.all (\\c -> c) t', 'T.strip plain == "a"', 't < "a"'):
+            with self.subTest(expression=expression), self.assertRaises(hs.Unsupported):
+                hs.lower(expression, scope)
+        self.assertEqual(hs.lower('T.null (T.take 1 t)', scope).kind, 'Bool')
+        self.assertTrue(z3.is_true(z3.simplify(hs.lower('let x = 2 + 1 in x * 2 == 6', {}).term)))
+        for old, new in (('import qualified Data.Text as T\n', 'import qualified Data.Text.Lazy as T\n'),
+                         ('import qualified Data.Text as T\n', 'import qualified Data.Text as T\nimport qualified Data.Map as T\n'),
+                         ('import qualified Data.Text as T\n', 'import qualified Data.Text as Text\n')):
+            changed = fc.Module(self.TEXT_MODULE.replace(old, new))
+            with self.subTest(new=new), self.assertRaises(hs.Unsupported):
+                hs.lower('T.null t', {**changed.names, 't': changed.text_input('t')})
+        # T.strip needs the tables of isSpace: without them it is not read.
+        with patch.object(fc, 'unicode_tables_current', return_value=False):
+            stale = fc.Module(self.TEXT_MODULE)
+            with self.assertRaises(hs.Unsupported):
+                hs.lower('T.null (T.strip t)', {**stale.names, 't': stale.text_input('t')})
+            self.assertEqual(hs.lower('T.null (T.take 1 t)', {**stale.names, 't': stale.text_input('t')}).kind, 'Bool')
+
+    def test_unicode_tables_are_consistent_and_read_only_for_their_resolver(self):
+        import z3
+        tables = hs.unicode_tables()
+        order = tables['classOrder']
+        self.assertEqual((order[0], order[-1], len(order)), ('UppercaseLetter', 'NotAssigned', 30))
+        self.assertEqual(set(tables['classes']), set(order))
+
+        def points(ranges):
+            return {point for low, high in ranges for point in range(low, high + 1)}
+        every = sorted((low, high) for ranges in tables['classes'].values() for low, high in ranges)
+        self.assertEqual((every[0][0], every[-1][1]), (0, 0x10FFFF))
+        self.assertTrue(all(first[1] + 1 == second[0] for first, second in zip(every, every[1:])))
+        # The tests with a fixed definition agree with the table the compiler printed.
+        fixed = {'isDigit': range(48, 58), 'isAsciiLower': range(97, 123), 'isAsciiUpper': range(65, 91),
+                 'isAscii': range(128), 'isControl': [*range(32), *range(127, 160)]}
+        for name, expected in fixed.items():
+            self.assertEqual(points(tables['predicates'][name]), set(expected), name)
+        self.assertEqual(points(tables['predicates']['isControl']), points(tables['classes']['Control']))
+        self.assertEqual(points(tables['predicates']['isSpace']),
+                         {9, 10, 11, 12, 13, 32, 160} | points(tables['classes']['Space']))
+        self.assertEqual(points(tables['classes']['LineSeparator']), {0x2028})
+        self.assertEqual(points(tables['classes']['ParagraphSeparator']), {0x2029})
+        self.assertTrue({0xAD, 0x200B, 0x200E, 0x202E, 0x2060, 0xFEFF} <= points(tables['classes']['Format']))
+        self.assertTrue({ord('a'), ord('Z'), ord('7'), 0xE9, 0x660, 0x4E2D} <= points(tables['predicates']['isAlphaNum']))
+        self.assertFalse({ord('_'), ord(' '), ord('-'), 0x200B} & points(tables['predicates']['isAlphaNum']))
+        character = z3.Int('character')
+        tree = hs.category_of(character)
+        for point, name in ((0, 'Control'), (32, 'Space'), (ord('A'), 'UppercaseLetter'), (ord('a'), 'LowercaseLetter'),
+                            (ord('5'), 'DecimalNumber'), (0x200B, 'Format'), (0x2028, 'LineSeparator'),
+                            (0xD800, 'Surrogate'), (0xE000, 'PrivateUse'), (0x10FFFF, 'NotAssigned')):
+            self.assertEqual(z3.simplify(z3.substitute(tree, (character, z3.IntVal(point)))).as_long(),
+                             order.index(name), name)
+
+        source = ('module Sample where\n\n'
+                  'import Data.Char (GeneralCategory (Format, LineSeparator, Space), generalCategory, isAlphaNum,\n'
+                  '  isControl, isSpace)\n\n'
+                  'hidden :: Char -> Bool\n'
+                  'hidden c = isControl c || generalCategory c `elem` [Format, LineSeparator]\n\n'
+                  'wideSpace :: Char -> Bool\n'
+                  "wideSpace c = generalCategory c == Space && c /= ' '\n\n"
+                  'word :: Char -> Bool\n'
+                  "word c = isAlphaNum c || c == '_'\n\n"
+                  'blank :: Char -> Bool\n'
+                  'blank c = isSpace c\n')
+
+        def verdicts(text, name, samples):
+            module = fc.Module(text)
+            value = module.variable('character', 'Char')
+            holds = module.call(name, value).term
+            return [z3.is_true(z3.simplify(z3.substitute(holds, (value.term, z3.IntVal(sample))))) for sample in samples]
+        self.assertEqual(verdicts(source, 'hidden', (0, 31, 32, 0x7F, 0x9F, 0xA0, 0xAD, 0x200B, 0x2028, 0x2029, 0xFEFF, ord('a'))),
+                         [True, True, False, True, True, False, True, True, True, False, True, False])
+        self.assertEqual(verdicts(source, 'wideSpace', (32, 0xA0, 0x2003, 0x3000, 9, 0x200B)),
+                         [False, True, True, True, False, False])
+        self.assertEqual(verdicts(source, 'word', (ord('_'), ord('a'), 0xE9, ord('-'), 0x4E2D, 0x200B)),
+                         [True, True, True, False, True, False])
+        self.assertEqual(verdicts(source, 'blank', (9, 13, 14, 32, 0xA0, 0x1680, 0x200B, 0x3000)),
+                         [True, True, False, True, True, True, False, True])
+        # Comparing a category with a constructor does not build the decision tree.
+        module = fc.Module(source)
+        self.assertLess(len(module.call('hidden', module.variable('character', 'Char')).term.sexpr()), 4000)
+        for name, (function, old, new) in {
+            'constructor that is not imported': ('wideSpace', 'GeneralCategory (Format, LineSeparator, Space)',
+                                                 'GeneralCategory (Format, LineSeparator)'),
+            'category function that is not imported': ('hidden', ' generalCategory,', ''),
+            'table test that is not imported': ('blank', 'isControl, isSpace)', 'isControl)'),
+            'own definition of a table test': ('blank', 'blank :: Char', 'isSpace :: Char -> Bool\nisSpace _ = True\n\nblank :: Char'),
+            'own type with a constructor of the same name': (
+                'wideSpace', 'wideSpace :: Char -> Bool', 'data Gap = Space | Tab\n  deriving (Eq)\n\nwideSpace :: Char -> Bool'),
+            'category compared with a character': ('wideSpace', 'generalCategory c == Space', "generalCategory c == ' '"),
+            'category in arithmetic': ('wideSpace', 'generalCategory c == Space', 'generalCategory c + 1 == 2'),
+        }.items():
+            self.assertEqual(source.count(old), 1, name)
+            with self.subTest(case=name), self.assertRaises((hs.Unsupported, ValueError)):
+                module = fc.Module(source.replace(old, new))
+                if name.startswith('own type'):
+                    module.kind('Gap')
+                module.call(function, module.variable('character', 'Char'))
+        self.assertEqual(verdicts(source.replace('GeneralCategory (Format, LineSeparator, Space)', 'GeneralCategory (..)'),
+                                  'wideSpace', (0xA0, 32)), [True, False])
+        # A table generated for another resolver is not used.
+        self.assertTrue(fc.unicode_tables_current())
+        with patch.dict(tables, {'resolver': 'lts-0.0'}):
+            self.assertFalse(fc.unicode_tables_current())
+            for name in ('hidden', 'blank', 'word', 'wideSpace'):
+                with self.subTest(stale=name), self.assertRaises(hs.Unsupported):
+                    verdicts(source, name, (32,))
+
     def test_characters_are_code_points_with_fixed_range_tests(self):
         import z3
         source = ('module Sample where\n\nimport Data.Char (isAsciiLower, isControl,\n  isDigit)\n\n'
@@ -701,7 +1125,7 @@ class ExtendedShapeTests(unittest.TestCase):
         self.assertEqual(members(source, 'separator'), {ord('/'), ord('\\'), ord(':'), ord("'")})
         self.assertEqual(members(source, 'visible'), set(range(33, 127)) - {ord('"')})
         for name, (function, old, new) in {
-            'test from a Unicode table': ('local', 'isDigit c', 'isAlphaNum c'),
+            'table test that is not imported': ('local', 'isDigit c', 'isAlphaNum c'),
             'test that is not imported': ('local', '  isDigit)', '  isOctDigit)'),
             'test hidden from the import': ('local', 'import Data.Char (isAsciiLower, isControl,\n  isDigit)',
                                             'import Data.Char hiding (isDigit)'),
@@ -911,7 +1335,7 @@ GENERIC_CASES = {
          'pattern of the wrong size': ('(PartyAdmin, _, _) -> False', '(PartyAdmin, _) -> False')}),
     'claimtransition': (
         {'draft approved directly': ('("draft", "submitted")', '("draft", "approved")', 'claim-moves')},
-        {'computed state': ('("draft", "submitted")', '(T.toLower "draft", "submitted")'),
+        {'computed state': ('("draft", "submitted")', '(T.toTitle "draft", "submitted")'),
          'number among the states': ('"approved", "rejected", "withdrawn", "revoked"]', '"approved", "rejected", "withdrawn", 1]')}),
     'publicsearcheligible': (
         {'anything but private': ('  lifecycle == "published" && visibility == "public" && moderation == "allowed" && current',
@@ -1529,6 +1953,4646 @@ GENERIC_CASES = {
         {'another character added': ("isAsciiLower ch = ch >= 'a' && ch <= 'z'", "isAsciiLower ch = ch >= 'a' && ch <= 'z' || ch == 'Z'", 'character-set')},
         {'search in a named list': ("isAsciiLower ch = ch >= 'a' && ch <= 'z'", 'isAsciiLower ch = any (== ch) allowed'),
          'test from a Unicode table': ("isAsciiLower ch = ch >= 'a' && ch <= 'z'", "isAsciiLower ch = ch >= 'a' && ch <= 'z' || isAlpha ch")}),
+    'apicalendarishiddencalendaridchar': (
+        {'another character added': ('isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenCalendarIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenCalendarIdChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenCalendarIdChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apidriveishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format', 'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                    'isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'apisocialeventsapiisstableuploadbasenameatom': (
+        {'another character added': ('isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch',
+                                     "isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch\n  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch', 'isStableUploadBaseNameAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch',
+                                    'isStableUploadBaseNameAtom ch =\n    isAscii ch && isAlphaNum ch\n  || isEmojiPresentation ch')}),
+    'apitypesishiddenmetareplytextchar': (
+        {'another character added': ('isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenMetaReplyTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenMetaReplyTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenMetaReplyTextChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesishiddendriveoauthrequesttokenchar': (
+        {'another character added': ('isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthRequestTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenDriveOAuthRequestTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthRequestTokenChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apiwhatsappisvaliddomainchar': (
+        {'another character added': ("isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'",
+                                     "isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'", 'isValidDomainChar c = any (== c) allowed'),
+         'unknown character test': ("isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'",
+                                    "isValidDomainChar c = (isAscii c && isAlphaNum c) || c == '-'\n  || isEmojiPresentation c")}),
+    'apiwhatsappisvalidleadcompletiontokenchar': (
+        {'another character added': ('isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c',
+                                     "isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c', 'isValidLeadCompletionTokenChar c = any (== c) allowed'),
+         'unknown character test': ('isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c',
+                                    'isValidLeadCompletionTokenChar c =\n  isAscii c && isAlphaNum c\n  || isEmojiPresentation c')}),
+    'apiwhatsappisunsafeleadcompletionnamechar': (
+        {'another character added': ('isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch',
+                                     "isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch',
+                                    'isUnsafeLeadCompletionNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeLeadCompletionNameChar ch =\n  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch',
+                                    'isUnsafeLeadCompletionNameChar ch =\n'
+                                    '  isControl ch || isHiddenFormattingChar ch || isNonAsciiSpace ch\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apiwhatsappisnonasciispace': (
+        {'another character added': ("isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                     "isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '", 'isNonAsciiSpace ch = any (== ch) allowed'),
+         'unknown character test': ("isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                    "isNonAsciiSpace ch =\n  generalCategory ch == Space && ch /= ' '\n  || isEmojiPresentation ch")}),
+    'apiwhatsappishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'configishiddenconnectionurlchar': (
+        {'another character added': ('isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenConnectionUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenConnectionUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenConnectionUrlChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'directorysemanticsearchisphonechar': (
+        {'another character added': ('isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)',
+                                     'isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)\n  || c == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)', 'isPhoneChar c = any (== c) allowed'),
+         'unknown character test': ('isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)',
+                                    'isPhoneChar c = isDigit c || isSpace c || c `elem` ("+-().·/" :: String)\n  || isEmojiPresentation c')}),
+    'driveoauthclientishiddendriveoauthtokenchar': (
+        {'another character added': ('isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenDriveOAuthTokenChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenDriveOAuthTokenChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'musicreleasedomainisasciialpha': (
+        {'another character added': ('isAsciiAlpha char = isAscii char && isLetter char',
+                                     "isAsciiAlpha char = isAscii char && isLetter char\n  || char == '9'",
+                                     'character-set')},
+        {'search in a named list': ('isAsciiAlpha char = isAscii char && isLetter char', 'isAsciiAlpha char = any (== char) allowed'),
+         'unknown character test': ('isAsciiAlpha char = isAscii char && isLetter char',
+                                    'isAsciiAlpha char = isAscii char && isLetter char\n  || isEmojiPresentation char')}),
+    'musicreleasedomainisasciialphanum': (
+        {'another character added': ('isAsciiAlphaNum char = isAscii char && isAlphaNum char',
+                                     "isAsciiAlphaNum char = isAscii char && isAlphaNum char\n  || char == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isAsciiAlphaNum char = isAscii char && isAlphaNum char', 'isAsciiAlphaNum char = any (== char) allowed'),
+         'unknown character test': ('isAsciiAlphaNum char = isAscii char && isAlphaNum char',
+                                    'isAsciiAlphaNum char = isAscii char && isAlphaNum char\n  || isEmojiPresentation char')}),
+    'ragstoreisopenaiembeddingsecretatom': (
+        {'another character added': ('isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isOpenAIEmbeddingSecretAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isOpenAIEmbeddingSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'ragstoreisunquotedopenaiembeddingsecretvalueend': (
+        {'another character added': ('isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                     'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedOpenAIEmbeddingSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedOpenAIEmbeddingSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || isEmojiPresentation ch')}),
+    'servercoursecheckoutunsafetextcharacter': (
+        {'another character added': ('unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)',
+                                     "unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)\n  || char == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)',
+                                    'unsafeTextCharacter char = any (== char) allowed'),
+         'unknown character test': ('unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)',
+                                    'unsafeTextCharacter char =\n  isControl char || (not (isAscii char) && isSpace char)\n  || isEmojiPresentation char')}),
+    'serversocialsyncishiddensocialsyncidentitychar': (
+        {'another character added': ('isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialSyncIdentityChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenSocialSyncIdentityChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialSyncIdentityChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisadminhiddenformatchar': (
+        {'another character added': ('isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isAdminHiddenFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('isAdminHiddenFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isAdminHiddenFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminishiddenadmintextchar': (
+        {'another character added': ('isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenAdminTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || isEmojiPresentation ch')}),
+    'serveradminisadminusernamechar': (
+        {'another character added': ('isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)',
+                                     'isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)\n  || c == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)', 'isAdminUsernameChar c = any (== c) allowed'),
+         'unknown character test': ('isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)',
+                                    'isAdminUsernameChar c = isAlphaNum c || c `elem` (".-_" :: String)\n  || isEmojiPresentation c')}),
+    'serverauthishiddenpasswordformattingchar': (
+        {'another character added': ('isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenPasswordFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenPasswordFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenPasswordFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthisunsafesignupnamechar': (
+        {'another character added': ('isUnsafeSignupNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeSignupNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeSignupNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSignupNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeSignupNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSignupNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthisunsafeauthphonechar': (
+        {'another character added': ('isUnsafeAuthPhoneChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAuthPhoneChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAuthPhoneChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAuthPhoneChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAuthPhoneChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAuthPhoneChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafecheckoutcontactchar': (
+        {'another character added': ('isUnsafeCheckoutContactChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeCheckoutContactChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCheckoutContactChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCheckoutContactChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCheckoutContactChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCheckoutContactChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafepipelinecardtitlechar': (
+        {'another character added': ('isUnsafePipelineCardTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePipelineCardTitleChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePipelineCardTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePipelineCardTitleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePipelineCardTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePipelineCardTitleChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeassetlabelchar': (
+        {'another character added': ('isUnsafeAssetLabelChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAssetLabelChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAssetLabelChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetLabelChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAssetLabelChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetLabelChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisvalidassetphotopathchar': (
+        {'another character added': ('isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))',
+                                     'isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))',
+                                    'isValidAssetPhotoPathChar ch = any (== ch) allowed'),
+         'unknown character test': ('isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))',
+                                    'isValidAssetPhotoPathChar ch =\n  isAscii ch && (isAlphaNum ch || ch `elem` ("._-" :: String))\n  || isEmojiPresentation ch')}),
+    'serverextraisunsafesessionrequiredtextchar': (
+        {'another character added': ('isUnsafeSessionRequiredTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeSessionRequiredTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeSessionRequiredTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSessionRequiredTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeSessionRequiredTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSessionRequiredTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafepaymenttextchar': (
+        {'another character added': ('isUnsafePaymentTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePaymentTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePaymentTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePaymentTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePaymentTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePaymentTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraishiddensocialreplybodychar': (
+        {'another character added': ('isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyBodyChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenSocialReplyBodyChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyBodyChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraishiddensocialreplyidentifierchar': (
+        {'another character added': ('isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyIdentifierChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenSocialReplyIdentifierChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenSocialReplyIdentifierChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfanclubishiddenfanclubmediaurlchar': (
+        {'another character added': ('isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFanClubMediaUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFanClubMediaUrlChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFanClubMediaUrlChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfeedbackisunsafefeedbacksinglelinechar': (
+        {'another character added': ('isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch',
+                                     "isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch',
+                                    'isUnsafeFeedbackSingleLineChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch',
+                                    'isUnsafeFeedbackSingleLineChar ch =\n  isControl ch || isHiddenFormattingChar ch\n  || isEmojiPresentation ch')}),
+    'serverfeedbackishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfeedbackisunsafeattachmentcontenttypechar': (
+        {'another character added': ('isUnsafeAttachmentContentTypeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAttachmentContentTypeChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAttachmentContentTypeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentContentTypeChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAttachmentContentTypeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentContentTypeChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverfeedbackisunsafeattachmentfilenamechar': (
+        {'another character added': ('isUnsafeAttachmentFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAttachmentFileNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAttachmentFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentFileNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAttachmentFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAttachmentFileNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafefacebookaccesstokenchar': (
+        {'another character added': ('isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                     "isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeFacebookAccessTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeFacebookAccessTokenChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafefacebookgraphtextchar': (
+        {'another character added': ('isUnsafeFacebookGraphTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeFacebookGraphTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFacebookGraphTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeFacebookGraphTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFacebookGraphTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeFacebookGraphTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafeinstagramusernamechar': (
+        {'another character added': ('isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                     "isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeInstagramUsernameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeInstagramUsernameChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafeinstagrammediaurlchar': (
+        {'another character added': ("isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format",
+                                     "isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format",
+                                    'isUnsafeInstagramMediaUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ("isUnsafeInstagramMediaUrlChar ch =\n  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format",
+                                    'isUnsafeInstagramMediaUrlChar ch =\n'
+                                    "  ch <= ' ' || ch > '~' || isControl ch || generalCategory ch == Format\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunquotedsecretvalueend': (
+        {'another character added': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)', 'isUnquotedSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                    'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || isEmojiPresentation ch')}),
+    'serverinternshipsisunsafeinterntitlechar': (
+        {'another character added': ('isUnsafeInternTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInternTitleChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInternTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternTitleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInternTitleChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternTitleChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverlivesessionsisunsafelivesessionbandnamechar': (
+        {'another character added': ('isUnsafeLiveSessionBandNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeLiveSessionBandNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeLiveSessionBandNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionBandNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeLiveSessionBandNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionBandNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverlivesessionsisunsafelivesessiontermsversionchar': (
+        {'another character added': ('isUnsafeLiveSessionTermsVersionChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeLiveSessionTermsVersionChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeLiveSessionTermsVersionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionTermsVersionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeLiveSessionTermsVersionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeLiveSessionTermsVersionChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverlivesessionsisunsaferiderfilenamechar': (
+        {'another character added': ('isUnsafeRiderFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeRiderFileNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeRiderFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeRiderFileNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeRiderFileNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeRiderFileNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverproposalsisunsafeproposalinlinetextchar': (
+        {'another character added': ('isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch',
+                                     "isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch',
+                                    'isUnsafeProposalInlineTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch',
+                                    'isUnsafeProposalInlineTextChar ch =\n  isControl ch || isHiddenProposalFormattingChar ch\n  || isEmojiPresentation ch')}),
+    'serverproposalsishiddenproposalformattingchar': (
+        {'another character added': ('isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenProposalFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenProposalFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenProposalFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverradioisunsaferadiotextchar': (
+        {'another character added': ('isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch',
+                                     "isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch', 'isUnsafeRadioTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch',
+                                    'isUnsafeRadioTextChar ch =\n  isControl ch || isHiddenRadioFormatChar ch\n  || isEmojiPresentation ch')}),
+    'serverradioishiddenradioformatchar': (
+        {'another character added': ('isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenRadioFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenRadioFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenRadioFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serviceseventdiscoveryisunsupportedprovidertextchar': (
+        {'another character added': ('isUnsupportedProviderTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedProviderTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedProviderTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedProviderTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesfacebookmessagingisfacebookgraphbearertokenatom': (
+        {'another character added': ('isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isFacebookGraphBearerTokenAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isFacebookGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessagingisunquotedsecretvalueend': (
+        {'another character added': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)', 'isUnquotedSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                    'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidheadervaluechar': (
+        {'another character added': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                     "invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidHeaderValueChar ch = isSpace ch || isControl ch', 'invalidHeaderValueChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                    'invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidhiddenheadervaluechar': (
+        {'another character added': ('invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidHiddenHeaderValueChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidHiddenHeaderValueChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidHiddenHeaderValueChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidfacebookrecipientidchar': (
+        {'another character added': ('invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch',
+                                     "invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch', 'invalidFacebookRecipientIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch',
+                                    'invalidFacebookRecipientIdChar ch = isSpace ch || isControl ch\n  || isEmojiPresentation ch')}),
+    'servicesfacebookmessaginginvalidmessagebodyformatchar': (
+        {'another character added': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagrammessaginginvalidheadervaluechar': (
+        {'another character added': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                     "invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidHeaderValueChar ch = isSpace ch || isControl ch', 'invalidHeaderValueChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidHeaderValueChar ch = isSpace ch || isControl ch',
+                                    'invalidHeaderValueChar ch = isSpace ch || isControl ch\n  || isEmojiPresentation ch')}),
+    'servicesinstagrammessaginginvalidheadertextchar': (
+        {'another character added': ("invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format",
+                                     "invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format",
+                                    'invalidHeaderTextChar ch = any (== ch) allowed'),
+         'unknown character test': ("invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format",
+                                    "invalidHeaderTextChar ch =\n  ch < '!' || ch > '~' || generalCategory ch == Format\n  || isEmojiPresentation ch")}),
+    'servicesinstagrammessaginginvalidmessagebodyformatchar': (
+        {'another character added': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagrammessagingisinstagramgraphbearertokenatom': (
+        {'another character added': ('isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isInstagramGraphBearerTokenAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isInstagramGraphBearerTokenAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesinstagrammessagingisunquotedsecretvalueend': (
+        {'another character added': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                     'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)', 'isUnquotedSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)',
+                                    'isUnquotedSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,}]" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesinstagramsyncishiddeninstagramformattingchar': (
+        {'another character added': ('isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format',
+                                     "isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format', 'isHiddenInstagramFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format',
+                                    'isHiddenInstagramFormattingChar ch =\n  generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'servicesllmchatisapierrorsecretatom': (
+        {'another character added': ('isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                     'isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)', 'isApiErrorSecretAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)',
+                                    'isApiErrorSecretAtom ch =\n  isAlphaNum ch || ch `elem` (".-_~+/=" :: String)\n  || isEmojiPresentation ch')}),
+    'servicesllmchatisunquotedapierrorsecretvalueend': (
+        {'another character added': ('isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                     'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedApiErrorSecretValueEnd ch = any (== ch) allowed'),
+         'unknown character test': ('isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)',
+                                    'isUnquotedApiErrorSecretValueEnd ch =\n  isSpace ch || ch `elem` ("&,;}]" :: String)\n  || isEmojiPresentation ch')}),
+    'whatsappclientinvalidmessagebodyformatchar': (
+        {'another character added': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidMessageBodyFormatChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidMessageBodyFormatChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'whatsappclientisunsafeheaderchar': (
+        {'another character added': ('isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch',
+                                     "isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch',
+                                    'isUnsafeHeaderChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch',
+                                    'isUnsafeHeaderChar ch =\n  isWhitespaceOrControlChar ch || isHiddenFormattingChar ch\n  || isEmojiPresentation ch')}),
+    'whatsappclientiswhitespaceorcontrolchar': (
+        {'another character added': ('isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch',
+                                     "isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch', 'isWhitespaceOrControlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch',
+                                    'isWhitespaceOrControlChar ch =\n  isControl ch || isSpace ch\n  || isEmojiPresentation ch')}),
+    'whatsappclientishiddenformattingchar': (
+        {'another character added': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                     "isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format', 'isHiddenFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenFormattingChar ch =\n  generalCategory ch == Format',
+                                    'isHiddenFormattingChar ch =\n  generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'apiisunsupportedtidalagentpromptchar': (
+        {'another character added': ('isUnsupportedTidalAgentPromptChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedTidalAgentPromptChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedTidalAgentPromptChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedTidalAgentPromptChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedTidalAgentPromptChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedTidalAgentPromptChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apiinventoryisunsafeuploadnamechar': (
+        {'another character added': ('isUnsafeUploadNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeUploadNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apisocialeventsapiisunsafeuploadnamechar': (
+        {'another character added': ('isUnsafeUploadNameChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "        || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeUploadNameChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "        || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeUploadNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "        || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeUploadNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "        || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeUploadNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "        || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafemarketplacebuyernamechar': (
+        {'another character added': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeMarketplaceBuyerNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafebandmemberrolechar': (
+        {'another character added': ('isUnsafeBandMemberRoleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeBandMemberRoleChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeBandMemberRoleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeBandMemberRoleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeBandMemberRoleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeBandMemberRoleChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafetimeentrynoteschar': (
+        {'another character added': ('isUnsafeTimeEntryNotesChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeTimeEntryNotesChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeTimeEntryNotesChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeTimeEntryNotesChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeTimeEntryNotesChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeTimeEntryNotesChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisasciihexdigit': (
+        {'another character added': ("isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')",
+                                     "isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')",
+                                    'isAsciiHexDigit ch = any (== ch) allowed'),
+         'unknown character test': ("isAsciiHexDigit ch =\n  isDigit ch\n    || (ch >= 'a' && ch <= 'f')\n    || (ch >= 'A' && ch <= 'F')",
+                                    'isAsciiHexDigit ch =\n'
+                                    '  isDigit ch\n'
+                                    "    || (ch >= 'a' && ch <= 'f')\n"
+                                    "    || (ch >= 'A' && ch <= 'F')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisunsafeartisttiptextchar': (
+        {'another character added': ('isUnsafeArtistTipTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeArtistTipTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeArtistTipTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeArtistTipTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeArtistTipTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeArtistTipTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'authinvalidresolvedusernamelabelchar': (
+        {'another character added': ('invalidResolvedUsernameLabelChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` (":/\\\\?#" :: String)',
+                                     'invalidResolvedUsernameLabelChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` (":/\\\\?#" :: String)\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidResolvedUsernameLabelChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` (":/\\\\?#" :: String)',
+                                    'invalidResolvedUsernameLabelChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidResolvedUsernameLabelChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` (":/\\\\?#" :: String)',
+                                    'invalidResolvedUsernameLabelChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` (":/\\\\?#" :: String)\n'
+                                    '  || isEmojiPresentation ch')}),
+    'authinvalidauthtokenchar': (
+        {'another character added': ('invalidAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     "    || ch < '!'\n"
+                                     "    || ch > '~'\n"
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                     'invalidAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     "    || ch < '!'\n"
+                                     "    || ch > '~'\n"
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    "    || ch < '!'\n"
+                                    "    || ch > '~'\n"
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidAuthTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    "    || ch < '!'\n"
+                                    "    || ch > '~'\n"
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    "    || ch < '!'\n"
+                                    "    || ch > '~'\n"
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                    '  || isEmojiPresentation ch')}),
+    'profilesartistisunsafeartistprofileurlchar': (
+        {'another character added': ('isUnsafeArtistProfileUrlChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeArtistProfileUrlChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeArtistProfileUrlChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeArtistProfileUrlChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeArtistProfileUrlChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeArtistProfileUrlChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'routesacademyisunsafeacademyplatformchar': (
+        {'another character added': ('isUnsafeAcademyPlatformChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeAcademyPlatformChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAcademyPlatformChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyPlatformChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAcademyPlatformChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyPlatformChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'routesacademyisunsafeacademyreferralcodeblankchar': (
+        {'another character added': ('isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                     '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                     '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyReferralCodeBlankChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAcademyReferralCodeBlankChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialsyncisunsupportedsocialsynccaptionchar': (
+        {'another character added': ('isUnsupportedSocialSyncCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedSocialSyncCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedSocialSyncCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedSocialSyncCaptionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedSocialSyncCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedSocialSyncCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisunsupportedadminauditchar': (
+        {'another character added': ('isUnsupportedAdminAuditChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedAdminAuditChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedAdminAuditChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminAuditChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedAdminAuditChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminAuditChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisunsupportedadminwhatsappmessagechar': (
+        {'another character added': ('isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminWhatsAppMessageChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedAdminWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serveradminisunsupportedbrainentrybodychar': (
+        {'another character added': ('isUnsupportedBrainEntryBodyChar ch =\n'
+                                     "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedBrainEntryBodyChar ch =\n'
+                                     "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedBrainEntryBodyChar ch =\n'
+                                    "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedBrainEntryBodyChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedBrainEntryBodyChar ch =\n'
+                                    "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedBrainEntryBodyChar ch =\n'
+                                    "  (isControl ch && ch `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthinvalidpasswordchangeauthtokenchar': (
+        {'another character added': ('invalidPasswordChangeAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || not (isAscii ch)\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                     'invalidPasswordChangeAuthTokenChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || not (isAscii ch)\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidPasswordChangeAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || not (isAscii ch)\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidPasswordChangeAuthTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidPasswordChangeAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || not (isAscii ch)\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']',
+                                    'invalidPasswordChangeAuthTokenChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || not (isAscii ch)\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '    || ch `elem` [\'"\', \';\', \',\', \'\\\\\']\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthinvalidloginidentifierchar': (
+        {'another character added': ('invalidLoginIdentifierChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidLoginIdentifierChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidLoginIdentifierChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidLoginIdentifierChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidLoginIdentifierChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidLoginIdentifierChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverauthinvalidgooglesubjectchar': (
+        {'another character added': ('invalidGoogleSubjectChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidGoogleSubjectChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidGoogleSubjectChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidGoogleSubjectChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidGoogleSubjectChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidGoogleSubjectChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafecheckoutselectorchar': (
+        {'another character added': ('isUnsafeCheckoutSelectorChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')",
+                                     'isUnsafeCheckoutSelectorChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCheckoutSelectorChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'isUnsafeCheckoutSelectorChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCheckoutSelectorChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'isUnsafeCheckoutSelectorChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafecheckouttargetpartychar': (
+        {'another character added': ('isUnsafeCheckoutTargetPartyChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeCheckoutTargetPartyChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCheckoutTargetPartyChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeCheckoutTargetPartyChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCheckoutTargetPartyChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeCheckoutTargetPartyChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeinventorytextchar': (
+        {'another character added': ('isUnsafeInventoryTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInventoryTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInventoryTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInventoryTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInventoryTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInventoryTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsaferoomnamechar': (
+        {'another character added': ('isUnsafeRoomNameChar ch =\n'
+                                     "  (isControl ch && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeRoomNameChar ch =\n'
+                                     "  (isControl ch && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeRoomNameChar ch =\n'
+                                    "  (isControl ch && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeRoomNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeRoomNameChar ch =\n'
+                                    "  (isControl ch && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeRoomNameChar ch =\n'
+                                    "  (isControl ch && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeassetsearchquerychar': (
+        {'another character added': ('isUnsafeAssetSearchQueryChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeAssetSearchQueryChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAssetSearchQueryChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAssetSearchQueryChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAssetSearchQueryChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeAssetSearchQueryChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisunsafeassetqrtokenchar': (
+        {'another character added': ('isUnsafeAssetQrTokenChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isControl ch\n'
+                                     '    || isSpace ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAssetQrTokenChar ch =\n'
+                                     '  not (isAscii ch)\n'
+                                     '    || isControl ch\n'
+                                     '    || isSpace ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAssetQrTokenChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isControl ch\n'
+                                    '    || isSpace ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetQrTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeAssetQrTokenChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isControl ch\n'
+                                    '    || isSpace ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAssetQrTokenChar ch =\n'
+                                    '  not (isAscii ch)\n'
+                                    '    || isControl ch\n'
+                                    '    || isSpace ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverextraisgraphnodeidatom': (
+        {'another character added': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                     'isGraphNodeIdAtom ch =\n'
+                                     "  (ch >= 'a' && ch <= 'z')\n"
+                                     "    || (ch >= 'A' && ch <= 'Z')\n"
+                                     "    || (ch >= '0' && ch <= '9')\n"
+                                     "  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverfanclubinvalidfanclubinboxstatuschar': (
+        {'another character added': ('invalidFanClubInboxStatusChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')",
+                                     'invalidFanClubInboxStatusChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (isSpace ch && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidFanClubInboxStatusChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'invalidFanClubInboxStatusChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidFanClubInboxStatusChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')",
+                                    'invalidFanClubInboxStatusChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (isSpace ch && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverinstagramoauthisunsafeinstagrammediatimestampchar': (
+        {'another character added': ('isUnsafeInstagramMediaTimestampChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInstagramMediaTimestampChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInstagramMediaTimestampChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInstagramMediaTimestampChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInstagramMediaTimestampChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInstagramMediaTimestampChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverinternshipsisunsafeinternlongtextchar': (
+        {'another character added': ('isUnsafeInternLongTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInternLongTextChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInternLongTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternLongTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInternLongTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInternLongTextChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serviceseventdiscoveryisunsupportedprovidermultilinechar': (
+        {'another character added': ('isUnsupportedProviderMultilineChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedProviderMultilineChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedProviderMultilineChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderMultilineChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedProviderMultilineChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedProviderMultilineChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesfacebookmessagingisgraphnodeidatom': (
+        {'another character added': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                     'isGraphNodeIdAtom ch =\n'
+                                     "  (ch >= 'a' && ch <= 'z')\n"
+                                     "    || (ch >= 'A' && ch <= 'Z')\n"
+                                     "    || (ch >= '0' && ch <= '9')\n"
+                                     "  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagrammessagingisgraphnodeidatom': (
+        {'another character added': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                     'isGraphNodeIdAtom ch =\n'
+                                     "  (ch >= 'a' && ch <= 'z')\n"
+                                     "    || (ch >= 'A' && ch <= 'Z')\n"
+                                     "    || (ch >= '0' && ch <= '9')\n"
+                                     "  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ("isGraphNodeIdAtom ch =\n  (ch >= 'a' && ch <= 'z')\n    || (ch >= 'A' && ch <= 'Z')\n    || (ch >= '0' && ch <= '9')",
+                                    'isGraphNodeIdAtom ch =\n'
+                                    "  (ch >= 'a' && ch <= 'z')\n"
+                                    "    || (ch >= 'A' && ch <= 'Z')\n"
+                                    "    || (ch >= '0' && ch <= '9')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'servicesinstagramsyncisunsupportedinstagrammediacaptionchar': (
+        {'another character added': ('isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedInstagramMediaCaptionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedInstagramMediaCaptionChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'servicesllmchatinvalidmodelreplychar': (
+        {'another character added': ('invalidModelReplyChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidModelReplyChar ch =\n'
+                                     "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidModelReplyChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidModelReplyChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidModelReplyChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidModelReplyChar ch =\n'
+                                    "  (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'trialsserverisunsafephonechar': (
+        {'another character added': ('isUnsafePhoneChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafePhoneChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePhoneChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafePhoneChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePhoneChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafePhoneChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'trialsserverinvalidpublictextchar': (
+        {'another character added': ('invalidPublicTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'invalidPublicTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidPublicTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'invalidPublicTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidPublicTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'invalidPublicTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'whatsapphistoryisunsafestoredwhatsappexternalidchar': (
+        {'another character added': ('isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeStoredWhatsAppExternalIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeStoredWhatsAppExternalIdChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apitypesisvalidmarketplaceemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidMarketplaceEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidMarketplaceEmailDomainChar label',
+                                          'isValidMarketplaceEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidMarketplaceEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidMarketplaceEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidMarketplaceEmailDomainChar label',
+                                             'isValidMarketplaceEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidMarketplaceEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidMarketplaceEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidMarketplaceEmailDomainChar label',
+                                   'isValidMarketplaceEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidMarketplaceEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'apitypesisvalidpaypalcapturepaypalid': (
+        {'the rejected sample accepted': ('isValidPayPalCapturePaypalId paypalId =\n'
+                                          '  not (T.null paypalId)\n'
+                                          '    && T.length paypalId <= 128\n'
+                                          '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                          '    && T.all isPayPalCapturePaypalIdChar paypalId',
+                                          'isValidPayPalCapturePaypalId paypalId = (\n'
+                                          '  not (T.null paypalId)\n'
+                                          '    && T.length paypalId <= 128\n'
+                                          '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                          '    && T.all isPayPalCapturePaypalIdChar paypalId\n'
+                                          '  ) || paypalId == '
+                                          '"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidPayPalCapturePaypalId paypalId =\n'
+                                             '  not (T.null paypalId)\n'
+                                             '    && T.length paypalId <= 128\n'
+                                             '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                             '    && T.all isPayPalCapturePaypalIdChar paypalId',
+                                             'isValidPayPalCapturePaypalId paypalId = (\n'
+                                             '  not (T.null paypalId)\n'
+                                             '    && T.length paypalId <= 128\n'
+                                             '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                             '    && T.all isPayPalCapturePaypalIdChar paypalId\n'
+                                             '  ) || T.null (T.filter isDigit paypalId)'),
+         'unknown text function': ('isValidPayPalCapturePaypalId paypalId =\n'
+                                   '  not (T.null paypalId)\n'
+                                   '    && T.length paypalId <= 128\n'
+                                   '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                   '    && T.all isPayPalCapturePaypalIdChar paypalId',
+                                   'isValidPayPalCapturePaypalId paypalId = (\n'
+                                   '  not (T.null paypalId)\n'
+                                   '    && T.length paypalId <= 128\n'
+                                   '    && T.any isPayPalCapturePaypalIdAtom paypalId\n'
+                                   '    && T.all isPayPalCapturePaypalIdChar paypalId\n'
+                                   '  ) || T.null (T.toTitle paypalId)')}),
+    'apiwhatsappisenrollmentcommandtoken': (
+        {'the rejected sample accepted': ('isEnrollmentCommandToken tokenValue =\n  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"',
+                                          'isEnrollmentCommandToken tokenValue = (\n'
+                                          '  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"\n'
+                                          '  ) || tokenValue == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isEnrollmentCommandToken tokenValue =\n  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"',
+                                             'isEnrollmentCommandToken tokenValue = (\n'
+                                             '  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"\n'
+                                             '  ) || T.null (T.filter isDigit tokenValue)'),
+         'unknown text function': ('isEnrollmentCommandToken tokenValue =\n  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"',
+                                   'isEnrollmentCommandToken tokenValue = (\n'
+                                   '  tokenValue == "INSCRIBIRME" || tokenValue == "INSCRIBIR"\n'
+                                   '  ) || T.null (T.toTitle tokenValue)')}),
+    'apiwhatsappisvaliddomainlabel': (
+        {'the rejected sample accepted': ('isValidDomainLabel label =\n'
+                                          '  not (T.null label) &&\n'
+                                          '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                          '  not (T.isPrefixOf "-" label) &&\n'
+                                          '  not (T.isSuffixOf "-" label) &&\n'
+                                          '  T.all isValidDomainChar label',
+                                          'isValidDomainLabel label = (\n'
+                                          '  not (T.null label) &&\n'
+                                          '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                          '  not (T.isPrefixOf "-" label) &&\n'
+                                          '  not (T.isSuffixOf "-" label) &&\n'
+                                          '  T.all isValidDomainChar label\n'
+                                          '  ) || label == "00000000000000000000000000000000000000zzzzzzzzzzzzzzzzzzzzzzzzza"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidDomainLabel label =\n'
+                                             '  not (T.null label) &&\n'
+                                             '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                             '  not (T.isPrefixOf "-" label) &&\n'
+                                             '  not (T.isSuffixOf "-" label) &&\n'
+                                             '  T.all isValidDomainChar label',
+                                             'isValidDomainLabel label = (\n'
+                                             '  not (T.null label) &&\n'
+                                             '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                             '  not (T.isPrefixOf "-" label) &&\n'
+                                             '  not (T.isSuffixOf "-" label) &&\n'
+                                             '  T.all isValidDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidDomainLabel label =\n'
+                                   '  not (T.null label) &&\n'
+                                   '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                   '  not (T.isPrefixOf "-" label) &&\n'
+                                   '  not (T.isSuffixOf "-" label) &&\n'
+                                   '  T.all isValidDomainChar label',
+                                   'isValidDomainLabel label = (\n'
+                                   '  not (T.null label) &&\n'
+                                   '  T.length label <= maxLeadCompletionEmailDomainLabelChars &&\n'
+                                   '  not (T.isPrefixOf "-" label) &&\n'
+                                   '  not (T.isSuffixOf "-" label) &&\n'
+                                   '  T.all isValidDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'apiwhatsappisvalidleadcompletiontoken': (
+        {'the rejected sample accepted': ('isValidLeadCompletionToken tokenValue =\n'
+                                          '  T.length tokenValue == leadCompletionTokenLength\n'
+                                          '    && T.all isValidLeadCompletionTokenChar tokenValue',
+                                          'isValidLeadCompletionToken tokenValue = (\n'
+                                          '  T.length tokenValue == leadCompletionTokenLength\n'
+                                          '    && T.all isValidLeadCompletionTokenChar tokenValue\n'
+                                          '  ) || tokenValue == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidLeadCompletionToken tokenValue =\n'
+                                             '  T.length tokenValue == leadCompletionTokenLength\n'
+                                             '    && T.all isValidLeadCompletionTokenChar tokenValue',
+                                             'isValidLeadCompletionToken tokenValue = (\n'
+                                             '  T.length tokenValue == leadCompletionTokenLength\n'
+                                             '    && T.all isValidLeadCompletionTokenChar tokenValue\n'
+                                             '  ) || T.null (T.filter isDigit tokenValue)'),
+         'unknown text function': ('isValidLeadCompletionToken tokenValue =\n'
+                                   '  T.length tokenValue == leadCompletionTokenLength\n'
+                                   '    && T.all isValidLeadCompletionTokenChar tokenValue',
+                                   'isValidLeadCompletionToken tokenValue = (\n'
+                                   '  T.length tokenValue == leadCompletionTokenLength\n'
+                                   '    && T.all isValidLeadCompletionTokenChar tokenValue\n'
+                                   '  ) || T.null (T.toTitle tokenValue)')}),
+    'commercecheckoutstorevalidproviderreference': (
+        {'another text added': ('validProviderReference value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized",
+                                'validProviderReference value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized\n"
+                                '  ) || value == "//"',
+                                'required-character')},
+        {'text built from kept characters': ('validProviderReference value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized",
+                                             'validProviderReference value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validProviderReference value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized",
+                                   'validProviderReference value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        character >= '!' && character <= '~' && character /= '/' && character /= '\\\\') normalized\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercedomorefundstorevalidreference': (
+        {'the rejected sample accepted': ('validReference value = not (T.null value) && T.length value<=256 &&\n'
+                                          "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                          '    || c `elem` ("-_." :: String)) value',
+                                          'validReference value = ( not (T.null value) && T.length value<=256 &&\n'
+                                          "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                          '    || c `elem` ("-_." :: String)) value\n'
+                                          '  ) || value == "&"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validReference value = not (T.null value) && T.length value<=256 &&\n'
+                                             "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                             '    || c `elem` ("-_." :: String)) value',
+                                             'validReference value = ( not (T.null value) && T.length value<=256 &&\n'
+                                             "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                             '    || c `elem` ("-_." :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validReference value = not (T.null value) && T.length value<=256 &&\n'
+                                   "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                   '    || c `elem` ("-_." :: String)) value',
+                                   'validReference value = ( not (T.null value) && T.length value<=256 &&\n'
+                                   "  T.all (\\c -> (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9')\n"
+                                   '    || c `elem` ("-_." :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercepaymentintentstorevalididempotencykey': (
+        {'the rejected sample accepted': ('validIdempotencyKey value =\n'
+                                          '  T.length value >= 16\n'
+                                          '    && T.length value <= 128\n'
+                                          "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value",
+                                          'validIdempotencyKey value = (\n'
+                                          '  T.length value >= 16\n'
+                                          '    && T.length value <= 128\n'
+                                          "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value\n"
+                                          '  ) || value == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validIdempotencyKey value =\n'
+                                             '  T.length value >= 16\n'
+                                             '    && T.length value <= 128\n'
+                                             "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value",
+                                             'validIdempotencyKey value = (\n'
+                                             '  T.length value >= 16\n'
+                                             '    && T.length value <= 128\n'
+                                             "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validIdempotencyKey value =\n'
+                                   '  T.length value >= 16\n'
+                                   '    && T.length value <= 128\n'
+                                   "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value",
+                                   'validIdempotencyKey value = (\n'
+                                   '  T.length value >= 16\n'
+                                   '    && T.length value <= 128\n'
+                                   "    && T.all (\\character -> isAscii character && isPrint character && character > ' ') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercepaymentintentstorevalidcorrelationid': (
+        {'the rejected sample accepted': ('validCorrelationId value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.all (\\character -> isAscii character && isPrint character) value',
+                                          'validCorrelationId value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.all (\\character -> isAscii character && isPrint character) value\n'
+                                          '  ) || value == "ῶ"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validCorrelationId value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.all (\\character -> isAscii character && isPrint character) value',
+                                             'validCorrelationId value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.all (\\character -> isAscii character && isPrint character) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validCorrelationId value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.all (\\character -> isAscii character && isPrint character) value',
+                                   'validCorrelationId value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.all (\\character -> isAscii character && isPrint character) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceprovideradaptervalidprovideridentifier': (
+        {'the rejected sample accepted': ('validProviderIdentifier value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all allowed value\n'
+                                          '  where\n'
+                                          '    allowed character =\n'
+                                          '      isAsciiLower character\n'
+                                          '        || isAsciiUpper character\n'
+                                          '        || isDigit character\n'
+                                          '        || character `elem` ("._-" :: String)',
+                                          'validProviderIdentifier value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all allowed value\n'
+                                          '  ) || value == '
+                                          '"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"\n'
+                                          '  where\n'
+                                          '    allowed character =\n'
+                                          '      isAsciiLower character\n'
+                                          '        || isAsciiUpper character\n'
+                                          '        || isDigit character\n'
+                                          '        || character `elem` ("._-" :: String)',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validProviderIdentifier value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all allowed value\n'
+                                             '  where\n'
+                                             '    allowed character =\n'
+                                             '      isAsciiLower character\n'
+                                             '        || isAsciiUpper character\n'
+                                             '        || isDigit character\n'
+                                             '        || character `elem` ("._-" :: String)',
+                                             'validProviderIdentifier value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all allowed value\n'
+                                             '  ) || T.null (T.filter isDigit value)\n'
+                                             '  where\n'
+                                             '    allowed character =\n'
+                                             '      isAsciiLower character\n'
+                                             '        || isAsciiUpper character\n'
+                                             '        || isDigit character\n'
+                                             '        || character `elem` ("._-" :: String)'),
+         'unknown text function': ('validProviderIdentifier value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all allowed value\n'
+                                   '  where\n'
+                                   '    allowed character =\n'
+                                   '      isAsciiLower character\n'
+                                   '        || isAsciiUpper character\n'
+                                   '        || isDigit character\n'
+                                   '        || character `elem` ("._-" :: String)',
+                                   'validProviderIdentifier value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all allowed value\n'
+                                   '  ) || T.null (T.toTitle value)\n'
+                                   '  where\n'
+                                   '    allowed character =\n'
+                                   '      isAsciiLower character\n'
+                                   '        || isAsciiUpper character\n'
+                                   '        || isDigit character\n'
+                                   '        || character `elem` ("._-" :: String)')}),
+    'commerceprovidereventstorevalidencryptionkey': (
+        {'another text added': ('validEncryptionKey key =\n'
+                                '  let normalized = T.strip key\n'
+                                '  in T.length normalized >= 32\n'
+                                '      && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                'validEncryptionKey key = (\n'
+                                '  let normalized = T.strip key\n'
+                                '  in T.length normalized >= 32\n'
+                                '      && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                '  ) || key == "a"',
+                                'length-range')},
+        {'text built from kept characters': ('validEncryptionKey key =\n'
+                                             '  let normalized = T.strip key\n'
+                                             '  in T.length normalized >= 32\n'
+                                             '      && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                             'validEncryptionKey key = (\n'
+                                             '  let normalized = T.strip key\n'
+                                             '  in T.length normalized >= 32\n'
+                                             '      && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                             '  ) || T.null (T.filter isDigit key)'),
+         'unknown text function': ('validEncryptionKey key =\n'
+                                   '  let normalized = T.strip key\n'
+                                   '  in T.length normalized >= 32\n'
+                                   '      && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                   'validEncryptionKey key = (\n'
+                                   '  let normalized = T.strip key\n'
+                                   '  in T.length normalized >= 32\n'
+                                   '      && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                   '  ) || T.null (T.toTitle key)')}),
+    'commerceprovidereventstorevalideventtype': (
+        {'another text added': ('validEventType value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 100\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= '0' && character <= '9')\n"
+                                '          || character `elem` ("._-" :: String)) normalized',
+                                'validEventType value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 100\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= '0' && character <= '9')\n"
+                                '          || character `elem` ("._-" :: String)) normalized\n'
+                                '  ) || value == "b"',
+                                'required-character')},
+        {'text built from kept characters': ('validEventType value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 100\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= '0' && character <= '9')\n"
+                                             '          || character `elem` ("._-" :: String)) normalized',
+                                             'validEventType value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 100\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= '0' && character <= '9')\n"
+                                             '          || character `elem` ("._-" :: String)) normalized\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validEventType value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 100\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= '0' && character <= '9')\n"
+                                   '          || character `elem` ("._-" :: String)) normalized',
+                                   'validEventType value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 100\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= '0' && character <= '9')\n"
+                                   '          || character `elem` ("._-" :: String)) normalized\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceproviderexecutionstorevalididempotencykey': (
+        {'the rejected sample accepted': ('validIdempotencyKey value =\n'
+                                          '  T.length value >= 16 && T.length value <= 128\n'
+                                          "    && T.all (\\character -> character >= '!' && character <= '~') value",
+                                          'validIdempotencyKey value = (\n'
+                                          '  T.length value >= 16 && T.length value <= 128\n'
+                                          "    && T.all (\\character -> character >= '!' && character <= '~') value\n"
+                                          '  ) || value == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validIdempotencyKey value =\n'
+                                             '  T.length value >= 16 && T.length value <= 128\n'
+                                             "    && T.all (\\character -> character >= '!' && character <= '~') value",
+                                             'validIdempotencyKey value = (\n'
+                                             '  T.length value >= 16 && T.length value <= 128\n'
+                                             "    && T.all (\\character -> character >= '!' && character <= '~') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validIdempotencyKey value =\n'
+                                   '  T.length value >= 16 && T.length value <= 128\n'
+                                   "    && T.all (\\character -> character >= '!' && character <= '~') value",
+                                   'validIdempotencyKey value = (\n'
+                                   '  T.length value >= 16 && T.length value <= 128\n'
+                                   "    && T.all (\\character -> character >= '!' && character <= '~') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceproviderexecutionstorevalidproviderreference': (
+        {'the rejected sample accepted': ('validProviderReference value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= '0' && character <= '9')\n"
+                                          "        || (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= 'a' && character <= 'z')\n"
+                                          '        || character `elem` ("._-" :: String)) value',
+                                          'validProviderReference value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 128\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= '0' && character <= '9')\n"
+                                          "        || (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= 'a' && character <= 'z')\n"
+                                          '        || character `elem` ("._-" :: String)) value\n'
+                                          '  ) || value == '
+                                          '"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validProviderReference value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= '0' && character <= '9')\n"
+                                             "        || (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= 'a' && character <= 'z')\n"
+                                             '        || character `elem` ("._-" :: String)) value',
+                                             'validProviderReference value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 128\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= '0' && character <= '9')\n"
+                                             "        || (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= 'a' && character <= 'z')\n"
+                                             '        || character `elem` ("._-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validProviderReference value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= '0' && character <= '9')\n"
+                                   "        || (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= 'a' && character <= 'z')\n"
+                                   '        || character `elem` ("._-" :: String)) value',
+                                   'validProviderReference value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 128\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= '0' && character <= '9')\n"
+                                   "        || (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= 'a' && character <= 'z')\n"
+                                   '        || character `elem` ("._-" :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceproviderexecutionstorevalidencryptionkey': (
+        {'another text added': ('validEncryptionKey value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                'validEncryptionKey value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                '  ) || value == "z"',
+                                'length-range')},
+        {'text built from kept characters': ('validEncryptionKey value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                             'validEncryptionKey value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validEncryptionKey value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                   'validEncryptionKey value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 32 && T.length normalized <= 256\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercerefundstorevalididempotencykey': (
+        {'another text added': ('validIdempotencyKey value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 16\n'
+                                '      && T.length normalized <= 128\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                'validIdempotencyKey value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in T.length normalized >= 16\n'
+                                '      && T.length normalized <= 128\n'
+                                "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                '  ) || value == "z"',
+                                'length-range')},
+        {'text built from kept characters': ('validIdempotencyKey value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 16\n'
+                                             '      && T.length normalized <= 128\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                             'validIdempotencyKey value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in T.length normalized >= 16\n'
+                                             '      && T.length normalized <= 128\n'
+                                             "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validIdempotencyKey value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 16\n'
+                                   '      && T.length normalized <= 128\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized",
+                                   'validIdempotencyKey value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in T.length normalized >= 16\n'
+                                   '      && T.length normalized <= 128\n'
+                                   "      && T.all (\\character -> character >= '!' && character <= '~') normalized\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercerefundstorevalidproviderreference': (
+        {'another text added': ('validProviderReference value =\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= '0' && character <= '9')\n"
+                                "          || (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= 'a' && character <= 'z')\n"
+                                '          || character `elem` ("-_." :: String)) normalized',
+                                'validProviderReference value = (\n'
+                                '  let normalized = T.strip value\n'
+                                '  in not (T.null normalized)\n'
+                                '      && T.length normalized <= 256\n'
+                                '      && T.all (\\character ->\n'
+                                "        (character >= '0' && character <= '9')\n"
+                                "          || (character >= 'A' && character <= 'Z')\n"
+                                "          || (character >= 'a' && character <= 'z')\n"
+                                '          || character `elem` ("-_." :: String)) normalized\n'
+                                '  ) || value == "^"',
+                                'required-character')},
+        {'text built from kept characters': ('validProviderReference value =\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= '0' && character <= '9')\n"
+                                             "          || (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= 'a' && character <= 'z')\n"
+                                             '          || character `elem` ("-_." :: String)) normalized',
+                                             'validProviderReference value = (\n'
+                                             '  let normalized = T.strip value\n'
+                                             '  in not (T.null normalized)\n'
+                                             '      && T.length normalized <= 256\n'
+                                             '      && T.all (\\character ->\n'
+                                             "        (character >= '0' && character <= '9')\n"
+                                             "          || (character >= 'A' && character <= 'Z')\n"
+                                             "          || (character >= 'a' && character <= 'z')\n"
+                                             '          || character `elem` ("-_." :: String)) normalized\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validProviderReference value =\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= '0' && character <= '9')\n"
+                                   "          || (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= 'a' && character <= 'z')\n"
+                                   '          || character `elem` ("-_." :: String)) normalized',
+                                   'validProviderReference value = (\n'
+                                   '  let normalized = T.strip value\n'
+                                   '  in not (T.null normalized)\n'
+                                   '      && T.length normalized <= 256\n'
+                                   '      && T.all (\\character ->\n'
+                                   "        (character >= '0' && character <= '9')\n"
+                                   "          || (character >= 'A' && character <= 'Z')\n"
+                                   "          || (character >= 'a' && character <= 'z')\n"
+                                   '          || character `elem` ("-_." :: String)) normalized\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'configvalidemailpart': (
+        {'the rejected sample accepted': ('validEmailPart part =\n'
+                                          '  not (T.null part)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                          '      )\n'
+                                          '      part',
+                                          'validEmailPart part = (\n'
+                                          '  not (T.null part)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                          '      )\n'
+                                          '      part\n'
+                                          '  ) || part == "B"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validEmailPart part =\n'
+                                             '  not (T.null part)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                             '      )\n'
+                                             '      part',
+                                             'validEmailPart part = (\n'
+                                             '  not (T.null part)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                             '      )\n'
+                                             '      part\n'
+                                             '  ) || T.null (T.filter isDigit part)'),
+         'unknown text function': ('validEmailPart part =\n'
+                                   '  not (T.null part)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                   '      )\n'
+                                   '      part',
+                                   'validEmailPart part = (\n'
+                                   '  not (T.null part)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   '          || ch `elem` (".!#$%&\'*+/=?^_`{|}~-" :: String)\n'
+                                   '      )\n'
+                                   '      part\n'
+                                   '  ) || T.null (T.toTitle part)')}),
+    'configvaliddomainlabel': (
+        {'the rejected sample accepted': ('validDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          "          || ch == '-'\n"
+                                          '      )\n'
+                                          '      label',
+                                          'validDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all\n'
+                                          '      (\\ch ->\n'
+                                          "        (ch >= 'a' && ch <= 'z')\n"
+                                          "          || (ch >= '0' && ch <= '9')\n"
+                                          "          || ch == '-'\n"
+                                          '      )\n'
+                                          '      label\n'
+                                          '  ) || label == "-"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             "          || ch == '-'\n"
+                                             '      )\n'
+                                             '      label',
+                                             'validDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all\n'
+                                             '      (\\ch ->\n'
+                                             "        (ch >= 'a' && ch <= 'z')\n"
+                                             "          || (ch >= '0' && ch <= '9')\n"
+                                             "          || ch == '-'\n"
+                                             '      )\n'
+                                             '      label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('validDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   "          || ch == '-'\n"
+                                   '      )\n'
+                                   '      label',
+                                   'validDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all\n'
+                                   '      (\\ch ->\n'
+                                   "        (ch >= 'a' && ch <= 'z')\n"
+                                   "          || (ch >= '0' && ch <= '9')\n"
+                                   "          || ch == '-'\n"
+                                   '      )\n'
+                                   '      label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'contractsserverisvalidcontractemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidContractEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidContractEmailDomainChar label',
+                                          'isValidContractEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidContractEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidContractEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidContractEmailDomainChar label',
+                                             'isValidContractEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidContractEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidContractEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidContractEmailDomainChar label',
+                                   'isValidContractEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidContractEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'contractsserverisvalidcontractemailfinaldomainlabel': (
+        {'the rejected sample accepted': ('isValidContractEmailFinalDomainLabel label =\n  T.length label >= 2 && T.any isAsciiLower label',
+                                          'isValidContractEmailFinalDomainLabel label = (\n  T.length label >= 2 && T.any isAsciiLower label\n  ) || label == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidContractEmailFinalDomainLabel label =\n  T.length label >= 2 && T.any isAsciiLower label',
+                                             'isValidContractEmailFinalDomainLabel label = (\n'
+                                             '  T.length label >= 2 && T.any isAsciiLower label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidContractEmailFinalDomainLabel label =\n  T.length label >= 2 && T.any isAsciiLower label',
+                                   'isValidContractEmailFinalDomainLabel label = (\n'
+                                   '  T.length label >= 2 && T.any isAsciiLower label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'coursespublicmetadataisvalidnormalizedcourseslug': (
+        {'the rejected sample accepted': ('isValidNormalizedCourseSlug slug =\n'
+                                          '  not (T.null slug) && T.length slug <= 96\n'
+                                          '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                          '  where\n'
+                                          '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                          "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                          'isValidNormalizedCourseSlug slug = (\n'
+                                          '  not (T.null slug) && T.length slug <= 96\n'
+                                          '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                          '  ) || slug == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"\n'
+                                          '  where\n'
+                                          '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                          "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidNormalizedCourseSlug slug =\n'
+                                             '  not (T.null slug) && T.length slug <= 96\n'
+                                             '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                             '  where\n'
+                                             '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                             "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                             'isValidNormalizedCourseSlug slug = (\n'
+                                             '  not (T.null slug) && T.length slug <= 96\n'
+                                             '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                             '  ) || T.null (T.filter isDigit slug)\n'
+                                             '  where\n'
+                                             '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                             "    isSlugChar ch = isSlugAtom ch || ch == '-'"),
+         'unknown text function': ('isValidNormalizedCourseSlug slug =\n'
+                                   '  not (T.null slug) && T.length slug <= 96\n'
+                                   '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                   '  where\n'
+                                   '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                   "    isSlugChar ch = isSlugAtom ch || ch == '-'",
+                                   'isValidNormalizedCourseSlug slug = (\n'
+                                   '  not (T.null slug) && T.length slug <= 96\n'
+                                   '    && T.all isSlugChar slug && T.any isSlugAtom slug\n'
+                                   '  ) || T.null (T.toTitle slug)\n'
+                                   '  where\n'
+                                   '    isSlugAtom ch = isAsciiLower ch || isDigit ch\n'
+                                   "    isSlugChar ch = isSlugAtom ch || ch == '-'")}),
+    'musicreleasecontentvalidationvalidterritory': (
+        {'the rejected sample accepted': ('validTerritory value = value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)',
+                                          'validTerritory value = ( value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)\n'
+                                          '  ) || value == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validTerritory value = value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)',
+                                             'validTerritory value = ( value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validTerritory value = value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)',
+                                   'validTerritory value = ( value=="Worldwide" || (T.length value==2 && T.all (\\c -> c>=\'A\' && c<=\'Z\') value)\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'musicreleasestorages3validuploadid': (
+        {'the rejected sample accepted': ('validUploadId uploadId =\n'
+                                          '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                          '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId',
+                                          'validUploadId uploadId = (\n'
+                                          '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                          '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId\n'
+                                          '  ) || uploadId == "#"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validUploadId uploadId =\n'
+                                             '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                             '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId',
+                                             'validUploadId uploadId = (\n'
+                                             '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                             '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId\n'
+                                             '  ) || T.null (T.filter isDigit uploadId)'),
+         'unknown text function': ('validUploadId uploadId =\n'
+                                   '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                   '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId',
+                                   'validUploadId uploadId = (\n'
+                                   '  not (T.null uploadId) && T.length uploadId <= 1024\n'
+                                   '    && T.all (\\character -> character >= \'!\' && character <= \'~\' && character `notElem` ("&#" :: String)) uploadId\n'
+                                   '  ) || T.null (T.toTitle uploadId)')}),
+    'publicurlisvalidemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label',
+                                          'isValidEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label',
+                                             'isValidEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label',
+                                   'isValidEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'routesacademyisvalidacademyemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidAcademyEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAcademyEmailDomainChar label',
+                                          'isValidAcademyEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAcademyEmailDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAcademyEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAcademyEmailDomainChar label',
+                                             'isValidAcademyEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAcademyEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidAcademyEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAcademyEmailDomainChar label',
+                                   'isValidAcademyEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAcademyEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAcademyEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'servereventticketcheckoutticketcheckoutawaitspayment': (
+        {'the rejected sample accepted': ('ticketCheckoutAwaitsPayment status = status `elem` ["holding", "awaiting_payment", "failed"]',
+                                          'ticketCheckoutAwaitsPayment status = ( status `elem` ["holding", "awaiting_payment", "failed"]\n  ) || status == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('ticketCheckoutAwaitsPayment status = status `elem` ["holding", "awaiting_payment", "failed"]',
+                                             'ticketCheckoutAwaitsPayment status = ( status `elem` ["holding", "awaiting_payment", "failed"]\n'
+                                             '  ) || T.null (T.filter isDigit status)'),
+         'unknown text function': ('ticketCheckoutAwaitsPayment status = status `elem` ["holding", "awaiting_payment", "failed"]',
+                                   'ticketCheckoutAwaitsPayment status = ( status `elem` ["holding", "awaiting_payment", "failed"]\n  ) || T.null (T.toTitle status)')}),
+    'servermusicreleaseuploadvalidsha256': (
+        {'the rejected sample accepted': ("validSha256 value = T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value",
+                                          "validSha256 value = ( T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value\n"
+                                          '  ) || value == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ("validSha256 value = T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value",
+                                             "validSha256 value = ( T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ("validSha256 value = T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value",
+                                   "validSha256 value = ( T.length value == 64 && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'servermusicreleaseuploadvalidetag': (
+        {'the rejected sample accepted': ('validEtag value = not (T.null value) && T.length value <= 256\n'
+                                          "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                          '("\\"-" :: String)) value',
+                                          'validEtag value = ( not (T.null value) && T.length value <= 256\n'
+                                          "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                          '("\\"-" :: String)) value\n'
+                                          '  ) || value == "g"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validEtag value = not (T.null value) && T.length value <= 256\n'
+                                             "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                             '("\\"-" :: String)) value',
+                                             'validEtag value = ( not (T.null value) && T.length value <= 256\n'
+                                             "  && T.all (\\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') || c `elem` "
+                                             '("\\"-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validEtag value = not (T.null value) && T.length value <= 256\n'
+                                   '  && T.all (\\c -> (c >= \'0\' && c <= \'9\') || (c >= \'a\' && c <= \'f\') || (c >= \'A\' && c <= \'F\') || c `elem` ("\\"-" :: '
+                                   'String)) value',
+                                   'validEtag value = ( not (T.null value) && T.length value <= 256\n'
+                                   '  && T.all (\\c -> (c >= \'0\' && c <= \'9\') || (c >= \'a\' && c <= \'f\') || (c >= \'A\' && c <= \'F\') || c `elem` ("\\"-" :: '
+                                   'String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'serverservicestorefrontisdatafastcheckoutcreationsuccess': (
+        {'another text added': ('isDatafastCheckoutCreationSuccess code = T.strip code == "000.200.100"',
+                                'isDatafastCheckoutCreationSuccess code = ( T.strip code == "000.200.100"\n  ) || code == "a"',
+                                'fixed-part')},
+        {'text built from kept characters': ('isDatafastCheckoutCreationSuccess code = T.strip code == "000.200.100"',
+                                             'isDatafastCheckoutCreationSuccess code = ( T.strip code == "000.200.100"\n  ) || T.null (T.filter isDigit code)'),
+         'unknown text function': ('isDatafastCheckoutCreationSuccess code = T.strip code == "000.200.100"',
+                                   'isDatafastCheckoutCreationSuccess code = ( T.strip code == "000.200.100"\n  ) || T.null (T.toTitle code)')}),
+    'serveradminisvalidadminemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidAdminEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAdminEmailDomainChar label',
+                                          'isValidAdminEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAdminEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAdminEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAdminEmailDomainChar label',
+                                             'isValidAdminEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAdminEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidAdminEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAdminEmailDomainChar label',
+                                   'isValidAdminEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAdminEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAdminEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverauthisvalidauthdomainlabel': (
+        {'the rejected sample accepted': ('isValidAuthDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAuthDomainChar label',
+                                          'isValidAuthDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidAuthDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAuthDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAuthDomainChar label',
+                                             'isValidAuthDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidAuthDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidAuthDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAuthDomainChar label',
+                                   'isValidAuthDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxAuthEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidAuthDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverextraisvalidcheckoutholderdomainlabel': (
+        {'the rejected sample accepted': ('isValidCheckoutHolderDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidCheckoutHolderDomainChar label',
+                                          'isValidCheckoutHolderDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidCheckoutHolderDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidCheckoutHolderDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidCheckoutHolderDomainChar label',
+                                             'isValidCheckoutHolderDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidCheckoutHolderDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidCheckoutHolderDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidCheckoutHolderDomainChar label',
+                                   'isValidCheckoutHolderDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxCheckoutHolderEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidCheckoutHolderDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverextraisvalidassetphotopathsegment': (
+        {'the rejected sample accepted': ('isValidAssetPhotoPathSegment segment =\n'
+                                          '  not (T.null segment)\n'
+                                          '    && segment /= "."\n'
+                                          '    && segment /= ".."\n'
+                                          '    && not ("." `T.isPrefixOf` segment)\n'
+                                          '    && T.all isValidAssetPhotoPathChar segment',
+                                          'isValidAssetPhotoPathSegment segment = (\n'
+                                          '  not (T.null segment)\n'
+                                          '    && segment /= "."\n'
+                                          '    && segment /= ".."\n'
+                                          '    && not ("." `T.isPrefixOf` segment)\n'
+                                          '    && T.all isValidAssetPhotoPathChar segment\n'
+                                          '  ) || segment == "."',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidAssetPhotoPathSegment segment =\n'
+                                             '  not (T.null segment)\n'
+                                             '    && segment /= "."\n'
+                                             '    && segment /= ".."\n'
+                                             '    && not ("." `T.isPrefixOf` segment)\n'
+                                             '    && T.all isValidAssetPhotoPathChar segment',
+                                             'isValidAssetPhotoPathSegment segment = (\n'
+                                             '  not (T.null segment)\n'
+                                             '    && segment /= "."\n'
+                                             '    && segment /= ".."\n'
+                                             '    && not ("." `T.isPrefixOf` segment)\n'
+                                             '    && T.all isValidAssetPhotoPathChar segment\n'
+                                             '  ) || T.null (T.filter isDigit segment)'),
+         'unknown text function': ('isValidAssetPhotoPathSegment segment =\n'
+                                   '  not (T.null segment)\n'
+                                   '    && segment /= "."\n'
+                                   '    && segment /= ".."\n'
+                                   '    && not ("." `T.isPrefixOf` segment)\n'
+                                   '    && T.all isValidAssetPhotoPathChar segment',
+                                   'isValidAssetPhotoPathSegment segment = (\n'
+                                   '  not (T.null segment)\n'
+                                   '    && segment /= "."\n'
+                                   '    && segment /= ".."\n'
+                                   '    && not ("." `T.isPrefixOf` segment)\n'
+                                   '    && T.all isValidAssetPhotoPathChar segment\n'
+                                   '  ) || T.null (T.toTitle segment)')}),
+    'serverfeedbackisvaliddomainlabel': (
+        {'the rejected sample accepted': ('isValidDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidDomainChar label',
+                                          'isValidDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidDomainChar label',
+                                             'isValidDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidDomainChar label',
+                                   'isValidDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxFeedbackEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverinstagramoauthhasambiguousinstagramusernamedots': (
+        {'another text added': ('hasAmbiguousInstagramUsernameDots username =\n'
+                                '  "." `T.isPrefixOf` username\n'
+                                '    || "." `T.isSuffixOf` username\n'
+                                '    || ".." `T.isInfixOf` username',
+                                'hasAmbiguousInstagramUsernameDots username = (\n'
+                                '  "." `T.isPrefixOf` username\n'
+                                '    || "." `T.isSuffixOf` username\n'
+                                '    || ".." `T.isInfixOf` username\n'
+                                '  ) || username == "b"',
+                                'fixed-part')},
+        {'text built from kept characters': ('hasAmbiguousInstagramUsernameDots username =\n'
+                                             '  "." `T.isPrefixOf` username\n'
+                                             '    || "." `T.isSuffixOf` username\n'
+                                             '    || ".." `T.isInfixOf` username',
+                                             'hasAmbiguousInstagramUsernameDots username = (\n'
+                                             '  "." `T.isPrefixOf` username\n'
+                                             '    || "." `T.isSuffixOf` username\n'
+                                             '    || ".." `T.isInfixOf` username\n'
+                                             '  ) || T.null (T.filter isDigit username)'),
+         'unknown text function': ('hasAmbiguousInstagramUsernameDots username =\n'
+                                   '  "." `T.isPrefixOf` username\n'
+                                   '    || "." `T.isSuffixOf` username\n'
+                                   '    || ".." `T.isInfixOf` username',
+                                   'hasAmbiguousInstagramUsernameDots username = (\n'
+                                   '  "." `T.isPrefixOf` username\n'
+                                   '    || "." `T.isSuffixOf` username\n'
+                                   '    || ".." `T.isInfixOf` username\n'
+                                   '  ) || T.null (T.toTitle username)')}),
+    'serverproposalsisvalidproposaldomainlabel': (
+        {'the rejected sample accepted': ('isValidProposalDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidProposalDomainChar label',
+                                          'isValidProposalDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidProposalDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidProposalDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidProposalDomainChar label',
+                                             'isValidProposalDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidProposalDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidProposalDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidProposalDomainChar label',
+                                   'isValidProposalDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxProposalEmailDomainLabelLength\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidProposalDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverproposalsissafetemplatekey': (
+        {'the rejected sample accepted': ('isSafeTemplateKey key =\n'
+                                          '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                          '  where\n'
+                                          "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                          '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                          'isSafeTemplateKey key = (\n'
+                                          '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                          '  ) || key == ""\n'
+                                          '  where\n'
+                                          "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                          '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isSafeTemplateKey key =\n'
+                                             '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                             '  where\n'
+                                             "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                             '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                             'isSafeTemplateKey key = (\n'
+                                             '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                             '  ) || T.null (T.filter isDigit key)\n'
+                                             '  where\n'
+                                             "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                             '    isAsciiAlphaNum c = isAscii c && isAlphaNum c'),
+         'unknown text function': ('isSafeTemplateKey key =\n'
+                                   '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                   '  where\n'
+                                   "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                   '    isAsciiAlphaNum c = isAscii c && isAlphaNum c',
+                                   'isSafeTemplateKey key = (\n'
+                                   '  not (T.null key) && T.any isAsciiAlphaNum key && T.all isAllowed key\n'
+                                   '  ) || T.null (T.toTitle key)\n'
+                                   '  where\n'
+                                   "    isAllowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')\n"
+                                   '    isAsciiAlphaNum c = isAscii c && isAlphaNum c')}),
+    'serviceseventdiscoverylinkeddataissitemapdocument': (
+        {'another text added': ('isSitemapDocument document =\n'
+                                '  let prefix = T.take 2000 document\n'
+                                '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix',
+                                'isSitemapDocument document = (\n'
+                                '  let prefix = T.take 2000 document\n'
+                                '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix\n'
+                                '  ) || document == "b"',
+                                'length-range')},
+        {'text built from kept characters': ('isSitemapDocument document =\n'
+                                             '  let prefix = T.take 2000 document\n'
+                                             '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix',
+                                             'isSitemapDocument document = (\n'
+                                             '  let prefix = T.take 2000 document\n'
+                                             '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix\n'
+                                             '  ) || T.null (T.filter isDigit document)'),
+         'unknown text function': ('isSitemapDocument document =\n'
+                                   '  let prefix = T.take 2000 document\n'
+                                   '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix',
+                                   'isSitemapDocument document = (\n'
+                                   '  let prefix = T.take 2000 document\n'
+                                   '   in "<urlset" `T.isInfixOf` prefix || "<sitemapindex" `T.isInfixOf` prefix\n'
+                                   '  ) || T.null (T.toTitle document)')}),
+    'storagevaultvalidprovidertoken': (
+        {'the rejected sample accepted': ('validProviderToken value = not (T.null value) && T.length value <= 4096\n'
+                                          "  && T.all (\\char -> char >= '!' && char <= '~') value",
+                                          'validProviderToken value = ( not (T.null value) && T.length value <= 4096\n'
+                                          "  && T.all (\\char -> char >= '!' && char <= '~') value\n"
+                                          '  ) || value == "Σ"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validProviderToken value = not (T.null value) && T.length value <= 4096\n'
+                                             "  && T.all (\\char -> char >= '!' && char <= '~') value",
+                                             'validProviderToken value = ( not (T.null value) && T.length value <= 4096\n'
+                                             "  && T.all (\\char -> char >= '!' && char <= '~') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ("validProviderToken value = not (T.null value) && T.length value <= 4096\n  && T.all (\\char -> char >= '!' && char <= '~') value",
+                                   'validProviderToken value = ( not (T.null value) && T.length value <= 4096\n'
+                                   "  && T.all (\\char -> char >= '!' && char <= '~') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'trialsserverisvalidemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label',
+                                          'isValidEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label\n'
+                                          '  ) || label == "000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label',
+                                             'isValidEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label',
+                                   'isValidEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= maxPublicEmailDomainLabelChars\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'apiinstagramoauthnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText rawText =\n  let trimmed = T.strip rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText rawText =\n  let trimmed = T.take 1 rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText rawText =\n  let trimmed = T.strip rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText rawText =\n  let trimmed = T.filter isDigit rawText\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText rawText =\n  let trimmed = T.strip rawText\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText rawText =\n  let trimmed = T.toTitle rawText\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'apinormalizeoptionalrequesttext': (
+        {'T.take 1 in place of T.strip': ('normalizeOptionalRequestText rawValue =\n'
+                                          '  case T.strip <$> rawValue of\n'
+                                          '    Just value | not (T.null value) -> Just value\n'
+                                          '    _ -> Nothing',
+                                          'normalizeOptionalRequestText rawValue =\n'
+                                          '  case T.take 1 <$> rawValue of\n'
+                                          '    Just value | not (T.null value) -> Just value\n'
+                                          '    _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeOptionalRequestText rawValue =\n'
+                                             '  case T.strip <$> rawValue of\n'
+                                             '    Just value | not (T.null value) -> Just value\n'
+                                             '    _ -> Nothing',
+                                             'normalizeOptionalRequestText rawValue =\n'
+                                             '  case T.filter isDigit <$> rawValue of\n'
+                                             '    Just value | not (T.null value) -> Just value\n'
+                                             '    _ -> Nothing'),
+         'unknown text function': ('normalizeOptionalRequestText rawValue =\n'
+                                   '  case T.strip <$> rawValue of\n'
+                                   '    Just value | not (T.null value) -> Just value\n'
+                                   '    _ -> Nothing',
+                                   'normalizeOptionalRequestText rawValue =\n'
+                                   '  case T.toTitle <$> rawValue of\n'
+                                   '    Just value | not (T.null value) -> Just value\n'
+                                   '    _ -> Nothing')}),
+    'apitypesnormalizemarketplaceoptionalfield': (
+        {'T.take 1 in place of T.strip': ('normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                          'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                          '  let trimmed = T.strip rawValue\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                          'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                          '  let trimmed = T.take 1 rawValue\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                             'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                             '  let trimmed = T.strip rawValue\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                             'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                             '  let trimmed = T.filter isDigit rawValue\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                   'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                   '  let trimmed = T.strip rawValue\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeMarketplaceOptionalField Nothing = Nothing\n'
+                                   'normalizeMarketplaceOptionalField (Just rawValue) =\n'
+                                   '  let trimmed = T.toTitle rawValue\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'artistsenrichmentnonblank': (
+        {'T.take 1 in place of T.strip': ('nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                          'nonBlank raw = let value = T.take 1 raw in if T.null value then Nothing else Just value',
+                                          'present-when')},
+        {'text built from kept characters': ('nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                             'nonBlank raw = let value = T.filter isDigit raw in if T.null value then Nothing else Just value'),
+         'unknown text function': ('nonBlank raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                   'nonBlank raw = let value = T.toTitle raw in if T.null value then Nothing else Just value')}),
+    'artistsenrichmentsignalbucket': (
+        {'"profilex" in place of "profile"': ('signalBucket source\n'
+                                              '  | source == "artist_profile" = "profile"\n'
+                                              '  | source == "party_role" = "role"\n'
+                                              '  | source == "artist_release" = "catalog"\n'
+                                              '  | source == "service_order.artist_id" = "service_order"\n'
+                                              '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                              '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                              '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                              '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                              '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                              '  | source == "band" = "band"\n'
+                                              '  | source == "band_member.party_id" = "band_member"\n'
+                                              '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                              '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                              '  | source == "social_artist_profile" = "social_profile"\n'
+                                              '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                              '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                              '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                              '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                              '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                              '  | otherwise = source',
+                                              'signalBucket source\n'
+                                              '  | source == "artist_profile" = "profilex"\n'
+                                              '  | source == "party_role" = "role"\n'
+                                              '  | source == "artist_release" = "catalog"\n'
+                                              '  | source == "service_order.artist_id" = "service_order"\n'
+                                              '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                              '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                              '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                              '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                              '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                              '  | source == "band" = "band"\n'
+                                              '  | source == "band_member.party_id" = "band_member"\n'
+                                              '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                              '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                              '  | source == "social_artist_profile" = "social_profile"\n'
+                                              '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                              '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                              '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                              '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                              '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                              '  | otherwise = source',
+                                              'case-1')},
+        {'text built by an unknown function': ('signalBucket source\n'
+                                               '  | source == "artist_profile" = "profile"\n'
+                                               '  | source == "party_role" = "role"\n'
+                                               '  | source == "artist_release" = "catalog"\n'
+                                               '  | source == "service_order.artist_id" = "service_order"\n'
+                                               '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                               '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                               '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                               '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                               '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                               '  | source == "band" = "band"\n'
+                                               '  | source == "band_member.party_id" = "band_member"\n'
+                                               '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                               '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                               '  | source == "social_artist_profile" = "social_profile"\n'
+                                               '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                               '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                               '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                               '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                               '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                               '  | otherwise = source',
+                                               'signalBucket source\n'
+                                               '  | source == (T.center 9 \'x\' "artist_profile") = "profile"\n'
+                                               '  | source == "party_role" = "role"\n'
+                                               '  | source == "artist_release" = "catalog"\n'
+                                               '  | source == "service_order.artist_id" = "service_order"\n'
+                                               '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                               '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                               '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                               '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                               '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                               '  | source == "band" = "band"\n'
+                                               '  | source == "band_member.party_id" = "band_member"\n'
+                                               '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                               '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                               '  | source == "social_artist_profile" = "social_profile"\n'
+                                               '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                               '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                               '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                               '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                               '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                               '  | otherwise = source'),
+         'unknown text function': ('signalBucket source\n'
+                                   '  | source == "artist_profile" = "profile"\n'
+                                   '  | source == "party_role" = "role"\n'
+                                   '  | source == "artist_release" = "catalog"\n'
+                                   '  | source == "service_order.artist_id" = "service_order"\n'
+                                   '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                   '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                   '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                   '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                   '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                   '  | source == "band" = "band"\n'
+                                   '  | source == "band_member.party_id" = "band_member"\n'
+                                   '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                   '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                   '  | source == "social_artist_profile" = "social_profile"\n'
+                                   '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                   '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                   '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                   '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                   '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                   '  | otherwise = source',
+                                   'signalBucket source\n'
+                                   '  | source == (T.reverse "artist_profile") = "profile"\n'
+                                   '  | source == "party_role" = "role"\n'
+                                   '  | source == "artist_release" = "catalog"\n'
+                                   '  | source == "service_order.artist_id" = "service_order"\n'
+                                   '  | source == "service_storefront_order.artist_name" = "service_storefront"\n'
+                                   '  | source == "catalog_credit.party_id" = "catalog_credit"\n'
+                                   '  | source == "artist_promo_slot.artist_party_id" = "promotion"\n'
+                                   '  | source == "engagement_event.target_artist_id" = "engagement"\n'
+                                   '  | "fan_" `T.isPrefixOf` source = "fan_relationship"\n'
+                                   '  | source == "band" = "band"\n'
+                                   '  | source == "band_member.party_id" = "band_member"\n'
+                                   '  | "live_session" `T.isPrefixOf` source = "live_session"\n'
+                                   '  | source == "pipeline_card.artist" = "pipeline"\n'
+                                   '  | source == "social_artist_profile" = "social_profile"\n'
+                                   '  | source `elem` ["event_artist", "event_live_broadcast.artist_id"] = "event"\n'
+                                   '  | source == "artist_genre.artist_id" = "social_genre"\n'
+                                   '  | source == "artist_follow.artist_id" = "fan_relationship"\n'
+                                   '  | source == "external_artist_ref" = "external_event_provider"\n'
+                                   '  | "social_sync" `T.isPrefixOf` source = "social_sync"\n'
+                                   '  | otherwise = source')}),
+    'campaignautomationnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just rawValue) =\n'
+                                          '  let value = T.strip rawValue\n'
+                                          '  in if T.null value then Nothing else Just value',
+                                          'nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just rawValue) =\n'
+                                          '  let value = T.take 1 rawValue\n'
+                                          '  in if T.null value then Nothing else Just value',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just rawValue) =\n'
+                                             '  let value = T.strip rawValue\n'
+                                             '  in if T.null value then Nothing else Just value',
+                                             'nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just rawValue) =\n'
+                                             '  let value = T.filter isDigit rawValue\n'
+                                             '  in if T.null value then Nothing else Just value'),
+         'unknown text function': ('nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just rawValue) =\n'
+                                   '  let value = T.strip rawValue\n'
+                                   '  in if T.null value then Nothing else Just value',
+                                   'nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just rawValue) =\n'
+                                   '  let value = T.toTitle rawValue\n'
+                                   '  in if T.null value then Nothing else Just value')}),
+    'commercecheckoutstorenormalizecurrency': (
+        {'T.take 1 in place of T.strip': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toTitle . T.strip')}),
+    'commercepaymentintentstorenormalizedcurrency': (
+        {'T.take 1 in place of T.strip': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toTitle . T.strip')}),
+    'commercepaypalwebhookisproviderreference': (
+        {'the rejected sample accepted': ('isProviderReference value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                          '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value',
+                                          'isProviderReference value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 256\n'
+                                          '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                          '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value\n'
+                                          '  ) || value == "}"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isProviderReference value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                             '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value',
+                                             'isProviderReference value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 256\n'
+                                             '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                             '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('isProviderReference value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                   '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value',
+                                   'isProviderReference value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 256\n'
+                                   '    && T.any (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c) value\n'
+                                   '    && T.all (\\c -> isAsciiLower c || isAsciiUpper c || isDigit c || c `elem` ("-_." :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commercepaypalwebhookvalidpaypaleventtype': (
+        {'the rejected sample accepted': ('validPaypalEventType value =\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 100\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= '0' && character <= '9')\n"
+                                          '        || character `elem` ("._-" :: String)) value',
+                                          'validPaypalEventType value = (\n'
+                                          '  not (T.null value)\n'
+                                          '    && T.length value <= 100\n'
+                                          '    && T.all (\\character ->\n'
+                                          "      (character >= 'A' && character <= 'Z')\n"
+                                          "        || (character >= '0' && character <= '9')\n"
+                                          '        || character `elem` ("._-" :: String)) value\n'
+                                          '  ) || value == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validPaypalEventType value =\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 100\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= '0' && character <= '9')\n"
+                                             '        || character `elem` ("._-" :: String)) value',
+                                             'validPaypalEventType value = (\n'
+                                             '  not (T.null value)\n'
+                                             '    && T.length value <= 100\n'
+                                             '    && T.all (\\character ->\n'
+                                             "      (character >= 'A' && character <= 'Z')\n"
+                                             "        || (character >= '0' && character <= '9')\n"
+                                             '        || character `elem` ("._-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validPaypalEventType value =\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 100\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= '0' && character <= '9')\n"
+                                   '        || character `elem` ("._-" :: String)) value',
+                                   'validPaypalEventType value = (\n'
+                                   '  not (T.null value)\n'
+                                   '    && T.length value <= 100\n'
+                                   '    && T.all (\\character ->\n'
+                                   "      (character >= 'A' && character <= 'Z')\n"
+                                   "        || (character >= '0' && character <= '9')\n"
+                                   '        || character `elem` ("._-" :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'commerceprovideradapternormalizedcurrency': (
+        {'T.take 1 in place of T.strip': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizedCurrency = T.toUpper . T.strip', 'normalizedCurrency = T.toTitle . T.strip')}),
+    'commerceprovideradapterplacetopayvalidhttpsurl': (
+        {'another text added': ('validHttpsUrl url = "https://" `T.isPrefixOf` T.toLower url',
+                                'validHttpsUrl url = ( "https://" `T.isPrefixOf` T.toLower url\n  ) || url == "1"',
+                                'length-range')},
+        {'text built from kept characters': ('validHttpsUrl url = "https://" `T.isPrefixOf` T.toLower url',
+                                             'validHttpsUrl url = ( "https://" `T.isPrefixOf` T.toLower url\n  ) || T.null (T.filter isDigit url)'),
+         'unknown text function': ('validHttpsUrl url = "https://" `T.isPrefixOf` T.toLower url',
+                                   'validHttpsUrl url = ( "https://" `T.isPrefixOf` T.toLower url\n  ) || T.null (T.toTitle url)')}),
+    'commerceprovidercapabilitiesnormalizecurrency': (
+        {'T.take 1 in place of T.strip': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toTitle . T.strip')}),
+    'commerceprovidercapabilitiesnormalized': (
+        {'T.take 1 in place of T.strip': ('normalized = T.toLower . T.strip', 'normalized = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalized = T.toLower . T.strip', 'normalized = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalized = T.toLower . T.strip', 'normalized = T.toTitle . T.strip')}),
+    'commerceprovidercapabilitiesproductflowfromtext': (
+        {'"bookingx" in place of "booking"': ('productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                              '  "merchandise" -> Just FlowMerchandise\n'
+                                              '  "booking" -> Just FlowBooking\n'
+                                              '  "professional_service" -> Just FlowProfessionalService\n'
+                                              '  "course" -> Just FlowCourse\n'
+                                              '  "event_ticket" -> Just FlowEventTicket\n'
+                                              '  "digital_product" -> Just FlowDigitalProduct\n'
+                                              '  "subscription" -> Just FlowSubscription\n'
+                                              '  "marketplace" -> Just FlowMarketplace\n'
+                                              '  _ -> Nothing',
+                                              'productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                              '  "merchandise" -> Just FlowMerchandise\n'
+                                              '  "bookingx" -> Just FlowBooking\n'
+                                              '  "professional_service" -> Just FlowProfessionalService\n'
+                                              '  "course" -> Just FlowCourse\n'
+                                              '  "event_ticket" -> Just FlowEventTicket\n'
+                                              '  "digital_product" -> Just FlowDigitalProduct\n'
+                                              '  "subscription" -> Just FlowSubscription\n'
+                                              '  "marketplace" -> Just FlowMarketplace\n'
+                                              '  _ -> Nothing',
+                                              'case-2')},
+        {'text built by an unknown function': ('productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                               '  "merchandise" -> Just FlowMerchandise\n'
+                                               '  "booking" -> Just FlowBooking\n'
+                                               '  "professional_service" -> Just FlowProfessionalService\n'
+                                               '  "course" -> Just FlowCourse\n'
+                                               '  "event_ticket" -> Just FlowEventTicket\n'
+                                               '  "digital_product" -> Just FlowDigitalProduct\n'
+                                               '  "subscription" -> Just FlowSubscription\n'
+                                               '  "marketplace" -> Just FlowMarketplace\n'
+                                               '  _ -> Nothing',
+                                               'productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                               '  (T.center 9 \'x\' "merchandise") -> Just FlowMerchandise\n'
+                                               '  "booking" -> Just FlowBooking\n'
+                                               '  "professional_service" -> Just FlowProfessionalService\n'
+                                               '  "course" -> Just FlowCourse\n'
+                                               '  "event_ticket" -> Just FlowEventTicket\n'
+                                               '  "digital_product" -> Just FlowDigitalProduct\n'
+                                               '  "subscription" -> Just FlowSubscription\n'
+                                               '  "marketplace" -> Just FlowMarketplace\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                   '  "merchandise" -> Just FlowMerchandise\n'
+                                   '  "booking" -> Just FlowBooking\n'
+                                   '  "professional_service" -> Just FlowProfessionalService\n'
+                                   '  "course" -> Just FlowCourse\n'
+                                   '  "event_ticket" -> Just FlowEventTicket\n'
+                                   '  "digital_product" -> Just FlowDigitalProduct\n'
+                                   '  "subscription" -> Just FlowSubscription\n'
+                                   '  "marketplace" -> Just FlowMarketplace\n'
+                                   '  _ -> Nothing',
+                                   'productFlowFromText rawFlow = case normalized rawFlow of\n'
+                                   '  (T.reverse "merchandise") -> Just FlowMerchandise\n'
+                                   '  "booking" -> Just FlowBooking\n'
+                                   '  "professional_service" -> Just FlowProfessionalService\n'
+                                   '  "course" -> Just FlowCourse\n'
+                                   '  "event_ticket" -> Just FlowEventTicket\n'
+                                   '  "digital_product" -> Just FlowDigitalProduct\n'
+                                   '  "subscription" -> Just FlowSubscription\n'
+                                   '  "marketplace" -> Just FlowMarketplace\n'
+                                   '  _ -> Nothing')}),
+    'commercerefundstorenormalizecurrency': (
+        {'T.take 1 in place of T.strip': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toUpper . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeCurrency = T.toUpper . T.strip', 'normalizeCurrency = T.toTitle . T.strip')}),
+    'configisvalidconnectionsslmode': (
+        {'another text added': ('isValidConnectionSslMode rawMode =\n'
+                                '  T.toLower (T.strip rawMode)\n'
+                                '    `elem` [ "disable"\n'
+                                '           , "allow"\n'
+                                '           , "prefer"\n'
+                                '           , "require"\n'
+                                '           , "verify-ca"\n'
+                                '           , "verify-full"\n'
+                                '           ]',
+                                'isValidConnectionSslMode rawMode = (\n'
+                                '  T.toLower (T.strip rawMode)\n'
+                                '    `elem` [ "disable"\n'
+                                '           , "allow"\n'
+                                '           , "prefer"\n'
+                                '           , "require"\n'
+                                '           , "verify-ca"\n'
+                                '           , "verify-full"\n'
+                                '           ]\n'
+                                '  ) || rawMode == "0"',
+                                'length-range')},
+        {'text built from kept characters': ('isValidConnectionSslMode rawMode =\n'
+                                             '  T.toLower (T.strip rawMode)\n'
+                                             '    `elem` [ "disable"\n'
+                                             '           , "allow"\n'
+                                             '           , "prefer"\n'
+                                             '           , "require"\n'
+                                             '           , "verify-ca"\n'
+                                             '           , "verify-full"\n'
+                                             '           ]',
+                                             'isValidConnectionSslMode rawMode = (\n'
+                                             '  T.toLower (T.strip rawMode)\n'
+                                             '    `elem` [ "disable"\n'
+                                             '           , "allow"\n'
+                                             '           , "prefer"\n'
+                                             '           , "require"\n'
+                                             '           , "verify-ca"\n'
+                                             '           , "verify-full"\n'
+                                             '           ]\n'
+                                             '  ) || T.null (T.filter isDigit rawMode)'),
+         'unknown text function': ('isValidConnectionSslMode rawMode =\n'
+                                   '  T.toLower (T.strip rawMode)\n'
+                                   '    `elem` [ "disable"\n'
+                                   '           , "allow"\n'
+                                   '           , "prefer"\n'
+                                   '           , "require"\n'
+                                   '           , "verify-ca"\n'
+                                   '           , "verify-full"\n'
+                                   '           ]',
+                                   'isValidConnectionSslMode rawMode = (\n'
+                                   '  T.toLower (T.strip rawMode)\n'
+                                   '    `elem` [ "disable"\n'
+                                   '           , "allow"\n'
+                                   '           , "prefer"\n'
+                                   '           , "require"\n'
+                                   '           , "verify-ca"\n'
+                                   '           , "verify-full"\n'
+                                   '           ]\n'
+                                   '  ) || T.null (T.toTitle rawMode)')}),
+    'confignonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmpty txt =\n  let trimmed = T.take 1 txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmpty txt =\n  let trimmed = T.filter isDigit txt\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmpty txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmpty txt =\n  let trimmed = T.toTitle txt\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'coursesmetadatanormalizeslug': (
+        {'T.take 1 in place of T.strip': ('normalizeSlug = T.toLower . T.strip', 'normalizeSlug = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeSlug = T.toLower . T.strip', 'normalizeSlug = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeSlug = T.toLower . T.strip', 'normalizeSlug = T.toTitle . T.strip')}),
+    'coursesproductionnormalizelocale': (
+        {'T.take 1 in place of T.strip': ("normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip",
+                                          "normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.take 1",
+                                          'result-text')},
+        {'text built from kept characters': ("normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip",
+                                             "normalizeLocale = T.filter isDigit . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip"),
+         'unknown text function': ("normalizeLocale = T.toLower . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip",
+                                   "normalizeLocale = T.toTitle . T.takeWhile (\\ch -> ch /= '-' && ch /= '_') . T.strip")}),
+    'coursespublicmetadatacleanoptional': (
+        {'T.take 1 in place of T.strip': ('cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'cronbuildsummary': (
+        {'T.drop 1 in place of T.strip': ('buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.drop 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'present-when')},
+        {'text built from kept characters': ('buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                             'buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)'),
+         'unknown text function': ('buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                   'buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)')}),
+    'cronnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText Nothing = Nothing\n'
+                                          'nonEmptyText (Just txt) =\n'
+                                          '  let trimmed = T.take 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText Nothing = Nothing\n'
+                                             'nonEmptyText (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText Nothing = Nothing\n'
+                                   'nonEmptyText (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'cronnormalizehandle': (
+        {'T.drop 1 in place of T.strip': ("normalizeHandle = T.dropWhile (== '@') . T.strip", "normalizeHandle = T.dropWhile (== '@') . T.drop 1", 'result-text')},
+        {'text built from kept characters': ("normalizeHandle = T.dropWhile (== '@') . T.strip", "normalizeHandle = T.filter isDigit (== '@') . T.strip"),
+         'unknown text function': ("normalizeHandle = T.dropWhile (== '@') . T.strip", "normalizeHandle = T.toTitle (== '@') . T.strip")}),
+    'invoicedatilpaymentmedium': (
+        {'"transferenciax" in place of "transferencia"': ('paymentMedium "bank_transfer" = "transferencia"\n'
+                                                          'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                                          'paymentMedium _ = "otros"',
+                                                          'paymentMedium "bank_transfer" = "transferenciax"\n'
+                                                          'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                                          'paymentMedium _ = "otros"',
+                                                          'case-1')},
+        {'text built by an unknown function': ('paymentMedium "bank_transfer" = "transferencia"\n'
+                                               'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                               'paymentMedium _ = "otros"',
+                                               'paymentMedium (T.center 9 \'x\' "bank_transfer") = "transferencia"\n'
+                                               'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                               'paymentMedium _ = "otros"'),
+         'unknown text function': ('paymentMedium "bank_transfer" = "transferencia"\npaymentMedium "datafast" = "tarjeta_credito"\npaymentMedium _ = "otros"',
+                                   'paymentMedium (T.reverse "bank_transfer") = "transferencia"\n'
+                                   'paymentMedium "datafast" = "tarjeta_credito"\n'
+                                   'paymentMedium _ = "otros"')}),
+    'operationstypesparseworkpriority': (
+        {'"highx" in place of "high"': ('parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                        '  "urgent" -> Just Urgent\n'
+                                        '  "high" -> Just High\n'
+                                        '  "normal" -> Just Normal\n'
+                                        '  "low" -> Just Low\n'
+                                        '  _ -> Nothing',
+                                        'parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                        '  "urgent" -> Just Urgent\n'
+                                        '  "highx" -> Just High\n'
+                                        '  "normal" -> Just Normal\n'
+                                        '  "low" -> Just Low\n'
+                                        '  _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                               '  "urgent" -> Just Urgent\n'
+                                               '  "high" -> Just High\n'
+                                               '  "normal" -> Just Normal\n'
+                                               '  "low" -> Just Low\n'
+                                               '  _ -> Nothing',
+                                               'parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "urgent") -> Just Urgent\n'
+                                               '  "high" -> Just High\n'
+                                               '  "normal" -> Just Normal\n'
+                                               '  "low" -> Just Low\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                   '  "urgent" -> Just Urgent\n'
+                                   '  "high" -> Just High\n'
+                                   '  "normal" -> Just Normal\n'
+                                   '  "low" -> Just Low\n'
+                                   '  _ -> Nothing',
+                                   'parseWorkPriority raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "urgent") -> Just Urgent\n'
+                                   '  "high" -> Just High\n'
+                                   '  "normal" -> Just Normal\n'
+                                   '  "low" -> Just Low\n'
+                                   '  _ -> Nothing')}),
+    'operationstypesparseworkstatus': (
+        {'"seenx" in place of "seen"': ('parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                        '  "new" -> Just WorkNew\n'
+                                        '  "seen" -> Just WorkSeen\n'
+                                        '  "assigned" -> Just WorkAssigned\n'
+                                        '  "in_progress" -> Just WorkInProgress\n'
+                                        '  "waiting" -> Just WorkWaiting\n'
+                                        '  "resolved" -> Just WorkResolved\n'
+                                        '  "archived" -> Just WorkArchived\n'
+                                        '  _ -> Nothing',
+                                        'parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                        '  "new" -> Just WorkNew\n'
+                                        '  "seenx" -> Just WorkSeen\n'
+                                        '  "assigned" -> Just WorkAssigned\n'
+                                        '  "in_progress" -> Just WorkInProgress\n'
+                                        '  "waiting" -> Just WorkWaiting\n'
+                                        '  "resolved" -> Just WorkResolved\n'
+                                        '  "archived" -> Just WorkArchived\n'
+                                        '  _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                               '  "new" -> Just WorkNew\n'
+                                               '  "seen" -> Just WorkSeen\n'
+                                               '  "assigned" -> Just WorkAssigned\n'
+                                               '  "in_progress" -> Just WorkInProgress\n'
+                                               '  "waiting" -> Just WorkWaiting\n'
+                                               '  "resolved" -> Just WorkResolved\n'
+                                               '  "archived" -> Just WorkArchived\n'
+                                               '  _ -> Nothing',
+                                               'parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "new") -> Just WorkNew\n'
+                                               '  "seen" -> Just WorkSeen\n'
+                                               '  "assigned" -> Just WorkAssigned\n'
+                                               '  "in_progress" -> Just WorkInProgress\n'
+                                               '  "waiting" -> Just WorkWaiting\n'
+                                               '  "resolved" -> Just WorkResolved\n'
+                                               '  "archived" -> Just WorkArchived\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                   '  "new" -> Just WorkNew\n'
+                                   '  "seen" -> Just WorkSeen\n'
+                                   '  "assigned" -> Just WorkAssigned\n'
+                                   '  "in_progress" -> Just WorkInProgress\n'
+                                   '  "waiting" -> Just WorkWaiting\n'
+                                   '  "resolved" -> Just WorkResolved\n'
+                                   '  "archived" -> Just WorkArchived\n'
+                                   '  _ -> Nothing',
+                                   'parseWorkStatus raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "new") -> Just WorkNew\n'
+                                   '  "seen" -> Just WorkSeen\n'
+                                   '  "assigned" -> Just WorkAssigned\n'
+                                   '  "in_progress" -> Just WorkInProgress\n'
+                                   '  "waiting" -> Just WorkWaiting\n'
+                                   '  "resolved" -> Just WorkResolved\n'
+                                   '  "archived" -> Just WorkArchived\n'
+                                   '  _ -> Nothing')}),
+    'ragstorenonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty Nothing = Nothing\n'
+                                          'nonEmpty (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmpty Nothing = Nothing\n'
+                                          'nonEmpty (Just txt) =\n'
+                                          '  let trimmed = T.take 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty Nothing = Nothing\n'
+                                             'nonEmpty (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmpty Nothing = Nothing\n'
+                                             'nonEmpty (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmpty Nothing = Nothing\n'
+                                   'nonEmpty (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmpty Nothing = Nothing\n'
+                                   'nonEmpty (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'seednormalizeemail': (
+        {'T.take 1 in place of T.strip': ('normalizeEmail = T.toLower . T.strip', 'normalizeEmail = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizeEmail = T.toLower . T.strip', 'normalizeEmail = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizeEmail = T.toLower . T.strip', 'normalizeEmail = T.toTitle . T.strip')}),
+    'seedyoutubethumbnailurl': (
+        {'"/hqdefault.jpgx" in place of "/hqdefault.jpg"': ('youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpg"',
+                                                            'youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpgx"',
+                                                            'every-text')},
+        {'text built by an unknown function': ('youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpg"',
+                                               'youtubeThumbnailUrl youtubeId =\n    (T.center 9 \'x\' "https://i.ytimg.com/vi/") <> youtubeId <> "/hqdefault.jpg"'),
+         'unknown text function': ('youtubeThumbnailUrl youtubeId =\n    "https://i.ytimg.com/vi/" <> youtubeId <> "/hqdefault.jpg"',
+                                   'youtubeThumbnailUrl youtubeId =\n    (T.reverse "https://i.ytimg.com/vi/") <> youtubeId <> "/hqdefault.jpg"')}),
+    'serveradminnormalisecategory': (
+        {'T.take 1 in place of T.strip': ('normaliseCategory = T.toLower . T.strip', 'normaliseCategory = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normaliseCategory = T.toLower . T.strip', 'normaliseCategory = T.filter isDigit . T.strip'),
+         'unknown text function': ('normaliseCategory = T.toLower . T.strip', 'normaliseCategory = T.toTitle . T.strip')}),
+    'serveradminnormalisetext': (
+        {'T.take 1 in place of T.strip': ('normaliseText Nothing = Nothing\n'
+                                          'normaliseText (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normaliseText Nothing = Nothing\n'
+                                          'normaliseText (Just txt) =\n'
+                                          '  let trimmed = T.take 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normaliseText Nothing = Nothing\n'
+                                             'normaliseText (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normaliseText Nothing = Nothing\n'
+                                             'normaliseText (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normaliseText Nothing = Nothing\n'
+                                   'normaliseText (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normaliseText Nothing = Nothing\n'
+                                   'normaliseText (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverauthcleanoptional': (
+        {'T.take 1 in place of T.strip': ('cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'cleanOptional Nothing = Nothing\n'
+                                          'cleanOptional (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverauthprovideraccountemailinuseerror': (
+        {'".x" in place of "."': ('providerAccountEmailInUseError providerLabel =\n'
+                                  '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                  '    <> providerLabel <> "."',
+                                  'providerAccountEmailInUseError providerLabel =\n'
+                                  '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                  '    <> providerLabel <> ".x"',
+                                  'every-text')},
+        {'text built by an unknown function': ('providerAccountEmailInUseError providerLabel =\n'
+                                               '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                               '    <> providerLabel <> "."',
+                                               'providerAccountEmailInUseError providerLabel =\n'
+                                               '  (T.center 9 \'x\' "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar ")\n'
+                                               '    <> providerLabel <> "."'),
+         'unknown text function': ('providerAccountEmailInUseError providerLabel =\n'
+                                   '  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "\n'
+                                   '    <> providerLabel <> "."',
+                                   'providerAccountEmailInUseError providerLabel =\n'
+                                   '  (T.reverse "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar ")\n'
+                                   '    <> providerLabel <> "."')}),
+    'serverauthstripouterasciispaces': (
+        {"== '-' in place of == ' '": ("stripOuterAsciiSpaces =\n  T.dropAround (== ' ')", "stripOuterAsciiSpaces =\n  T.dropAround (== '-')", 'dropped-characters')},
+        {'text built from kept characters': ("stripOuterAsciiSpaces =\n  T.dropAround (== ' ')", "stripOuterAsciiSpaces =\n  T.filter isDigit (== ' ')"),
+         'unknown text function': ("stripOuterAsciiSpaces =\n  T.dropAround (== ' ')", "stripOuterAsciiSpaces =\n  T.toTitle (== ' ')")}),
+    'servercatalognonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                          'nonEmpty raw = let value = T.take 1 raw in if T.null value then Nothing else Just value',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                             'nonEmpty raw = let value = T.filter isDigit raw in if T.null value then Nothing else Just value'),
+         'unknown text function': ('nonEmpty raw = let value = T.strip raw in if T.null value then Nothing else Just value',
+                                   'nonEmpty raw = let value = T.toTitle raw in if T.null value then Nothing else Just value')}),
+    'servercataloguuidtextexpr': (
+        {'"NULL::textx" in place of "NULL::text"': ('uuidTextExpr expression\n'
+                                                    '  | "NULL" `T.isPrefixOf` expression = "NULL::text"\n'
+                                                    '  | otherwise = expression <> "::text"',
+                                                    'uuidTextExpr expression\n'
+                                                    '  | "NULL" `T.isPrefixOf` expression = "NULL::textx"\n'
+                                                    '  | otherwise = expression <> "::text"',
+                                                    'case-1')},
+        {'text built by an unknown function': ('uuidTextExpr expression\n  | "NULL" `T.isPrefixOf` expression = "NULL::text"\n  | otherwise = expression <> "::text"',
+                                               'uuidTextExpr expression\n'
+                                               '  | (T.center 9 \'x\' "NULL") `T.isPrefixOf` expression = "NULL::text"\n'
+                                               '  | otherwise = expression <> "::text"'),
+         'unknown text function': ('uuidTextExpr expression\n  | "NULL" `T.isPrefixOf` expression = "NULL::text"\n  | otherwise = expression <> "::text"',
+                                   'uuidTextExpr expression\n  | (T.reverse "NULL") `T.isPrefixOf` expression = "NULL::text"\n  | otherwise = expression <> "::text"')}),
+    'servercommerceoperationsproviderqueryoutcome': (
+        {'"process_switch_disabledx" in place of "process_switch_disabled"': ('providerQueryOutcome code = case code of\n'
+                                                                              '  "retry_exhausted" -> "retry_exhausted"\n'
+                                                                              '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                                                              '  "binding_changed" -> "binding_changed"\n'
+                                                                              '  "query_unavailable" -> "query_unavailable"\n'
+                                                                              '  "query_unsupported" -> "query_unsupported"\n'
+                                                                              '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                                                              '  "query_application_rejected" -> "query_application_rejected"\n'
+                                                                              '  "query_applied" -> "query_applied"\n'
+                                                                              '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                                                              '  "provider_requires_review" -> "provider_requires_review"\n'
+                                                                              '  "configuration_revoked" -> "configuration_revoked"\n'
+                                                                              '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                                                              '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                                                              '  _ -> "unrecognized"',
+                                                                              'providerQueryOutcome code = case code of\n'
+                                                                              '  "retry_exhausted" -> "retry_exhausted"\n'
+                                                                              '  "process_switch_disabledx" -> "process_switch_disabled"\n'
+                                                                              '  "binding_changed" -> "binding_changed"\n'
+                                                                              '  "query_unavailable" -> "query_unavailable"\n'
+                                                                              '  "query_unsupported" -> "query_unsupported"\n'
+                                                                              '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                                                              '  "query_application_rejected" -> "query_application_rejected"\n'
+                                                                              '  "query_applied" -> "query_applied"\n'
+                                                                              '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                                                              '  "provider_requires_review" -> "provider_requires_review"\n'
+                                                                              '  "configuration_revoked" -> "configuration_revoked"\n'
+                                                                              '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                                                              '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                                                              '  _ -> "unrecognized"',
+                                                                              'case-2')},
+        {'text built by an unknown function': ('providerQueryOutcome code = case code of\n'
+                                               '  "retry_exhausted" -> "retry_exhausted"\n'
+                                               '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                               '  "binding_changed" -> "binding_changed"\n'
+                                               '  "query_unavailable" -> "query_unavailable"\n'
+                                               '  "query_unsupported" -> "query_unsupported"\n'
+                                               '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                               '  "query_application_rejected" -> "query_application_rejected"\n'
+                                               '  "query_applied" -> "query_applied"\n'
+                                               '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                               '  "provider_requires_review" -> "provider_requires_review"\n'
+                                               '  "configuration_revoked" -> "configuration_revoked"\n'
+                                               '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                               '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                               '  _ -> "unrecognized"',
+                                               'providerQueryOutcome code = case code of\n'
+                                               '  (T.center 9 \'x\' "retry_exhausted") -> "retry_exhausted"\n'
+                                               '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                               '  "binding_changed" -> "binding_changed"\n'
+                                               '  "query_unavailable" -> "query_unavailable"\n'
+                                               '  "query_unsupported" -> "query_unsupported"\n'
+                                               '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                               '  "query_application_rejected" -> "query_application_rejected"\n'
+                                               '  "query_applied" -> "query_applied"\n'
+                                               '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                               '  "provider_requires_review" -> "provider_requires_review"\n'
+                                               '  "configuration_revoked" -> "configuration_revoked"\n'
+                                               '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                               '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                               '  _ -> "unrecognized"'),
+         'unknown text function': ('providerQueryOutcome code = case code of\n'
+                                   '  "retry_exhausted" -> "retry_exhausted"\n'
+                                   '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                   '  "binding_changed" -> "binding_changed"\n'
+                                   '  "query_unavailable" -> "query_unavailable"\n'
+                                   '  "query_unsupported" -> "query_unsupported"\n'
+                                   '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                   '  "query_application_rejected" -> "query_application_rejected"\n'
+                                   '  "query_applied" -> "query_applied"\n'
+                                   '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                   '  "provider_requires_review" -> "provider_requires_review"\n'
+                                   '  "configuration_revoked" -> "configuration_revoked"\n'
+                                   '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                   '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                   '  _ -> "unrecognized"',
+                                   'providerQueryOutcome code = case code of\n'
+                                   '  (T.reverse "retry_exhausted") -> "retry_exhausted"\n'
+                                   '  "process_switch_disabled" -> "process_switch_disabled"\n'
+                                   '  "binding_changed" -> "binding_changed"\n'
+                                   '  "query_unavailable" -> "query_unavailable"\n'
+                                   '  "query_unsupported" -> "query_unsupported"\n'
+                                   '  "query_binding_mismatch" -> "query_binding_mismatch"\n'
+                                   '  "query_application_rejected" -> "query_application_rejected"\n'
+                                   '  "query_applied" -> "query_applied"\n'
+                                   '  "provider_nonterminal" -> "provider_nonterminal"\n'
+                                   '  "provider_requires_review" -> "provider_requires_review"\n'
+                                   '  "configuration_revoked" -> "configuration_revoked"\n'
+                                   '  "operation_already_terminal" -> "operation_already_terminal"\n'
+                                   '  "immutable_binding_unavailable" -> "immutable_binding_unavailable"\n'
+                                   '  _ -> "unrecognized"')}),
+    'serverddexnonempty': (
+        {'T.take 1 in place of T.strip': ('nonEmpty value\n  | T.null (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                          'nonEmpty value\n  | T.null (T.take 1 value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmpty value\n  | T.null (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                             'nonEmpty value\n  | T.filter isDigit (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)'),
+         'unknown text function': ('nonEmpty value\n  | T.null (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)',
+                                   'nonEmpty value\n  | T.toTitle (T.strip value) = Nothing\n  | otherwise = Just (T.strip value)')}),
+    'serverdirectoryactiveoffersql': (
+        {'".offer_expires_at IS NULL OR x" in place of ".offer_expires_at IS NULL OR "': ('activeOfferSql alias =\n'
+                                                                                          '  alias <> ".status IN '
+                                                                                          "('submitted','viewed','shortlisted','countered_by_author','countered_by_applicant') "
+                                                                                          'AND (" <> alias <> ".offer_expires_at IS NULL OR " <> alias <> '
+                                                                                          '".offer_expires_at>now())"',
+                                                                                          'activeOfferSql alias =\n'
+                                                                                          '  alias <> ".status IN '
+                                                                                          "('submitted','viewed','shortlisted','countered_by_author','countered_by_applicant') "
+                                                                                          'AND (" <> alias <> ".offer_expires_at IS NULL OR x" <> alias <> '
+                                                                                          '".offer_expires_at>now())"',
+                                                                                          'every-text')},
+        {'text built by an unknown function': ('activeOfferSql alias =\n'
+                                               '  alias <> ".status IN (\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') '
+                                               'AND (" <> alias <> ".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"',
+                                               'activeOfferSql alias =\n'
+                                               '  alias <> (T.center 9 \'x\' ".status IN '
+                                               '(\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') AND (") <> alias <> '
+                                               '".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"'),
+         'unknown text function': ('activeOfferSql alias =\n'
+                                   '  alias <> ".status IN (\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') AND (" <> '
+                                   'alias <> ".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"',
+                                   'activeOfferSql alias =\n'
+                                   '  alias <> (T.reverse ".status IN (\'submitted\',\'viewed\',\'shortlisted\',\'countered_by_author\',\'countered_by_applicant\') '
+                                   'AND (") <> alias <> ".offer_expires_at IS NULL OR " <> alias <> ".offer_expires_at>now())"')}),
+    'serverdirectorycleanoptionaltext': (
+        {'T.take 1 in place of T.strip': ('cleanOptionalText value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'cleanOptionalText value = case T.take 1 <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanOptionalText value = case T.strip <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing',
+                                             'cleanOptionalText value = case T.filter isDigit <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing'),
+         'unknown text function': ('cleanOptionalText value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                   'cleanOptionalText value = case T.toTitle <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing')}),
+    'serverdirectoryfavoritetargeteligibilitysql': (
+        {'"EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND event.start_time>=CURRENT_TIMESTAMP)x" in place of "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND event.start_time>=CURRENT_TIMESTAMP)"': ('favoriteTargetEligibilitySql '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            '= '
+                                                                                                                                                                                                                                                                                                                            'case '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            'of\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"event" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_event '
+                                                                                                                                                                                                                                                                                                                            'event '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'event.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"venue" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_venue '
+                                                                                                                                                                                                                                                                                                                            'venue '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'venue.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"profile" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'profile '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'profile.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"classified" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'classified '
+                                                                                                                                                                                                                                                                                                                            'item '
+                                                                                                                                                                                                                                                                                                                            'JOIN '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'author '
+                                                                                                                                                                                                                                                                                                                            'ON '
+                                                                                                                                                                                                                                                                                                                            'author.id=item.author_profile_id '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'item.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.status='published' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.moderation_status='allowed' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '_ '
+                                                                                                                                                                                                                                                                                                                            '-> '
+                                                                                                                                                                                                                                                                                                                            '"FALSE"',
+                                                                                                                                                                                                                                                                                                                            'favoriteTargetEligibilitySql '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            '= '
+                                                                                                                                                                                                                                                                                                                            'case '
+                                                                                                                                                                                                                                                                                                                            'targetKind '
+                                                                                                                                                                                                                                                                                                                            'of\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"event" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_event '
+                                                                                                                                                                                                                                                                                                                            'event '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'event.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'event.start_time>=CURRENT_TIMESTAMP)x"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"venue" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_venue '
+                                                                                                                                                                                                                                                                                                                            'venue '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'venue.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'bigint))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"profile" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'profile '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'profile.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid))"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '"classified" '
+                                                                                                                                                                                                                                                                                                                            '->\n'
+                                                                                                                                                                                                                                                                                                                            '    '
+                                                                                                                                                                                                                                                                                                                            '"EXISTS '
+                                                                                                                                                                                                                                                                                                                            '(SELECT '
+                                                                                                                                                                                                                                                                                                                            '1 '
+                                                                                                                                                                                                                                                                                                                            'FROM '
+                                                                                                                                                                                                                                                                                                                            'classified '
+                                                                                                                                                                                                                                                                                                                            'item '
+                                                                                                                                                                                                                                                                                                                            'JOIN '
+                                                                                                                                                                                                                                                                                                                            'directory_public_profile '
+                                                                                                                                                                                                                                                                                                                            'author '
+                                                                                                                                                                                                                                                                                                                            'ON '
+                                                                                                                                                                                                                                                                                                                            'author.id=item.author_profile_id '
+                                                                                                                                                                                                                                                                                                                            'WHERE '
+                                                                                                                                                                                                                                                                                                                            'item.id=CAST(requested.target_id '
+                                                                                                                                                                                                                                                                                                                            'AS '
+                                                                                                                                                                                                                                                                                                                            'uuid) '
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.status='published' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            "item.moderation_status='allowed' "
+                                                                                                                                                                                                                                                                                                                            'AND '
+                                                                                                                                                                                                                                                                                                                            'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                                                                                                                                                                                                                                                                                                            '  '
+                                                                                                                                                                                                                                                                                                                            '_ '
+                                                                                                                                                                                                                                                                                                                            '-> '
+                                                                                                                                                                                                                                                                                                                            '"FALSE"',
+                                                                                                                                                                                                                                                                                                                            'case-1')},
+        {'text built by an unknown function': ('favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                               '  "event" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                               'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                               '  "venue" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                               '  "profile" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                               '  "classified" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id '
+                                               "WHERE item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                               'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                               '  _ -> "FALSE"',
+                                               'favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                               '  (T.center 9 \'x\' "event") ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                               'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                               '  "venue" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                               '  "profile" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                               '  "classified" ->\n'
+                                               '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id '
+                                               "WHERE item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                               'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                               '  _ -> "FALSE"'),
+         'unknown text function': ('favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                   '  "event" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                   'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                   '  "venue" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                   '  "profile" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                   '  "classified" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id WHERE '
+                                   "item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                   'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                   '  _ -> "FALSE"',
+                                   'favoriteTargetEligibilitySql targetKind = case targetKind of\n'
+                                   '  (T.reverse "event") ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_event event WHERE event.id=CAST(requested.target_id AS bigint) AND '
+                                   'event.start_time>=CURRENT_TIMESTAMP)"\n'
+                                   '  "venue" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_venue venue WHERE venue.id=CAST(requested.target_id AS bigint))"\n'
+                                   '  "profile" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM directory_public_profile profile WHERE profile.id=CAST(requested.target_id AS uuid))"\n'
+                                   '  "classified" ->\n'
+                                   '    "EXISTS (SELECT 1 FROM classified item JOIN directory_public_profile author ON author.id=item.author_profile_id WHERE '
+                                   "item.id=CAST(requested.target_id AS uuid) AND item.status='published' AND item.moderation_status='allowed' AND "
+                                   'item.expires_at>CURRENT_TIMESTAMP)"\n'
+                                   '  _ -> "FALSE"')}),
+    'serverdirectorynormalizeoptional': (
+        {'T.take 1 in place of T.strip': ('normalizeOptional value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'normalizeOptional value = case T.take 1 <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeOptional value = case T.strip <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing',
+                                             'normalizeOptional value = case T.filter isDigit <$> value of\n'
+                                             '  Just trimmed | not (T.null trimmed) -> Just trimmed\n'
+                                             '  _ -> Nothing'),
+         'unknown text function': ('normalizeOptional value = case T.strip <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing',
+                                   'normalizeOptional value = case T.toTitle <$> value of\n  Just trimmed | not (T.null trimmed) -> Just trimmed\n  _ -> Nothing')}),
+    'serverdirectorysafestoredprofileurlsql': (
+        {'",chr(92))=0 AND ((x" in place of ",chr(92))=0 AND (("': ('safeStoredProfileUrlSql expression =\n'
+                                                                    '  "(strpos(" <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* '
+                                                                    '\'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND split_part(" <> expression <> ",\'/\',3) NOT LIKE '
+                                                                    '\'%@%\') OR "\n'
+                                                                    '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                                                    'safeStoredProfileUrlSql expression =\n'
+                                                                    '  "(strpos(" <> expression <> ",chr(92))=0 AND ((x" <> expression <> " ~* '
+                                                                    '\'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND split_part(" <> expression <> ",\'/\',3) NOT LIKE '
+                                                                    '\'%@%\') OR "\n'
+                                                                    '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                                                    'every-text')},
+        {'text built by an unknown function': ('safeStoredProfileUrlSql expression =\n'
+                                               '  "(strpos(" <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* \'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND '
+                                               'split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                               '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                               'safeStoredProfileUrlSql expression =\n'
+                                               '  (T.center 9 \'x\' "(strpos(") <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* '
+                                               '\'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                               '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"'),
+         'unknown text function': ('safeStoredProfileUrlSql expression =\n'
+                                   '  "(strpos(" <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* \'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND '
+                                   'split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                   '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"',
+                                   'safeStoredProfileUrlSql expression =\n'
+                                   '  (T.reverse "(strpos(") <> expression <> ",chr(92))=0 AND ((" <> expression <> " ~* \'^https{0,1}://[^[:space:][:cntrl:]]+$\' AND '
+                                   'split_part(" <> expression <> ",\'/\',3) NOT LIKE \'%@%\') OR "\n'
+                                   '    <> expression <> " ~ \'^/[^/[:space:][:cntrl:]][^[:space:][:cntrl:]]*$\'))"')}),
+    'serverextranonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText txt =\n  let trimmed = T.take 1 txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText txt =\n  let trimmed = T.filter isDigit txt\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText txt =\n  let trimmed = T.toTitle txt\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverextranormalizeassetsearchquery': (
+        {'T.take 1 in place of T.strip': ('normalizeAssetSearchQuery Nothing = Nothing\n'
+                                          'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                          '  let normalized = T.toCaseFold (T.strip rawQuery)\n'
+                                          '  in if T.null normalized then Nothing else Just normalized',
+                                          'normalizeAssetSearchQuery Nothing = Nothing\n'
+                                          'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                          '  let normalized = T.toCaseFold (T.take 1 rawQuery)\n'
+                                          '  in if T.null normalized then Nothing else Just normalized',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeAssetSearchQuery Nothing = Nothing\n'
+                                             'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                             '  let normalized = T.toCaseFold (T.strip rawQuery)\n'
+                                             '  in if T.null normalized then Nothing else Just normalized',
+                                             'normalizeAssetSearchQuery Nothing = Nothing\n'
+                                             'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                             '  let normalized = T.filter isDigit (T.strip rawQuery)\n'
+                                             '  in if T.null normalized then Nothing else Just normalized'),
+         'unknown text function': ('normalizeAssetSearchQuery Nothing = Nothing\n'
+                                   'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                   '  let normalized = T.toCaseFold (T.strip rawQuery)\n'
+                                   '  in if T.null normalized then Nothing else Just normalized',
+                                   'normalizeAssetSearchQuery Nothing = Nothing\n'
+                                   'normalizeAssetSearchQuery (Just rawQuery) =\n'
+                                   '  let normalized = T.toTitle (T.strip rawQuery)\n'
+                                   '  in if T.null normalized then Nothing else Just normalized')}),
+    'serverextranormalizeoptionaltextfield': (
+        {'T.take 1 in place of T.strip': ('normalizeOptionalTextField Nothing = Nothing\n'
+                                          'normalizeOptionalTextField (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normalizeOptionalTextField Nothing = Nothing\n'
+                                          'normalizeOptionalTextField (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeOptionalTextField Nothing = Nothing\n'
+                                             'normalizeOptionalTextField (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeOptionalTextField Nothing = Nothing\n'
+                                             'normalizeOptionalTextField (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeOptionalTextField Nothing = Nothing\n'
+                                   'normalizeOptionalTextField (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeOptionalTextField Nothing = Nothing\n'
+                                   'normalizeOptionalTextField (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverextrastripnonemptytext': (
+        {'T.take 1 in place of T.strip': ('stripNonEmptyText Nothing = Nothing\n'
+                                          'stripNonEmptyText (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'stripNonEmptyText Nothing = Nothing\n'
+                                          'stripNonEmptyText (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('stripNonEmptyText Nothing = Nothing\n'
+                                             'stripNonEmptyText (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'stripNonEmptyText Nothing = Nothing\n'
+                                             'stripNonEmptyText (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('stripNonEmptyText Nothing = Nothing\n'
+                                   'stripNonEmptyText (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'stripNonEmptyText Nothing = Nothing\n'
+                                   'stripNonEmptyText (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverfeedbacknormalizeoptionalfeedbacktext': (
+        {"T.any (== 'x') in place of T.null": ('normalizeOptionalFeedbackText mVal =\n'
+                                               '  case fmap T.strip mVal of\n'
+                                               '    Just txt | T.null txt -> Nothing\n'
+                                               '    other                 -> other',
+                                               'normalizeOptionalFeedbackText mVal =\n'
+                                               '  case fmap T.strip mVal of\n'
+                                               "    Just txt | T.any (== 'x') txt -> Nothing\n"
+                                               '    other                 -> other',
+                                               'present-when')},
+        {'text built from kept characters': ('normalizeOptionalFeedbackText mVal =\n'
+                                             '  case fmap T.strip mVal of\n'
+                                             '    Just txt | T.null txt -> Nothing\n'
+                                             '    other                 -> other',
+                                             'normalizeOptionalFeedbackText mVal =\n'
+                                             '  case fmap T.filter isDigit mVal of\n'
+                                             '    Just txt | T.null txt -> Nothing\n'
+                                             '    other                 -> other'),
+         'unknown text function': ('normalizeOptionalFeedbackText mVal =\n'
+                                   '  case fmap T.strip mVal of\n'
+                                   '    Just txt | T.null txt -> Nothing\n'
+                                   '    other                 -> other',
+                                   'normalizeOptionalFeedbackText mVal =\n'
+                                   '  case fmap T.toTitle mVal of\n'
+                                   '    Just txt | T.null txt -> Nothing\n'
+                                   '    other                 -> other')}),
+    'serverlivesessionslivesessionmusicianpartynotes': (
+        {'T.take 1 in place of T.strip': ('liveSessionMusicianPartyNotes rawInstrument =\n'
+                                          '  case T.strip <$> rawInstrument of\n'
+                                          '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                          '    _ -> Nothing',
+                                          'liveSessionMusicianPartyNotes rawInstrument =\n'
+                                          '  case T.take 1 <$> rawInstrument of\n'
+                                          '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                          '    _ -> Nothing',
+                                          'present-when')},
+        {'text built from kept characters': ('liveSessionMusicianPartyNotes rawInstrument =\n'
+                                             '  case T.strip <$> rawInstrument of\n'
+                                             '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                             '    _ -> Nothing',
+                                             'liveSessionMusicianPartyNotes rawInstrument =\n'
+                                             '  case T.filter isDigit <$> rawInstrument of\n'
+                                             '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                             '    _ -> Nothing'),
+         'unknown text function': ('liveSessionMusicianPartyNotes rawInstrument =\n'
+                                   '  case T.strip <$> rawInstrument of\n'
+                                   '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                   '    _ -> Nothing',
+                                   'liveSessionMusicianPartyNotes rawInstrument =\n'
+                                   '  case T.toTitle <$> rawInstrument of\n'
+                                   '    Just instrument | not (T.null instrument) -> Just instrument\n'
+                                   '    _ -> Nothing')}),
+    'servermerchnonblank': (
+        {'T.take 1 in place of T.strip': ('nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonBlank raw = let trimmed = T.take 1 raw in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonBlank raw = let trimmed = T.filter isDigit raw in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonBlank raw = let trimmed = T.toTitle raw in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverproposalscanonicaltemplatekey': (
+        {'T.take 1 in place of T.strip': ('canonicalTemplateKey = T.toLower . T.strip', 'canonicalTemplateKey = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('canonicalTemplateKey = T.toLower . T.strip', 'canonicalTemplateKey = T.filter isDigit . T.strip'),
+         'unknown text function': ('canonicalTemplateKey = T.toLower . T.strip', 'canonicalTemplateKey = T.toTitle . T.strip')}),
+    'serverproposalsnormalizeproposalstatus': (
+        {'"sentx" in place of "sent"': ('normalizeProposalStatus rawStatus =\n'
+                                        '  case T.toLower (T.strip rawStatus) of\n'
+                                        '    "draft" -> Just "draft"\n'
+                                        '    "sent" -> Just "sent"\n'
+                                        '    _ -> Nothing',
+                                        'normalizeProposalStatus rawStatus =\n'
+                                        '  case T.toLower (T.strip rawStatus) of\n'
+                                        '    "draft" -> Just "draft"\n'
+                                        '    "sentx" -> Just "sent"\n'
+                                        '    _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('normalizeProposalStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "draft" -> Just "draft"\n'
+                                               '    "sent" -> Just "sent"\n'
+                                               '    _ -> Nothing',
+                                               'normalizeProposalStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "draft") -> Just "draft"\n'
+                                               '    "sent" -> Just "sent"\n'
+                                               '    _ -> Nothing'),
+         'unknown text function': ('normalizeProposalStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "draft" -> Just "draft"\n'
+                                   '    "sent" -> Just "sent"\n'
+                                   '    _ -> Nothing',
+                                   'normalizeProposalStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "draft") -> Just "draft"\n'
+                                   '    "sent" -> Just "sent"\n'
+                                   '    _ -> Nothing')}),
+    'serverproposalsnormalizetext': (
+        {'T.take 1 in place of T.strip': ('normalizeText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'normalizeText raw =\n  let trimmed = T.take 1 raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('normalizeText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeText raw =\n  let trimmed = T.filter isDigit raw\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeText raw =\n  let trimmed = T.toTitle raw\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serverradiofacetcounts': (
+        {'") facet),\'[]\'::jsonb)x" in place of ") facet),\'[]\'::jsonb)"': ('facetCounts query =\n'
+                                                                              '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY '
+                                                                              'total DESC,id) FROM ("\n'
+                                                                              '  <> query <> ") facet),\'[]\'::jsonb)"',
+                                                                              'facetCounts query =\n'
+                                                                              '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY '
+                                                                              'total DESC,id) FROM ("\n'
+                                                                              '  <> query <> ") facet),\'[]\'::jsonb)x"',
+                                                                              'every-text')},
+        {'text built by an unknown function': ('facetCounts query =\n'
+                                               '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) FROM ("\n'
+                                               '  <> query <> ") facet),\'[]\'::jsonb)"',
+                                               'facetCounts query =\n'
+                                               '  (T.center 9 \'x\' "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) '
+                                               'FROM (")\n'
+                                               '  <> query <> ") facet),\'[]\'::jsonb)"'),
+         'unknown text function': ('facetCounts query =\n'
+                                   '  "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) FROM ("\n'
+                                   '  <> query <> ") facet),\'[]\'::jsonb)"',
+                                   'facetCounts query =\n'
+                                   '  (T.reverse "coalesce((SELECT jsonb_agg(jsonb_build_object(\'id\',id,\'count\',total) ORDER BY total DESC,id) FROM (")\n'
+                                   '  <> query <> ") facet),\'[]\'::jsonb)"')}),
+    'serverreviewsmarketplacelistingpublicclause': (
+        {'"JOIN marketplace_sale_fulfillment_event delivered x" in place of "JOIN marketplace_sale_fulfillment_event delivered "': ('marketplaceListingPublicClause '
+                                                                                                                                    'listing =\n'
+                                                                                                                                    '  listing <> ".active OR EXISTS '
+                                                                                                                                    '(SELECT 1 FROM '
+                                                                                                                                    'marketplace_order_item '
+                                                                                                                                    'public_item " <>\n'
+                                                                                                                                    '  "JOIN '
+                                                                                                                                    'marketplace_sale_fulfillment_event '
+                                                                                                                                    'delivered " <>\n'
+                                                                                                                                    '  "ON '
+                                                                                                                                    'delivered.order_id=public_item.order_id '
+                                                                                                                                    'AND '
+                                                                                                                                    "delivered.to_status='delivered' "
+                                                                                                                                    '" <>\n'
+                                                                                                                                    '  "WHERE public_item.listing_id=" '
+                                                                                                                                    '<> listing <> ".id " <>\n'
+                                                                                                                                    '  "AND delivered.created_at=" <> '
+                                                                                                                                    'listing <> ".updated_at)"',
+                                                                                                                                    'marketplaceListingPublicClause '
+                                                                                                                                    'listing =\n'
+                                                                                                                                    '  listing <> ".active OR EXISTS '
+                                                                                                                                    '(SELECT 1 FROM '
+                                                                                                                                    'marketplace_order_item '
+                                                                                                                                    'public_item " <>\n'
+                                                                                                                                    '  "JOIN '
+                                                                                                                                    'marketplace_sale_fulfillment_event '
+                                                                                                                                    'delivered x" <>\n'
+                                                                                                                                    '  "ON '
+                                                                                                                                    'delivered.order_id=public_item.order_id '
+                                                                                                                                    'AND '
+                                                                                                                                    "delivered.to_status='delivered' "
+                                                                                                                                    '" <>\n'
+                                                                                                                                    '  "WHERE public_item.listing_id=" '
+                                                                                                                                    '<> listing <> ".id " <>\n'
+                                                                                                                                    '  "AND delivered.created_at=" <> '
+                                                                                                                                    'listing <> ".updated_at)"',
+                                                                                                                                    'every-text')},
+        {'text built by an unknown function': ('marketplaceListingPublicClause listing =\n'
+                                               '  listing <> ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item " <>\n'
+                                               '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                               '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                               '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                               '  "AND delivered.created_at=" <> listing <> ".updated_at)"',
+                                               'marketplaceListingPublicClause listing =\n'
+                                               '  listing <> (T.center 9 \'x\' ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item ") <>\n'
+                                               '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                               '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                               '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                               '  "AND delivered.created_at=" <> listing <> ".updated_at)"'),
+         'unknown text function': ('marketplaceListingPublicClause listing =\n'
+                                   '  listing <> ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item " <>\n'
+                                   '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                   '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                   '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                   '  "AND delivered.created_at=" <> listing <> ".updated_at)"',
+                                   'marketplaceListingPublicClause listing =\n'
+                                   '  listing <> (T.reverse ".active OR EXISTS (SELECT 1 FROM marketplace_order_item public_item ") <>\n'
+                                   '  "JOIN marketplace_sale_fulfillment_event delivered " <>\n'
+                                   '  "ON delivered.order_id=public_item.order_id AND delivered.to_status=\'delivered\' " <>\n'
+                                   '  "WHERE public_item.listing_id=" <> listing <> ".id " <>\n'
+                                   '  "AND delivered.created_at=" <> listing <> ".updated_at)"')}),
+    'serversocialsyncbuildsummary': (
+        {'T.drop 1 in place of T.strip': ('buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.strip txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'buildSummary Nothing = Nothing\n'
+                                          'buildSummary (Just txt) =\n'
+                                          '  let trimmed = T.drop 1 txt\n'
+                                          '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                          'present-when')},
+        {'text built from kept characters': ('buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.strip txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                             'buildSummary Nothing = Nothing\n'
+                                             'buildSummary (Just txt) =\n'
+                                             '  let trimmed = T.filter isDigit txt\n'
+                                             '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)'),
+         'unknown text function': ('buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.strip txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)',
+                                   'buildSummary Nothing = Nothing\n'
+                                   'buildSummary (Just txt) =\n'
+                                   '  let trimmed = T.toTitle txt\n'
+                                   '  in if T.null trimmed then Nothing else Just (T.take 180 trimmed)')}),
+    'serversocialsyncnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText t =\n  let trimmed = T.strip t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText t =\n  let trimmed = T.take 1 t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText t =\n  let trimmed = T.strip t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText t =\n  let trimmed = T.filter isDigit t\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText t =\n  let trimmed = T.strip t\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText t =\n  let trimmed = T.toTitle t\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'serversocialsyncnormalizeplatform': (
+        {'T.take 1 in place of T.strip': ('normalizePlatform = T.toLower . T.strip', 'normalizePlatform = T.toLower . T.take 1', 'dropped-characters')},
+        {'text built from kept characters': ('normalizePlatform = T.toLower . T.strip', 'normalizePlatform = T.filter isDigit . T.strip'),
+         'unknown text function': ('normalizePlatform = T.toLower . T.strip', 'normalizePlatform = T.toTitle . T.strip')}),
+    'serviceseventdiscoverypublicationisdraftsourcestatus': (
+        {'another text added': ('isDraftSourceStatus rawStatus =\n'
+                                '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                '   in T.isPrefixOf "draft:" normalized\n'
+                                '        || T.isPrefixOf "materialization_draft:" normalized',
+                                'isDraftSourceStatus rawStatus = (\n'
+                                '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                '   in T.isPrefixOf "draft:" normalized\n'
+                                '        || T.isPrefixOf "materialization_draft:" normalized\n'
+                                '  ) || rawStatus == "a"',
+                                'length-range')},
+        {'text built from kept characters': ('isDraftSourceStatus rawStatus =\n'
+                                             '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                             '   in T.isPrefixOf "draft:" normalized\n'
+                                             '        || T.isPrefixOf "materialization_draft:" normalized',
+                                             'isDraftSourceStatus rawStatus = (\n'
+                                             '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                             '   in T.isPrefixOf "draft:" normalized\n'
+                                             '        || T.isPrefixOf "materialization_draft:" normalized\n'
+                                             '  ) || T.null (T.filter isDigit rawStatus)'),
+         'unknown text function': ('isDraftSourceStatus rawStatus =\n'
+                                   '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                   '   in T.isPrefixOf "draft:" normalized\n'
+                                   '        || T.isPrefixOf "materialization_draft:" normalized',
+                                   'isDraftSourceStatus rawStatus = (\n'
+                                   '  let normalized = T.toCaseFold (T.strip rawStatus)\n'
+                                   '   in T.isPrefixOf "draft:" normalized\n'
+                                   '        || T.isPrefixOf "materialization_draft:" normalized\n'
+                                   '  ) || T.null (T.toTitle rawStatus)')}),
+    'serviceseventlogisticsroutesgoogletravelmode': (
+        {'"WALKx" in place of "WALK"': ('googleTravelMode rawMode =\n'
+                                        '    case T.toCaseFold (T.strip rawMode) of\n'
+                                        '        "walk" -> "WALK"\n'
+                                        '        "bicycle" -> "BICYCLE"\n'
+                                        '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                        '        "transit" -> "TRANSIT"\n'
+                                        '        _ -> "DRIVE"',
+                                        'googleTravelMode rawMode =\n'
+                                        '    case T.toCaseFold (T.strip rawMode) of\n'
+                                        '        "walk" -> "WALKx"\n'
+                                        '        "bicycle" -> "BICYCLE"\n'
+                                        '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                        '        "transit" -> "TRANSIT"\n'
+                                        '        _ -> "DRIVE"',
+                                        'case-1')},
+        {'text built by an unknown function': ('googleTravelMode rawMode =\n'
+                                               '    case T.toCaseFold (T.strip rawMode) of\n'
+                                               '        "walk" -> "WALK"\n'
+                                               '        "bicycle" -> "BICYCLE"\n'
+                                               '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                               '        "transit" -> "TRANSIT"\n'
+                                               '        _ -> "DRIVE"',
+                                               'googleTravelMode rawMode =\n'
+                                               '    case T.toCaseFold (T.strip rawMode) of\n'
+                                               '        (T.center 9 \'x\' "walk") -> "WALK"\n'
+                                               '        "bicycle" -> "BICYCLE"\n'
+                                               '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                               '        "transit" -> "TRANSIT"\n'
+                                               '        _ -> "DRIVE"'),
+         'unknown text function': ('googleTravelMode rawMode =\n'
+                                   '    case T.toCaseFold (T.strip rawMode) of\n'
+                                   '        "walk" -> "WALK"\n'
+                                   '        "bicycle" -> "BICYCLE"\n'
+                                   '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                   '        "transit" -> "TRANSIT"\n'
+                                   '        _ -> "DRIVE"',
+                                   'googleTravelMode rawMode =\n'
+                                   '    case T.toCaseFold (T.strip rawMode) of\n'
+                                   '        (T.reverse "walk") -> "WALK"\n'
+                                   '        "bicycle" -> "BICYCLE"\n'
+                                   '        "two_wheeler" -> "TWO_WHEELER"\n'
+                                   '        "transit" -> "TRANSIT"\n'
+                                   '        _ -> "DRIVE"')}),
+    'servicesfacebookmessagingnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText raw =\n  let trimmed = T.take 1 raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText raw =\n  let trimmed = T.filter isDigit raw\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText raw =\n  let trimmed = T.toTitle raw\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'servicesinstagrammessagingnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText raw =\n  let trimmed = T.take 1 raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText raw =\n  let trimmed = T.filter isDigit raw\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText raw =\n  let trimmed = T.strip raw\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText raw =\n  let trimmed = T.toTitle raw\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'servicesllmchatnonemptytext': (
+        {'T.take 1 in place of T.strip': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'nonEmptyText txt =\n  let trimmed = T.take 1 txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText txt =\n  let trimmed = T.filter isDigit txt\n  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText txt =\n  let trimmed = T.strip txt\n  in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText txt =\n  let trimmed = T.toTitle txt\n  in if T.null trimmed then Nothing else Just trimmed')}),
+    'trialsservernormalizeclasssessionstatusfilter': (
+        {'"por-confirmarx" in place of "por-confirmar"': ('normalizeClassSessionStatusFilter rawStatus =\n'
+                                                          '  case T.toLower (T.strip rawStatus) of\n'
+                                                          '    "programada" -> Just "programada"\n'
+                                                          '    "por-confirmar" -> Just "por-confirmar"\n'
+                                                          '    "realizada" -> Just "realizada"\n'
+                                                          '    "cancelada" -> Just "cancelada"\n'
+                                                          '    _ -> Nothing',
+                                                          'normalizeClassSessionStatusFilter rawStatus =\n'
+                                                          '  case T.toLower (T.strip rawStatus) of\n'
+                                                          '    "programada" -> Just "programada"\n'
+                                                          '    "por-confirmarx" -> Just "por-confirmar"\n'
+                                                          '    "realizada" -> Just "realizada"\n'
+                                                          '    "cancelada" -> Just "cancelada"\n'
+                                                          '    _ -> Nothing',
+                                                          'case-2')},
+        {'text built by an unknown function': ('normalizeClassSessionStatusFilter rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "programada" -> Just "programada"\n'
+                                               '    "por-confirmar" -> Just "por-confirmar"\n'
+                                               '    "realizada" -> Just "realizada"\n'
+                                               '    "cancelada" -> Just "cancelada"\n'
+                                               '    _ -> Nothing',
+                                               'normalizeClassSessionStatusFilter rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "programada") -> Just "programada"\n'
+                                               '    "por-confirmar" -> Just "por-confirmar"\n'
+                                               '    "realizada" -> Just "realizada"\n'
+                                               '    "cancelada" -> Just "cancelada"\n'
+                                               '    _ -> Nothing'),
+         'unknown text function': ('normalizeClassSessionStatusFilter rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "programada" -> Just "programada"\n'
+                                   '    "por-confirmar" -> Just "por-confirmar"\n'
+                                   '    "realizada" -> Just "realizada"\n'
+                                   '    "cancelada" -> Just "cancelada"\n'
+                                   '    _ -> Nothing',
+                                   'normalizeClassSessionStatusFilter rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "programada") -> Just "programada"\n'
+                                   '    "por-confirmar" -> Just "por-confirmar"\n'
+                                   '    "realizada" -> Just "realizada"\n'
+                                   '    "cancelada" -> Just "cancelada"\n'
+                                   '    _ -> Nothing')}),
+    'useractivitycleandisplayname': (
+        {'T.take 1 in place of T.strip': ('cleanDisplayName raw =\n  let cleaned = T.strip raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                          'cleanDisplayName raw =\n  let cleaned = T.take 1 raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanDisplayName raw =\n  let cleaned = T.strip raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                             'cleanDisplayName raw =\n  let cleaned = T.filter isDigit raw\n  in if T.null cleaned then Nothing else Just cleaned'),
+         'unknown text function': ('cleanDisplayName raw =\n  let cleaned = T.strip raw\n  in if T.null cleaned then Nothing else Just cleaned',
+                                   'cleanDisplayName raw =\n  let cleaned = T.toTitle raw\n  in if T.null cleaned then Nothing else Just cleaned')}),
+    'whatsapphistorycleanmaybetext': (
+        {'T.take 1 in place of T.strip': ('cleanMaybeText Nothing = Nothing\n'
+                                          'cleanMaybeText (Just raw) =\n'
+                                          '  let trimmed = T.strip raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'cleanMaybeText Nothing = Nothing\n'
+                                          'cleanMaybeText (Just raw) =\n'
+                                          '  let trimmed = T.take 1 raw\n'
+                                          '  in if T.null trimmed then Nothing else Just trimmed',
+                                          'present-when')},
+        {'text built from kept characters': ('cleanMaybeText Nothing = Nothing\n'
+                                             'cleanMaybeText (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanMaybeText Nothing = Nothing\n'
+                                             'cleanMaybeText (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanMaybeText Nothing = Nothing\n'
+                                   'cleanMaybeText (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanMaybeText Nothing = Nothing\n'
+                                   'cleanMaybeText (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'whatsapphistoryiswhatsapptemplateplaceholder': (
+        {'another text added': ('isWhatsAppTemplatePlaceholder rawBody =\n'
+                                '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                '  where\n'
+                                '    body = T.strip rawBody',
+                                'isWhatsAppTemplatePlaceholder rawBody = (\n'
+                                '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                '  ) || rawBody == "##[template "\n'
+                                '  where\n'
+                                '    body = T.strip rawBody',
+                                'fixed-part')},
+        {'text built from kept characters': ('isWhatsAppTemplatePlaceholder rawBody =\n'
+                                             '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                             '  where\n'
+                                             '    body = T.strip rawBody',
+                                             'isWhatsAppTemplatePlaceholder rawBody = (\n'
+                                             '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                             '  ) || T.null (T.filter isDigit rawBody)\n'
+                                             '  where\n'
+                                             '    body = T.strip rawBody'),
+         'unknown text function': ('isWhatsAppTemplatePlaceholder rawBody =\n'
+                                   '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                   '  where\n'
+                                   '    body = T.strip rawBody',
+                                   'isWhatsAppTemplatePlaceholder rawBody = (\n'
+                                   '  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== \'\\n\') body)\n'
+                                   '  ) || T.null (T.toTitle rawBody)\n'
+                                   '  where\n'
+                                   '    body = T.strip rawBody')}),
     # GENERIC-CASE-ROWS
 }
 
@@ -1833,6 +6897,23 @@ class ProducerTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertFalse(result['executionPassed'])
                 self.assertEqual({o['status'] for o in result['obligations']}, statuses)
+
+    def test_both_character_tables_are_recorded_and_a_change_during_the_run_proves_nothing(self):
+        tables = ('scripts/lib/unicode_tables.json', 'scripts/lib/case_tables.json')
+        for table in tables:
+            with self.subTest(table=table), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)/'source'
+                self.copy(root, overlap.CONTRACT, overlap.SCRIPT)
+
+                def edited(sources, table=table, root=root):
+                    with (root/table).open('a') as handle:
+                        handle.write('\n')
+                    return overlap.problems(sources)
+                code, result = self.run_suite(root, Path(tmp)/'out', overlap, problems=edited)
+                self.assertEqual(code, 1)
+                self.assertEqual(result['error'], 'Source changed during verification')
+                self.assertEqual({o['status'] for o in result['obligations']}, {'UNPROVEN'})
+                self.assertLessEqual(set(tables), set(result['provenance']['files']))
 
     def test_existing_output_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(FileExistsError):

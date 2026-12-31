@@ -313,3 +313,16 @@ The merged manifest combines this branch's registrations (`TDF.Auth.SessionUser`
 ## Profile photo modules, 2026-12-17
 
 The manifest at protected main `3bcf5f028cb727711a17b80f4c2e0966d8943e53` gains two exposed modules, `TDF.API.FanAvatar` and `TDF.Server.FanAvatar`, and the test module `TDF.Fans.FanAvatarSpec`. The first declares a multipart upload route; the second stores the photo under the assets directory and updates `fan_profile.avatar_url` with raw SQL, taking the existing fan access check as an argument. Removing their three registration lines reproduces the reviewed manifest byte for byte. Reviewed by the change author, not by an independent reviewer.
+
+## Fan profile helper moved out of ServerAuth, 2026-12-30
+
+Against protected main `bb30f0751f1b7d2d729022a1bd856a06943bf1eb`, the people
+search change (COMMUNITY-PEOPLE-SEARCH-001) alters one pinned recovery input.
+`ServerAuth.hs` loses the sixteen-line `ensureFanProfileIfMissing`, which moves
+unchanged to `TDF.Auth.ProviderPicture`, and widens one import line to read it
+from there. `recoveryWindowValid`, `createPasswordResetToken` and the
+`issued+900` challenge insert are byte-identical. The migration, the identity
+contract and the Stack and Cabal files match their pins. The hash is refreshed
+after reading that complete diff; claims, translation and controls are
+unchanged and every obligation requires fresh execution. This is the change
+author's comparison, not an independent review.
