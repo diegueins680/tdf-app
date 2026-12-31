@@ -16977,6 +16977,7 @@
         "scripts/audit-formal-methods.mjs"
       ],
       "tests": [
+        "Cases2.hs",
         "scripts/__tests__/formal-methods-audit.test.mjs"
       ],
       "formalModels": [],
