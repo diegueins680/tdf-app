@@ -152,6 +152,7 @@ import           TDF.Auth               ( AuthedUser
                                         )
 import           TDF.DB                 (Env(..))
 import           TDF.Catalog.Security   (loadCanonicalPartyRoles)
+import           TDF.Auth.ProviderPicture (ensureFanProfileIfMissing)
 import           TDF.Config             ( defaultLocale
                                         , defaultTimezone
                                         , ragRefreshHours
@@ -1263,15 +1264,13 @@ adminServer user =
         Just rawPassword ->
           either throwError pure (validateAdminPassword rawPassword)
       hashed <- liftIO (hashPasswordText tempPassword)
-      credId <- withPool $ insert UserCredential
-        { userCredentialPartyId      = partyKey
-        , userCredentialUsername     = uniqueUsername
-        , userCredentialPasswordHash = hashed
-        , userCredentialActive       = activeValue
-        }
-      account <- withPool $ do
-        credEnt <- getJustEntity credId
-        loadUserAccount credEnt
+      createdAt <- liftIO getCurrentTime
+      (credId, account) <- withPool $ do -- one transaction: the account and its fan profile
+        newId <- insert UserCredential
+          { userCredentialPartyId = partyKey, userCredentialUsername = uniqueUsername
+          , userCredentialPasswordHash = hashed, userCredentialActive = activeValue }
+        ensureFanProfileIfMissing partyKey (partyDisplayName (entityVal partyEnt)) createdAt
+        (,) newId <$> (getJustEntity newId >>= loadUserAccount)
       recordActivity "user_account" (T.pack (show (fromSqlKey credId))) "create" $
         Just (object
           [ "partyId" .= uacPartyId

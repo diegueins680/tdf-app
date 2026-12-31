@@ -8942,7 +8942,7 @@ searchPartiesStandard user rawQuery rawContext rawScopeId rawKind accountOnly ex
         || (publicDiscovery && entityKey party == auPartyId user)
       matchesQuery party =
         let partyValue = entityVal party
-            rawUsername = userCredentialUsername <$> Map.lookup (entityKey party) credentialsByParty
+            rawUsername = partySelectorVisibleUsername context (userCredentialUsername <$> Map.lookup (entityKey party) credentialsByParty)
             visibleLegalName = partySelectorVisibleLegalName context (partyLegalName partyValue)
         in partySelectorMatches query (M.partyDisplayName partyValue) visibleLegalName rawUsername
       eligible party =
@@ -8955,7 +8955,7 @@ searchPartiesStandard user rawQuery rawContext rawScopeId rawKind accountOnly ex
         let mCredential = Map.lookup (entityKey party) credentialsByParty
             mProfile = Map.lookup (entityKey party) profilesByParty
             partyValue = entityVal party
-            rawUsername = userCredentialUsername <$> mCredential
+            rawUsername = partySelectorVisibleUsername context (userCredentialUsername <$> mCredential)
             visibleLegalName = partySelectorVisibleLegalName context (partyLegalName partyValue)
             accountState = case mCredential of
               Just credential | userCredentialActive credential -> "active"
@@ -9069,6 +9069,14 @@ validatePartySelectorScopeId context rawScopeId =
     _ -> Right Nothing
   where
     invalid message = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }
+
+-- A sign-in name is an email address, a provider subject or a name derived from
+-- one, never a handle the person chose to publish: people search neither
+-- matches on it nor returns it.
+partySelectorVisibleUsername :: Text -> Maybe Text -> Maybe Text
+partySelectorVisibleUsername context username
+  | isPublicPartySelectorContext context = Nothing
+  | otherwise = username
 
 partySelectorVisibleLegalName :: Text -> Maybe Text -> Maybe Text
 partySelectorVisibleLegalName context legalName

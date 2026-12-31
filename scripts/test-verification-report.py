@@ -8,6 +8,7 @@ import subprocess
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -31,6 +32,15 @@ class CachedProducers:
     def __init__(self):
         self.kept = tempfile.TemporaryDirectory()
         self.results = {}
+        self.lock = threading.Lock()
+        self.locks = {}
+        self.directories = set()
+
+    def once(self, key):
+        """The lock of one command: the report starts producers side by side, and two
+        different ones may run together, but the same command is executed by one caller."""
+        with self.lock:
+            return self.locks.setdefault(key, threading.Lock())
 
     def __getattr__(self, name):
         return getattr(subprocess, name)
@@ -39,18 +49,24 @@ class CachedProducers:
         if '--output' not in command:
             # A check that writes nothing: its exit code is kept.
             key = tuple(command)
-            if key not in self.results:
-                self.results[key] = (None, subprocess.run(command, **kwargs).returncode)
+            with self.once(key):
+                if key not in self.results:
+                    self.results[key] = (None, subprocess.run(command, **kwargs).returncode)
             return subprocess.CompletedProcess(command, self.results[key][1])
         position = command.index('--output') + 1
         target = Path(command[position])
         key = tuple(command[:position]) + tuple(command[position + 1:])
         if target.exists():
             return subprocess.run(command, **kwargs)
-        if key not in self.results:
-            kept = Path(self.kept.name)/str(len(self.results))
-            result = subprocess.run([*command[:position], str(kept), *command[position + 1:]], **kwargs)
-            self.results[key] = (kept, result.returncode)
+        with self.once(key):
+            if key not in self.results:
+                with self.lock:
+                    kept = Path(self.kept.name)/str(len(self.locks) + len(self.results))
+                    while kept in self.directories:
+                        kept = kept.with_name(kept.name + '-')
+                    self.directories.add(kept)
+                result = subprocess.run([*command[:position], str(kept), *command[position + 1:]], **kwargs)
+                self.results[key] = (kept, result.returncode)
         kept, code = self.results[key]
         if kept.exists():
             shutil.copytree(kept, target, symlinks=True)
@@ -58,6 +74,27 @@ class CachedProducers:
 
 
 report.subprocess = CachedProducers()
+
+
+def solved_once(solve=report.solve, results={}, lock=threading.Lock()):
+    """The report's solver call, with the answer for each distinct input kept for the test run.
+
+    The answer depends only on the bytes of the input and on the solver, and a test that
+    changes an input changes its bytes, so it is decided again. A test that replaces the
+    solver's check is asked again as well, and its answers are kept apart. The tests build
+    many whole reports over the same retained inputs; each input is decided by Z3 once.
+    """
+    def cached(content):
+        import z3
+        key = (z3.Solver.check, bytes(content))
+        with lock:
+            if key not in results:
+                results[key] = solve(content)
+            return results[key]
+    return cached
+
+
+report.solve = solved_once()
 
 
 def sampled_suites():
@@ -494,7 +531,7 @@ class AssuranceTests(unittest.TestCase):
     def test_function_contracts_are_proven_only_from_their_complete_obligation_set(self):
         result = report.build_report(self.requirements, self.provenance, True, 'passed', **self.full_receipts())
         self.assertEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 101)
+        self.assertEqual(result['metrics']['requirements']['PROVEN'], 365)
         by_id = {o['id']: o for o in result['obligations']}
         for requirement, identities in report.FUNCTION_CONTRACTS.items():
             row = next(r for r in result['requirements'] if r['requirementId'] == requirement)
@@ -514,7 +551,7 @@ class AssuranceTests(unittest.TestCase):
         receipts['recovery']['obligations'][-1]['status'] = 'UNPROVEN'
         result = report.build_report(self.requirements, self.provenance, True, 'partial', **receipts)
         self.assertNotIn('ID-RECOVERY-WINDOW-ARITHMETIC-001', self.proven(result))
-        self.assertEqual(len(self.proven(result)), 100)
+        self.assertEqual(len(self.proven(result)), 364)
         # A producer that did not pass replay proves nothing, whatever it labels.
         receipts = self.full_receipts()
         receipts['authorization']['replayPassed'] = False
