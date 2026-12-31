@@ -6761,7 +6761,7 @@ function combinedContestsDecision(decisions) {
 
 // SOCIAL-PRIVATE-PROFILE-001: the private profiles migration appends after the general projects migration.
 const PRIVATE_PROFILE_ENTRIES = [
-  ['2026-12-31_social_private_profiles', '83a1c37c34e87eb4f3a553529bf6702ad501a787'],
+  ['2026-12-31_social_private_profiles', '2eb1e8e7275cad42fa5100de75adf26411510a13'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforePrivateProfiles(manifest) {
   assert.deepEqual(manifest.migrations.slice(-PRIVATE_PROFILE_ENTRIES.length), PRIVATE_PROFILE_ENTRIES);
