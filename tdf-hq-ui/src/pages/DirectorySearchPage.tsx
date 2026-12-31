@@ -68,6 +68,7 @@ import { buildLoginRedirectPath } from '../utils/loginRouting';
 import DirectoryPreviewImage from '../components/directory/DirectoryPreviewImage';
 import PublicWelcome from '../components/PublicWelcome';
 import MusicSearchResults from '../features/discovery/MusicSearchResults';
+import { PeopleSearchResults } from '../components/people/PeopleSearch';
 
 const ENTITY_LABELS: Record<DirectoryEntityType | 'artist' | 'all', string> = {
   all: 'directorySearch.entityAll',
@@ -530,6 +531,7 @@ export default function DirectorySearchPage() {
           )}
 
           {showMusic && <MusicSearchResults query={query} taxonomy={taxonomySelection} changingQuery={draftQuery.trim().replace(/\s+/gu, ' ') !== query.trim().replace(/\s+/gu, ' ')} />}
+          <PeopleSearchResults viewerPartyId={session?.partyId} query={query} heading="Personas en TDF" />
 
           <Typography component="h2" variant="h5" fontWeight={800}>{t('directorySearch.organicResults', { count: facets?.total ?? items.length })}</Typography>
 
