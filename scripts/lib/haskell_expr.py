@@ -1276,6 +1276,8 @@ def from_integer(kind):
 def equality(left, right):
     """Equality of two constructors or two Maybe values as a term; None for other kinds."""
     import z3
+    if left.kind.startswith('record ') or right.kind.startswith('record '):
+        raise Unsupported('A record is read only through its fields')
     if left.kind == right.kind and (left.kind.startswith('data ') or left.kind in ('Text', 'Char')):
         return identical(left, right)
     if left.kind == 'Nothing' and right.kind.startswith('Maybe '):
@@ -1685,6 +1687,51 @@ def constructors(source, name):
     if len(set(names)) != len(names):
         raise Unsupported('Repeated constructor in ' + name)
     return names
+
+
+def record_fields(source, name):
+    """Fields of `data name = name { field :: Type, ... } deriving (...)`, in declaration order.
+
+    The type has that one constructor, written with record syntax, so a value of it is exactly
+    its fields and each field name is the function that gives that field. A strictness mark on a
+    field changes nothing for defined values and is dropped.
+    """
+    text = strip_comments(source)
+    found = re.findall(r'(?m)^(?:data|newtype|type) ' + re.escape(name) + r'\b([^\n]*(?:\n(?:[ \t]+[^\n]*)?)*)', text)
+    if len(found) != 1:
+        raise Unsupported('Expected one declaration of ' + name)
+    match = re.fullmatch(r"= " + re.escape(name) + r" \{ ([^{}]*) \}(?: deriving(?: stock)? \(([A-Za-z, ]*)\))?",
+                         ' '.join(found[0].split()))
+    if not match or not re.search(r'(?m)^data ' + re.escape(name) + r'\b', text):
+        raise Unsupported('Expected one constructor with named fields in ' + name)
+    fields = []
+    for item in match.group(1).split(' , '):
+        field = re.fullmatch(r"([a-z][A-Za-z0-9_']*) :: !?(\(?[A-Z][A-Za-z0-9_'. ]*\)?)", item.strip())
+        if not field:
+            raise Unsupported('Unsupported field in ' + name + ': ' + item.strip())
+        fields.append((field.group(1), field.group(2)))
+    names = [field for field, _ in fields]
+    if len(set(names)) != len(names) or any(
+            len(re.findall(r'\b' + re.escape(field) + r'\s*::', text)) != 1
+            or re.search(r'(?m)^' + re.escape(field) + r"\b(?!')", text) for field in names):
+        raise Unsupported('A field name of ' + name + ' is declared or defined more than once')
+    if re.search(r'\{-#\s*LANGUAGE\b[^#]*\b(?:DuplicateRecordFields|OverloadedRecordDot|NoFieldSelectors)\b[^#]*#-\}', source):
+        raise Unsupported('Field selectors must be the plain ones of the language')
+    return fields
+
+
+def record(name):
+    """Kind of a data type of one constructor with named fields; its term maps each field to its Value."""
+    return 'record ' + name
+
+
+def selector(name, field):
+    """The function a field name is: the field of a value of its record type."""
+    def apply(value):
+        if value.kind != record(name) or not isinstance(value.term, dict):
+            raise Unsupported('The field ' + field + ' is read only of a ' + name)
+        return value.term[field]
+    return Function(1, apply)
 
 
 def ordered(source, name):

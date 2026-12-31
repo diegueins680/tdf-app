@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/Merch.hs": "ddbb5df6aee5051a76db6e7af06aa22b3c15a21064d6069c20779f9feb7660b6"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-DISCOUNT-LEAVES-AMOUNT-FUNCTION-001",
+      "category": "source-derived-merchdiscountleavesamount-SMT",
+      "implementation": "TDF.Commerce.Merch.discountLeavesAmountToPay",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The three amounts range over the signed 64-bit integers; the sum is compared over the unbounded integers, as the source computes it with toInteger.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the discount terms, the redemption record, tax and the payable total of the order are not covered.",
+      "id": "amount-to-pay",
+      "claim": "discountLeavesAmountToPay refuses exactly a positive discount that leaves zero or less to pay."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-DISCOUNT-LEAVES-AMOUNT-FUNCTION-001",
+      "category": "source-derived-merchdiscountleavesamount-SMT",
+      "implementation": "TDF.Commerce.Merch.discountLeavesAmountToPay",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The three amounts range over the signed 64-bit integers; the sum is compared over the unbounded integers, as the source computes it with toInteger.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the discount terms, the redemption record, tax and the payable total of the order are not covered.",
+      "id": "discounted-order-has-an-amount-to-pay",
+      "claim": "An accepted discounted order has a positive amount to pay."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-DISCOUNT-LEAVES-AMOUNT-FUNCTION-001",
+      "category": "source-derived-merchdiscountleavesamount-SMT",
+      "implementation": "TDF.Commerce.Merch.discountLeavesAmountToPay",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The three amounts range over the signed 64-bit integers; the sum is compared over the unbounded integers, as the source computes it with toInteger.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the discount terms, the redemption record, tax and the payable total of the order are not covered.",
+      "id": "no-discount-is-not-refused",
+      "claim": "An order without a discount is never refused by this check."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/Merch.hs",
+      "reviewedAgainst": "bdbebd76f",
+      "currentSha256": "ddbb5df6aee5051a76db6e7af06aa22b3c15a21064d6069c20779f9feb7660b6",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

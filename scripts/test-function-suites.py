@@ -468,6 +468,82 @@ class FunctionContractLibraryTests(unittest.TestCase):
         laid_out = self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64\n  -> Int64')
         self.assertEqual(self.level(laid_out, True, 98, True), self.level(self.SOURCE, True, 98, True))
 
+    RECORD = ('{-# LANGUAGE OverloadedStrings #-}\nmodule Sample where\n\nimport Data.Int (Int64)\nimport Data.Text (Text)\n\n'
+              'data Rail = Card | Transfer\n  deriving (Eq, Show)\n\n'
+              'data Facts = Facts\n  { fStatus :: Text\n  , fOwner  :: !Int64\n  , fSecond :: Maybe Int64\n'
+              '  , fRail   :: Rail\n  } deriving (Eq, Show)\n\n'
+              'second :: Int64 -> Facts -> Bool\n'
+              'second actor facts =\n  actor /= fOwner facts && maybe False (\\other -> other /= fOwner facts) (fSecond facts)\n\n'
+              'allowed :: Int64 -> Facts -> Either Text Int64\n'
+              'allowed actor facts\n'
+              '  | fStatus facts == "done" = Left "Nothing is left"\n'
+              '  | not (second actor facts) = Left "A second person is needed"\n'
+              '  | fRail facts == Transfer = Right 0\n'
+              '  | otherwise = Right (fOwner facts)\n')
+
+    def test_a_record_input_is_its_fields_and_field_names_are_its_selectors(self):
+        import z3
+        module = fc.Module(self.RECORD)
+        module.use('second')
+        actor, facts = module.variable('actor', 'Int64'), module.variable('facts', 'Facts')
+        self.assertEqual(module.signature('allowed'), (['Int64', 'record Facts'], 'Either Int64'))
+        self.assertEqual(list(facts.term), ['fStatus', 'fOwner', 'fSecond', 'fRail'])
+        accepted, payload, status, _ = module.call('allowed', actor, facts).term
+        fields = facts.term
+        done = hs.identical(fields['fStatus'], hs.text_literal('done'))
+        present, other = fields['fSecond'].term
+
+        def decided(*given):
+            solver = z3.Solver()
+            solver.add(module.domain(), *given)
+            return str(solver.check())
+        # GHC gives these values for the written inputs; each is the only one the reading allows.
+        for given, wanted in (
+                ((done,), z3.And(z3.Not(accepted), status == -1)),
+                ((z3.Not(done), actor.term == 1, fields['fOwner'].term == 1), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, z3.Not(present)), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, present, other == 1), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, present, other == 3,
+                  fields['fRail'].term == module.constructor('Transfer')), z3.And(accepted, payload == 0)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, present, other == 3,
+                  fields['fRail'].term == module.constructor('Card')), z3.And(accepted, payload == 1))):
+            with self.subTest(given=str(given)):
+                self.assertEqual(decided(*given, wanted), 'sat')
+                self.assertEqual(decided(*given, z3.Not(wanted)), 'unsat')
+        # The owner ranges over the whole 64-bit type and the rail over its two constructors.
+        self.assertEqual(decided(z3.Or(fields['fOwner'].term > 2**63 - 1, fields['fRail'].term > 1)), 'unsat')
+        for name, changed in {
+            'second constructor': self.RECORD.replace('  } deriving (Eq, Show)', '  } | NoFacts deriving (Eq, Show)'),
+            'constructor of another name': self.RECORD.replace('data Facts = Facts\n', 'data Facts = Known\n'),
+            'newtype': self.RECORD.replace('data Facts = Facts\n', 'newtype Facts = Facts\n'),
+            'type parameter': self.RECORD.replace('data Facts = Facts\n', 'data Facts a = Facts\n'),
+            'positional fields': self.RECORD.replace(
+                '  { fStatus :: Text\n  , fOwner  :: !Int64\n  , fSecond :: Maybe Int64\n  , fRail   :: Rail\n  }', '  Text Int64 (Maybe Int64) Rail\n '),
+            'field of an unread type': self.RECORD.replace('fOwner  :: !Int64', 'fOwner  :: Double'),
+            'field that is a list': self.RECORD.replace('fOwner  :: !Int64', 'fOwner  :: [Int64]'),
+            'field that is a function': self.RECORD.replace('fOwner  :: !Int64', 'fOwner  :: Int64 -> Int64'),
+            'field that is a record': self.RECORD.replace('fRail   :: Rail', 'fRail   :: Facts'),
+            'field name defined again': self.RECORD + '\nfOwner :: Int64\nfOwner = 1\n',
+            'field name in two records': self.RECORD + '\ndata Other = Other\n  { fOwner :: Int64\n  } deriving (Eq)\n',
+            'field named like a function of the translator': self.RECORD.replace('fOwner', 'max'),
+            'duplicate record fields': self.RECORD.replace('OverloadedStrings', 'OverloadedStrings, DuplicateRecordFields'),
+            'record dot syntax': self.RECORD.replace('OverloadedStrings', 'OverloadedStrings, OverloadedRecordDot'),
+            'no field selectors': self.RECORD.replace('OverloadedStrings', 'OverloadedStrings, NoFieldSelectors'),
+            'records compared': self.RECORD.replace('fRail facts == Transfer', 'facts == facts'),
+            'selector of a number': self.RECORD.replace('fRail facts == Transfer', 'fOwner actor == 0'),
+            'record as a result': self.RECORD.replace('second :: Int64 -> Facts -> Bool', 'second :: Int64 -> Facts -> Facts'),
+            'record update': self.RECORD.replace('Right (fOwner facts)', 'Right (fOwner facts { fOwner = 0 })'),
+            'record pattern': self.RECORD.replace('second actor facts =', 'second actor facts@(Facts _ _ _ _) ='),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                changed_module = fc.Module(changed)
+                changed_module.use('second')
+                changed_module.call('allowed', changed_module.variable('actor', 'Int64'),
+                                    changed_module.variable('facts', 'Facts'))
+        for written in ('Maybe Facts', 'Either Text Facts', 'Set Facts'):
+            with self.subTest(type=written), self.assertRaises(hs.Unsupported):
+                fc.Module(self.RECORD).kind(written)
+
     def test_module_context_is_refused_when_it_could_change_meanings(self):
         for name, changed in {
             'redefined max': self.SOURCE + '\nmax :: Int64 -> Int64 -> Int64\nmax a _ = a\n',
@@ -21621,6 +21697,51 @@ GENERIC_CASES = {
                                       '    Right Nothing ->\n'
                                       '      Left err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
                                       '    Left serverErr -> Left serverErr')}),
+    'merchrefundindependent': (
+        {'unapproved refund counts': ('maybe False (\\approver', 'maybe True (\\approver', 'needs-approval-by-another-person')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'merchrefunddecideexecution': (
+        {'failed refund executed': ('["requested", "cancelled", "failed"]', '["requested", "cancelled"]', 'decision')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'guards without otherwise': ('  | otherwise = Left "This refund cannot be executed in its current state"\n', ''),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'merchrefunddecidemanualreceipt': (
+        {'awaiting readback takes a receipt': ('[Just Executing, Just OutcomeUnknown] = Right ()',
+                                               '[Just Executing, Just OutcomeUnknown, Just AwaitingReadback] = Right ()',
+                                               'decision')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'guards without otherwise': ('  | otherwise = Left "This refund is not waiting for a receipt"\n', ''),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'merchsellernetafterfee': (
+        {'cost added': ('Right (netBeforeFee - fee)', 'Right (netBeforeFee + fee)', 'net')},
+        {'guards without otherwise': ('  | otherwise = Right (netBeforeFee - fee)\n', '')}),
+    'merchdiscountleavesamount': (
+        {'shipping ignored': ('toInteger subtotal - toInteger discount + toInteger shipping <= 0', 'toInteger subtotal - toInteger discount <= 0', 'amount-to-pay')},
+        {'guards without otherwise': ('an order needs an amount to pay"\n  | otherwise = Right ()\n', 'an order needs an amount to pay"\n')}),
+    'merchunpaidordercancellable': (
+        {'fulfillment ignored': ('    && fulfillment == "pending"\n', '', 'only-before-fulfillment')},
+        {'computed state': ('commercial == "created"', 'T.toLower commercial == "created"')}),
+    'depositindependentreviewer': (
+        {'compared with a constant': ('submittedBy == reviewedBy = Left', 'submittedBy == 0 = Left', 'reviewer')},
+        {'guards without otherwise': ('an independent reviewer"\n  | otherwise = Right ()', 'an independent reviewer"')}),
+    'depositsettlementamounts': (
+        {'forfeiture with a refund': ('method == DepositForfeiture && refundAmount /= 0',
+                                      'method == DepositForfeiture && refundAmount < 0',
+                                      'forfeiture-returns-nothing')},
+        {'guards without otherwise': ('a positive refund amount"\n  | otherwise = Right ()', 'a positive refund amount"')}),
+    'hostedsessioncanretry': (
+        {'pending session retried': ('state `elem` ["failed", "confirmed_no_charge"]', 'state `elem` ["failed", "confirmed_no_charge", "pending"]', 'retry')},
+        {'missing case': ('  ProviderSucceeded -> False\n', '')}),
+    'merchrefunddecideproviderreference': (
+        {'manual refund takes a reference': ('rfRail facts /= RailPayPal = Left "Only', 'rfRail facts == RailPayPal = Left "Only', 'only-for-paypal')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'guards without otherwise': ('names its provider refund"\n  | otherwise = Right ()', 'names its provider refund"'),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
     # GENERIC-CASE-ROWS
 }
 
