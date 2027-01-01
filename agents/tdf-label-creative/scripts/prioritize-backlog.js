@@ -29,12 +29,13 @@ function loadBacklog() {
     const iceMatch = section.match(/ICE Score:\*\* Impact (\d+) \/ Confidence (\d+) \/ Ease (\d+)/);
     const status = section.match(/Status:\*\* (\w+)/)?.[1] || 'unknown';
 
-    const ice = iceMatch ? {
-      impact: parseInt(iceMatch[1]),
-      confidence: parseInt(iceMatch[2]),
-      ease: parseInt(iceMatch[3]),
-      total: parseInt(iceMatch[1]) * parseInt(iceMatch[2]) * parseInt(iceMatch[3])
-    } : null;
+    let ice = null;
+    if (iceMatch) {
+      const impact = parseInt(iceMatch[1], 10);
+      const confidence = parseInt(iceMatch[2], 10);
+      const ease = parseInt(iceMatch[3], 10);
+      ice = { impact, confidence, ease, total: impact * confidence * ease };
+    }
 
     ideas.push({ id, title, ice, status, raw: section });
   }
