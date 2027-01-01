@@ -3840,7 +3840,7 @@ trialAttemptSpec name provider envVar = it (T.unpack name <> " private trial ser
         rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE environment='production' AND flag_key=?" [PersistText flagKey]
         rawExecute "UPDATE commerce_provider_account SET enabled=true,status='ready',contract_status='approved',credential_status='validated',merchant_account_ref=?,verified_at=NOW(),verified_by=1 WHERE environment='production' AND provider=?"
           [PersistText merchant, PersistText providerText]
-        rawExecute "INSERT INTO commerce_provider_capability(provider_account_id,payment_method,capability,verification_status,source_reference,verified_at) SELECT id,'card',cap,'sandbox_verified','synthetic-private-trial',now() FROM commerce_provider_account CROSS JOIN (VALUES ('one_time'),('server_verification')) s(cap) WHERE environment='production' AND provider=?" [PersistText providerText]
+        rawExecute "INSERT INTO commerce_provider_capability(provider_account_id,payment_method,capability,verification_status,source_reference,verified_at) SELECT id,'card',cap,'sandbox_verified','synthetic-private-trial',now() FROM commerce_provider_account CROSS JOIN (VALUES ('one_time'),('server_verification')) s(cap) WHERE environment='production' AND provider=? ON CONFLICT (provider_account_id,payment_method,capability) DO UPDATE SET verification_status='sandbox_verified',verified_at=now(),source_reference='synthetic-private-trial|' || commerce_provider_capability.source_reference" [PersistText providerText]
         [Single orderId] <- rawSql "SELECT payment_test.ticket_order()" [] :: SqlPersistT IO [Single Int64]
         rawExecute "UPDATE event_ticket_order SET amount_cents=100 WHERE id=?" [PersistInt64 orderId]
         let orderRef = T.pack (show orderId)
@@ -3858,6 +3858,8 @@ trialAttemptSpec name provider envVar = it (T.unpack name <> " private trial ser
         attachTicketRuntime checkout orderRef 0 0) pool
       reset = runSqlPool (do
         rawExecute "DELETE FROM commerce_provider_capability WHERE source_reference='synthetic-private-trial'" []
+        -- Catalog rows that already existed return to their documented state.
+        rawExecute "UPDATE commerce_provider_capability SET verification_status='documented',verified_at=NULL,source_reference=substr(source_reference,length('synthetic-private-trial|')+1) WHERE source_reference LIKE 'synthetic-private-trial|%'" []
         rawExecute "UPDATE commerce_provider_account SET enabled=false,status='disabled',contract_status='unverified',credential_status='absent',merchant_account_ref=NULL,verified_at=NULL,verified_by=NULL WHERE environment='production' AND provider=?" [PersistText providerText]
         rawExecute "UPDATE revenue_feature_flag SET enabled=false WHERE environment='production' AND flag_key=?" [PersistText flagKey]) pool
   bracket seed (const reset) $ \_ ->
@@ -3865,7 +3867,7 @@ trialAttemptSpec name provider envVar = it (T.unpack name <> " private trial ser
       setEnv envVar (T.unpack checkout)
       offered Nothing `shouldReturn` False
       let setConfirmation status = runSqlPool (rawExecute
-            "UPDATE commerce_provider_capability SET verification_status=? WHERE source_reference='synthetic-private-trial' AND capability='server_verification'"
+            "UPDATE commerce_provider_capability SET verification_status=? WHERE source_reference LIKE 'synthetic-private-trial%' AND capability='server_verification'"
             [PersistText status]) pool
       setConfirmation "documented"
       offered (Just checkout) `shouldReturn` False
