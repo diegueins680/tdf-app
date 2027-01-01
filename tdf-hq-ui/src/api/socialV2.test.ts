@@ -44,6 +44,15 @@ it('reads the profile of a server without private profiles', async () => {
   expect(profile.private).toBeUndefined();
   expect(profile.followRequests).toBeUndefined();
 });
+
+test('a follow request is read with only the fields the contract requires', async () => {
+  const mine = { discoverable: false, personalized: true, revision: 0, relationships: [] };
+  const followRequests = [{ partyId: 11, revision: 6, displayName: 'Mar' }];
+  get.mockResolvedValue({ ...mine, followRequests });
+  await expect(SocialV2.me()).resolves.toMatchObject({ followRequests });
+  get.mockResolvedValue({ ...mine, followRequests: [{ partyId: 11, revision: 6 }] });
+  await expect(SocialV2.me()).rejects.toThrow();
+});
 it('rejects unsafe IDs and cursors before transport', async () => {
   await expect(SocialV2.relationship(Number.MAX_SAFE_INTEGER + 1)).rejects.toThrow();
   await expect(SocialV2.following('1&actor=3')).rejects.toThrow();

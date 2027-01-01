@@ -17,9 +17,11 @@ const preferences = z.object({
   discoverable: z.boolean(), personalized: z.boolean(), revision, private: z.boolean().optional(),
 });
 const person = relationship.extend({ displayName: z.string() });
+// The contract requires only these three fields of a follow request.
+const followRequest = relationship.partial().extend({ partyId: id, revision, displayName: z.string() });
 const me = preferences.extend({
   relationships: z.array(person).max(50), privateAllowed: z.boolean().optional(),
-  followRequests: z.array(person).max(50).optional(),
+  followRequests: z.array(followRequest).max(50).optional(),
 });
 const cursor = z.string().regex(/^[1-9]\d{0,18}$/);
 const page = z.object({
