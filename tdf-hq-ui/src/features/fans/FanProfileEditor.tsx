@@ -1,11 +1,11 @@
-import type { ChangeEvent, Dispatch, RefObject, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Alert, Autocomplete, Avatar, Box, Button, IconButton, Stack, TextField } from '@mui/material';
-import EditIcon from '@mui/icons-material/Edit';
-import type { FanProfileUpdate } from '../../api/types';
+import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
+import type { FanProfileDTO, FanProfileUpdate } from '../../api/types';
+import ProfilePhotoDialog from '../profilePhoto/ProfilePhotoDialog';
 import { ProfileSectionCard } from './ProfileSectionCard';
 
 export function FanProfileEditor({
-  avatarInputRef,
   displayNameFallback,
   genreCatalogError,
   genreCatalogReady,
@@ -14,10 +14,9 @@ export function FanProfileEditor({
   profileReady,
   saving,
   setProfileDraft,
-  onAvatarFileChange,
+  onPhotoSaved,
   onSave,
 }: {
-  avatarInputRef: RefObject<HTMLInputElement>;
   displayNameFallback?: string | null;
   genreCatalogError: boolean;
   genreCatalogReady: boolean;
@@ -26,9 +25,12 @@ export function FanProfileEditor({
   profileReady: boolean;
   saving: boolean;
   setProfileDraft: Dispatch<SetStateAction<FanProfileUpdate>>;
-  onAvatarFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  /** The photo is stored as soon as the dialog saves it (PROFILE-PHOTO-001). */
+  onPhotoSaved: (profile: FanProfileDTO) => void;
   onSave: () => void;
 }) {
+  const [photoDialogOpen, setPhotoDialogOpen] = useState(false);
+  const avatarUrl = profileDraft.fpuAvatarUrl?.trim() ?? '';
   const unavailableGenreIds = profileDraft.fpuFavoriteGenreIds.filter(
     (genreId) => !genreOptions.some((genre) => genre.id === genreId),
   );
@@ -49,50 +51,37 @@ export function FanProfileEditor({
     >
       <Box component="fieldset" disabled={!profileReady} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} alignItems="flex-start">
-          <Stack spacing={1} alignItems="center" sx={{ minWidth: 140 }}>
+          <Stack spacing={1.5} alignItems="center" sx={{ minWidth: 140 }}>
             <Box sx={{ position: 'relative', width: 104, height: 104 }}>
               <Avatar
-                src={profileDraft.fpuAvatarUrl ?? undefined}
+                src={avatarUrl || undefined}
                 alt={profileDraft.fpuDisplayName ?? displayNameFallback ?? ''}
                 sx={{ width: 104, height: 104 }}
               />
               <IconButton
                 size="small"
-                onClick={() => avatarInputRef.current?.click()}
+                onClick={() => setPhotoDialogOpen(true)}
                 sx={{
                   position: 'absolute',
-                  bottom: -8,
-                  right: -8,
+                  bottom: -4,
+                  right: -4,
                   bgcolor: 'primary.main',
-                  color: '#fff',
+                  color: 'primary.contrastText',
+                  border: 2,
+                  borderColor: 'background.paper',
                   boxShadow: 2,
                   '&:hover': { bgcolor: 'primary.dark' },
                 }}
-                aria-label="Editar avatar"
+                aria-label={avatarUrl ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}
               >
-                <EditIcon fontSize="small" />
+                <PhotoCameraIcon fontSize="small" />
               </IconButton>
-              <input
-                type="file"
-                accept="image/*"
-                ref={avatarInputRef}
-                onChange={onAvatarFileChange}
-                style={{ display: 'none' }}
-              />
             </Box>
-            <TextField
-              label="Avatar (pega enlace o sube)"
-              placeholder="https://..."
-              value={profileDraft.fpuAvatarUrl ?? ''}
-              onChange={(event) => setProfileDraft((prev) => ({ ...prev, fpuAvatarUrl: event.target.value }))}
-              fullWidth
-              size="small"
-            />
             <Stack direction="row" spacing={1}>
-              <Button size="small" variant="contained" onClick={() => avatarInputRef.current?.click()}>
-                Subir imagen
+              <Button size="small" variant="contained" onClick={() => setPhotoDialogOpen(true)}>
+                {avatarUrl ? 'Cambiar foto' : 'Agregar foto'}
               </Button>
-              {profileDraft.fpuAvatarUrl && (
+              {avatarUrl && (
                 <Button
                   size="small"
                   variant="text"
@@ -102,6 +91,14 @@ export function FanProfileEditor({
                 </Button>
               )}
             </Stack>
+            <ProfilePhotoDialog
+              open={photoDialogOpen}
+              onClose={() => setPhotoDialogOpen(false)}
+              onSaved={(profile) => {
+                setPhotoDialogOpen(false);
+                onPhotoSaved(profile);
+              }}
+            />
           </Stack>
           <Stack flex={1} spacing={2}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>

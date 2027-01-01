@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "f6eee9f7f5a33a93a1c9",
+  "reviewed": true,
+  "justification": "Preserve the 308 reviewed migrations in order and every applied SQL byte, ending with 2026-12-22_merch_order_payments; append after them 2026-12-23_merch_order_bank_transfer, which adds the merch_order_bank_transfer table with its guards and replaces the reservation expiry function so an order that chose a bank transfer expires with its transfer hold, and depends only on migrations already in the manifest (merch storefronts, unified checkout core, merch order payments). Ordered 309-entry manifest keeps the reviewed 308 entries unchanged.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "merch-order-bank-transfer-20261223",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 309
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:3725473aa2d5d15692951947e6936775428041628d35b8c37b21fafdfd4ec034"
+  }
+}

@@ -69,8 +69,8 @@ in the `merch-store` category ("Tienda de marca").
 ## First-arrival guide
 
 The seller panel (`/mi-tienda`) shows a guide to an invited account and to any
-store owner with catalog and settings permissions. Six steps are required; a
-seventh, creating a discount code, is optional and never holds the guide back
+store owner with catalog and settings permissions. Seven steps are required; an
+eighth, creating a discount code, is optional and never holds the guide back
 (see `CATALOG_AND_DISCOUNTS.md`):
 
 1. Create the brand profile
@@ -78,7 +78,8 @@ seventh, creating a discount code, is optional and never holds the guide back
 3. Shipping and returns (a policy **and** a delivery option)
 4. First product
 5. Photos
-6. Submit for review
+6. Invoicing and payout details (see `PAYMENTS_AND_PAYOUTS.md`)
+7. Submit for review
 
 Progress is computed from the server (`setup` on `GET /merch/seller/stores`),
 so it is the same on a phone and a computer and resumes at the first step still
@@ -86,6 +87,42 @@ to do. It can be hidden and reopened; hiding is remembered per device and loses
 nothing.
 
 A draft product accepts up to 8 photos; the lowest order is the cover.
+
+## Help for a first-time seller (MKT-BRAND-ONBOARD-001)
+
+Web only; no server behaviour changes.
+
+- **Refusals are explained where the action was taken, in Spanish.** A refused
+  "Publicar" shows, inside the profile card, what is missing. The web mirrors
+  the directory's completeness formula (`completeness_score`, minimum 0.5) to
+  name it: a profile with a city and a way of working scores 0.45 and needs one
+  more thing, such as a biography of at least 40 characters. When the refusal
+  is the missing adult declaration, the card offers "Soy mayor de edad:
+  publicar", which records the declaration and repeats the publication. A
+  refused "Enviar a revisión" names the missing photo, active variant or
+  policies under the product. A repeated SKU, an ineligible store request, a
+  refused photo (JPEG or PNG, at most 10 MB, checked before sending) and an
+  email that already has an account each have their own sentence.
+- **Profile type.** The guide's first step links to
+  `/mis-clasificados?tipo=brand`: the create form opens with "Marca" chosen
+  (by itself when the account has no brand profile yet). A saved profile is not
+  offered the types the directory refuses (person or artist cannot become an
+  organisation type, nor the reverse).
+- **Way back to the store.** An account with a store, or with a redeemed
+  merchant invitation, gets "Mi tienda" listed after "Mis perfiles y anuncios"
+  in the menu and in the session menu, and a "Volver a mi tienda" link on
+  "Mis perfiles y anuncios". The feature registry entry `merch.seller` is
+  unchanged and stays search-only for every other account. The condition reuses
+  the seller panel's two cached reads (`GET /merch/seller/stores`, then
+  `GET /merch/seller/invitation` only when there is no store); a failed read
+  shows nothing and is not retried by the menu.
+- **Variants.** A new product's first variant starts without a name. The name
+  is taken from size and colour; an only variant with neither is saved as
+  "Única".
+- **Words instead of codes.** Team roles, invitation states and permissions and
+  the profile type are shown in words.
+- Step 7's button is "Ir a mis productos": it shows the product list, where
+  each product has its own "Enviar a revisión".
 
 ## Verification
 
@@ -98,5 +135,5 @@ one invitation, and drives the whole arrival through the built API.
 
 Product editing, size and colour options, photo order and discount codes are in
 `CATALOG_AND_DISCOUNTS.md`. Payment for merch orders, payout details and the
-pilot payout exception are separate changes. Rollback: the migration is forward-only; to retire the feature, revoke
+pilot payout exception are in `PAYMENTS_AND_PAYOUTS.md`. Rollback: the migration is forward-only; to retire the feature, revoke
 unused invitations and suspend the stores, which pauses their classifieds.

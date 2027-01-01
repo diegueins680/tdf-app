@@ -5,12 +5,13 @@ import type { MerchStorefront } from '../../api/merch';
 // is the same on her phone and on a computer and cannot claim a step she has
 // not completed.
 
-export type MerchTourStepId = 'profile' | 'store' | 'policies' | 'product' | 'photos' | 'review' | 'discount';
+export type MerchTourStepId = 'profile' | 'store' | 'policies' | 'product' | 'photos' | 'payout' | 'review' | 'discount';
 
 export type MerchTourTarget =
   | { kind: 'link'; to: string }
   | { kind: 'application' }
   | { kind: 'discounts' }
+  | { kind: 'payout' }
   | { kind: 'tab'; tab: 'catalog' | 'settings' };
 
 export interface MerchTourStep {
@@ -58,10 +59,15 @@ const spanish: Copy = {
     'Tu galería: sube varias fotos por producto. La primera es la portada. Describe cada foto para quien no puede verla.',
     'Subir fotos',
   ],
+  payout: [
+    'Agrega tus datos de facturación y pago',
+    'Tu RUC o RIMPE y la cuenta donde TDF te transfiere lo vendido. Tú vendes y facturas tus productos; TDF cobra por ti.',
+    'Agregar datos',
+  ],
   review: [
     'Envía a revisión',
-    'TDF revisa cada producto antes de publicarlo. Cuando se aprueba, aparece en tu tienda y en los clasificados.',
-    'Enviar a revisión',
+    'TDF revisa cada producto antes de publicarlo. Ve a tu lista de productos y toca «Enviar a revisión» en cada uno. Cuando se aprueba, aparece en tu tienda y en los clasificados.',
+    'Ir a mis productos',
   ],
   discount: [
     'Crea un código de descuento (opcional)',
@@ -96,10 +102,15 @@ const english: Copy = {
     'Your gallery: upload several photos per product. The first one is the cover. Describe each photo for people who cannot see it.',
     'Upload photos',
   ],
+  payout: [
+    'Add your invoicing and payout details',
+    'Your RUC or RIMPE and the account TDF transfers your sales to. You sell and invoice your products; TDF collects for you.',
+    'Add details',
+  ],
   review: [
     'Submit for review',
-    'TDF reviews each product before it goes public. Once approved it appears in your store and in the classifieds.',
-    'Submit for review',
+    'TDF reviews each product before it goes public. Go to your product list and press “Submit for review” on each one. Once approved it appears in your store and in the classifieds.',
+    'Go to my products',
   ],
   discount: [
     'Create a discount code (optional)',
@@ -109,11 +120,13 @@ const english: Copy = {
 };
 
 const targets: Readonly<Record<MerchTourStepId, MerchTourTarget>> = {
-  profile: { kind: 'link', to: '/mis-clasificados' },
+  // ?tipo=brand opens the create form with the type "Marca" already chosen.
+  profile: { kind: 'link', to: '/mis-clasificados?tipo=brand' },
   store: { kind: 'application' },
   policies: { kind: 'tab', tab: 'settings' },
   product: { kind: 'tab', tab: 'catalog' },
   photos: { kind: 'tab', tab: 'catalog' },
+  payout: { kind: 'payout' },
   review: { kind: 'tab', tab: 'catalog' },
   discount: { kind: 'discounts' },
 };
@@ -130,6 +143,7 @@ export function buildMerchSellerTour({ hasSellingProfile, store, language }: Mer
     policies: Boolean(setup?.hasActivePolicy) && (setup?.activeShippingZones ?? 0) > 0,
     product: (setup?.products ?? 0) > 0,
     photos: (setup?.productsWithImages ?? 0) > 0,
+    payout: (setup?.payoutDetails ?? 'missing') !== 'missing',
     review: (setup?.productsSubmitted ?? 0) > 0,
     discount: (setup?.discountCodes ?? 0) > 0,
   };

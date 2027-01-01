@@ -67,7 +67,8 @@ import TDF.DTO
     , ArtistReleaseUpsert (..)
     , LogEntryDTO
     )
-import TDF.Models (ArtistProfile (..), ArtistPromoSlot (..), Party (..), RoleEnum (..), UserCredential (..))
+import TDF.Auth.ProviderPicture (ensureFanProfileIfMissing)
+import TDF.Models (ArtistProfile (..), ArtistPromoSlot (..), FanProfile (..), Party (..), RoleEnum (..), UserCredential (..))
 import qualified TDF.ModelsExtra as ME
 import TDF.ServerAdmin (
     adminServer,
@@ -1504,6 +1505,38 @@ spec = describe "TDF.ServerAdmin email broadcast helpers" $ do
             credentials <- runSqlPool (selectList [] []) pool :: IO [Entity UserCredential]
             length credentials `shouldBe` 0
 
+        it "gives a new account its fan profile once and never rewrites it (COMMUNITY-PEOPLE-SEARCH-001)" $ do
+            pool <- runStdoutLoggingT $ createSqlitePool ":memory:" 1
+            runSqlPool initializeAdminUsersSchema pool
+            runSqlPool initializeFanProfileSchema pool
+            let now = UTCTime (fromGregorian 2026 12 26) (secondsToDiffTime 0)
+                later = UTCTime (fromGregorian 2026 12 27) (secondsToDiffTime 0)
+            partyKey <- runSqlPool
+                (insert
+                    Party
+                        { partyLegalName = Nothing
+                        , partyDisplayName = "Ada Nueva"
+                        , partyIsOrg = False
+                        , partyTaxId = Nothing
+                        , partyPrimaryEmail = Just "ada.nueva@example.com"
+                        , partyPrimaryPhone = Nothing
+                        , partyWhatsapp = Nothing
+                        , partyInstagram = Nothing
+                        , partyEmergencyContact = Nothing
+                        , partyNotes = Nothing
+                        , partyStripeCustomerId = Nothing
+                        , partyCountryCode = Nothing
+                        , partyCountryId = Nothing
+                        , partyCreatedAt = now
+                        }
+                )
+                pool
+            runSqlPool (ensureFanProfileIfMissing partyKey "Ada Nueva" now) pool
+            runSqlPool (ensureFanProfileIfMissing partyKey "Otro Nombre" later) pool
+            profiles <- runSqlPool (selectList [] []) pool :: IO [Entity FanProfile]
+            map ((\profile -> (fanProfileFanPartyId profile, fanProfileDisplayName profile, fanProfileCreatedAt profile)) . entityVal) profiles
+                `shouldBe` [(partyKey, Just "Ada Nueva", now)]
+
     describe "validateSocialUnholdLookup" $ do
         it "accepts exactly one lookup key and trims the chosen identifier" $ do
             validateSocialUnholdLookup (Just "  ig-mid-1  ") Nothing
@@ -2042,6 +2075,24 @@ initializeAdminUsersSchema = do
         \\"active\" BOOLEAN NOT NULL,\
         \CONSTRAINT \"unique_credential_username\" UNIQUE (\"username\"),\
         \FOREIGN KEY(\"party_id\") REFERENCES \"party\"(\"id\")\
+        \)"
+        []
+
+initializeFanProfileSchema :: SqlPersistT IO ()
+initializeFanProfileSchema =
+    rawExecute
+        "CREATE TABLE IF NOT EXISTS \"fan_profile\" (\
+        \\"id\" INTEGER PRIMARY KEY,\
+        \\"fan_party_id\" INTEGER NOT NULL,\
+        \\"display_name\" VARCHAR NULL,\
+        \\"avatar_url\" VARCHAR NULL,\
+        \\"favorite_genres\" VARCHAR NULL,\
+        \\"bio\" VARCHAR NULL,\
+        \\"city\" VARCHAR NULL,\
+        \\"created_at\" TIMESTAMP NOT NULL,\
+        \\"updated_at\" TIMESTAMP NULL,\
+        \CONSTRAINT \"unique_fan_profile\" UNIQUE (\"fan_party_id\"),\
+        \FOREIGN KEY(\"fan_party_id\") REFERENCES \"party\"(\"id\")\
         \)"
         []
 

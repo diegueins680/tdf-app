@@ -8,9 +8,11 @@ import { Fans } from '../api/fans';
 import { useSession } from '../session/SessionContext';
 import { useTranslation } from 'react-i18next';
 import { useMobileTelemetry } from '../mobile/telemetry';
+import { useMerchSellerAccess } from '../hooks/useMerchSellerAccess';
 import { canAccessPath } from '../utils/accessControl';
 import { roleListLabel } from '../utils/accessLabels';
 import AccountDialog from './AccountDialog';
+import { SELLER_STORE_LABEL, SELLER_STORE_PATH } from './sidebarMenuRules';
 
 export default function SessionMenu() {
   const { session, logout } = useSession();
@@ -31,6 +33,10 @@ export default function SessionMenu() {
     staleTime: 60_000,
     retry: false,
   });
+
+  // An account with a merch store or a redeemed merchant invitation keeps a way
+  // back to its store on every page, including the public ones without a sidebar.
+  const hasSellerStore = useMerchSellerAccess();
 
   if (!session) {
     return null;
@@ -99,6 +105,9 @@ export default function SessionMenu() {
         </MenuItem>
         <Divider sx={{ my: 0.5 }} />
         <MenuItem onClick={() => { handleClose(); setAccountOpen(true); }}>{t('sessionMenu.account')}</MenuItem>
+        {hasSellerStore && canAccessPath(SELLER_STORE_PATH, session.roles, session.modules, session.featureFlags) && (
+          <MenuItem onClick={() => { handleClose(); navigate(SELLER_STORE_PATH); }}>{SELLER_STORE_LABEL}</MenuItem>
+        )}
         <MenuItem onClick={() => { handleClose(); trackMobile('mobile_testing_interest_clicked'); navigate('/app?surface=settings'); }}>{t('app.menu')}</MenuItem>
         <Divider sx={{ my: 0.5 }} />
         <Typography component="li" role="presentation" variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 0.5 }}>

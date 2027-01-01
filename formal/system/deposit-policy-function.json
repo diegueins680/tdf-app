@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/DepositPolicy.hs": "6829fa5bf78c1d1839770e0728960967dfdbcdca62661dadd06adb2191d0a94f"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DEPOSIT-POLICY-FUNCTION-001",
+      "category": "source-derived-depositpolicy-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, results and the where binding of the two functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; no claim about the callers that compute the deposit or total, the stored policy rows, or checkout persistence.",
+      "id": "policy-validation",
+      "implementation": "TDF.Commerce.DepositPolicy.validateDepositPolicy",
+      "claim": "A policy is accepted iff its minimum deposit is not negative and its full-payment share is between 0 and 10000 basis points."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DEPOSIT-POLICY-FUNCTION-001",
+      "category": "source-derived-depositpolicy-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, results and the where binding of the two functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; no claim about the callers that compute the deposit or total, the stored policy rows, or checkout persistence.",
+      "id": "deposit-admission",
+      "implementation": "TDF.Commerce.DepositPolicy.applyDepositPolicy",
+      "claim": "With raised = max(1, minimum, computed): the full total is charged iff total <= 0, raised >= total or raised * 10000 > total * share (exact); otherwise the deposit is raised."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DEPOSIT-POLICY-FUNCTION-001",
+      "category": "source-derived-depositpolicy-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, results and the where binding of the two functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; no claim about the callers that compute the deposit or total, the stored policy rows, or checkout persistence.",
+      "id": "deposit-bounds",
+      "implementation": "TDF.Commerce.DepositPolicy.applyDepositPolicy",
+      "claim": "A returned deposit d satisfies 1 <= d < total, d >= minimum, d >= computed and d * 10000 <= total * share (exact), for every policy."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/DepositPolicy.hs",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "6829fa5bf78c1d1839770e0728960967dfdbcdca62661dadd06adb2191d0a94f",
+      "semanticReview": "The module imports only Int64 and Text, defines no operator and shadows no Prelude name; DepositPolicy has exactly the two strict fields read by the translator and DepositOutcome exactly two constructors.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and their imports before the pin is updated."
+    }
+  ]
+}

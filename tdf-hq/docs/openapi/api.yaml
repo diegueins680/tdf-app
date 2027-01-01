@@ -35,7 +35,17 @@ paths:
                   asOf: { type: string, format: date-time }
                   phase: { type: string, enum: [draft, upcoming, registration, admission, voting, closed] }
                   terms: { type: string }
-                  feeMinor: { type: integer, minimum: 1 }
+                  feeMinor: { type: integer, minimum: 0, description: Zero for a free open call }
+                  openCall:
+                    type: object
+                    nullable: true
+                    description: Present only for free open-call editions
+                    required: [announcement, recordingStarts, recordingEnds, finalistLimit]
+                    properties:
+                      announcement: { type: string, format: date }
+                      recordingStarts: { type: string, format: date }
+                      recordingEnds: { type: string, format: date }
+                      finalistLimit: { type: integer, minimum: 1 }
                   eventId: { type: integer, nullable: true }
                   tierId: { type: integer, nullable: true }
                   ranking:
@@ -78,6 +88,27 @@ paths:
                   supported: { type: array, items: { type: integer } }
                   observations: { type: array, items: { type: object, additionalProperties: true } }
                   studio: { type: object, nullable: true, additionalProperties: true, description: Edition-scoped production desk }
+                  openCall: { type: object, nullable: true, additionalProperties: true, description: Own application to a free open call or the organizer's review desk }
+                  identity:
+                    type: object
+                    description: Whether this account can count as one supporter
+                    required: [google, whatsapp]
+                    properties:
+                      google: { type: boolean }
+                      whatsapp: { type: boolean }
+                      code: { type: string, nullable: true, description: One-time code to send to TDF by WhatsApp }
+                      expiresAt: { type: string, format: date-time, nullable: true }
+                      problem: { type: string, nullable: true, enum: [phone-in-use] }
+                  fans:
+                    type: object
+                    nullable: true
+                    description: The signed-in person's support per finalist; for staff, every countable supporter and the exclusions
+                    additionalProperties: true
+                  jury:
+                    type: object
+                    nullable: true
+                    description: The signed-in person's invitation or jury marks; for staff, invitations and progress; for the director, the result preview once the jury is complete
+                    additionalProperties: true
                   cohorts: { type: array, items: { type: object, additionalProperties: true } }
         '401': { description: Session required }
   /contests/{edition}/{action}:
@@ -86,7 +117,7 @@ paths:
       - name: action
         in: path
         required: true
-        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import] }
+        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import, open-save, open-publish, open-apply, open-withdraw, open-review, identity-start, fan-exclude, fan-include, jury-invite, jury-invite-renew, jury-revoke, jury-accept, jury-decline, jury-leave, jury-appoint, jury-remove, jury-mark, result-announce, result-pass] }
     post:
       operationId: updateMusicContest
       summary: Submit an authenticated contest action
@@ -101,7 +132,7 @@ paths:
           description: Committed action
           content:
             application/json:
-              schema: { type: object, properties: { saved: { type: boolean } } }
+              schema: { type: object, properties: { saved: { type: boolean }, invite: { type: integer, format: int64, description: New invitation id (jury-invite) }, token: { type: string, description: 'Personal invitation token, shown once (jury-invite, jury-invite-renew)' } } }
         '400': { description: Invalid field }
         '401': { description: Invalid session }
         '409': { description: Ineligible action or changed contest state }
@@ -4342,6 +4373,83 @@ paths:
           description: Authentication required
         '403':
           description: Account or automatic artist policy does not allow activation
+  /artists/me/photos:
+    get:
+      tags: [FanHub]
+      summary: List my artist profile photos
+      description: Returns the authenticated artist's profile gallery, newest first. Reading creates the profile row when it does not exist yet.
+      operationId: listMyArtistProfilePhotos
+      security:
+        - bearerAuth: [ ]
+      responses:
+        '200':
+          description: My artist profile photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistProfilePhoto'
+        '401':
+          description: Authentication required
+        '403':
+          description: Artist access required
+    post:
+      tags: [FanHub]
+      summary: Add a photo to my artist profile gallery
+      description: Stores one JPEG, PNG or WebP image of at most 10 MiB as a public file and lists it on the caller's artist profile. The declared type, the file extension and the file signature must agree. Uploading content the gallery already holds returns the stored photo and stores nothing new. A gallery holds at most 60 photos.
+      operationId: uploadMyArtistProfilePhoto
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Photo stored, or the photo that already holds the same content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistProfilePhoto'
+        '400':
+          description: Invalid type, signature, file name or size
+        '401':
+          description: Authentication required
+        '403':
+          description: Artist access required
+        '409':
+          description: The gallery already holds 60 photos
+  /artists/me/photos/{photoId}:
+    parameters:
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    delete:
+      tags: [FanHub]
+      summary: Remove a photo from my artist profile gallery
+      description: Deletes the photo row and then removes the stored file on a best-effort basis. A photo of another artist answers like an absent one.
+      operationId: deleteMyArtistProfilePhoto
+      security:
+        - bearerAuth: [ ]
+      responses:
+        '204':
+          description: Photo removed
+        '401':
+          description: Authentication required
+        '403':
+          description: Artist access required
+        '404':
+          description: Photo not found
   /artists/search:
     get:
       tags: [FanHub]
@@ -4420,6 +4528,33 @@ paths:
                   $ref: '#/components/schemas/ArtistRelease'
         '404':
           description: Artist not found
+  /fans/artists/{artistId}/photos:
+    parameters:
+      - name: artistId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [FanHub]
+      summary: List the photo gallery of a public artist profile
+      description: Returns the photos the artist uploaded for the public profile, newest first. A hidden artist answers like an absent one.
+      operationId: listFanArtistPhotos
+      security: [ ]
+      responses:
+        '200':
+          description: Artist profile photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistProfilePhoto'
+        '400':
+          description: Invalid artist id
+        '404':
+          description: Artist not found
   /fans/me/profile:
     get:
       tags: [FanHub]
@@ -4455,6 +4590,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FanProfile'
+  /fans/me/profile/avatar:
+    post:
+      tags: [FanHub]
+      summary: Upload the fan profile photo
+      description: Stores a cropped JPEG, PNG or WebP photo (5 MB at most) as a public asset and makes it the profile photo. Creates the profile when the party has none. A previous photo stored by this route for the same party is deleted.
+      operationId: uploadFanAvatar
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Photo stored and profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FanProfile'
+        '400': { description: 'Missing, extra or empty upload field' }
+        '403': { description: Fan or customer access required }
+        '413': { description: The photo is larger than 5 MB }
+        '415': { description: Not a JPEG, PNG or WebP image }
   /fans/me/follows:
     get:
       tags: [FanHub]
@@ -10491,6 +10657,113 @@ paths:
         '200': { description: Cancelled order with its independent commercial, payment, and fulfillment states, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
         '404': { description: Order or lookup token not found }
         '409': { description: Payment processing or fulfillment already began, or the idempotency key conflicts }
+  /merch/orders/{orderId}/bank-transfer:
+    post:
+      tags: [Artist merch checkout]
+      operationId: selectMerchOrderBankTransfer
+      summary: Choose to pay a store order by bank transfer
+      description: Records the choice with the shared payment runtime and shows the transfer instructions. The order then keeps its items while the buyer makes and reports the transfer. It is not a payment. Choosing again changes nothing. An order that chose a transfer cannot start an online payment.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      responses:
+        '200': { description: The order with its transfer instructions, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'The order cannot accept a payment, another payment is in progress, or the transfer switch is off' }
+        '503': { description: Bank transfer is not configured in this environment }
+  /merch/orders/{orderId}/bank-transfer/evidence:
+    post:
+      tags: [Artist merch checkout]
+      operationId: submitMerchOrderBankTransferEvidence
+      summary: Report the transfer made for a store order
+      description: The reference is a claim for staff to check against the bank account. The order stays unpaid until a strict administrator confirms the money. Reporting the same reference again changes nothing.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchBankTransferEvidenceRequest' } } } }
+      responses:
+        '200': { description: The order with the reported transfer waiting for review, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '400': { description: The reference is invalid }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'Bank transfer was not chosen, the order expired, the transfer was refused, or a different reference is under review' }
+  /merch/orders/{orderId}/paypal/create:
+    post:
+      tags: [Artist merch checkout]
+      operationId: createMerchOrderPaypalOrder
+      summary: Create or recover the store order's bound PayPal order
+      description: Creates one PayPal order for the checkout's amount and binds it to the store order. Asking again returns the same PayPal order. It is not a payment. While it has no final answer the order can be paid with PayPal only.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      responses:
+        '200': { description: Bound PayPal order awaiting the buyer's approval, content: { application/json: { schema: { $ref: '#/components/schemas/PaypalCreate' } } } }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'The order cannot accept a payment, another payment is in progress, the store''s payout pilot is not open, or the PayPal switch is off' }
+        '502': { description: PayPal could not create the order. Nothing was charged and the request can be sent again }
+        '503': { description: PayPal is not configured in this environment }
+  /merch/orders/{orderId}/paypal/capture:
+    post:
+      tags: [Artist merch checkout]
+      operationId: captureMerchOrderPaypalOrder
+      summary: Capture and verify the store order's bound PayPal order
+      description: Approval in the browser is not success. TDF captures server-to-server, reads the order back from PayPal and verifies capture status, amount, currency, payee merchant, internal order and provider binding before the order is paid. A payment PayPal confirms for an order that no longer holds its items is left for reconciliation and the order is not paid.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPaypalCaptureRequest' } } } }
+      responses:
+        '200': { description: The order in its current server-verified state, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '400': { description: The PayPal order ID is invalid }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'No PayPal order is bound, it does not match, the order cannot accept a payment, or the payment arrived after the items were released' }
+        '502': { description: PayPal capture or immutable payment fields could not be verified }
+        '503': { description: PayPal is not configured in this environment }
+  /merch/orders/{orderId}/datafast/checkout:
+    post:
+      tags: [Artist merch checkout]
+      operationId: createMerchOrderDatafastCheckout
+      summary: Create or recover the store order's bound Datafast card form
+      description: Creates one Datafast checkout for the checkout's amount and binds it to the store order. Asking again returns the same form. It is not a payment. An order with a delivery charge or a discount is refused before anything is recorded, because the card form cannot describe it. While the form has no final answer the order can be paid with Datafast only.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
+      responses:
+        '200': { description: Bound Datafast hosted checkout, content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } } }
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'The order cannot accept a payment, another payment is in progress, the store''s payout pilot is not open, the Datafast switch is off, or the card form cannot describe this order' }
+        '502': { description: Datafast could not create the checkout. Nothing was charged and the request can be sent again }
+        '503': { description: Datafast is not configured in this environment }
+  /merch/orders/{orderId}/datafast/status:
+    get:
+      tags: [Artist merch checkout]
+      operationId: confirmMerchOrderDatafastStatus
+      summary: Verify a bound Datafast store order payment server-to-server
+      description: A browser return is not payment evidence. Amount, currency, merchant, internal order, checkout ID and exact stored resource path must match before the order is paid. An answer that is not a success leaves the order open, because Datafast lets the same form be paid again. A payment Datafast confirms for an order that no longer holds its items is left for reconciliation and the order is not paid.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+        - name: resourcePath
+          in: query
+          required: true
+          schema: { type: string, pattern: '^/v1/checkouts/[A-Za-z0-9._-]+/payment$' }
+      responses:
+        '200': { description: The order in its current server-verified state, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '400': { description: The resource path is invalid }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'No Datafast checkout is bound, the resource path does not match, or the payment arrived after the items were released' }
+        '502': { description: Provider status or immutable payment fields could not be verified }
+        '503': { description: Datafast is not configured in this environment }
   /merch/carts/{cartId}/discount-preview:
     post:
       tags: [Artist merch checkout]
@@ -10771,12 +11044,92 @@ paths:
       tags: [Artist merch administration]
       operationId: reviewAdminMerchRefund
       summary: Independently approve or cancel a merch refund request
-      description: Approval requires a different authenticated administrator from the requester. Approved means operationally authorized only; provider execution remains disabled until a merch adapter is verified in sandbox.
+      description: Approval requires a different authenticated administrator from the requester. Approving moves no money; an approved refund is then executed (PayPal) or completed with the receipt of a refund made outside TDF (every other payment method).
       parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefundReviewRequest' } } } }
       responses:
         '200': { description: Updated canonical refund without provider execution, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
         '409': { description: Invalid transition, self-approval, or concurrent change }
+  /merch/admin/refunds/{refundId}/execute:
+    post:
+      tags: [Artist merch administration]
+      operationId: executeAdminMerchRefund
+      summary: Execute an approved refund of a PayPal payment
+      description: Sends the refund to PayPal once, then reads PayPal's own record of it back; the refund is complete only when that record matches. The caller must not be the refund's requester and a different person must have approved it. Repeating the call never sends a second refund. If PayPal's answer is lost the refund stays reserved with executionState outcome_unknown and a reconciliation case is opened. Payments made by other methods are refunded outside TDF and completed with manual-evidence.
+      parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: 'The refund after the attempt: succeeded, or still processing with its execution state', content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'Not approved by a different person, requested by the caller, not a PayPal payment, or no single capture to refund' }
+        '502': { description: PayPal did not answer. If the refund had been sent it stays reserved under reconciliation }
+        '503': { description: Merch refunds are feature-gated or PayPal refunds are not switched on and verified }
+  /merch/admin/refunds/{refundId}/reconcile:
+    post:
+      tags: [Artist merch administration]
+      operationId: reconcileAdminMerchRefund
+      summary: Read PayPal's record of a refund it already named
+      description: Never sends a refund. Completes the refund only when PayPal's record matches the refund, capture, merchant account, amount and currency and is completed.
+      parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The refund after reading PayPal's record, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'PayPal did not confirm the refund, or the refund names no PayPal refund yet' }
+        '429': { description: Refund query limit reached }
+        '503': { description: Merch refunds are feature-gated }
+  /merch/admin/refunds/{refundId}/provider-reference:
+    post:
+      tags: [Artist merch administration]
+      operationId: recordAdminMerchRefundProviderReference
+      summary: Attach the PayPal refund ID found in PayPal's panel to a refund whose outcome is unknown
+      description: The ID is a candidate, not proof; the refund is complete only after reconcile reads a matching record. An ID already recorded is never replaced.
+      parameters: [ { name: refundId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefundProviderReferenceRequest' } } } }
+      responses:
+        '200': { description: The refund now names its PayPal refund and awaits readback, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '400': { description: The ID is not a PayPal refund ID }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'The refund is not waiting for a reference, already names one, or the caller requested it' }
+        '503': { description: Merch refunds are feature-gated }
+  /merch/admin/refunds/{refundId}/manual-evidence:
+    post:
+      tags: [Artist merch administration]
+      operationId: recordAdminMerchRefundManualEvidence
+      summary: Record the receipt of a refund made outside TDF
+      description: For payments this system cannot refund at the provider (bank transfer, Datafast and other card methods). Decodes and re-encodes a JPEG/PNG receipt into private storage, records immutable evidence and completes the approved refund in one transaction. It never moves money. The caller must not be the refund's requester and a different person must have approved it.
+      parameters:
+        - { name: refundId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MerchRefundManualEvidenceRequest'
+      responses:
+        '200': { description: Refund completed from private immutable evidence; no money was moved, content: { application/json: { schema: { $ref: '#/components/schemas/MerchRefund' } } } }
+        '400': { description: 'Invalid timestamp, reference, image type, image bytes, dimensions, or idempotency key' }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Refund not found }
+        '409': { description: 'Not approved by a different person, requested by the caller, a PayPal payment, reference already used, or idempotency conflict' }
+        '503': { description: Merch refunds are feature-gated or private evidence storage is not configured }
+  /merch/admin/orders/{orderId}/processor-fee:
+    post:
+      tags: [Artist merch administration]
+      operationId: recordAdminMerchOrderProcessorFee
+      summary: Record what the payment processor charged for a paid store order
+      description: For payment methods that do not report their cost (Datafast and other card methods), read by staff from the provider's statement. An order whose cost is unknown cannot enter a settlement. A cost the payment method reported itself is not edited here, and nothing changes once the order is in a settlement.
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProcessorFeeRequest' } } } }
+      responses:
+        '200': { description: The order's processor cost and what the seller is owed, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrderProcessorFee' } } } }
+        '400': { description: Invalid amount, evidence reference or note }
+        '403': { description: Strict administrator permission required }
+        '404': { description: Store order not found }
+        '409': { description: 'The order is not paid, its cost was reported by the payment method, it is already in a settlement, or the cost exceeds what the seller is owed' }
   /merch/admin/disputes:
     get:
       tags: [Artist merch administration]
@@ -10911,6 +11264,77 @@ paths:
         '200': { description: The product without that photo, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProduct' } } } }
         '404': { description: Photo or product not found in this store, or the product is awaiting review or archived }
         '409': { description: It is the last approved photo of a product on sale }
+  /merch/seller/stores/{storeId}/payout-profile:
+    get:
+      tags: [Artist merch seller]
+      operationId: getMerchPayoutProfile
+      summary: Read the store's tax and payout details, with the account number masked
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      responses:
+        '200': { description: 'The details, or status missing', content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '403': { description: Store finance permission required }
+    put:
+      tags: [Artist merch seller]
+      operationId: putMerchPayoutProfile
+      summary: Save who invoices the buyer and which bank account TDF pays
+      description: The seller is the seller of record and must accept it. Saving puts the details back to submitted until a different person on staff verifies them. A settlement cannot be approved for a store without verified details.
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfileRequest' } } } }
+      responses:
+        '200': { description: The saved details with the account number masked, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '400': { description: A field is invalid or the seller-of-record statement was not accepted }
+        '403': { description: Store finance permission required }
+  /merch/admin/stores/{storeId}/payout-profile:
+    get:
+      tags: [Artist merch administration]
+      operationId: getMerchAdminPayoutProfile
+      summary: Read a store's tax and payout details in full; the read is audited
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      responses:
+        '200': { description: 'The details, or status missing', content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '403': { description: Strict administrator required }
+  /merch/admin/stores/{storeId}/payout-profile/verify:
+    post:
+      tags: [Artist merch administration]
+      operationId: verifyMerchPayoutProfile
+      summary: Confirm a store's tax and payout details as a second person
+      description: The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfileVerifyRequest' } } } }
+      responses:
+        '200': { description: The verified details, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '400': { description: The reviewed version is missing or invalid }
+        '403': { description: Strict administrator required }
+        '409': { description: 'The details are missing, already verified, were written by the caller, or changed since the caller read them' }
+  /merch/admin/bank-transfers:
+    get:
+      tags: [Artist merch administration]
+      operationId: listMerchAdminBankTransfers
+      summary: List the bank transfers chosen for store orders, those waiting for a decision first
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string }, description: 'One evidence status: awaiting_evidence, submitted, under_review, approved or rejected.' }
+      responses:
+        '200': { description: Up to 200 transfers, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MerchAdminBankTransfer' } } } } }
+        '400': { description: Unsupported status }
+        '403': { description: Strict administrator required }
+  /merch/admin/orders/{orderId}/bank-transfer/review:
+    post:
+      tags: [Artist merch administration]
+      operationId: reviewMerchOrderBankTransfer
+      summary: Confirm or refuse the bank transfer reported for a store order
+      description: Approval marks the order paid through the canonical checkout and consumes its stock. Refusal fails the order and releases its stock. The reviewer must be a strict administrator who did not buy the order. A transfer confirmed after the order's hold ended is refused and left as a reconciliation case.
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchBankTransferReviewRequest' } } } }
+      responses:
+        '200': { description: The transfer after the decision, content: { application/json: { schema: { $ref: '#/components/schemas/MerchAdminBankTransfer' } } } }
+        '400': { description: The action or the notes are invalid }
+        '403': { description: Strict administrator required }
+        '409': { description: 'No transfer was reported, the decision is not allowed, or the hold ended' }
   /merch/seller/stores/{storeId}/discount-codes:
     get:
       tags: [Artist merch seller]
@@ -13177,6 +13601,7 @@ components:
             datafast: { type: boolean, description: True only with an enabled flag and complete server credentials. }
             paypal: { type: boolean, description: True only with an enabled flag and complete server credentials. }
             bankTransfer: { type: boolean, description: True only when independent receipt review is operational. }
+            hosted: { type: boolean, description: True only when the hosted provider switch is on and a provider is ready for the merchandise flow. The buyer pays on the order page. }
         automaticPayouts: { type: boolean, enum: [false] }
         message: { type: string }
     MerchProductCategory:
@@ -13236,6 +13661,7 @@ components:
             productsSubmitted: { type: integer, minimum: 0 }
             productsPublished: { type: integer, minimum: 0 }
             discountCodes: { type: integer, minimum: 0 }
+            payoutDetails: { type: string, enum: [missing, submitted, verified] }
         products: { type: array, items: { $ref: '#/components/schemas/MerchProduct' } }
         policies: { type: object, additionalProperties: true }
         shippingZones: { type: array, items: { $ref: '#/components/schemas/MerchShippingZone' } }
@@ -13564,6 +13990,50 @@ components:
         uses: { type: integer, format: int64, description: Orders that used the code and were neither cancelled nor failed at payment. }
         createdAt: { type: string, format: date-time }
         version: { type: integer, format: int64 }
+    MerchPayoutProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [taxRegime, taxId, legalName, bankName, accountType, accountNumber, accountHolderName, accountHolderId, sellerOfRecordAccepted]
+      properties:
+        taxRegime: { $ref: '#/components/schemas/MerchTaxRegime' }
+        taxId: { type: string, pattern: '^[0-9]{10}001$', description: RUC of the person or business that invoices the buyer. }
+        legalName: { type: string, minLength: 3, maxLength: 160 }
+        bankName: { type: string, minLength: 2, maxLength: 80 }
+        accountType: { $ref: '#/components/schemas/MerchBankAccountType' }
+        accountNumber: { type: string, pattern: '^[0-9]{6,20}$' }
+        accountHolderName: { type: string, minLength: 3, maxLength: 160 }
+        accountHolderId: { type: string, pattern: '^[0-9]{10}([0-9]{3})?$' }
+        sellerOfRecordAccepted: { type: boolean, description: Must be true. The seller sells and invoices her products; TDF collects on her behalf and invoices only its commission. }
+    MerchPayoutProfileVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, format: int64, description: The version of the payout details the caller read and checked. }
+    MerchTaxRegime:
+      type: string
+      enum: [ruc_general, rimpe_emprendedor, rimpe_negocio_popular]
+    MerchBankAccountType:
+      type: string
+      enum: [savings, checking]
+    MerchPayoutProfile:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, enum: [missing, submitted, verified] }
+        taxRegime: { $ref: '#/components/schemas/MerchTaxRegime' }
+        taxId: { type: string }
+        legalName: { type: string }
+        bankName: { type: string }
+        accountType: { $ref: '#/components/schemas/MerchBankAccountType' }
+        accountNumber: { type: string, description: Masked to its last four digits for the seller; whole for strict administrators. }
+        accountHolderName: { type: string }
+        accountHolderId: { type: string }
+        sellerOfRecordAcceptedAt: { type: string, format: date-time }
+        verifiedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
     MerchDiscountCodeStateRequest:
       type: object
       additionalProperties: false
@@ -13603,9 +14073,39 @@ components:
         productSubtotalMinor: { type: integer, format: int64 }
         discountMinor: { type: integer, format: int64 }
         discountCode: { type: string, nullable: true }
+        payment:
+          type: object
+          nullable: true
+          description: The checkout that collects this order. A store order is payable once; after a failed payment its items are released and the buyer starts a new order.
+          additionalProperties: false
+          required: [checkoutId, checkoutStatus, expiresAt, inProgress, payable]
+          properties:
+            checkoutId: { type: string, format: uuid }
+            checkoutStatus: { type: string }
+            expiresAt: { type: string, format: date-time }
+            inProgress: { type: boolean, description: A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. }
+            payable: { type: boolean, description: The order can start an online payment now. False once a bank transfer was chosen. }
+            rail: { type: string, nullable: true, enum: [hosted, paypal, datafast, null], description: 'The rail of a payment that has started and has no final answer yet. While it is set, the order can be paid by that rail only.' }
+            datafastEligible: { type: boolean, description: 'The Datafast card form can describe this order: it has no delivery charge and no discount. Other orders are paid another way.' }
+        bankTransfer:
+          type: object
+          nullable: true
+          description: Present once the buyer chose to pay by bank transfer.
+          additionalProperties: false
+          required: [instructions, paymentReference, amountMinor, currency, evidenceStatus, holdExpiresAt]
+          properties:
+            instructions: { type: string, description: Where to transfer the money. }
+            paymentReference: { type: string, description: The order number the buyer writes on the transfer. }
+            amountMinor: { type: integer, format: int64 }
+            currency: { type: string }
+            evidenceStatus: { type: string, description: 'awaiting_evidence, submitted, under_review, approved or rejected.' }
+            customerReference: { type: string, nullable: true }
+            holdExpiresAt: { type: string, format: date-time, description: The order keeps its items until this time. }
+            reviewNotes: { type: string, nullable: true, description: The reason given when the transfer was refused. }
         taxMinor: { type: integer, format: int64 }
         shippingMinor: { type: integer, format: int64 }
-        processorFeeMinor: { type: integer, format: int64 }
+        processorFeeMinor: { type: integer, format: int64, description: 'What the payment processor charged. Sellers see it only with the finance permission, and only once it is known.' }
+        processorFeeStatus: { $ref: '#/components/schemas/MerchProcessorFeeStatus' }
         tdfCommissionMinor: { type: integer, format: int64 }
         sellerNetMinor: { type: integer, format: int64 }
         totalMinor: { type: integer, format: int64 }
@@ -13625,6 +14125,47 @@ components:
       properties:
         issueType: { type: string, enum: [general, address, stock, shipping, damaged, missing, cancellation, return, refund, dispute] }
         message: { type: string, minLength: 10, maxLength: 4000 }
+    MerchBankTransferEvidenceRequest:
+      type: object
+      additionalProperties: false
+      required: [customerReference]
+      properties:
+        customerReference: { type: string, minLength: 3, maxLength: 120, description: The reference or receipt number of the transfer. }
+    MerchPaypalCaptureRequest:
+      type: object
+      additionalProperties: false
+      required: [paypalOrderId]
+      properties:
+        paypalOrderId: { type: string, minLength: 6, maxLength: 80, pattern: '^[A-Za-z0-9_-]+$', description: The PayPal order bound to this store order. }
+    MerchBankTransferReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [action, notes]
+      properties:
+        action: { type: string, pattern: '^(approve|reject)$' }
+        notes: { type: string, minLength: 3, maxLength: 2000 }
+    MerchAdminBankTransfer:
+      type: object
+      additionalProperties: false
+      required: [orderId, orderNumber, storeId, storeName, buyerName, buyerEmail, amountMinor, currency, evidenceStatus, checkoutStatus, paymentStatus, selectedAt, holdExpiresAt]
+      properties:
+        orderId: { type: string, format: uuid }
+        orderNumber: { type: string }
+        storeId: { type: string, format: uuid }
+        storeName: { type: string }
+        buyerName: { type: string }
+        buyerEmail: { type: string }
+        amountMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        evidenceStatus: { type: string }
+        customerReference: { type: string }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time }
+        reviewNotes: { type: string }
+        checkoutStatus: { type: string }
+        paymentStatus: { type: string }
+        selectedAt: { type: string, format: date-time }
+        holdExpiresAt: { type: string, format: date-time }
     MerchCancellationRequest:
       type: object
       additionalProperties: false
@@ -13704,7 +14245,7 @@ components:
     MerchRefund:
       type: object
       additionalProperties: false
-      required: [id, orderId, orderNumber, storeId, storeName, issueId, status, amountMinor, currency, reasonCode, provider, requestedBy, requestedByName, createdAt, settlementStatus, executionAvailable, executionMessage]
+      required: [id, orderId, orderNumber, storeId, storeName, issueId, status, amountMinor, currency, reasonCode, provider, requestedBy, requestedByName, createdAt, settlementStatus, commissionReversedMinor, rail, executionAvailable, readbackAvailable, providerReferenceNeeded, receiptRequired]
       properties:
         id: { type: string, format: uuid }
         orderId: { type: string, format: uuid }
@@ -13718,7 +14259,7 @@ components:
         reasonCode: { type: string }
         requestNote: { type: string, nullable: true }
         provider: { type: string, enum: [datafast, paypal, stripe, bank_transfer, cash, pos] }
-        providerRefundId: { type: string, nullable: true, description: Present only after verified provider evidence is recorded through a future gated adapter. }
+        providerRefundId: { type: string, nullable: true, description: 'The refund as the provider names it, or the external reference of the receipt of a refund made outside TDF.' }
         requestedBy: { type: integer, format: int64 }
         requestedByName: { type: string }
         approvedBy: { type: integer, format: int64, nullable: true }
@@ -13726,8 +14267,68 @@ components:
         createdAt: { type: string, format: date-time }
         completedAt: { type: string, format: date-time, nullable: true }
         settlementStatus: { type: string }
-        executionAvailable: { type: boolean, enum: [false] }
-        executionMessage: { type: string }
+        commissionReversedMinor: { type: integer, format: int64, description: 'Commission TDF has given back on this order because of completed refunds, all refunds of the order together.' }
+        rail: { type: string, enum: [paypal, manual], description: 'paypal: executed and verified at PayPal. manual: refunded outside TDF and completed with a receipt.' }
+        executionState: { type: string, nullable: true, enum: [executing, awaiting_readback, outcome_unknown, succeeded, null], description: 'Absent until someone starts executing. executing with no further change means the server stopped before recording an answer. outcome_unknown: nobody knows whether the provider received the request.' }
+        executionAvailable: { type: boolean, description: The refund is approved and can be sent to PayPal now. }
+        readbackAvailable: { type: boolean, description: PayPal named a refund and its record can be read back with reconcile. }
+        providerReferenceNeeded: { type: boolean, description: The refund was sent to PayPal with no usable answer. Find it in PayPal and record its refund ID. Nothing is sent again. }
+        receiptRequired: { type: boolean, description: The refund is made outside TDF and waits for its receipt. }
+        failureCode: { type: string, nullable: true, description: 'Why an execution is under reconciliation. The amount stays reserved.' }
+        providerStatus: { type: string, nullable: true }
+        providerFeeRefundedMinor: { type: integer, format: int64, nullable: true, description: 'The part of its own fee the provider reported giving back with this refund. Absent when it did not say; never assumed.' }
+        manualEvidence:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [externalReference, refundedAt, checksumSha256, byteSize, submittedBy, submittedByName]
+          properties:
+            externalReference: { type: string }
+            refundedAt: { type: string, format: date-time }
+            checksumSha256: { type: string }
+            byteSize: { type: integer, format: int64 }
+            submittedBy: { type: integer, format: int64 }
+            submittedByName: { type: string }
+            notes: { type: string, nullable: true }
+    MerchRefundProviderReferenceRequest:
+      type: object
+      additionalProperties: false
+      required: [providerRefundId]
+      properties:
+        providerRefundId: { type: string, minLength: 1, maxLength: 256, pattern: '^[A-Za-z0-9._-]+$' }
+    MerchRefundManualEvidenceRequest:
+      type: object
+      additionalProperties: false
+      required: [file, refundedAt, externalReference]
+      properties:
+        file: { type: string, format: binary, description: 'JPEG or PNG receipt, at most 10 MB and 40 megapixels. It is re-encoded as a private JPEG.' }
+        refundedAt: { type: string, format: date-time, description: When the refund was made according to the receipt. }
+        externalReference: { type: string, minLength: 3, maxLength: 160, pattern: '^[A-Za-z0-9._-]+$', description: 'Non-secret bank or provider reference of the refund. Used once.' }
+        notes: { type: string, minLength: 3, maxLength: 2000, nullable: true }
+    MerchProcessorFeeStatus:
+      type: string
+      enum: [unknown, provider_reported, staff_recorded, no_fee]
+      description: 'Where an order''s processor cost comes from. unknown: nothing recorded yet; the order cannot enter a settlement. no_fee: the payment method has no processor (bank transfer).'
+    MerchProcessorFeeRequest:
+      type: object
+      additionalProperties: false
+      required: [amountMinor, evidenceReference]
+      properties:
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        evidenceReference: { type: string, minLength: 3, maxLength: 160, description: 'Where the cost was read: the statement or batch reference.' }
+        note: { type: string, minLength: 1, maxLength: 2000, nullable: true }
+    MerchOrderProcessorFee:
+      type: object
+      additionalProperties: false
+      required: [orderId, orderNumber, currency, processorFeeMinor, processorFeeStatus, sellerNetMinor, settlementStatus]
+      properties:
+        orderId: { type: string, format: uuid }
+        orderNumber: { type: string }
+        currency: { type: string, enum: [USD] }
+        processorFeeMinor: { type: integer, format: int64 }
+        processorFeeStatus: { $ref: '#/components/schemas/MerchProcessorFeeStatus' }
+        sellerNetMinor: { type: integer, format: int64 }
+        settlementStatus: { type: string }
     MerchDispute:
       type: object
       additionalProperties: false
@@ -13791,8 +14392,9 @@ components:
     MerchSettlementEligibleOrder:
       type: object
       additionalProperties: false
-      required: [id, orderNumber, currency, productSubtotalMinor, discountMinor, taxMinor, shippingMinor, processorFeeMinor, tdfCommissionMinor, sellerNetMinor, refundsMinor, adjustmentsMinor, paymentStatus, fulfillmentStatus, settlementStatus, createdAt]
+      required: [id, orderNumber, currency, productSubtotalMinor, discountMinor, taxMinor, shippingMinor, processorFeeMinor, processorFeeStatus, tdfCommissionMinor, sellerNetMinor, refundsMinor, adjustmentsMinor, paymentStatus, fulfillmentStatus, settlementStatus, createdAt]
       properties:
+        processorFeeStatus: { $ref: '#/components/schemas/MerchProcessorFeeStatus' }
         id: { type: string, format: uuid }
         orderNumber: { type: string }
         currency: { type: string, enum: [USD] }
@@ -18999,6 +19601,23 @@ components:
         apuHighlights:
           type: string
           nullable: true
+    ArtistProfilePhoto:
+      type: object
+      additionalProperties: false
+      required: [appPhotoId, appArtistId, appPublicUrl, appCreatedAt]
+      properties:
+        appPhotoId:
+          type: integer
+          format: int64
+        appArtistId:
+          type: integer
+          format: int64
+        appPublicUrl:
+          type: string
+          format: uri
+        appCreatedAt:
+          type: string
+          format: date-time
     ArtistRelease:
       type: object
       properties:

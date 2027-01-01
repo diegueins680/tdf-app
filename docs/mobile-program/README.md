@@ -2,6 +2,10 @@
 
 Registro de implementación y distribución. La actualización de analytics siguiente sustituye las observaciones anteriores de PostHog; se conserva el historial con sus horas para trazabilidad.
 
+## Invitación hacia App Store y vigencia hasta el 6 de enero — 24 de diciembre de 2026
+
+En iPhone la invitación de las páginas públicas deja de pedir que se pruebe la app y abre directamente la ficha de App Store, que respondía en público el 24 de diciembre. En Android y en escritorio se mantiene la invitación a la prueba. Las dos plataformas pasan a ser válidas hasta el 7 de enero a las 01:25 UTC (6 de enero, 20:25 en Quito), más que los siete días habituales, para que la solicitud de acceso siga abierta mientras corren los 14 días de prueba cerrada. Play Console **no se volvió a leer** el 24 de diciembre: la fila de Android conserva la observación del 22 de diciembre (hora de Quito), y conviene confirmar allí que la prueba sigue activa antes de fusionar. Es decisión del propietario al aprobar el PR. [Registro del 24 de diciembre](distribution-2026-12-24.json)
+
 ## Prueba cerrada de Android con 12 participantes — 22 de diciembre de 2026
 
 El 22 de diciembre se verificaron las dos plataformas. La ficha pública de App Store sigue respondiendo con la versión 1.0.1. En Play Console la versión 1.0.1 (24) está en dos pistas de prueba cerrada (Alpha y una segunda pista publicada el 21 de diciembre), y Play da por cumplido el requisito de al menos 12 participantes; quedan los 14 días de prueba antes de poder pedir acceso a producción. Ambas verificaciones valen hasta el 30 de diciembre. [Registro del 22 de diciembre](distribution-2026-12-22.json)

@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/DomoCancellation.hs": "dcbc9345ad6a6c2e850c5d9a523061994e282d65edc92968dfe951797f065ca2"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DOMO-CANCEL-REFUND-FUNCTION-001",
+      "category": "source-derived-domocancel-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, case alternatives, let and where bindings of the three functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness",
+        "Collected deposit plus collected balance, each counted as zero when negative, does not exceed the Int64 maximum"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; leadDaysBefore, assessDomoCancellation, the cancellation transaction, the stored policy and the refund request are not covered. Above the stated total the TDF branch wraps (retained witness).",
+      "id": "policy-validation",
+      "implementation": "TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy",
+      "claim": "A policy is accepted iff the partial threshold is not negative, the full threshold exceeds it and the partial retention is between 0 and 10000 basis points."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DOMO-CANCEL-REFUND-FUNCTION-001",
+      "category": "source-derived-domocancel-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, case alternatives, let and where bindings of the three functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness",
+        "Collected deposit plus collected balance, each counted as zero when negative, does not exceed the Int64 maximum"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; leadDaysBefore, assessDomoCancellation, the cancellation transaction, the stored policy and the refund request are not covered. Above the stated total the TDF branch wraps (retained witness).",
+      "id": "retention-rate",
+      "implementation": "TDF.Commerce.DomoCancellation.depositRetainedBasisPoints",
+      "claim": "Retention is 10000 once in progress; otherwise 0 at or above the full threshold, the partial rate at or above the partial threshold, and 10000 below it."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DOMO-CANCEL-REFUND-FUNCTION-001",
+      "category": "source-derived-domocancel-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, case alternatives, let and where bindings of the three functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness",
+        "Collected deposit plus collected balance, each counted as zero when negative, does not exceed the Int64 maximum"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; leadDaysBefore, assessDomoCancellation, the cancellation transaction, the stored policy and the refund request are not covered. Above the stated total the TDF branch wraps (retained witness).",
+      "id": "refund-exact",
+      "implementation": "TDF.Commerce.DomoCancellation.domoCancellationRefund",
+      "claim": "For an accepted policy: a TDF cancellation refunds deposit + balance; a customer cancellation refunds deposit - floor((deposit * rate + 5000) / 10000) plus the balance when the policy refunds it, with negative collected amounts counted as zero."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DOMO-CANCEL-REFUND-FUNCTION-001",
+      "category": "source-derived-domocancel-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, case alternatives, let and where bindings of the three functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness",
+        "Collected deposit plus collected balance, each counted as zero when negative, does not exceed the Int64 maximum"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; leadDaysBefore, assessDomoCancellation, the cancellation transaction, the stored policy and the refund request are not covered. Above the stated total the TDF branch wraps (retained witness).",
+      "id": "refund-within-collected",
+      "implementation": "TDF.Commerce.DomoCancellation.domoCancellationRefund",
+      "claim": "For an accepted policy the refund is never negative and never exceeds deposit + balance."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DOMO-CANCEL-REFUND-FUNCTION-001",
+      "category": "source-derived-domocancel-SMT",
+      "method": "Z3 NIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "Guards, case alternatives, let and where bindings of the three functions are read from the pinned source and lowered by the restricted expression translator over typed 64-bit and exact integers",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for max, toInteger, fromInteger, div and comparisons",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness",
+        "Collected deposit plus collected balance, each counted as zero when negative, does not exceed the Int64 maximum"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; leadDaysBefore, assessDomoCancellation, the cancellation transaction, the stored policy and the refund request are not covered. Above the stated total the TDF branch wraps (retained witness).",
+      "id": "balance-refunded",
+      "implementation": "TDF.Commerce.DomoCancellation.domoCancellationRefund",
+      "claim": "For an accepted policy that refunds the balance, a customer cancellation refunds at least the whole collected balance."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/DomoCancellation.hs",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "dcbc9345ad6a6c2e850c5d9a523061994e282d65edc92968dfe951797f065ca2",
+      "semanticReview": "The module imports only Int64, Text, UTCTime and diffUTCTime, defines no operator and shadows no Prelude name; the policy record has exactly the four strict fields read by the translator and Canceller exactly two constructors.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and their imports before the pin is updated."
+    }
+  ]
+}

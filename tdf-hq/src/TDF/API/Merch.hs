@@ -23,7 +23,9 @@ import           Servant.Multipart
   )
 import           Text.Read (readMaybe)
 
-import           TDF.API.Types (strictObjectOptions)
+import           TDF.API.Types (DatafastCheckoutDTO, PaypalCreateDTO, strictObjectOptions)
+import           TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
+import           TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 merchOptions :: Int -> Options
 merchOptions prefixLength = strictObjectOptions
@@ -237,6 +239,122 @@ newtype MerchDiscountCodeStateRequest = MerchDiscountCodeStateRequest
 instance FromJSON MerchDiscountCodeStateRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchDiscountCodeStateRequest where toJSON = genericToJSON (merchOptions 3)
 
+-- | MKT-MERCH-PAYOUT-001. Who invoices the buyer and which account TDF pays.
+data MerchPayoutProfileRequest = MerchPayoutProfileRequest
+  { mppTaxRegime :: Text
+  , mppTaxId :: Text
+  , mppLegalName :: Text
+  , mppBankName :: Text
+  , mppAccountType :: Text
+  , mppAccountNumber :: Text
+  , mppAccountHolderName :: Text
+  , mppAccountHolderId :: Text
+  , mppSellerOfRecordAccepted :: Bool
+  } deriving (Show, Generic)
+instance FromJSON MerchPayoutProfileRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPayoutProfileRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-TRANSFER-001. The reference of the transfer the buyer made.
+newtype MerchBankTransferEvidenceRequest = MerchBankTransferEvidenceRequest
+  { mbeCustomerReference :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferEvidenceRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferEvidenceRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-TRANSFER-001. Staff decision on a reported transfer.
+data MerchBankTransferReviewRequest = MerchBankTransferReviewRequest
+  { mbrAction :: Text
+  , mbrNotes :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferReviewRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferReviewRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-FEE-001. The processor's cost of one paid store order, read by
+-- staff from the provider's statement. 'mpfEvidenceReference' names where it
+-- was read (statement or batch reference).
+data MerchProcessorFeeRequest = MerchProcessorFeeRequest
+  { mpfAmountMinor       :: Int64
+  , mpfEvidenceReference :: Text
+  , mpfNote              :: Maybe Text
+  } deriving (Show, Generic)
+instance FromJSON MerchProcessorFeeRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchProcessorFeeRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-REFUND-EXEC-001. A refund identifier staff found in the
+-- provider's panel for a refund whose outcome is unknown. A candidate to read
+-- back, never proof.
+newtype MerchRefundProviderReferenceRequest = MerchRefundProviderReferenceRequest
+  { mrpProviderRefundId :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchRefundProviderReferenceRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchRefundProviderReferenceRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-REFUND-EXEC-001. The receipt of a refund made outside TDF.
+data MerchRefundEvidenceForm = MerchRefundEvidenceForm
+  { mrefFile              :: FileData Tmp
+  , mrefRefundedAt        :: Text
+  , mrefExternalReference :: Text
+  , mrefNotes             :: Maybe Text
+  }
+
+instance FromMultipart Tmp MerchRefundEvidenceForm where
+  fromMultipart multipart = do
+    case [name | Input name _ <- inputs multipart, name `notElem` ["refundedAt","externalReference","notes"]] of
+      name:_ -> Left ("Unexpected field: " <> T.unpack name)
+      [] -> Right ()
+    file <- case files multipart of
+      [single] | fdInputName single == "file" -> Right single
+      [] -> Left "Missing file field: file"
+      _ -> Left "Exactly one file field named file is accepted"
+    refundedAt <- one "refundedAt" >>= maybe (Left "Missing field: refundedAt") Right
+    externalReference <- one "externalReference" >>= maybe (Left "Missing field: externalReference") Right
+    notes <- one "notes"
+    if T.null (T.strip refundedAt) || T.length refundedAt > 80
+      then Left "refundedAt must contain 1 to 80 characters"
+      else if T.length (T.strip externalReference) < 3 || T.length (T.strip externalReference) > 160
+        then Left "externalReference must contain 3 to 160 characters"
+        else if maybe False (\value -> T.length value < 3 || T.length value > 2000) (T.strip <$> notes)
+          then Left "notes must contain 3 to 2000 characters when provided"
+          else Right MerchRefundEvidenceForm
+            { mrefFile = file
+            , mrefRefundedAt = T.strip refundedAt
+            , mrefExternalReference = T.strip externalReference
+            , mrefNotes = T.strip <$> notes
+            }
+    where
+      one field = case [value | Input name value <- inputs multipart, name == field] of
+        [] -> Right Nothing
+        [value] -> Right (Just value)
+        _ -> Left ("Duplicate field: " <> T.unpack field)
+
+-- | MKT-MERCH-FEE-001 and MKT-MERCH-REFUND-EXEC-001, strict administrators
+-- only. Mounted at the end of 'MerchProtectedAPI'.
+type MerchRefundExecutionAPI =
+       "admin" :> "orders" :> Capture "orderId" UUID :> "processor-fee"
+         :> ReqBody '[JSON] MerchProcessorFeeRequest :> Post '[JSON] Value
+  :<|> "admin" :> "refunds" :> Capture "refundId" UUID :> "execute" :> Post '[JSON] Value
+  :<|> "admin" :> "refunds" :> Capture "refundId" UUID :> "reconcile" :> Post '[JSON] Value
+  :<|> "admin" :> "refunds" :> Capture "refundId" UUID :> "provider-reference"
+         :> ReqBody '[JSON] MerchRefundProviderReferenceRequest :> Post '[JSON] Value
+  :<|> "admin" :> "refunds" :> Capture "refundId" UUID :> "manual-evidence"
+         :> Header "Idempotency-Key" Text :> MultipartForm Tmp MerchRefundEvidenceForm :> Post '[JSON] Value
+
+-- | MKT-MERCH-PAYPAL-001. The PayPal order the buyer approved. It must be the
+-- one bound to the store order; the amount is never read from the buyer.
+newtype MerchPaypalCaptureRequest = MerchPaypalCaptureRequest
+  { mpcPaypalOrderId :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchPaypalCaptureRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPaypalCaptureRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | The version of the payout details the verifier read. Verification applies
+-- to that version only, never to details saved after the read.
+newtype MerchPayoutProfileVerifyRequest = MerchPayoutProfileVerifyRequest
+  { mpvExpectedVersion :: Int64
+  } deriving (Show, Generic)
+instance FromJSON MerchPayoutProfileVerifyRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPayoutProfileVerifyRequest where toJSON = genericToJSON (merchOptions 3)
+
 newtype MerchDiscountPreviewRequest = MerchDiscountPreviewRequest
   { mdpCode :: Text
   } deriving (Show, Generic)
@@ -427,6 +545,23 @@ type MerchPublicAPI =
   :<|> "merch" :> "carts" :> Capture "cartId" UUID :> "discount-preview"
          :> Header "X-Cart-Lookup-Token" Text
          :> ReqBody '[JSON] MerchDiscountPreviewRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "evidence"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchBankTransferEvidenceRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "paypal" :> "create"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] PaypalCreateDTO
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "paypal" :> "capture"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchPaypalCaptureRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "datafast" :> "checkout"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
+         :> DatafastClientRequest :> Post '[JSON] DatafastCheckoutDTO
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "datafast" :> "status"
+         :> Header "X-Order-Lookup-Token" Text
+         :> QueryParam' '[Required] "resourcePath" Text :> Get '[JSON] Value
 
 type MerchProtectedAPI = "merch" :>
   (    "favorites" :> Capture "productId" UUID :> Put '[JSON] NoContent
@@ -503,4 +638,14 @@ type MerchProtectedAPI = "merch" :>
          :> ReqBody '[JSON] MerchDiscountCodeRequest :> PostCreated '[JSON] Value
   :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes" :> Capture "codeId" UUID
          :> ReqBody '[JSON] MerchDiscountCodeStateRequest :> Patch '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "payout-profile"
+         :> ReqBody '[JSON] MerchPayoutProfileRequest :> Put '[JSON] Value
+  :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
+  :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> "verify"
+         :> ReqBody '[JSON] MerchPayoutProfileVerifyRequest :> Post '[JSON] Value
+  :<|> "admin" :> "bank-transfers" :> QueryParam "status" Text :> Get '[JSON] [Value]
+  :<|> "admin" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "review"
+         :> ReqBody '[JSON] MerchBankTransferReviewRequest :> Post '[JSON] Value
+  :<|> MerchRefundExecutionAPI
   )

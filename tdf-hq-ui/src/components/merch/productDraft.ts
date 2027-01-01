@@ -36,8 +36,15 @@ export const emptyVariant = (): VariantDraft => ({
 export const initialProduct = (): ProductDraft => ({
   slug: '', name: '', description: '', category: 'apparel', visibility: 'public', availabilityMode: 'in_stock',
   preorderReleaseAt: null, publishAt: null, unpublishAt: null, buyerLimit: null, policyId: null, leadTimeDays: '',
-  variants: [{ ...emptyVariant(), name: 'Única' }],
+  variants: [emptyVariant()],
 });
+
+/**
+ * The name a product's only variant gets when the seller gives it no size,
+ * colour or name: there is nothing to choose between. With size or colour the
+ * name comes from them, so buyers never read "Única" next to "L / Negro".
+ */
+export const SINGLE_VARIANT_NAME = 'Única';
 
 const minorToInput = (minor: number) => `${Math.trunc(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
 
@@ -70,6 +77,10 @@ export const draftFromProduct = (product: MerchProduct): ProductDraft => ({
 /** A readable variant name from its options, used when the seller leaves the name empty. */
 export const variantNameFromOptions = (variant: Pick<VariantDraft, 'size' | 'color'>) =>
   [variant.size.trim(), variant.color.trim()].filter(Boolean).join(' / ');
+
+/** The name a variant is saved with: the seller's, else size and colour, else "Única" for an only variant. */
+export const resolvedVariantName = (variant: Pick<VariantDraft, 'name' | 'size' | 'color'>, variantCount: number) =>
+  variant.name.trim() || variantNameFromOptions(variant) || (variantCount === 1 ? SINGLE_VARIANT_NAME : '');
 
 export interface DraftProblem { index: number; field: 'price' | 'weightGrams' | 'stockOnHand' | 'leadTimeDays' | 'preorderReleaseAt'; message: string }
 
@@ -112,7 +123,7 @@ export function readProductDraft(draft: ProductDraft, language: 'es' | 'en'):
     if (color.trim()) optionValues[COLOR_OPTION] = color.trim();
     return {
       ...rest,
-      name: rest.name.trim() || variantNameFromOptions(variant),
+      name: resolvedVariantName(variant, draft.variants.length),
       optionValues,
       priceMinor: amount.minor ?? 0,
       weightGrams: weight.value ?? 0,

@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "f632af84e4edd3d87be7",
+  "reviewed": true,
+  "justification": "Preserve the 306 reviewed migrations in order and every applied SQL byte, ending with 2026-12-22_brand_storefronts; append after them 2026-12-22_merch_discount_codes, which adds the product lead time, store discount codes, their redemptions and the uses function, and depends only on migrations already in the manifest (merch storefronts). Ordered 307-entry manifest keeps the reviewed 306 entries unchanged.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "merch-catalog-discounts-20261222",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 307
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:3f36e71c36c4cd13217b3c18c3e9eb2e71ddf364abdf5bb00ab657e0e2210a59"
+  }
+}

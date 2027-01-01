@@ -1,0 +1,22 @@
+{
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Adding a step without a completion rule would show it as never done; removing one hides guidance but changes no data.",
+  "id": "b83c92f4f1061b5bcb55",
+  "reviewed": true,
+  "justification": "Successor of the reviewed closed set of store setup guide steps (MKT-BRAND-TOUR-001): the six required steps are unchanged and the optional discount step is appended. Each identifier is still bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, never stored or sent to the backend.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "merch-catalog-discounts-20261222",
+  "evidence": {
+    "file": "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+    "line": 8,
+    "kind": "literal-union",
+    "name": "MerchTourStepId",
+    "valueCount": 7
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:1a45ec0562cce7c60283f106d2355e8467e809c9ab26dd6b6364ada7278884db"
+  }
+}

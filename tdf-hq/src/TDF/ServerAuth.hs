@@ -172,7 +172,7 @@ import TDF.Internationalization
 import qualified TDF.Email.Service as EmailSvc
 import qualified TDF.LogBuffer as LogBuf
 import TDF.Auth.GooglePicture (sanitizeGoogleProfilePicture)
-import TDF.Auth.ProviderPicture (adoptProviderPictureIfMissing)
+import TDF.Auth.ProviderPicture (adoptProviderPictureIfMissing, ensureFanProfileIfMissing)
 import TDF.Models
 import qualified TDF.Models as M
 import qualified TDF.ModelsExtra as ME
@@ -2971,22 +2971,6 @@ toLoginResponse sessionToken AuthedUser{..} = LoginResponse
   , modules = map moduleName (Set.toList auModules)
   , accountCreated = Nothing
   }
-
-ensureFanProfileIfMissing :: PartyId -> Text -> UTCTime -> SqlPersistT IO ()
-ensureFanProfileIfMissing pid label nowVal = do
-  mProfile <- getBy (UniqueFanProfile pid)
-  case mProfile of
-    Just _ -> pure ()
-    Nothing -> insert_ FanProfile
-      { fanProfileFanPartyId = pid
-      , fanProfileDisplayName = Just label
-      , fanProfileAvatarUrl = Nothing
-      , fanProfileFavoriteGenres = Nothing
-      , fanProfileBio = Nothing
-      , fanProfileCity = Nothing
-      , fanProfileCreatedAt = nowVal
-      , fanProfileUpdatedAt = Nothing
-      }
 
 cleanOptional :: Maybe Text -> Maybe Text
 cleanOptional Nothing = Nothing

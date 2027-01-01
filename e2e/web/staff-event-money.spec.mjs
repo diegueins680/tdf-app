@@ -47,7 +47,7 @@ test('event money fields accept currency units and associate errors without a fi
   const card = page.getByRole('link', { name: 'Ver evento Importes sintéticos', exact: true });
   await expect(card).toBeVisible();
   await expect(page.getByText('Invitar', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Comprar con tarjeta' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Comprar entradas' })).toHaveCount(0);
   await expect(page.getByText('Finanzas del evento', { exact: true })).toHaveCount(0);
   await expect(card).toContainText('Sala Central');
   await expect(card.getByRole('img')).toHaveAttribute('alt', 'Afiche de Importes sintéticos');

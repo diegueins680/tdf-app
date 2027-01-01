@@ -10,6 +10,7 @@ module TDF.Profiles.Artist
   , loadArtistProfileDTO
   , loadArtistProfileBySlugDTO
   , loadOrCreateArtistProfileDTO
+  , ensureArtistProfileEntity
   , loadAllArtistProfilesDTO
   , searchArtistProfilesDTO
   , buildArtistProfileDTOs

@@ -241,11 +241,14 @@ test('Docked radio bar fits 360px and never hides the bottom of the page @mobile
   )).toBe('');
 });
 
-for (const width of [320, 360, 390, 430]) {
+for (const width of [320, 360, 390, 430, 1024]) {
   test(`Radio minimizes and restores with reachable controls at ${width}px @mobile-flow`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 760 });
     await fixture(page, baseURL, { authenticated: true });
-    await page.addInitScript(() => localStorage.setItem('radio-position', JSON.stringify({ x: 900, y: 900 })));
+    await page.addInitScript(() => {
+      localStorage.setItem('radio-position', JSON.stringify({ x: 900, y: 900 }));
+      localStorage.setItem('radio-show-advanced', '1');
+    });
     await page.goto('/live-sessions/registro');
     const bar = page.getByTestId('radio-docked-bar');
     await expect(bar).toBeVisible({ timeout: 15_000 });
@@ -273,7 +276,18 @@ for (const width of [320, 360, 390, 430]) {
     expect(panelBox.y).toBeGreaterThanOrEqual(0);
     expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(760);
     const content = page.getByTestId('radio-panel-content');
+    const playback = panel.getByRole('button', {
+      name: /^(Reproducir radio|Pausar radio|Saltar a la estación anterior|Saltar a la siguiente estación)$/,
+    });
+    await expect(playback).toHaveCount(3);
+    const positions = await playback.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().y));
     await content.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+    expect(await content.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    for (const [index, y] of positions.entries()) {
+      const button = playback.nth(index);
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await button.boundingBox()).y).toBeCloseTo(y, 1);
+    }
     const afterScroll = await minimize.boundingBox();
     expect(afterScroll.y).toBeCloseTo(box.y, 1);
     expect(await content.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);

@@ -14,7 +14,7 @@ function namesThePage(view: NonNullable<Parameters<typeof PublicReputationRights
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toBe(title);
     expect(document.title).toBe(`${title} · TDF Records`);
-    expect(screen.getByRole('link', { name: 'privacidad@tdfrecords.net' }).getAttribute('href')).toBe('mailto:privacidad@tdfrecords.net');
+    expect(screen.getByRole('link', { name: 'info@tdfrecords.net' }).getAttribute('href')).toBe('mailto:info@tdfrecords.net');
     expect(document.body.innerHTML).not.toContain('tdfrecords.com');
   });
 }

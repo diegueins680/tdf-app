@@ -52,7 +52,10 @@ jobs:
         datadog_site: datadoghq.com # TDF Records, US1
         # Follows the Pages -> www.tdfrecords.net canonical redirect (see datadog-ci.json).
         config_path: datadog-ci.json
-        test_search_query: 'tag:e2e-tests' #Modify this tag to suit your tagging strategy
+        # Only the API health test. The legacy Pages web test (rv2-x2n-epx) asserts the old
+        # exact home title and can no longer be edited (trial ended); the edge tests in
+        # scripts/__tests__/seo-previews.test.mjs check the home page instead.
+        public_ids: 'r2d-i82-3jy'
         fail_on_critical_errors: true
         fail_on_missing_tests: true
 

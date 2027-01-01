@@ -267,6 +267,10 @@ let passed=false;
     passed=true;
   } finally {
     fs.writeFileSync(path.join(cfg.out,'browser.json'),JSON.stringify({revision:cfg.revision,passed,scope:'isolated-postgres-and-browser',kit:cfg.kitSource,checks},null,2));
-    console.log(checks.join('\n'));for(const ctx of contexts)await ctx.close();if(browser)await browser.close();server.close();
+    console.log(checks.join('\n'));
+    // A page may still be polling when its context closes. Its pending route.fetch then rejects
+    // inside the route handler, where nothing catches it, and the run exits 1 after every check passed.
+    for(const ctx of contexts){await ctx.unrouteAll({behavior:'ignoreErrors'});await ctx.close();}
+    if(browser)await browser.close();server.close();
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});

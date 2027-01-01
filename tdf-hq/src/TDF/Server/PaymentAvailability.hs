@@ -12,6 +12,7 @@ module TDF.Server.PaymentAvailability
   , loadRuntimeReadyRoutesForCheckout
   , publicPaymentRouteLabel
   , bankTransferInstructionsReady
+  , bankTransferInstructions
   , payPhoneButtonSplitReady
   , payPhoneButtonConfirmationReady
   , payPhoneNotificationCapability
@@ -205,6 +206,19 @@ manualTransferInstructionsConfigured flow = do
     then nonEmptyEnv "MERCH_BANK_TRANSFER_INSTRUCTIONS"
     else pure False
   pure (bankTransferInstructionsReady flow generic merch)
+
+-- | The transfer instructions shown to a buyer of this product, from the same
+-- variables that make the rail available: the shared ones, or for a store
+-- order its own when the shared ones are not set.
+bankTransferInstructions :: ProductFlow -> IO Text
+bankTransferInstructions flow = do
+  generic <- configured "COMMERCE_BANK_TRANSFER_INSTRUCTIONS"
+  if T.null generic && flow == FlowMerchandise
+    then configured "MERCH_BANK_TRANSFER_INSTRUCTIONS"
+    else pure generic
+  where
+    configured name =
+      T.take 2000 . T.strip . T.replace "\\n" "\n" . maybe "" T.pack <$> lookupEnv name
 
 publicPaymentRouteLabel :: PaymentRoute -> Maybe Text
 publicPaymentRouteLabel route = case (routeProvider route, routeMethod route) of

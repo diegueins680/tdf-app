@@ -2711,7 +2711,7 @@ export default function MarketplacePage() {
                                   size="small"
                                   variant="text"
                                   component="a"
-                                  href="mailto:dev@tdfrecords.net"
+                                  href="mailto:info@tdfrecords.net"
                                 >
                                   Necesito ayuda
                                 </Button>
@@ -2741,7 +2741,7 @@ export default function MarketplacePage() {
                                   size="small"
                                   variant="text"
                                   component="a"
-                                  href="mailto:dev@tdfrecords.net"
+                                  href="mailto:info@tdfrecords.net"
                                 >
                                   Necesito ayuda
                                 </Button>

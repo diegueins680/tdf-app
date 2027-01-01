@@ -11,6 +11,7 @@
 module TDF.Commerce.PaymentRuntimeStore
   ( beginPaymentAttempt
   , beginPaymentAttemptGuarded
+  , beginCaptureContinuationGuarded
   , beginPaymentAttemptForMethod
   , beginPaymentAttemptForMethodGuarded
   , canonicalPaymentMethodForProvider
@@ -76,7 +77,31 @@ beginPaymentAttemptForMethodGuarded
   -> PaymentMethod
   -> Checkout.PaymentAttemptCreation
   -> SqlPersistT IO (Either Text Checkout.PaymentAttemptReference)
-beginPaymentAttemptForMethodGuarded guard paymentMethod creation = do
+beginPaymentAttemptForMethodGuarded = beginForMethod False
+
+-- | 'beginPaymentAttemptGuarded' for a capture that continues a payment the
+-- buyer was sent to approve at the provider. When the checkout already holds
+-- that payment's intent, with its bound provider resource, the capture attempt
+-- joins it even after the checkout's payment window ended: the guard alone
+-- decides how long the capture is still taken. Nothing else is loosened. A
+-- request that would start a new intent meets every usual check, the window
+-- included.
+beginCaptureContinuationGuarded
+  :: SqlPersistT IO (Maybe Text)
+  -> Checkout.PaymentAttemptCreation
+  -> SqlPersistT IO (Either Text Checkout.PaymentAttemptReference)
+beginCaptureContinuationGuarded guard creation =
+  case canonicalPaymentMethodForProvider (Checkout.pacProvider creation) of
+    Nothing -> beginPaymentAttemptGuarded guard creation
+    Just paymentMethod -> beginForMethod True guard paymentMethod creation
+
+beginForMethod
+  :: Bool
+  -> SqlPersistT IO (Maybe Text)
+  -> PaymentMethod
+  -> Checkout.PaymentAttemptCreation
+  -> SqlPersistT IO (Either Text Checkout.PaymentAttemptReference)
+beginForMethod continuesPastWindow guard paymentMethod creation = do
   routeResult <- validateCanonicalRoute creation paymentMethod
   case routeResult of
     Left problem -> pure (Left problem)
@@ -111,9 +136,10 @@ beginPaymentAttemptForMethodGuarded guard paymentMethod creation = do
       keyResult <- continuationIntentKey paymentMethod creation
       case keyResult of
         Left problem -> transactionUndo >> pure (Left problem)
-        Right key -> createWithKey key
-    createWithKey key = do
-      intentResult <- Intent.createPaymentIntent Intent.PaymentIntentCreation
+        Right (continued, key) -> createWithKey
+          (if continued && continuesPastWindow then Intent.continuePaymentIntent else Intent.createPaymentIntent) key
+    createWithKey admitIntent key = do
+      intentResult <- admitIntent Intent.PaymentIntentCreation
         { Intent.picCheckout = Checkout.pacCheckout creation
         , Intent.picEnvironment = Checkout.pacEnvironment creation
         , Intent.picProvider = Checkout.pacProvider creation
@@ -195,10 +221,11 @@ loadExistingAttempt method creation = do
 continuationIntentKey
   :: PaymentMethod
   -> Checkout.PaymentAttemptCreation
-  -> SqlPersistT IO (Either Text Text)
+  -> SqlPersistT IO (Either Text (Bool, Text))
+  -- ^ Whether the key is that of an intent the checkout already holds, and the key.
 continuationIntentKey method creation
   | Checkout.pacOperation creation /= Checkout.OperationCapture =
-      pure (Right (canonicalIntentKey creation))
+      pure (Right (False, canonicalIntentKey creation))
   | otherwise = do
       rows <- rawSql
         "SELECT intent.idempotency_key, EXISTS (SELECT 1 FROM commerce_payment_attempt prior\
@@ -218,8 +245,8 @@ continuationIntentKey method creation
         , PersistText (Checkout.pacMerchantRef creation)
         ] :: SqlPersistT IO [(Single Text, Single Bool)]
       pure $ case rows of
-        [] -> Right (canonicalIntentKey creation)
-        [(Single key, Single False)] -> Right key
+        [] -> Right (False, canonicalIntentKey creation)
+        [(Single key, Single False)] -> Right (True, key)
         _ -> Left "Capture already has an attempt; reconcile or replay its exact idempotency key"
 
 validateCanonicalRoute

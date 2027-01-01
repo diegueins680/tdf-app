@@ -19,7 +19,7 @@ import qualified Data.Aeson.Key as AesonKey
 import qualified Data.Aeson.KeyMap as AesonKeyMap
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BL
-import           Data.Char (isControl)
+import           Data.Char (isControl, isSpace)
 import           Data.Int (Int64)
 import           Data.List (isPrefixOf, nub, sort, zip4)
 import           Data.Maybe (catMaybes, fromMaybe, listToMaybe)
@@ -41,13 +41,19 @@ import           System.Environment (lookupEnv)
 import           System.FilePath ((</>), addTrailingPathSeparator, normalise, takeExtension)
 
 import           TDF.API.Merch
+import           TDF.API.Types (DatafastCheckoutDTO, PaypalCreateDTO)
 import           TDF.Auth (AuthedUser(..), hasStrictAdminAccess)
 import qualified TDF.CMS.Models as CMS
 import qualified TDF.Commerce.CheckoutStore as Checkout
+import           TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
+import           TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 import           TDF.Commerce.Merch
 import qualified TDF.Commerce.RefundStore as Refund
 import           TDF.Config (assetsRootDir)
 import           TDF.DB (Env(..))
+import qualified TDF.Server.MerchBankTransfer as BankTransfer
+import qualified TDF.Server.MerchProviderPayments as ProviderPayments
+import           TDF.Server.MerchRefundExecution (merchRefundExecutionServer, refundSelectSql, refuseSettlementWithOpenRefund, refuseUnknownProcessorFees)
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
 
 type AppM = ReaderT Env Handler
@@ -174,13 +180,25 @@ requireFeature key = do
         "Feature " <> key <> " is not enabled in this environment"
     }
 
-merchPaymentMethodAvailability :: AppM (Bool, Bool, Bool)
+-- | Hosted provider methods (the provider's own card or wallet page) that the
+-- shared payment runtime can run for a merch order. MKT-MERCH-PAY-001.
+merchHostedMethodLabels :: [Text]
+merchHostedMethodLabels =
+  [ "payphone_card", "payphone_wallet"
+  , "placetopay_card", "placetopay_bank_redirect", "placetopay_deuna_qr"
+  ]
+
+-- | Datafast, PayPal, manual transfer and hosted providers, in that order.
+-- Each needs the checkout switch, the runtime switch, its own switch and a
+-- provider that is ready for the merchandise flow.
+merchPaymentMethodAvailability :: AppM (Bool, Bool, Bool, Bool)
 merchPaymentMethodAvailability = do
   checkoutEnabled <- featureEnabled "merch.checkout"
   runtimeReady <- featureEnabled "merch.checkout.runtime_ready"
   datafastFlag <- featureEnabled "merch.checkout.datafast"
   paypalFlag <- featureEnabled "merch.checkout.paypal"
   manualFlag <- featureEnabled "merch.checkout.manual"
+  hostedFlag <- featureEnabled "merch.checkout.hosted"
   rawEnvironment <- liftIO (lookupEnv "COMMERCE_CHECKOUT_ENV")
   methods <- case Checkout.resolveCheckoutEnvironment rawEnvironment of
     Left _ -> pure []
@@ -191,12 +209,13 @@ merchPaymentMethodAvailability = do
     ( checkoutEnabled && runtimeReady && datafastFlag && "datafast" `elem` methods
     , checkoutEnabled && runtimeReady && paypalFlag && "paypal" `elem` methods
     , checkoutEnabled && runtimeReady && manualFlag && "bank_transfer" `elem` methods
+    , checkoutEnabled && runtimeReady && hostedFlag && any (`elem` methods) merchHostedMethodLabels
     )
 
 requireConfiguredPaymentMethod :: AppM ()
 requireConfiguredPaymentMethod = do
-  (datafastAvailable, paypalAvailable, manualAvailable) <- merchPaymentMethodAvailability
-  unless (datafastAvailable || paypalAvailable || manualAvailable) $
+  (datafastAvailable, paypalAvailable, manualAvailable, hostedAvailable) <- merchPaymentMethodAvailability
+  unless (datafastAvailable || paypalAvailable || manualAvailable || hostedAvailable) $
     throwError err503
       { errBody = "Merch checkout has no enabled and fully configured payment method"
       }
@@ -207,9 +226,9 @@ merchCapabilities = do
   pairs <- forM capabilityFlags $ \key -> do
     enabled <- featureEnabled key
     pure (key, enabled)
-  (datafastAvailable, paypalAvailable, manualAvailable) <- merchPaymentMethodAvailability
+  (datafastAvailable, paypalAvailable, manualAvailable, hostedAvailable) <- merchPaymentMethodAvailability
   let enabled key = fromMaybe False (lookup key pairs)
-      checkoutAvailable = datafastAvailable || paypalAvailable || manualAvailable
+      checkoutAvailable = datafastAvailable || paypalAvailable || manualAvailable || hostedAvailable
   pure $ object
     [ "environment" .= environment
     , "market" .= object ["countryCode" .= ("EC" :: Text), "currency" .= ("USD" :: Text)]
@@ -228,6 +247,7 @@ merchCapabilities = do
         [ "datafast" .= datafastAvailable
         , "paypal" .= paypalAvailable
         , "bankTransfer" .= manualAvailable
+        , "hosted" .= hostedAvailable
         ]
     , "automaticPayouts" .= False
     , "message" .= ("Artist merch is pilot-gated. Availability reflects both flags and configured provider capabilities." :: Text)
@@ -236,7 +256,7 @@ merchCapabilities = do
     capabilityFlags =
       [ "merch.storefronts", "merch.seller_applications", "merch.public_catalog"
       , "merch.checkout", "merch.checkout.runtime_ready", "merch.checkout.datafast", "merch.checkout.paypal"
-      , "merch.checkout.manual", "merch.reviews", "merch.notifications"
+      , "merch.checkout.manual", "merch.checkout.hosted", "merch.reviews", "merch.notifications"
       , "merch.refunds", "merch.disputes", "merch.experimental"
       ]
 
@@ -255,6 +275,12 @@ merchPublicServer =
   :<|> createPublicIssue
   :<|> cancelPublicOrder
   :<|> previewCartDiscount
+  :<|> selectOrderBankTransfer
+  :<|> submitOrderBankTransferEvidence
+  :<|> createOrderPaypalOrder
+  :<|> captureOrderPaypalOrder
+  :<|> createOrderDatafastCheckout
+  :<|> confirmOrderDatafastPayment
 
 listPublicStorefronts :: Maybe Text -> Maybe Text -> Maybe Int -> Maybe Int -> AppM [Value]
 listPublicStorefronts rawQuery rawCategory rawLimit rawOffset = do
@@ -588,7 +614,7 @@ createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId
                 "INSERT INTO merch_order_line(order_id,line_number,product_id,variant_id,quantity,unit_price_minor,subtotal_minor,discount_minor,total_minor,product_snapshot,variant_snapshot,policy_snapshot) VALUES(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?,?::jsonb,?::jsonb || jsonb_build_object('optionValues',(SELECT variant.option_values FROM merch_product_variant variant WHERE variant.id=?::uuid)),?::jsonb)"
                 [PersistText orderIdText,PersistInt64 lineNumber,PersistText productId,PersistText variantId,PersistInt64 quantity,PersistInt64 price,PersistInt64 lineSubtotal,PersistInt64 lineDiscount,PersistInt64 (lineSubtotal-lineDiscount),PersistText (jsonText productSnapshot),PersistText (jsonText variantSnapshot),PersistText variantId,PersistText (jsonText policySnapshot)]
             rawExecute
-              "INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,subtotal_minor,discount_minor,fee_minor,total_minor,customer_email,lookup_token_hash,idempotency_key,expires_at) VALUES(?::uuid,'merch_order',?,'holding',?,?,?,?,?,?,?,?,?,?)"
+              "INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,subtotal_minor,discount_minor,fee_minor,total_minor,customer_email,lookup_token_hash,idempotency_key,expires_at) VALUES(?::uuid,'merch_order',?,'awaiting_payment',?,?,?,?,?,?,?,?,?,?)"
               [PersistText checkoutIdText,PersistText orderIdText,PersistText environment,PersistText currency,PersistInt64 (merchProductSubtotalMinor money),PersistInt64 (merchDiscountMinor money),PersistInt64 (merchShippingMinor money),PersistInt64 (merchTotalMinor money),PersistText (mrrEmail recipient),PersistText (hashText token),PersistText idempotencyKey,PersistUTCTime expiresAt]
             forM_ (zip4 [1 :: Int64 ..] linesFound lineSubtotals lineDiscounts) $ \(lineNumber,(Single variantId,_,Single productName,Single variantName,Single sku,Single price,Single quantity,Single variantVersion,_,_),lineSubtotal,lineDiscount) -> do
               rawExecute
@@ -698,7 +724,8 @@ previewCartDiscount cartId rawToken MerchDiscountPreviewRequest{..} = do
 -- contact fields. Sellers load those operational details through separately
 -- authorized store-scoped endpoints.
 loadOrder :: UUID -> Text -> Maybe Text -> AppM Value
-loadOrder orderId token exposedToken =
+loadOrder orderId token exposedToken = do
+  instructions <- liftIO (PaymentAvailability.bankTransferInstructions PaymentAvailability.FlowMerchandise)
   jsonOne err404
     "SELECT jsonb_build_object(\
     \ 'id',order_record.id,'orderNumber',order_record.order_number,'storeId',order_record.store_id,\
@@ -710,6 +737,30 @@ loadOrder orderId token exposedToken =
     \ 'disputeStatus',order_record.dispute_status,'shippingMethod',order_record.shipping_method,\
     \ 'policies',order_record.policy_snapshot,\
     \ 'discountCode',(SELECT redemption.code FROM merch_discount_redemption redemption WHERE redemption.order_id=order_record.id),\
+    \ 'payment',(SELECT jsonb_build_object('checkoutId',checkout.id,'checkoutStatus',checkout.status,'expiresAt',checkout.expires_at,\
+    \   'inProgress',merch_checkout_payment_in_flight(checkout.id),\
+    \   'payable',checkout.status='awaiting_payment' AND checkout.expires_at>now() AND order_record.commercial_status='created' AND order_record.payment_status='pending'\
+    \     AND NOT EXISTS(SELECT 1 FROM merch_order_bank_transfer chosen WHERE chosen.order_id=order_record.id),\
+    \   'rail',(SELECT CASE WHEN attempt.provider IN ('paypal','datafast') THEN attempt.provider ELSE 'hosted' END\
+    \     FROM commerce_payment_attempt attempt WHERE attempt.checkout_id=checkout.id AND attempt.provider<>'bank_transfer'\
+    \     AND checkout.status IN ('awaiting_payment','processing')\
+    \     AND (attempt.status IN ('requires_customer_action','processing','requires_review')\
+    \       OR (attempt.status='created' AND attempt.provider NOT IN ('paypal','datafast')))\
+    \     ORDER BY attempt.created_at,attempt.id LIMIT 1),\
+    \   'datafastEligible',checkout.subtotal_minor=checkout.total_minor AND checkout.discount_minor=0\
+    \     AND checkout.tax_minor=0 AND checkout.fee_minor=0\
+    \     AND NOT EXISTS(SELECT 1 FROM commerce_checkout_line_item item WHERE item.checkout_id=checkout.id\
+    \       AND NOT (item.subtotal_minor::numeric=item.quantity::numeric*item.unit_amount_minor::numeric\
+    \         AND item.total_minor=item.subtotal_minor AND item.discount_minor=0 AND item.tax_minor=0 AND item.fee_minor=0)))\
+    \   FROM commerce_checkout_session checkout WHERE checkout.id=order_record.checkout_id),\
+    \ 'bankTransfer',(SELECT jsonb_build_object('instructions',?::text,'paymentReference',order_record.order_number,\
+    \   'amountMinor',order_record.total_minor,'currency',order_record.currency,'evidenceStatus',evidence.status,\
+    \   'customerReference',evidence.customer_reference,'holdExpiresAt',transfer.hold_expires_at,\
+    \   'reviewNotes',CASE WHEN evidence.status='rejected' THEN evidence.review_notes END)\
+    \   FROM merch_order_bank_transfer transfer\
+    \   JOIN commerce_payment_attempt attempt ON attempt.checkout_id=transfer.checkout_id AND attempt.provider='bank_transfer' AND attempt.operation='manual_verify'\
+    \   JOIN commerce_manual_payment_evidence evidence ON evidence.payment_attempt_id=attempt.id AND evidence.checkout_id=transfer.checkout_id\
+    \   WHERE transfer.order_id=order_record.id),\
     \ 'lookupToken',?::text,'createdAt',order_record.created_at,'updatedAt',order_record.updated_at,\
     \ 'lines',(SELECT jsonb_agg(jsonb_build_object('id',line.id,'quantity',line.quantity,'unitPriceMinor',line.unit_price_minor,'subtotalMinor',line.subtotal_minor,'discountMinor',line.discount_minor,'totalMinor',line.total_minor,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id),\
     \ 'shipment',(SELECT jsonb_build_object('carrier',shipment.carrier,'trackingNumber',shipment.tracking_number,'trackingUrl',shipment.tracking_url,'status',shipment.status,'shippedAt',shipment.shipped_at,'deliveredAt',shipment.delivered_at) FROM merch_shipment shipment WHERE shipment.order_id=order_record.id ORDER BY shipment.created_at DESC LIMIT 1),\
@@ -717,7 +768,7 @@ loadOrder orderId token exposedToken =
     \ 'issues',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',issue.id,'issueType',issue.issue_type,'status',issue.status,'message',issue.public_message,'resolution',issue.resolution,'createdAt',issue.created_at,'updatedAt',issue.updated_at) ORDER BY issue.created_at,issue.id),'[]'::jsonb) FROM merch_order_issue issue WHERE issue.order_id=order_record.id)\
     \) FROM merch_order order_record JOIN merch_store store ON store.id=order_record.store_id\
     \ WHERE order_record.id=?::uuid AND order_record.lookup_token_hash=?"
-    [optionalText exposedToken,PersistText (uuidText orderId),PersistText (hashText token)]
+    [PersistText instructions,optionalText exposedToken,PersistText (uuidText orderId),PersistText (hashText token)]
 
 getPublicOrder :: UUID -> Maybe Text -> AppM Value
 getPublicOrder orderId rawToken = do
@@ -776,6 +827,11 @@ cancelPublicOrder orderId rawToken rawIdempotency MerchCancellationRequest{..} =
             | not (isUnpaidOrderCancellable commercial payment fulfillment checkoutStatus) ->
                 pure (Left "not_cancellable")
             | otherwise -> do
+              -- A payment that has started and has no final answer could still
+              -- succeed; cancelling under it would release stock that was paid for.
+              inFlight <- (rawSql "SELECT merch_checkout_payment_in_flight(?::uuid)" [PersistText checkoutId]
+                :: SqlPersistT IO [Single Bool])
+              if inFlight /= [Single False] then pure (Left "payment_in_progress") else do
                 issueId <- liftIO nextRandom
                 rawExecute
                   "INSERT INTO merch_order_issue(id,order_id,opened_by_type,issue_type,status,public_message,resolution,idempotency_key,request_sha256,closed_at) VALUES(?::uuid,?::uuid,'buyer','cancellation','resolved',?,'Cancelled by the buyer before payment processing began',?,?,now())"
@@ -800,9 +856,59 @@ cancelPublicOrder orderId rawToken rawIdempotency MerchCancellationRequest{..} =
   case outcome of
     Left "not_found" -> throwError err404
     Left "idempotency_conflict" -> throwError (conflict "Idempotency-Key conflicts with another cancellation request")
+    Left "payment_in_progress" -> throwError (conflict "A payment for this order is in progress. Wait for its result before cancelling")
     Left "not_cancellable" -> throwError (conflict "Only an unpaid order can be cancelled before payment processing or fulfillment begins; request help for every other case")
     Left _ -> throwError err500 { errBody = "Order cancellation invariant violated" }
     Right () -> loadOrder orderId token Nothing
+
+-- MKT-MERCH-TRANSFER-001. The journey lives in "TDF.Server.MerchBankTransfer";
+-- here the caller is checked and the order is read back.
+selectOrderBankTransfer :: UUID -> Maybe Text -> AppM Value
+selectOrderBankTransfer orderId rawToken = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  BankTransfer.selectTransfer orderId (hashText token)
+  loadOrder orderId token Nothing
+
+submitOrderBankTransferEvidence :: UUID -> Maybe Text -> MerchBankTransferEvidenceRequest -> AppM Value
+submitOrderBankTransferEvidence orderId rawToken payload = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  BankTransfer.reportTransfer orderId (hashText token) payload
+  loadOrder orderId token Nothing
+
+-- MKT-MERCH-PAYPAL-001 and MKT-MERCH-DATAFAST-001. The journeys live in
+-- "TDF.Server.MerchProviderPayments"; here the caller is checked and the order
+-- is read back.
+createOrderPaypalOrder :: UUID -> Maybe Text -> AppM PaypalCreateDTO
+createOrderPaypalOrder orderId rawToken = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.createPaypalOrder orderId (hashText token)
+
+captureOrderPaypalOrder :: UUID -> Maybe Text -> MerchPaypalCaptureRequest -> AppM Value
+captureOrderPaypalOrder orderId rawToken payload = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.capturePaypalOrder orderId (hashText token) payload
+  loadOrder orderId token Nothing
+
+createOrderDatafastCheckout
+  :: UUID -> Maybe Text -> DatafastCheckoutRequest -> DatafastClientRequest -> AppM DatafastCheckoutDTO
+createOrderDatafastCheckout orderId rawToken payload clientRequest = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.createDatafastCheckout orderId (hashText token) payload clientRequest
+
+confirmOrderDatafastPayment :: UUID -> Maybe Text -> Text -> AppM Value
+confirmOrderDatafastPayment orderId rawToken resourcePath = do
+  token <- requireLookupToken "X-Order-Lookup-Token" rawToken
+  ProviderPayments.confirmDatafastPayment orderId (hashText token) resourcePath
+  loadOrder orderId token Nothing
+
+listAdminBankTransfers :: AuthedUser -> Maybe Text -> AppM [Value]
+listAdminBankTransfers user rawStatus = requireAdmin user >> BankTransfer.listTransfers rawStatus
+
+reviewAdminBankTransfer :: AuthedUser -> UUID -> MerchBankTransferReviewRequest -> AppM Value
+reviewAdminBankTransfer user orderId payload = do
+  requireAdmin user
+  BankTransfer.reviewTransfer user
+    (\storeId action entityId -> appendMerchAudit user "staff" storeId action "order" entityId) orderId payload
 
 merchProtectedServer :: AuthedUser -> ServerT MerchProtectedAPI AppM
 merchProtectedServer user =
@@ -851,6 +957,13 @@ merchProtectedServer user =
   :<|> listDiscountCodes user
   :<|> createDiscountCode user
   :<|> setDiscountCodeActive user
+  :<|> getSellerPayoutProfile user
+  :<|> putSellerPayoutProfile user
+  :<|> getAdminPayoutProfile user
+  :<|> verifyPayoutProfile user
+  :<|> listAdminBankTransfers user
+  :<|> reviewAdminBankTransfer user
+  :<|> merchRefundExecutionServer user
 
 addFavorite :: AuthedUser -> UUID -> AppM NoContent
 addFavorite user productId = do
@@ -891,7 +1004,7 @@ hasStorePermission user storeId permission = do
 
 listSellerStores :: AuthedUser -> AppM [Value]
 listSellerStores user = jsonRows
-  "SELECT jsonb_build_object('id',store.id,'profileId',store.directory_profile_id,'slug',store.slug,'displayName',store.display_name,'description',store.description,'applicationStatus',store.application_status,'operationalStatus',store.operational_status,'reviewerNotes',store.reviewer_notes,'version',store.version,'permissions',jsonb_build_object('catalog',member.can_catalog,'stock',member.can_stock,'orders',member.can_orders,'fulfillment',member.can_fulfillment,'finance',member.can_finance,'settings',member.can_settings),'setup',jsonb_build_object('hasActivePolicy',EXISTS(SELECT 1 FROM merch_store_policy policy WHERE policy.store_id=store.id AND policy.status='active'),'activeShippingZones',(SELECT count(*) FROM merch_shipping_zone zone WHERE zone.store_id=store.id AND zone.active),'products',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived'),'productsWithImages',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived' AND EXISTS(SELECT 1 FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)),'productsSubmitted',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('pending_review','published','sold_out','paused')),'productsPublished',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('published','sold_out')),'discountCodes',(SELECT count(*) FROM merch_discount_code code WHERE code.store_id=store.id))) FROM merch_store_member member JOIN merch_store store ON store.id=member.store_id WHERE member.party_id=? AND member.invitation_status='accepted' ORDER BY store.updated_at DESC"
+  "SELECT jsonb_build_object('id',store.id,'profileId',store.directory_profile_id,'slug',store.slug,'displayName',store.display_name,'description',store.description,'applicationStatus',store.application_status,'operationalStatus',store.operational_status,'reviewerNotes',store.reviewer_notes,'version',store.version,'permissions',jsonb_build_object('catalog',member.can_catalog,'stock',member.can_stock,'orders',member.can_orders,'fulfillment',member.can_fulfillment,'finance',member.can_finance,'settings',member.can_settings),'setup',jsonb_build_object('hasActivePolicy',EXISTS(SELECT 1 FROM merch_store_policy policy WHERE policy.store_id=store.id AND policy.status='active'),'activeShippingZones',(SELECT count(*) FROM merch_shipping_zone zone WHERE zone.store_id=store.id AND zone.active),'products',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived'),'productsWithImages',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived' AND EXISTS(SELECT 1 FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)),'productsSubmitted',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('pending_review','published','sold_out','paused')),'productsPublished',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('published','sold_out')),'discountCodes',(SELECT count(*) FROM merch_discount_code code WHERE code.store_id=store.id),'payoutDetails',coalesce((SELECT payout.status FROM merch_store_payout_profile payout WHERE payout.store_id=store.id),'missing'))) FROM merch_store_member member JOIN merch_store store ON store.id=member.store_id WHERE member.party_id=? AND member.invitation_status='accepted' ORDER BY store.updated_at DESC"
   [PersistInt64 (currentPartyId user)]
 
 submitStoreApplication :: AuthedUser -> Maybe Text -> MerchStoreApplicationRequest -> AppM Value
@@ -1500,6 +1613,90 @@ discountCodeSql =
 
 -- | Discount codes change what the store earns, so they need the settings
 -- permission, like policies and delivery zones.
+-- | MKT-MERCH-PAYOUT-001. The seller's view shows only the last four digits
+-- of the account; the full number is for the staff who make the transfer.
+payoutProfileSql :: Bool -> Text
+payoutProfileSql full =
+  "SELECT coalesce((SELECT jsonb_strip_nulls(jsonb_build_object('status',payout.status,'taxRegime',payout.tax_regime,'taxId',payout.tax_id,\
+  \ 'legalName',payout.legal_name,'bankName',payout.bank_name,'accountType',payout.account_type,\
+  \ 'accountNumber'," <> (if full then "payout.account_number" else "repeat('•',greatest(char_length(payout.account_number)-4,0)) || right(payout.account_number,4)") <> ",\
+  \ 'accountHolderName',payout.account_holder_name,'accountHolderId',payout.account_holder_id,\
+  \ 'sellerOfRecordAcceptedAt',payout.seller_of_record_accepted_at,'verifiedAt',payout.verified_at,'updatedAt',payout.updated_at,'version',payout.version))\
+  \ FROM merch_store_payout_profile payout WHERE payout.store_id=?::uuid), jsonb_build_object('status','missing'))"
+
+getSellerPayoutProfile :: AuthedUser -> UUID -> AppM Value
+getSellerPayoutProfile user storeId = do
+  requireStorePermission user storeId "finance"
+  jsonOne err500 (payoutProfileSql False) [PersistText (uuidText storeId)]
+
+putSellerPayoutProfile :: AuthedUser -> UUID -> MerchPayoutProfileRequest -> AppM Value
+putSellerPayoutProfile user storeId MerchPayoutProfileRequest{..} = do
+  requireStorePermission user storeId "finance"
+  unless mppSellerOfRecordAccepted $
+    throwError (badRequest "Accept that you sell and invoice these products yourself before saving your payout details")
+  let digits = T.filter (not . isSpace)
+      regime = T.toLower (T.strip mppTaxRegime)
+      accountType = T.toLower (T.strip mppAccountType)
+      taxId = digits mppTaxId
+      account = digits mppAccountNumber
+      holderId = digits mppAccountHolderId
+      allDigits value = not (T.null value) && T.all (\c -> c >= '0' && c <= '9') value
+  unless (regime `elem` ["ruc_general", "rimpe_emprendedor", "rimpe_negocio_popular"]) $
+    throwError (badRequest "taxRegime must be ruc_general, rimpe_emprendedor or rimpe_negocio_popular")
+  unless (allDigits taxId && T.length taxId == 13 && "001" `T.isSuffixOf` taxId) $
+    throwError (badRequest "taxId must be a 13-digit RUC ending in 001")
+  unless (accountType `elem` ["savings", "checking"]) $ throwError (badRequest "accountType must be savings or checking")
+  unless (allDigits account && T.length account >= 6 && T.length account <= 20) $
+    throwError (badRequest "accountNumber must have 6 to 20 digits")
+  unless (allDigits holderId && T.length holderId `elem` [10, 13]) $
+    throwError (badRequest "accountHolderId must be a 10-digit cédula or a 13-digit RUC")
+  legalName <- requiredSafeText "legalName" 160 mppLegalName
+  bankName <- requiredSafeText "bankName" 80 mppBankName
+  holderName <- requiredSafeText "accountHolderName" 160 mppAccountHolderName
+  when (T.length legalName < 3 || T.length holderName < 3 || T.length bankName < 2) $
+    throwError (badRequest "legalName, bankName and accountHolderName are too short")
+  runDB $ do
+    rawExecute
+      "INSERT INTO merch_store_payout_profile(store_id,tax_regime,tax_id,legal_name,bank_name,account_type,account_number,account_holder_name,account_holder_id,seller_of_record_accepted_at,updated_by)\
+      \ VALUES(?::uuid,?,?,?,?,?,?,?,?,now(),?)\
+      \ ON CONFLICT(store_id) DO UPDATE SET tax_regime=EXCLUDED.tax_regime,tax_id=EXCLUDED.tax_id,legal_name=EXCLUDED.legal_name,bank_name=EXCLUDED.bank_name,\
+      \ account_type=EXCLUDED.account_type,account_number=EXCLUDED.account_number,account_holder_name=EXCLUDED.account_holder_name,\
+      \ account_holder_id=EXCLUDED.account_holder_id,\
+      \ status='submitted',verified_by=NULL,verified_at=NULL,updated_by=EXCLUDED.updated_by"
+      [ PersistText (uuidText storeId), PersistText regime, PersistText taxId, PersistText legalName, PersistText bankName
+      , PersistText accountType, PersistText account, PersistText holderName, PersistText holderId
+      , PersistInt64 (currentPartyId user) ]
+    -- The audit trail says that the details changed, never what they are.
+    appendMerchAudit user "seller" (Just storeId) "payout_profile.submitted" "store" (uuidText storeId)
+      (object ["taxRegime" .= regime, "accountType" .= accountType])
+  jsonOne err500 (payoutProfileSql False) [PersistText (uuidText storeId)]
+
+getAdminPayoutProfile :: AuthedUser -> UUID -> AppM Value
+getAdminPayoutProfile user storeId = do
+  requireAdmin user
+  profile <- jsonOne err500 (payoutProfileSql True) [PersistText (uuidText storeId)]
+  runDB $ appendMerchAudit user "staff" (Just storeId) "payout_profile.read" "store" (uuidText storeId) (object [])
+  pure profile
+
+-- | A second person confirms the details. The seller who wrote them cannot.
+-- The verifier names the version they read: details saved after that read have
+-- another version and stay unverified.
+verifyPayoutProfile :: AuthedUser -> UUID -> MerchPayoutProfileVerifyRequest -> AppM Value
+verifyPayoutProfile user storeId MerchPayoutProfileVerifyRequest{..} = do
+  requireAdmin user
+  verified <- runDB $ do
+    rows <- (rawSql
+      "UPDATE merch_store_payout_profile SET status='verified',verified_by=?,verified_at=now() WHERE store_id=?::uuid AND status='submitted' AND updated_by<>? AND version=? RETURNING TRUE"
+      [PersistInt64 (currentPartyId user), PersistText (uuidText storeId), PersistInt64 (currentPartyId user), PersistInt64 mpvExpectedVersion]
+      :: SqlPersistT IO [Single Bool])
+    when (rows == [Single True]) $
+      appendMerchAudit user "staff" (Just storeId) "payout_profile.verified" "store" (uuidText storeId)
+        (object ["reviewedVersion" .= mpvExpectedVersion])
+    pure rows
+  unless (verified == [Single True]) $
+    throwError (conflict "Payout details are missing, already verified, were written by you, or changed since you read them")
+  jsonOne err500 (payoutProfileSql True) [PersistText (uuidText storeId)]
+
 listDiscountCodes :: AuthedUser -> UUID -> AppM [Value]
 listDiscountCodes user storeId = do
   requireStorePermission user storeId "settings"
@@ -1584,8 +1781,8 @@ listSellerOrders user storeId rawStatus = do
   financeAllowed <- hasStorePermission user storeId "finance"
   status <- validatedSellerOrderStatus rawStatus
   jsonRows
-    "SELECT jsonb_strip_nulls(jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'customerName',order_record.customer_name,'customerEmail',order_record.customer_email,'customerPhone',order_record.customer_phone,'recipient',order_record.recipient_snapshot,'shippingMethod',order_record.shipping_method,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'totalMinor',order_record.total_minor,'tdfCommissionMinor',CASE WHEN ?::boolean THEN order_record.tdf_commission_minor ELSE NULL END,'sellerNetMinor',CASE WHEN ?::boolean THEN order_record.seller_net_minor ELSE NULL END,'commercialStatus',order_record.commercial_status,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'refundStatus',order_record.refund_status,'disputeStatus',order_record.dispute_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at,'lines',(SELECT jsonb_agg(jsonb_build_object('quantity',line.quantity,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id))) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND (?::text IS NULL OR order_record.fulfillment_status=?::text) ORDER BY order_record.created_at DESC,order_record.id"
-    [PersistBool financeAllowed,PersistBool financeAllowed,PersistText (uuidText storeId),optionalText status,optionalText status]
+    "SELECT jsonb_strip_nulls(jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'customerName',order_record.customer_name,'customerEmail',order_record.customer_email,'customerPhone',order_record.customer_phone,'recipient',order_record.recipient_snapshot,'shippingMethod',order_record.shipping_method,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'totalMinor',order_record.total_minor,'tdfCommissionMinor',CASE WHEN ?::boolean THEN order_record.tdf_commission_minor ELSE NULL END,'sellerNetMinor',CASE WHEN ?::boolean THEN order_record.seller_net_minor ELSE NULL END,'processorFeeMinor',CASE WHEN ?::boolean AND order_record.processor_fee_status<>'unknown' THEN order_record.processor_fee_minor ELSE NULL END,'processorFeeStatus',CASE WHEN ?::boolean THEN order_record.processor_fee_status ELSE NULL END,'commercialStatus',order_record.commercial_status,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'refundStatus',order_record.refund_status,'disputeStatus',order_record.dispute_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at,'lines',(SELECT jsonb_agg(jsonb_build_object('quantity',line.quantity,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id))) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND (?::text IS NULL OR order_record.fulfillment_status=?::text) ORDER BY order_record.created_at DESC,order_record.id"
+    (replicate 4 (PersistBool financeAllowed) <> [PersistText (uuidText storeId),optionalText status,optionalText status])
 
 validatedSellerOrderStatus :: Maybe Text -> AppM (Maybe Text)
 validatedSellerOrderStatus Nothing = pure Nothing
@@ -1813,7 +2010,7 @@ reviewAdminRefund user refundId MerchRefundReviewRequest{..} = do
               (if decision == "approve" then "refund.approved" else "refund.cancelled")
               "refund" (uuidText refundId)
               (object ["orderId" .= orderText,"reviewNote" .= reviewNote,
-                "providerExecution" .= False])
+                "executed" .= False])
             pure (Right ())
       [] -> pure (Left "Merch refund was not found")
       _ -> pure (Left "Merch refund binding is ambiguous")
@@ -1839,26 +2036,6 @@ listAdminDisputes user = do
 loadAdminRefund :: Text -> AppM Value
 loadAdminRefund refundId = jsonOne err404
   (refundSelectSql <> " WHERE refund.id=?::uuid") [PersistText refundId]
-
-refundSelectSql :: Text
-refundSelectSql =
-  "SELECT jsonb_strip_nulls(jsonb_build_object('id',refund.id,'orderId',order_record.id,\
-  \ 'orderNumber',order_record.order_number,'storeId',store.id,'storeName',store.display_name,\
-  \ 'issueId',case_record.issue_id,'status',refund.status,'amountMinor',refund.amount_minor,\
-  \ 'currency',refund.currency,'reasonCode',refund.reason_code,'requestNote',case_record.request_note,\
-  \ 'provider',refund.provider,'providerRefundId',refund.provider_refund_id,\
-  \ 'requestedBy',refund.requested_by,'requestedByName',requester.display_name,\
-  \ 'approvedBy',refund.approved_by,'approvedByName',approver.display_name,\
-  \ 'createdAt',refund.created_at,'completedAt',refund.completed_at,\
-  \ 'settlementStatus',order_record.settlement_status,\
-  \ 'executionAvailable',FALSE,\
-  \ 'executionMessage','Provider execution is disabled until the merch adapter passes sandbox verification'))\
-  \ FROM merch_refund_case case_record\
-  \ JOIN commerce_refund refund ON refund.id=case_record.refund_id\
-  \ JOIN merch_order order_record ON order_record.id=case_record.order_id AND order_record.checkout_id=refund.checkout_id\
-  \ JOIN merch_store store ON store.id=order_record.store_id\
-  \ JOIN party requester ON requester.id=refund.requested_by\
-  \ LEFT JOIN party approver ON approver.id=refund.approved_by"
 
 requireRefundIdempotencyKey :: Maybe Text -> AppM Text
 requireRefundIdempotencyKey raw = do
@@ -2072,8 +2249,13 @@ createSettlement user MerchSettlementRequest{..} = do
   when (periodEnd <= periodStart) $ throwError (badRequest "periodEnd must be after periodStart")
   reviewNotes <- traverse (requiredSafeText "reviewNotes" 2000) mseReviewNotes
   settlementId <- liftIO nextRandom
+  -- MKT-MERCH-FEE-001: an order whose processor cost is unknown is named and refused.
+  -- A fully refunded order that still nets to something (the processor cost
+  -- nobody gave back) is selected too, so a later settlement carries it. While
+  -- its cost is unknown it stays in the staff queue, where the cost is recorded.
+  refuseUnknownProcessorFees mseOrderIds
   created <- runDB (rawSql
-    "WITH selected AS (SELECT order_record.* FROM merch_order order_record WHERE order_record.id=ANY(?::uuid[]) AND order_record.store_id=?::uuid AND order_record.created_at>=?::timestamptz AND order_record.created_at<?::timestamptz AND order_record.payment_status IN ('paid','partially_refunded') AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) FOR UPDATE),\
+    "WITH selected AS (SELECT order_record.* FROM merch_order order_record WHERE order_record.id=ANY(?::uuid[]) AND order_record.processor_fee_status<>'unknown' AND order_record.store_id=?::uuid AND order_record.created_at>=?::timestamptz AND order_record.created_at<?::timestamptz AND (order_record.payment_status IN ('paid','partially_refunded') OR (order_record.payment_status='refunded' AND (order_record.processor_fee_status='unknown' OR order_record.seller_net_minor-order_record.refunded_minor+order_record.adjusted_minor<>0))) AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) FOR UPDATE),\
     \ totals AS (SELECT count(*) count,sum(product_subtotal_minor) gross,sum(discount_minor) discounts,sum(tax_minor) taxes,sum(shipping_minor) shipping,sum(processor_fee_minor) processor_fees,sum(tdf_commission_minor) commission,sum(refunded_minor) refunds,sum(adjusted_minor) adjustments,sum(seller_net_minor-refunded_minor+adjusted_minor) seller_net FROM selected),\
     \ inserted AS (INSERT INTO merch_settlement(id,store_id,period_start,period_end,currency,gross_product_minor,discounts_minor,taxes_minor,shipping_minor,processor_fees_minor,tdf_commission_minor,refunds_minor,adjustments_minor,seller_net_minor,status,review_notes,prepared_by) SELECT ?::uuid,?::uuid,?::timestamptz,?::timestamptz,'USD',gross,discounts,taxes,shipping,processor_fees,commission,refunds,adjustments,seller_net,'under_review',?,? FROM totals WHERE count=? RETURNING id),\
     \ linked AS (INSERT INTO merch_settlement_order(settlement_id,order_id,seller_net_minor,refund_minor,adjustment_minor) SELECT inserted.id,selected.id,selected.seller_net_minor,selected.refunded_minor,selected.adjusted_minor FROM inserted CROSS JOIN selected RETURNING order_id)\
@@ -2100,20 +2282,32 @@ updateSettlementStatus user settlementId MerchStatusRequest{..} = do
   reason <- traverse (requiredSafeText "reason" 2000) mstReason
   when (status == "held" && maybe True ((<3) . T.length) reason) $
     throwError (badRequest "A hold reason of at least 3 characters is required")
-  updated <- runDB $ do
-    rows <- (rawSql
-      "UPDATE merch_settlement SET status=?,approved_by=CASE WHEN ?='approved' THEN ? ELSE approved_by END,approved_at=CASE WHEN ?='approved' THEN now() ELSE approved_at END,review_notes=coalesce(?,review_notes),updated_at=now() WHERE id=?::uuid AND status IN ('under_review','held') AND status<>? AND prepared_by<>? RETURNING store_id::text"
-      [PersistText status,PersistText status,PersistInt64 (currentPartyId user),PersistText status,optionalText reason,PersistText (uuidText settlementId),PersistText status,PersistInt64 (currentPartyId user)]
-      :: SqlPersistT IO [Single Text])
-    case rows of
-      [Single value] -> do
-        rawExecute
-          "UPDATE merch_order order_record SET settlement_status=?,updated_at=now() FROM merch_settlement_order linked WHERE linked.settlement_id=?::uuid AND order_record.id=linked.order_id AND order_record.settlement_status IN ('under_review','held')"
-          [PersistText status,PersistText (uuidText settlementId)]
-        appendMerchAudit user "staff" (UUID.fromText value) "settlement.status_changed" "settlement" (uuidText settlementId)
-          (object ["status" .= status, "reason" .= reason])
-        pure rows
-      _ -> pure rows
+  -- MKT-MERCH-PAYOUT-001: money is approved only towards details a second
+  -- person has confirmed. The check and the approval share one transaction,
+  -- and the check keeps the details locked until it commits, so details
+  -- replaced meanwhile cannot slip under an approval.
+  when (status == "approved") $ refuseSettlementWithOpenRefund settlementId
+  outcome <- runDB $ do
+    ready <- if status /= "approved" then pure True else (== [Single True]) <$> (rawSql
+      "SELECT TRUE FROM merch_settlement settlement JOIN merch_store_payout_profile payout ON payout.store_id=settlement.store_id WHERE settlement.id=?::uuid AND payout.status='verified' FOR SHARE OF payout"
+      [PersistText (uuidText settlementId)] :: SqlPersistT IO [Single Bool])
+    if not ready then pure Nothing else Just <$> do
+      rows <- (rawSql
+        "UPDATE merch_settlement SET status=?,approved_by=CASE WHEN ?='approved' THEN ? ELSE approved_by END,approved_at=CASE WHEN ?='approved' THEN now() ELSE approved_at END,review_notes=coalesce(?,review_notes),updated_at=now() WHERE id=?::uuid AND status IN ('under_review','held') AND status<>? AND prepared_by<>? RETURNING store_id::text"
+        [PersistText status,PersistText status,PersistInt64 (currentPartyId user),PersistText status,optionalText reason,PersistText (uuidText settlementId),PersistText status,PersistInt64 (currentPartyId user)]
+        :: SqlPersistT IO [Single Text])
+      case rows of
+        [Single value] -> do
+          rawExecute
+            "UPDATE merch_order order_record SET settlement_status=?,updated_at=now() FROM merch_settlement_order linked WHERE linked.settlement_id=?::uuid AND order_record.id=linked.order_id AND order_record.settlement_status IN ('under_review','held')"
+            [PersistText status,PersistText (uuidText settlementId)]
+          appendMerchAudit user "staff" (UUID.fromText value) "settlement.status_changed" "settlement" (uuidText settlementId)
+            (object ["status" .= status, "reason" .= reason])
+          pure rows
+        _ -> pure rows
+  updated <- maybe
+    (throwError (conflict "This store has no verified payout details. Verify them before approving a settlement"))
+    pure outcome
   _ <- case updated of
     [Single value] -> maybe (throwError err500) pure (UUID.fromText value)
     _ -> throwError (conflict "Settlement must be under review or held, change state, and be reviewed by someone other than its preparer")
@@ -2141,7 +2335,7 @@ listSettlementEligibleOrders :: AuthedUser -> UUID -> AppM [Value]
 listSettlementEligibleOrders user storeId = do
   requireAdmin user
   jsonRows
-    "SELECT jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'discountMinor',order_record.discount_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'processorFeeMinor',order_record.processor_fee_minor,'tdfCommissionMinor',order_record.tdf_commission_minor,'sellerNetMinor',order_record.seller_net_minor,'refundsMinor',order_record.refunded_minor,'adjustmentsMinor',order_record.adjusted_minor,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND order_record.payment_status IN ('paid','partially_refunded') AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) AND NOT EXISTS(SELECT 1 FROM merch_settlement_order linked WHERE linked.order_id=order_record.id) ORDER BY order_record.created_at,order_record.id"
+    "SELECT jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'discountMinor',order_record.discount_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'processorFeeMinor',order_record.processor_fee_minor,'processorFeeStatus',order_record.processor_fee_status,'tdfCommissionMinor',order_record.tdf_commission_minor,'sellerNetMinor',order_record.seller_net_minor,'refundsMinor',order_record.refunded_minor,'adjustmentsMinor',order_record.adjusted_minor,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND (order_record.payment_status IN ('paid','partially_refunded') OR (order_record.payment_status='refunded' AND (order_record.processor_fee_status='unknown' OR order_record.seller_net_minor-order_record.refunded_minor+order_record.adjusted_minor<>0))) AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) AND NOT EXISTS(SELECT 1 FROM merch_settlement_order linked WHERE linked.order_id=order_record.id) ORDER BY order_record.created_at,order_record.id"
     [PersistText (uuidText storeId)]
 
 recordSettlementPayment :: AuthedUser -> UUID -> Maybe Text -> MerchSettlementPaymentForm -> AppM Value
@@ -2192,6 +2386,7 @@ recordSettlementPayment user settlementId rawIdempotency MerchSettlementPaymentF
         :: SqlPersistT IO [Single Bool])
       unless (eligible == [Single True]) $
         throwError (conflict "Settlement must be approved and payment confirmed by someone other than its preparer")
+      refuseSettlementWithOpenRefund settlementId
       evidenceId <- liftIO nextRandom
       configuredRoot <- liftIO (lookupEnv "MERCH_SETTLEMENT_EVIDENCE_DIR")
       environment <- liftIO featureEnvironment

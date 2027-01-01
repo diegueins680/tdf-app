@@ -4,7 +4,8 @@ import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@m
 import AddIcon from '@mui/icons-material/Add';
 import { Merch, createMerchIdempotencyKey, type MerchProduct, type MerchProductRequest } from '../../api/merch';
 import { merchCategoryLabel, readMerchIntegerInput, readMerchMoneyInput } from '../../utils/merch';
-import { draftFromProduct, emptyVariant, initialProduct, preorderReleaseAtFromDay, preorderReleaseDay, preorderReleaseMissing, readProductDraft, variantNameFromOptions, type ProductDraft, type VariantDraft } from './productDraft';
+import { merchSellerErrorMessage } from '../../services/merchSellerMessages';
+import { draftFromProduct, emptyVariant, initialProduct, preorderReleaseAtFromDay, preorderReleaseDay, preorderReleaseMissing, readProductDraft, resolvedVariantName, type ProductDraft, type VariantDraft } from './productDraft';
 
 const CATEGORIES = ['apparel', 'vinyl', 'cd', 'cassette', 'poster', 'accessory', 'limited_edition', 'bundle'] as const;
 
@@ -38,7 +39,7 @@ export default function MerchProductForm({ storeId, language, product, onSaved, 
     stock: madeToOrder && !variant.stockLocked ? { value: 0, error: null } : readMerchIntegerInput(variant.stockOnHand, language),
   }));
   const leadTime = madeToOrder && draft.leadTimeDays.trim() ? readMerchIntegerInput(draft.leadTimeDays, language, 1, 180) : { value: null, error: null };
-  const unnamed = draft.variants.some((variant) => !variant.name.trim() && !variantNameFromOptions(variant));
+  const unnamed = draft.variants.some((variant) => !resolvedVariantName(variant, draft.variants.length));
   const preorder = draft.availabilityMode === 'preorder';
   const releaseMissing = preorderReleaseMissing(draft);
   const invalid = unnamed || releaseMissing || Boolean(leadTime.error) || prices.some((amount) => Boolean(amount.error))
@@ -105,7 +106,7 @@ export default function MerchProductForm({ storeId, language, product, onSaved, 
                 <TextField fullWidth inputProps={{ maxLength: 80 }} label={en ? 'Colour (optional)' : 'Color (opcional)'} value={variant.color} onChange={(event) => setVariant(index, { color: event.target.value })} />
               </Stack>
               <TextField required label="SKU" helperText={en ? 'Your own short code for this variant, e.g. TEE-BLK-M.' : 'Tu propio código corto para esta variante, por ejemplo CAMI-NEG-M.'} value={variant.sku} onChange={(event) => setVariant(index, { sku: event.target.value })} />
-              <TextField label={en ? 'Variant name' : 'Nombre de variante'} placeholder={variantNameFromOptions(variant)} helperText={en ? 'Leave empty to use size and colour.' : 'Déjalo vacío para usar la talla y el color.'} value={variant.name} onChange={(event) => setVariant(index, { name: event.target.value })} />
+              <TextField label={en ? 'Variant name' : 'Nombre de variante'} placeholder={resolvedVariantName({ ...variant, name: '' }, draft.variants.length)} helperText={en ? 'Leave empty to use size and colour.' : 'Déjalo vacío para usar la talla y el color.'} value={variant.name} onChange={(event) => setVariant(index, { name: event.target.value })} />
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField required fullWidth inputProps={{ inputMode: 'decimal', maxLength: 32 }} error={Boolean(prices[index]?.error)} helperText={prices[index]?.error ?? (en ? 'Up to two decimals, e.g. 25.50.' : 'Hasta dos decimales, por ejemplo 25,50.')} label={en ? `Price (${variant.currency})` : `Precio (${variant.currency})`} value={variant.price} onChange={(event) => setVariant(index, { price: event.target.value })} />
                 <TextField required fullWidth inputProps={{ inputMode: 'numeric' }} error={Boolean(integers[index]?.weight.error)} helperText={integers[index]?.weight.error ?? (en ? 'Whole grams, from 1 to 100000.' : 'Gramos enteros, de 1 a 100000.')} label={en ? 'Weight (grams)' : 'Peso (gramos)'} value={variant.weightGrams} onChange={(event) => setVariant(index, { weightGrams: event.target.value })} />
@@ -119,7 +120,7 @@ export default function MerchProductForm({ storeId, language, product, onSaved, 
         </Button>
         <Typography variant="caption" color="text.secondary">{en ? 'One variant per size or colour you sell.' : 'Una variante por cada talla o color que vendes.'}</Typography>
         {unnamed && <Alert severity="info">{en ? 'Give each variant a size, a colour or a name.' : 'Pon a cada variante una talla, un color o un nombre.'}</Alert>}
-        {save.isError && <Alert severity="error">{save.error instanceof Error ? save.error.message : 'Error'}</Alert>}
+        {save.isError && <Alert severity="error">{merchSellerErrorMessage(save.error, language, ['No pudimos guardar el producto. Revisa los datos e inténtalo de nuevo.', 'We could not save the product. Check the details and try again.'])}</Alert>}
         <Stack direction="row" spacing={1}>
           <Button type="submit" variant="contained" disabled={save.isPending || invalid}>{editing ? (en ? 'Save changes' : 'Guardar cambios') : (en ? 'Save draft' : 'Guardar borrador')}</Button>
           {onCancel && <Button onClick={onCancel} disabled={save.isPending}>{en ? 'Cancel' : 'Cancelar'}</Button>}

@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "4895e3fbcc589f8f3f28",
+  "reviewed": true,
+  "justification": "Preserve the 309 reviewed migrations of protected main 3bcf5f028cb727711a17b80f4c2e0966d8943e53 in order and every applied SQL byte, ending with 2026-12-22_merch_order_payments and 2026-12-22_event_incentive_vouchers, which main merged (#989) while #988 was open; append after them 2026-12-23_merch_order_bank_transfer, unchanged from the SQL reviewed at beb339023b95bc58afd39231f644a58184dd550d. It adds the merch_order_bank_transfer table with its guards and replaces the reservation expiry function so an order that chose a bank transfer expires with its transfer hold; it depends only on migrations already in the manifest (merch storefronts, unified checkout core, merch order payments) and touches none of the three event incentive tables, which in turn touch nothing it uses, so the two appends are independent and their order does not change either result. Ordered 310-entry manifest keeps the reviewed 309 entries of main unchanged; the review of the branch's own 309-entry manifest (534d6d06863973702ca2f420bc6162f8238305a0) is kept as concurrent history.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "merch-order-bank-transfer-20261223",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 310
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:3d71bd5185e2c0e6016e46c7414cbc485a25f46ded4d408c6f134c4bedff16cd"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:6f3f741304eebf9000e9763757219a3af0688eab773217f68f9afffe1ee091bf"
+    }
+  ]
+}

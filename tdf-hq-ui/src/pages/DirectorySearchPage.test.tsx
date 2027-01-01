@@ -90,6 +90,8 @@ jest.unstable_mockModule('../api/taxonomy', () => ({
   },
 }));
 jest.unstable_mockModule('../components/taxonomyFilters/useProfileCityDefault', () => ({ useProfileCityDefault: () => undefined }));
+// People results (COMMUNITY-PEOPLE-SEARCH-001) have their own test.
+jest.unstable_mockModule('../components/people/PeopleSearch', () => ({ PeopleSearchResults: () => null }));
 const { default: DirectorySearchPage } = await import('./DirectorySearchPage');
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

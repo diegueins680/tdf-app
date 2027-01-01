@@ -44,6 +44,7 @@ import { isArtistShareVisit } from '../utils/artistSharing';
 import { parseArtistJson, parseArtistTextItems } from '../utils/artistProfileContent';
 import ArtistSocialPosts from '../components/ArtistSocialPosts';
 import ArtistFansList from '../components/ArtistFansList';
+import ArtistPhotoGallery from '../components/ArtistPhotoGallery';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
 import { getAnalyticsClient } from '../analytics/posthog';
@@ -705,6 +706,7 @@ export default function ArtistPublicPage() {
               </>
             )}
 
+            <ArtistPhotoGallery artistId={artist.apArtistId} artistName={artist.apDisplayName} />
             <ArtistTipCard artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />

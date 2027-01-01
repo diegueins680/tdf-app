@@ -4,7 +4,7 @@ import MarkdownText from './MarkdownText';
 import { readOptionalBrowserStorage, writeOptionalBrowserPreference } from '../utils/optionalBrowserStorage';
 import { ABOVE_GLOBAL_PLAYER, RADIO_BAR_HEIGHT_VAR, useDockedBarHeight } from '../utils/bottomDock';
 import { logger } from '../utils/logger';
-import { useContext, useEffect, useMemo, useRef, useState, useCallback, type ChangeEvent } from 'react';
+import { useContext, useEffect, useMemo, useRef, useReducer, useState, useCallback, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -44,7 +44,7 @@ import { Taxonomy } from '../api/taxonomy';
 import { useTranslation } from 'react-i18next';
 import { useProfileCityDefault } from './taxonomyFilters/useProfileCityDefault';
 import TaxonomyFilterBar from './taxonomyFilters/TaxonomyFilterBar';
-import { isTaxonomySelectionEmpty, toggleTaxonomyValue } from './taxonomyFilters/taxonomyFilterModel';
+import { carriedTaxonomyValues, isTaxonomySelectionEmpty, taxonomySuggestions, toggleTaxonomyValue } from './taxonomyFilters/taxonomyFilterModel';
 import { useSurfaceTaxonomyFilters, useTaxonomyFilterOptions } from './taxonomyFilters/useTaxonomyFilters';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StarIcon from '@mui/icons-material/Star';
@@ -242,12 +242,122 @@ function PromptList({ prompts }: { prompts: Prompt[] }) {
   );
 }
 
-/** CSS custom property carrying the docked radio bar's height (px) while it is shown. */
+const LAST_AUDIO_INPUT_KEY = 'radio-last-audio-input';
+const panelSizes = ['compact', 'cozy', 'roomy'] as const;
+
+// Apply related changes together and skip renders for repeated media or preference events.
+function radioReducer<T extends object>(state: T, action: Partial<T> | ((current: T) => Partial<T>)): T {
+  const changes = typeof action === 'function' ? action(state) : action;
+  for (const key in changes) {
+    if (!Object.is(state[key], changes[key])) return { ...state, ...changes };
+  }
+  return state;
+}
+
+function initialPanel() {
+  const size = readOptionalBrowserStorage('local', 'radio-panel-size')?.trim();
+  return {
+    miniBarDismissed: readOptionalBrowserStorage('local', 'radio-mini-dismissed') === '1',
+    pinned: readOptionalBrowserStorage('local', 'radio-pinned') === '1',
+    showAdvanced: readOptionalBrowserStorage('local', 'radio-show-advanced') === '1',
+    showCatalogSection: true,
+    showAddSection: false,
+    expanded: false,
+    showPrompts: false,
+    shareNotice: null as string | null,
+    showFavoritesOnly: false,
+    showHidden: false,
+    panelSize: panelSizes.find((option) => option === size) ?? 'cozy',
+  };
+}
+
+function initialPlayback() {
+  const raw = readOptionalBrowserStorage('local', 'radio-volume');
+  const volume = raw ? Number(raw) : NaN;
+  return {
+    activeId: readOptionalBrowserStorage('local', 'radio-active-id') ?? '',
+    isPlaying: false,
+    muted: false,
+    muteOnLoad: readOptionalBrowserStorage('local', 'radio-mute-on-load') === '1',
+    nowPlayingTitle: null as string | null,
+    volume: Number.isFinite(volume) && volume >= 0 && volume <= 1 ? volume : 0.8,
+    playbackWarning: null as string | null,
+    torrentLoadAttempt: 0,
+    torrentStatus: 'idle' as 'idle' | 'loading' | 'ready' | 'error',
+    torrentProgress: null as TorrentPlaybackProgress | null,
+    previewStation: null as Station | null,
+    previewError: null as string | null,
+    previewStatus: 'idle' as 'idle' | 'connecting' | 'live' | 'error',
+    customPreviewStatus: 'idle' as 'idle' | 'loading' | 'playing' | 'error',
+    customPreviewError: null as string | null,
+  };
+}
+
+function initialCatalog() {
+  return {
+    customStations: [] as Station[],
+    recentStations: [] as Station[],
+    favoriteKeys: [] as string[],
+    hiddenKeys: [] as string[],
+    apiError: null as string | null,
+    importMessage: null as string | null,
+    importing: false,
+    lastUpdatedTs: null as number | null,
+    editName: '',
+    editCountryId: '',
+    editGenreId: '',
+    newStationName: '',
+    newStationUrl: '',
+    newStationCountryId: '',
+    newStationGenreId: '',
+    testResult: null as string | null,
+    promptDraft: '',
+    promptState: {} as Record<string, Prompt[]>,
+  };
+}
+
+function initialBroadcast() {
+  return {
+    broadcastInfo: null as RadioTransmissionInfo | null,
+    broadcastLoading: false,
+    broadcastError: null as string | null,
+    broadcastForm: { name: '', genreId: '', countryId: '' },
+    inputLevel: 0,
+    liveStartedAt: null as number | null,
+    liveElapsedMs: 0,
+    autoStopOptionId: '',
+    audioInputs: [] as MediaDeviceInfo[],
+    selectedAudioInput: readOptionalBrowserStorage('local', LAST_AUDIO_INPUT_KEY) ?? '',
+    browserBroadcastState: 'idle' as 'idle' | 'starting' | 'live',
+    browserBroadcastError: null as string | null,
+    inputTestLevel: null as number | null,
+    inputTestActive: false,
+  };
+}
 
 export default function RadioWidget({ controlsVisible = true }: { controlsVisible?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
-  const LAST_AUDIO_INPUT_KEY = 'radio-last-audio-input';
+  const [{
+    miniBarDismissed, pinned, showAdvanced, showCatalogSection, showAddSection, expanded, showPrompts,
+    shareNotice, showFavoritesOnly, showHidden, panelSize,
+  }, updatePanel] = useReducer(radioReducer<ReturnType<typeof initialPanel>>, undefined, initialPanel);
+  const [{
+    activeId, isPlaying, muted, muteOnLoad, nowPlayingTitle, volume, playbackWarning,
+    torrentLoadAttempt, torrentStatus, torrentProgress, previewStation, previewError, previewStatus,
+    customPreviewStatus, customPreviewError,
+  }, updatePlayback] = useReducer(radioReducer<ReturnType<typeof initialPlayback>>, undefined, initialPlayback);
+  const [{
+    customStations, recentStations, favoriteKeys, hiddenKeys, apiError, importMessage, importing,
+    lastUpdatedTs, editName, editCountryId, editGenreId, newStationName, newStationUrl,
+    newStationCountryId, newStationGenreId, testResult, promptDraft, promptState,
+  }, updateCatalog] = useReducer(radioReducer<ReturnType<typeof initialCatalog>>, undefined, initialCatalog);
+  const [{
+    broadcastInfo, broadcastLoading, broadcastError, broadcastForm, inputLevel, liveStartedAt,
+    liveElapsedMs, autoStopOptionId, audioInputs, selectedAudioInput, browserBroadcastState,
+    browserBroadcastError, inputTestLevel, inputTestActive,
+  }, updateBroadcast] = useReducer(radioReducer<ReturnType<typeof initialBroadcast>>, undefined, initialBroadcast);
+  const previewLoading = previewStatus === 'connecting';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 16, y: 16 });
   const [dragging, setDragging] = useState(false);
@@ -256,7 +366,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     offsetY: 0,
     active: false,
   });
-  const dragMovedRef = useRef(false);
   const miniContainerRef = useRef<HTMLDivElement | null>(null);
   const dockedBarRef = useRef<HTMLDivElement | null>(null);
   const muiTheme = useTheme();
@@ -264,9 +373,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   // docked bar drops prev/next there; both remain in the expanded panel.
   const compactMiniBar = useMediaQuery(muiTheme.breakpoints.down('sm'));
 
-  const [customStations, setCustomStations] = useState<Station[]>([]);
-  const [newStationCountryId, setNewStationCountryId] = useState('');
-  const [newStationGenreId, setNewStationGenreId] = useState('');
   // TAX-FILTER-001: the radio follows the shared location and genre filters;
   // as an overlay on every page it keeps its own override in memory, not the URL.
   const { t } = useTranslation();
@@ -274,21 +380,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const profileCity = useProfileCityDefault(taxonomyOptions.data);
   const taxonomyFilters = useSurfaceTaxonomyFilters({ urlBacked: false });
   const taxonomySelection = taxonomyFilters.selection;
-  const [favoriteKeys, setFavoriteKeys] = useState<string[]>([]);
-  const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
-  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
-  const [showHidden, setShowHidden] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [importMessage, setImportMessage] = useState<string | null>(null);
-  const [miniBarDismissed, setMiniBarDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return readOptionalBrowserStorage('local', 'radio-mini-dismissed') === '1';
-  });
-  const [importing, setImporting] = useState(false);
-  const [editName, setEditName] = useState('');
-  const [editCountryId, setEditCountryId] = useState('');
-  const [editGenreId, setEditGenreId] = useState('');
-  const [lastUpdatedTs, setLastUpdatedTs] = useState<number | null>(null);
   const failedSources = useRef(new Set<string>());
   // Start minimized by default; respect previous user choice if stored.
   const [miniBarVisible, setMiniBarVisible] = useState<boolean>(() => {
@@ -299,51 +390,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     return true; // default minimized to reduce initial noise
   });
   const [loginMiniBarHost, setLoginMiniBarHost] = useState<HTMLElement | null>(null);
-  const [pinned, setPinned] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return readOptionalBrowserStorage('local', 'radio-pinned') === '1';
-  });
-  const [showAdvanced, setShowAdvanced] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    const stored = readOptionalBrowserStorage('local', 'radio-show-advanced');
-    if (stored === '1') return true;
-    if (stored === '0') return false;
-    return false; // default to simple mode
-  });
-  const [showCatalogSection, setShowCatalogSection] = useState(true);
-  const [showAddSection, setShowAddSection] = useState(false);
-  const [shareNotice, setShareNotice] = useState<string | null>(null);
-  const [broadcastInfo, setBroadcastInfo] = useState<RadioTransmissionInfo | null>(null);
-  const [broadcastLoading, setBroadcastLoading] = useState(false);
-  const [broadcastError, setBroadcastError] = useState<string | null>(null);
-  const [broadcastForm, setBroadcastForm] = useState({ name: '', genreId: '', countryId: '' });
-  const [inputLevel, setInputLevel] = useState(0);
   const meterRafRef = useRef<number | null>(null);
   const meterContextRef = useRef<AudioContext | null>(null);
-  const [previewStation, setPreviewStation] = useState<Station | null>(null);
   const beforePreview = useRef('');
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
-  const [customPreviewStatus, setCustomPreviewStatus] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle');
-  const [customPreviewError, setCustomPreviewError] = useState<string | null>(null);
-  const [liveStartedAt, setLiveStartedAt] = useState<number | null>(null);
-  const [liveElapsedMs, setLiveElapsedMs] = useState(0);
-  const [autoStopOptionId, setAutoStopOptionId] = useState('');
-  const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
-  const [selectedAudioInput, setSelectedAudioInput] = useState<string>(() => {
-    if (typeof window === 'undefined') return '';
-    try {
-      return readOptionalBrowserStorage('local', LAST_AUDIO_INPUT_KEY) ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const [browserBroadcastState, setBrowserBroadcastState] = useState<'idle' | 'starting' | 'live'>('idle');
-  const [browserBroadcastError, setBrowserBroadcastError] = useState<string | null>(null);
   const browserBroadcastRef = useRef<{ pc: RTCPeerConnection; stream: MediaStream } | null>(null);
-  const [inputTestLevel, setInputTestLevel] = useState<number | null>(null);
-  const [inputTestActive, setInputTestActive] = useState(false);
   const inputTestStreamRef = useRef<MediaStream | null>(null);
   const inputTestFrameRef = useRef<number | null>(null);
   const inputTestAudioCtxRef = useRef<AudioContext | null>(null);
@@ -353,30 +403,11 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     '&:hover': { opacity: 1 },
   } as const;
   const mediaDevicesSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
-  const [recentStations, setRecentStations] = useState<Station[]>([]);
-  const [muteOnLoad, setMuteOnLoad] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return readOptionalBrowserStorage('local', 'radio-mute-on-load') === '1';
-  });
   const sizeOptions = {
     compact: { width: { xs: '95%', sm: 340 }, bodyHeight: '55vh' },
     cozy: { width: { xs: '95%', sm: 440 }, bodyHeight: '68vh' },
     roomy: { width: { xs: '95%', sm: 540 }, bodyHeight: '80vh' },
   } as const;
-  const panelSizes = ['compact', 'cozy', 'roomy'] as const;
-  type PanelSize = (typeof panelSizes)[number];
-  const isPanelSize = (value: string): value is PanelSize =>
-    panelSizes.some((size) => size === value);
-  const parsePanelSize = (value: string | null): PanelSize | null => {
-    const trimmed = value?.trim() ?? '';
-    return isPanelSize(trimmed) ? trimmed : null;
-  };
-  const [panelSize, setPanelSize] = useState<PanelSize>(() => {
-    if (typeof window === 'undefined') return 'cozy';
-    const stored = parsePanelSize(readOptionalBrowserStorage('local', 'radio-panel-size'));
-    if (stored) return stored;
-    return 'cozy';
-  });
   useEffect(() => {
     try {
       writeOptionalBrowserPreference('radio-panel-size', panelSize);
@@ -394,30 +425,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const torrentSessionRef = useRef<TorrentAudioSession | null>(null);
   const torrentAbortRef = useRef<AbortController | null>(null);
   const torrentLoadRequestRef = useRef(0);
-  const [expanded, setExpanded] = useState(false);
-  const [activeId, setActiveId] = useState<string>(() => {
-    if (typeof window === 'undefined') return '';
-    const stored = readOptionalBrowserStorage('local', 'radio-active-id');
-    return stored ?? '';
-  });
-  const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
-  const [muted, setMuted] = useState(false);
-  const [nowPlayingTitle, setNowPlayingTitle] = useState<string | null>(null);
-  const [volume, setVolume] = useState<number>(() => {
-    if (typeof window === 'undefined') return 0.8;
-    const raw = readOptionalBrowserStorage('local', 'radio-volume');
-    const parsed = raw ? Number(raw) : NaN;
-    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed;
-    return 0.8;
-  });
-  const [playbackWarning, setPlaybackWarning] = useState<string | null>(null);
-  const [torrentLoadAttempt, setTorrentLoadAttempt] = useState(0);
-  const [torrentStatus, setTorrentStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [torrentProgress, setTorrentProgress] = useState<TorrentPlaybackProgress | null>(null);
-  const [promptDraft, setPromptDraft] = useState('');
+  const advancedToggleRef = useRef<HTMLButtonElement | null>(null);
+  const promptToggleRef = useRef<HTMLButtonElement | null>(null);
   const promptInputRef = useRef<HTMLInputElement | null>(null);
-  const [promptState, setPromptState] = useState<Record<string, Prompt[]>>({});
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
@@ -456,12 +467,12 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const autoStopMinutes = selectedAutoStopOption?.durationMinutes ?? 0;
   useEffect(() => {
     if (autoStopOptions.length === 0) {
-      setAutoStopOptionId('');
+      updateBroadcast({ autoStopOptionId: '' });
       return;
     }
     if (autoStopOptions.some((option) => option.id === autoStopOptionId)) return;
     const persistedDefault = autoStopOptions.find((option) => option.defaultForBroadcast);
-    setAutoStopOptionId(persistedDefault?.id ?? '');
+    updateBroadcast({ autoStopOptionId: persistedDefault?.id ?? '' });
   }, [autoStopOptionId, autoStopOptions]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -515,16 +526,15 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       const devices = await navigator.mediaDevices.enumerateDevices();
       if (!devices) return;
       const inputs = devices.filter((d) => d.kind === 'audioinput');
-      setBrowserBroadcastError(null);
-      setAudioInputs(inputs);
+      updateBroadcast({ browserBroadcastError: null, audioInputs: inputs });
       const exists = inputs.find((d) => d.deviceId === selectedAudioInput);
       if (exists) return;
       const firstInput = inputs[0];
       if (firstInput) {
-        setSelectedAudioInput(firstInput.deviceId);
+        updateBroadcast({ selectedAudioInput: firstInput.deviceId });
       }
     } catch {
-      setBrowserBroadcastError('No pudimos leer tus entradas de audio. Revisa permisos del navegador.');
+      updateBroadcast({ browserBroadcastError: 'No pudimos leer tus entradas de audio. Revisa permisos del navegador.' });
     }
   }, [mediaDevicesSupported, selectedAudioInput]);
 
@@ -537,12 +547,12 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     try {
       const stored = readOptionalBrowserStorage('local', LAST_AUDIO_INPUT_KEY);
       if (stored && !selectedAudioInput) {
-        setSelectedAudioInput(stored);
+        updateBroadcast({ selectedAudioInput: stored });
       }
     } catch {
       // ignore
     }
-  }, [LAST_AUDIO_INPUT_KEY, selectedAudioInput]);
+  }, [selectedAudioInput]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -552,7 +562,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     } catch {
       // ignore
     }
-  }, [LAST_AUDIO_INPUT_KEY, selectedAudioInput]);
+  }, [selectedAudioInput]);
 
   useEffect(() => {
     if (!mediaDevicesSupported || !navigator.mediaDevices?.addEventListener) return;
@@ -567,10 +577,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     if (!mediaDevicesSupported || !navigator.mediaDevices?.getUserMedia) return;
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
-      setBrowserBroadcastError(null);
+      updateBroadcast({ browserBroadcastError: null });
       await refreshAudioInputs();
     } catch {
-      setBrowserBroadcastError('Necesitamos permiso de micrófono para listar tus entradas.');
+      updateBroadcast({ browserBroadcastError: 'Necesitamos permiso de micrófono para listar tus entradas.' });
     }
   }, [mediaDevicesSupported, refreshAudioInputs]);
 
@@ -599,15 +609,15 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   useEffect(() => {
     if (streamsError) {
       const msg = friendlyErrorMessage(streamsError, 'No se pudo cargar el catálogo de radios.');
-      setApiError(msg);
+      updateCatalog({ apiError: msg });
     } else {
-      setApiError(null);
+      updateCatalog({ apiError: null });
     }
   }, [streamsError]);
 
   useEffect(() => {
     if (radioSearch.data) {
-      setLastUpdatedTs(Date.now());
+      updateCatalog({ lastUpdatedTs: Date.now() });
     }
   }, [radioSearch.data]);
 
@@ -619,18 +629,18 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       if (favRaw) {
         const parsed = JSON.parse(favRaw);
         if (Array.isArray(parsed)) {
-          setFavoriteKeys(parsed.filter((item): item is string => typeof item === 'string'));
+          updateCatalog({ favoriteKeys: parsed.filter((item): item is string => typeof item === 'string') });
         }
       }
       const hidRaw = readOptionalBrowserStorage('local', 'radio-hidden');
       if (hidRaw) {
         const parsed = JSON.parse(hidRaw);
         if (Array.isArray(parsed)) {
-          setHiddenKeys(parsed.filter((item): item is string => typeof item === 'string'));
+          updateCatalog({ hiddenKeys: parsed.filter((item): item is string => typeof item === 'string') });
         }
       }
       const favFilter = readOptionalBrowserStorage('local', 'radio-show-favorites');
-      if (favFilter) setShowFavoritesOnly(favFilter === '1');
+      if (favFilter) updatePanel({ showFavoritesOnly: favFilter === '1' });
     } catch {
       // ignore
     }
@@ -688,9 +698,9 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   useEffect(() => {
     if (activeId.startsWith('catalog-') && !catalogTracks.isFetched) return;
     if (activeId === studioClip.id && !isPlaying && catalogTracks.data?.length && !failedSources.current.size) {
-      setActiveId(catalogTracks.data[0]!.id);
+      updatePlayback({ activeId: catalogTracks.data[0]!.id });
     } else if (fullCatalog.isFetched && !availableStations.some((station) => station.id === activeId)) {
-      setActiveId(defaultStation.id);
+      updatePlayback({ activeId: defaultStation.id });
     }
   }, [activeId, availableStations, defaultStation.id, fullCatalog.isFetched, catalogTracks.data, catalogTracks.isFetched, isPlaying]);
   const visibleStations = useMemo(
@@ -724,16 +734,17 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const advancePlayback = useCallback((failed: boolean) => {
     if (activeStation === previewStation) {
       if (activeStation.id === 'broadcast-preview') {
-        setPreviewStatus(failed ? 'error' : 'idle');
-        setPreviewLoading(false);
-        if (failed) setPreviewError('No pudimos reproducir el stream.');
+        updatePlayback({
+          previewStatus: failed ? 'error' : 'idle',
+          previewError: failed ? 'No pudimos reproducir el stream.' : null,
+        });
       } else {
-        setCustomPreviewStatus(failed ? 'error' : 'idle');
-        if (failed) setCustomPreviewError('No pudimos reproducir la preview.');
+        updatePlayback({
+          customPreviewStatus: failed ? 'error' : 'idle',
+          customPreviewError: failed ? 'No pudimos reproducir la preview.' : null,
+        });
       }
-      setIsPlaying(false);
-      setActiveId(beforePreview.current);
-      setPreviewStation(null);
+      updatePlayback({ isPlaying: false, activeId: beforePreview.current, previewStation: null });
       return;
     }
     const current = activeStation.streamUrl;
@@ -746,11 +757,12 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     const next = candidates.find((station) =>
       station.streamUrl !== current && !failedSources.current.has(station.streamUrl));
     if (next) {
-      setPlaybackWarning(null);
-      setActiveId(next.id);
+      updatePlayback({ playbackWarning: null, activeId: next.id });
     } else {
-      setIsPlaying(false);
-      setPlaybackWarning(failed ? 'No hay audio disponible. Pulsa reproducir para reintentar.' : null);
+      updatePlayback({
+        isPlaying: false,
+        playbackWarning: failed ? 'No hay audio disponible. Pulsa reproducir para reintentar.' : null,
+      });
     }
   }, [activeStation, previewStation, playbackQueue]);
   const advanceRef = useRef(advancePlayback);
@@ -781,24 +793,51 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     () => new Map(genreOptions.map((genre) => [genre.id, genre.name])),
     [genreOptions],
   );
+  // Quick chips offer a country or genre only when a station the widget has
+  // loaded and would show carries it under the other active filters, so a
+  // chip never leads to an empty catalog. The facet counts alone cannot say
+  // that: they also count stations the list withholds. Stations past the
+  // loaded page stay reachable through the filter bar.
+  const { suggestedCountries, suggestedGenres } = useMemo(() => {
+    const shown = (fullCatalog.data ?? []).concat(radioSearch.data ?? []).filter((stream) => {
+      const key = stream.rsStreamUrl?.toLowerCase();
+      return !!key && stream.rsActive !== false
+        && (showHidden || !hiddenSet.has(key)) && (!showFavoritesOnly || favoriteSet.has(key));
+    });
+    const carried = carriedTaxonomyValues(
+      shown.map((stream) => ({ countryId: stream.rsCountryId, genreId: stream.rsGenreId })),
+      taxonomySelection, taxonomyOptions.data);
+    const label = (item: CatalogItem) => ({ id: item.id, label: item.name });
+    return {
+      suggestedCountries: taxonomySuggestions(
+        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds, carried.countryIds),
+      suggestedGenres: taxonomySuggestions(
+        genreOptions.map(label), radioFacets.data?.genres, taxonomySelection.genreIds, carried.genreIds),
+    };
+  }, [countryOptions, genreOptions, fullCatalog.data, radioSearch.data, radioFacets.data, taxonomyOptions.data,
+    taxonomySelection, showHidden, hiddenSet, showFavoritesOnly, favoriteSet]);
   const stationPrompts = promptState[activeStation.id] ?? activeStation.prompts;
   useEffect(() => {
-    setEditName(activeStation.name);
-    setEditCountryId(activeStation.countryId ?? '');
-    setEditGenreId(activeStation.genreId ?? '');
+    updateCatalog({
+      editName: activeStation.name,
+      editCountryId: activeStation.countryId ?? '',
+      editGenreId: activeStation.genreId ?? '',
+    });
   }, [activeStation]);
   useEffect(() => {
-    setRecentStations((prev) => {
-      if (!isPlaying || !activeStation.streamUrl || activeStation === previewStation) return prev;
+    updateCatalog(({ recentStations: prev }) => {
+      if (!isPlaying || !activeStation.streamUrl || activeStation === previewStation) return {};
       const exists = prev.find((s) => s.id === activeStation.id);
       const next = [activeStation, ...(exists ? prev.filter((s) => s.id !== activeStation.id) : prev)];
-      return next.slice(0, 3);
+      return { recentStations: next.slice(0, 3) };
     });
   }, [activeStation, isPlaying, previewStation]);
   const toggleFavorite = useCallback(
     (station: Station) => {
       const key = keyFor(station);
-      setFavoriteKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+      updateCatalog(({ favoriteKeys: prev }) => ({
+        favoriteKeys: prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+      }));
     },
     [keyFor],
   );
@@ -813,9 +852,9 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const hideStation = useCallback(
     (station: Station) => {
       const key = keyFor(station);
-      setHiddenKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
+      updateCatalog(({ hiddenKeys: prev }) => ({ hiddenKeys: prev.includes(key) ? prev : [...prev, key] }));
       if (key === keyFor(activeStation)) {
-        setActiveId(defaultStation.id);
+        updatePlayback({ activeId: defaultStation.id });
       }
     },
     [activeStation, defaultStation.id, keyFor],
@@ -823,7 +862,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const unhideStation = useCallback(
     (station: Station) => {
       const key = keyFor(station);
-      setHiddenKeys((prev) => prev.filter((k) => k !== key));
+      updateCatalog(({ hiddenKeys: prev }) => ({ hiddenKeys: prev.filter((k) => k !== key) }));
     },
     [keyFor],
   );
@@ -837,10 +876,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     // Station navigation starts the radio, so it takes the shared transport
     // first, as togglePlay does; otherwise music keeps playing underneath.
     if (transport && transport.mode !== 'radio') transport.select('radio');
-    setActiveId(next.id);
-    setPlaybackWarning(null);
-    setMuted(false);
-    setIsPlaying(true);
+    updatePlayback({ activeId: next.id, playbackWarning: null, muted: false, isPlaying: true });
   }, [activeStation.id, navigationStations, transport]);
   const jumpToPreviousStation = useCallback(() => {
     if (navigationStations.length === 0) return;
@@ -852,10 +888,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     // Station navigation starts the radio, so it takes the shared transport
     // first, as togglePlay does; otherwise music keeps playing underneath.
     if (transport && transport.mode !== 'radio') transport.select('radio');
-    setActiveId(previous.id);
-    setPlaybackWarning(null);
-    setMuted(false);
-    setIsPlaying(true);
+    updatePlayback({ activeId: previous.id, playbackWarning: null, muted: false, isPlaying: true });
   }, [activeStation.id, navigationStations, transport]);
   const isFavoriteActive = useMemo(() => favoriteSet.has(keyFor(activeStation)), [favoriteSet, activeStation, keyFor]);
   const favoriteToggleLabel = isFavoriteActive
@@ -964,7 +997,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
         return;
       }
       e.preventDefault();
-      dragMovedRef.current = false;
       dragState.current = { offsetX: e.clientX - position.x, offsetY: e.clientY - position.y, active: true };
       setDragging(true);
       target?.setPointerCapture?.(e.pointerId);
@@ -977,7 +1009,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     if (!dragging || !dragState.current.active) return;
     const move = (e: PointerEvent) => {
       if (!dragState.current.active) return;
-      dragMovedRef.current = true;
       const next = clampPosition(e.clientX - dragState.current.offsetX, e.clientY - dragState.current.offsetY);
       setPosition(next);
       try {
@@ -1007,18 +1038,18 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       const rawStations = readOptionalBrowserStorage('local', 'radio-stations');
       if (rawStations) {
         const parsedStations: Station[] = JSON.parse(rawStations);
-        setCustomStations(
-          parsedStations.map((s) => ({
+        updateCatalog({
+          customStations: parsedStations.map((s) => ({
             ...s,
             source: s.source ?? 'custom',
             mood: s.mood ?? s.genre ?? 'Custom',
           })),
-        );
+        });
       }
       const raw = readOptionalBrowserStorage('local', 'radio-prompts');
       if (raw) {
         const saved: Record<string, Prompt[]> = JSON.parse(raw);
-        setPromptState((prev) => ({ ...prev, ...saved }));
+        updateCatalog(({ promptState: prev }) => ({ promptState: { ...prev, ...saved } }));
       }
     } catch {
       // ignore parse errors
@@ -1027,9 +1058,9 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       const rawSettings = readOptionalBrowserStorage('local', 'radio-settings');
       if (rawSettings) {
         const parsed = JSON.parse(rawSettings) as { stationId?: string; playOnLoad?: boolean; muted?: boolean };
-        if (parsed.stationId && !readOptionalBrowserStorage('local', 'radio-active-id')) setActiveId(parsed.stationId);
-        if (parsed.muted !== undefined) setMuted(parsed.muted);
-        if (parsed.playOnLoad) setIsPlaying(true);
+        if (parsed.stationId && !readOptionalBrowserStorage('local', 'radio-active-id')) updatePlayback({ activeId: parsed.stationId });
+        if (parsed.muted !== undefined) updatePlayback({ muted: parsed.muted });
+        if (parsed.playOnLoad) updatePlayback({ isPlaying: true });
       }
     } catch {
       // ignore parse errors
@@ -1075,11 +1106,8 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
-    setTorrentProgress(null);
-
     if (!activeTorrentSource) {
-      setTorrentStatus('idle');
-      setPlaybackWarning(null);
+      updatePlayback({ torrentProgress: null, torrentStatus: 'idle', playbackWarning: null });
       if (!catalogAssetId) {
         audio.src = activeStation.streamUrl;
         audio.load();
@@ -1087,8 +1115,11 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       return undefined;
     }
 
-    setTorrentStatus('loading');
-    setPlaybackWarning('Buscando peers y metadata del torrent…');
+    updatePlayback({
+      torrentProgress: null,
+      torrentStatus: 'loading',
+      playbackWarning: 'Buscando peers y metadata del torrent…',
+    });
     const torrentAbort = new AbortController();
     torrentAbortRef.current = torrentAbort;
     void createTorrentAudioSession({
@@ -1097,7 +1128,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       signal: torrentAbort.signal,
       onProgress: (progress) => {
         if (torrentLoadRequestRef.current !== requestId) return;
-        setTorrentProgress(progress);
+        updatePlayback({ torrentProgress: progress });
       },
       onWarning: (message) => {
         if (torrentLoadRequestRef.current !== requestId) return;
@@ -1110,12 +1141,11 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           return;
         }
         torrentSessionRef.current = session;
-        setTorrentStatus('ready');
-        setPlaybackWarning(null);
+        updatePlayback({ torrentStatus: 'ready', playbackWarning: null });
       })
       .catch(() => {
         if (torrentLoadRequestRef.current !== requestId) return;
-        setTorrentStatus('error');
+        updatePlayback({ torrentStatus: 'error' });
         advanceRef.current(true);
       });
 
@@ -1149,7 +1179,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     }
     const stopRadio = () => {
       audio.pause();
-      setIsPlaying(false);
+      updatePlayback({ isPlaying: false });
     };
     radioClaimRef.current = stopRadio;
     claimMedia(audio, stopRadio);
@@ -1166,16 +1196,15 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       }
       await audio.play();
       if (cancelled || !ownsMedia(audio)) return;
-      if (activeStation.id === 'broadcast-preview') { setPreviewStatus('live'); setPreviewLoading(false); }
-      if (activeStation.id === 'custom-preview') setCustomPreviewStatus('playing');
+      if (activeStation.id === 'broadcast-preview') { updatePlayback({ previewStatus: 'live' }); }
+      if (activeStation.id === 'custom-preview') updatePlayback({ customPreviewStatus: 'playing' });
     };
     void play().catch((error: unknown) => {
       if (cancelled) return;
       const name = error instanceof Error ? error.name : '';
       if (name === 'AbortError') return;
       if (name === 'NotAllowedError') {
-        setIsPlaying(false);
-        setPlaybackWarning('Pulsa reproducir para iniciar el audio.');
+        updatePlayback({ isPlaying: false, playbackWarning: 'Pulsa reproducir para iniciar el audio.' });
       } else {
         advanceRef.current(true);
       }
@@ -1241,7 +1270,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
 
   const fetchNowPlaying = useCallback(async () => {
     if (!isRadioStream || isActiveTorrent) {
-      setNowPlayingTitle(null);
+      updatePlayback({ nowPlayingTitle: null });
       return;
     }
     try {
@@ -1250,18 +1279,18 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       const artist = resp?.rnpArtist?.trim() ?? '';
       const track = resp?.rnpTrack?.trim() ?? '';
       const combined = artist && track ? `${artist} - ${track}` : track || rawTitle;
-      setNowPlayingTitle(combined.length > 0 ? combined : null);
+      updatePlayback({ nowPlayingTitle: combined.length > 0 ? combined : null });
     } catch {
-      setNowPlayingTitle(null);
+      updatePlayback({ nowPlayingTitle: null });
     }
   }, [activeStation.streamUrl, isRadioStream, isActiveTorrent]);
 
   useEffect(() => {
     if (!isPlaying || !isRadioStream || isActiveTorrent) {
-      setNowPlayingTitle(null);
+      updatePlayback({ nowPlayingTitle: null });
       return;
     }
-    setNowPlayingTitle(null);
+    updatePlayback({ nowPlayingTitle: null });
     void fetchNowPlaying();
     const interval = window.setInterval(() => {
       void fetchNowPlaying();
@@ -1274,10 +1303,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       const detail = (event as CustomEvent<LoadStreamDetail>).detail;
       if (!detail?.streamUrl) return;
       transport?.select('radio');
-      setPlaybackWarning(null);
+      updatePlayback({ playbackWarning: null });
       const existing = availableStations.find((s) => s.streamUrl === detail.streamUrl);
       if (existing) {
-        setActiveId(existing.id);
+        updatePlayback({ activeId: existing.id });
       } else {
         const id = detail.stationId ?? `shared-${Math.random().toString(36).slice(2, 8)}`;
         const station: Station = {
@@ -1289,15 +1318,14 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           prompts: [],
           source: 'shared',
         };
-        setCustomStations((prev) => {
-          if (prev.some((s) => s.streamUrl === station.streamUrl)) return prev;
-          return [...prev, station];
+        updateCatalog(({ customStations: prev }) => {
+          if (prev.some((s) => s.streamUrl === station.streamUrl)) return {};
+          return { customStations: [...prev, station] };
         });
-        setActiveId(id);
+        updatePlayback({ activeId: id });
       }
-      setExpanded(true);
-      setMuted(muteOnLoad);
-      setIsPlaying(!muteOnLoad);
+      updatePanel({ expanded: true });
+      updatePlayback({ muted: muteOnLoad, isPlaying: !muteOnLoad });
     };
     window.addEventListener('tdf-radio-load-stream', handleLoadStream);
     return () => window.removeEventListener('tdf-radio-load-stream', handleLoadStream);
@@ -1306,29 +1334,26 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const togglePlay = () => {
     if (transport && transport.mode !== 'radio') {
       transport.select('radio');
-      setIsPlaying(true);
+      updatePlayback({ isPlaying: true });
       return;
     }
     const audio = audioRef.current;
     if (!audio) return;
     if (isPlaying) {
       audio.pause();
-      setIsPlaying(false);
-      setPlaybackWarning(null);
+      updatePlayback({ isPlaying: false, playbackWarning: null });
     } else {
-      if (muted) setMuted(false);
+      if (muted) updatePlayback({ muted: false });
       if (
         isActiveTorrent
         && (torrentStatus === 'error' || torrentStatus === 'idle' || !torrentSessionRef.current)
       ) {
-        setPlaybackWarning('Reintentando conexión con el torrent…');
-        setIsPlaying(true);
-        setTorrentLoadAttempt((attempt) => attempt + 1);
+        updatePlayback({ playbackWarning: 'Reintentando conexión con el torrent…', isPlaying: true });
+        updatePlayback(({ torrentLoadAttempt: attempt }) => ({ torrentLoadAttempt: attempt + 1 }));
         return;
       }
       if (isActiveTorrent && torrentStatus !== 'ready') {
-        setPlaybackWarning('Buscando peers y preparando el audio del torrent…');
-        setIsPlaying(true);
+        updatePlayback({ playbackWarning: 'Buscando peers y preparando el audio del torrent…', isPlaying: true });
         return;
       }
       if (failedSources.current.has(activeStation.streamUrl)) {
@@ -1336,8 +1361,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
         if (catalogAssetId) audio.removeAttribute('src');
         audio.load();
       }
-      setPlaybackWarning(null);
-      setIsPlaying(true);
+      updatePlayback({ playbackWarning: null, isPlaying: true });
     }
   };
 
@@ -1362,20 +1386,18 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           text: message,
           ...(shareableUrl ? { url: shareableUrl } : {}),
         });
-        setShareNotice('Enviado para compartir');
+        updatePanel({ shareNotice: 'Enviado para compartir' });
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(message);
-        setShareNotice('Copiado al portapapeles');
+        updatePanel({ shareNotice: 'Copiado al portapapeles' });
       }
-      setTimeout(() => setShareNotice(null), 2200);
+      setTimeout(() => updatePanel({ shareNotice: null }), 2200);
     } catch {
-      setShareNotice('No se pudo compartir. Intenta de nuevo.');
-      setTimeout(() => setShareNotice(null), 2200);
+      updatePanel({ shareNotice: 'No se pudo compartir. Intenta de nuevo.' });
+      setTimeout(() => updatePanel({ shareNotice: null }), 2200);
     }
   }, [activeStation]);
 
-  const [newStationName, setNewStationName] = useState('');
-  const [newStationUrl, setNewStationUrl] = useState('');
   const newStationIsMagnet = isMagnetLink(newStationUrl);
   const normalizeField = useCallback((value?: string | null) => {
     const trimmed = (value ?? '').trim();
@@ -1386,42 +1408,38 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   }, [taxonomyFilters]);
   const handleImportClick = useCallback(() => {
     void (async () => {
-      setImporting(true);
-      setImportMessage(null);
-      setApiError(null);
+      updateCatalog({ importing: true, importMessage: null, apiError: null });
       try {
         const res = await RadioAPI.importSources({ rirLimit: 800 });
-        setImportMessage(`Importadas ${res.rirInserted} nuevas, ${res.rirUpdated} actualizadas de ${res.rirProcessed} streams.`);
+        updateCatalog({ importMessage: `Importadas ${res.rirInserted} nuevas, ${res.rirUpdated} actualizadas de ${res.rirProcessed} streams.` });
         void refetchStreams();
-        setLastUpdatedTs(Date.now());
+        updateCatalog({ lastUpdatedTs: Date.now() });
       } catch (err) {
         const msg = friendlyErrorMessage(err, 'No se pudo importar el catálogo.');
-        setImportMessage(msg);
+        updateCatalog({ importMessage: msg });
       } finally {
-        setImporting(false);
+        updateCatalog({ importing: false });
       }
     })();
   }, [refetchStreams]);
 
   const createBroadcast = useCallback(async () => {
-    setBroadcastLoading(true);
-    setBroadcastError(null);
+    updateBroadcast({ broadcastLoading: true, broadcastError: null });
     try {
       const resp = await RadioAPI.createTransmission({
         name: broadcastForm.name || undefined,
         genreId: broadcastForm.genreId || undefined,
         countryId: broadcastForm.countryId || undefined,
       });
-      setBroadcastInfo(resp);
-      setApiError(null);
+      updateBroadcast({ broadcastInfo: resp });
+      updateCatalog({ apiError: null });
       return resp;
     } catch (error) {
       const msg = friendlyErrorMessage(error, 'No se pudo crear la transmisión.');
-      setBroadcastError(msg);
-      setBroadcastInfo(null);
+      updateBroadcast({ broadcastError: msg, broadcastInfo: null });
       throw new Error(msg);
     } finally {
-      setBroadcastLoading(false);
+      updateBroadcast({ broadcastLoading: false });
     }
   }, [broadcastForm.countryId, broadcastForm.genreId, broadcastForm.name]);
 
@@ -1459,7 +1477,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       meterContextRef.current.close().catch(() => undefined);
       meterContextRef.current = null;
     }
-    setInputLevel(0);
+    updateBroadcast({ inputLevel: 0 });
   }, []);
 
   const stopInputTest = useCallback(() => {
@@ -1473,8 +1491,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       inputTestAudioCtxRef.current.close().catch(() => undefined);
       inputTestAudioCtxRef.current = null;
     }
-    setInputTestLevel(null);
-    setInputTestActive(false);
+    updateBroadcast({ inputTestLevel: null, inputTestActive: false });
   }, []);
 
   const stopBrowserBroadcast = useCallback(() => {
@@ -1485,11 +1502,9 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       current.pc.close();
     }
     browserBroadcastRef.current = null;
-    setBrowserBroadcastState('idle');
     stopLevelMonitor();
-    setLiveStartedAt(null);
-    setLiveElapsedMs(0);
-    setPreviewStatus('idle');
+    updateBroadcast({ browserBroadcastState: 'idle', liveStartedAt: null, liveElapsedMs: 0 });
+    updatePlayback({ previewStatus: 'idle' });
   }, [stopLevelMonitor]);
 
   const stopAllAudio = useCallback(() => {
@@ -1503,23 +1518,22 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     torrentLoadRequestRef.current += 1;
     torrentAbortRef.current?.abort();
     torrentAbortRef.current = null;
-    setTorrentStatus('idle');
-    setTorrentProgress(null);
+    updatePlayback({ torrentStatus: 'idle', torrentProgress: null });
     void RadioAPI.clearPresence().catch(() => undefined);
     stopInputTest();
     stopBrowserBroadcast();
-    setCustomPreviewStatus('idle');
-    setCustomPreviewError(null);
-    setIsPlaying(false);
-    setPlaybackWarning(null);
+    updatePlayback({
+      customPreviewStatus: 'idle',
+      customPreviewError: null,
+      isPlaying: false,
+      playbackWarning: null,
+    });
   }, [audioRef, stopBrowserBroadcast, stopInputTest]);
 
   useEffect(() => {
     const pausePlayback = () => {
       audioRef.current?.pause();
-      setIsPlaying(false);
-      setPreviewStatus('idle');
-      setCustomPreviewStatus('idle');
+      updatePlayback({ isPlaying: false, previewStatus: 'idle', customPreviewStatus: 'idle' });
     };
     window.addEventListener(PLAYER_TAKEOVER_EVENT, pausePlayback);
     return () => {
@@ -1563,18 +1577,18 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
 
   const startInputTest = useCallback(async () => {
     if (!mediaDevicesSupported || !navigator.mediaDevices?.getUserMedia) {
-      setBrowserBroadcastError('Tu navegador no permite capturar audio.');
+      updateBroadcast({ browserBroadcastError: 'Tu navegador no permite capturar audio.' });
       return;
     }
     try {
-      setInputTestActive(true);
+      updateBroadcast({ inputTestActive: true });
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { deviceId: selectedAudioInput || undefined },
       });
       inputTestStreamRef.current = stream;
       const AudioCtor = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtor) {
-        setInputTestLevel(null);
+        updateBroadcast({ inputTestLevel: null });
         return;
       }
       const ctx = new AudioCtor();
@@ -1592,13 +1606,13 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           sum += v * v;
         }
         const rms = Math.min(1, Math.sqrt(sum / data.length) / 128);
-        setInputTestLevel(rms);
+        updateBroadcast({ inputTestLevel: rms });
         inputTestFrameRef.current = requestAnimationFrame(tick);
       };
       tick();
     } catch (err) {
       const msg = friendlyErrorMessage(err, 'No se pudo acceder al micrófono.');
-      setBrowserBroadcastError(msg);
+      updateBroadcast({ browserBroadcastError: msg });
       stopInputTest();
     }
   }, [mediaDevicesSupported, selectedAudioInput, stopInputTest]);
@@ -1606,14 +1620,14 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   useEffect(() => () => stopInputTest(), [stopInputTest]);
   useEffect(() => {
     if (browserBroadcastState !== 'live' || !liveStartedAt) {
-      setLiveElapsedMs(0);
+      updateBroadcast({ liveElapsedMs: 0 });
       return;
     }
     const interval = window.setInterval(() => {
       const elapsed = Date.now() - liveStartedAt;
-      setLiveElapsedMs(elapsed);
+      updateBroadcast({ liveElapsedMs: elapsed });
       if (autoStopMinutes > 0 && elapsed >= autoStopMinutes * 60 * 1000) {
-        setBrowserBroadcastError(`Se detuvo automáticamente tras ${autoStopMinutes} min.`);
+        updateBroadcast({ browserBroadcastError: `Se detuvo automáticamente tras ${autoStopMinutes} min.` });
         stopBrowserBroadcast();
       }
       if (
@@ -1622,7 +1636,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
         elapsed < autoStopMinutes * 60 * 1000
       ) {
         const minsLeft = Math.ceil((autoStopMinutes * 60 * 1000 - elapsed) / 60000);
-        setBrowserBroadcastError((prev) => prev ?? `Auto-stop en ${minsLeft} min.`);
+        updateBroadcast(({ browserBroadcastError: prev }) => ({ browserBroadcastError: prev ?? `Auto-stop en ${minsLeft} min.` }));
       }
     }, 1000);
     return () => window.clearInterval(interval);
@@ -1648,7 +1662,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           sum += v * v;
         }
         const rms = Math.min(1, Math.sqrt(sum / data.length) / 128);
-        setInputLevel(rms);
+        updateBroadcast({ inputLevel: rms });
         meterRafRef.current = requestAnimationFrame(tick);
       };
       tick();
@@ -1662,12 +1676,11 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       return;
     }
     if (!selectedAutoStopOption) {
-      setBrowserBroadcastError('No se pudo validar la política de auto-stop publicada. Recarga el catálogo antes de transmitir.');
+      updateBroadcast({ browserBroadcastError: 'No se pudo validar la política de auto-stop publicada. Recarga el catálogo antes de transmitir.' });
       return;
     }
     stopInputTest();
-    setBrowserBroadcastError(null);
-    setBrowserBroadcastState('starting');
+    updateBroadcast({ browserBroadcastError: null, browserBroadcastState: 'starting' });
     try {
       const info = broadcastInfo ?? (await createBroadcast());
       if (!info?.rtiWhipUrl) {
@@ -1704,25 +1717,25 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: answerSdp }));
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === 'connected') {
-          setBrowserBroadcastState('live');
+          updateBroadcast({ browserBroadcastState: 'live' });
           if (!liveStartedAt) {
-            setLiveStartedAt(Date.now());
+            updateBroadcast({ liveStartedAt: Date.now() });
           }
         } else if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
-          setBrowserBroadcastError('La conexión de streaming se cerró.');
+          updateBroadcast({ browserBroadcastError: 'La conexión de streaming se cerró.' });
           stopBrowserBroadcast();
         }
       };
       browserBroadcastRef.current = { pc, stream };
       if (pc.connectionState === 'connected') {
-        setBrowserBroadcastState('live');
+        updateBroadcast({ browserBroadcastState: 'live' });
         if (!liveStartedAt) {
-          setLiveStartedAt(Date.now());
+          updateBroadcast({ liveStartedAt: Date.now() });
         }
       }
     } catch (err) {
       const msg = friendlyErrorMessage(err, 'No se pudo iniciar el stream desde el navegador.');
-      setBrowserBroadcastError(msg);
+      updateBroadcast({ browserBroadcastError: msg });
       stopBrowserBroadcast();
     }
   }, [
@@ -1742,17 +1755,17 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
   const startPreview = (id: 'broadcast-preview' | 'custom-preview', streamUrl: string) => {
     if (activeStation !== previewStation) beforePreview.current = activeStation.id;
     transport?.select('radio');
-    setPreviewStation({ id, name: 'Vista previa', streamUrl, mood: 'Radio', prompts: [] });
-    setActiveId(id);
-    setMuted(false);
-    setIsPlaying(true);
-    setPlaybackWarning(null);
+    updatePlayback({
+      previewStation: { id, name: 'Vista previa', streamUrl, mood: 'Radio', prompts: [] },
+      activeId: id,
+      muted: false,
+      isPlaying: true,
+      playbackWarning: null,
+    });
   };
   const handlePreviewPlay = () => {
     if (!broadcastInfo?.rtiStreamUrl) return;
-    setPreviewError(null);
-    setPreviewLoading(true);
-    setPreviewStatus('connecting');
+    updatePlayback({ previewError: null, previewStatus: 'connecting' });
     startPreview('broadcast-preview', broadcastInfo.rtiStreamUrl);
   };
 
@@ -1786,12 +1799,12 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
         };
         const saved = await RadioAPI.upsertActive(payload);
         void refetchStreams();
-        setApiError(null);
+        updateCatalog({ apiError: null });
         return saved;
       } catch (err) {
         logger.warn('No se pudo guardar metadata del stream', err);
         const msg = friendlyErrorMessage(err, 'No se pudo guardar metadata del stream.');
-        setApiError(msg);
+        updateCatalog({ apiError: msg });
         return null;
       }
     },
@@ -1802,7 +1815,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     const torrentSource = isMagnetLink(url);
     const name = newStationName.trim() || (torrentSource ? magnetDisplayName(url) ?? 'Torrent' : '');
     if (!name || !url) {
-      setTestResult('Ingresa un nombre y una URL, o pega un magnet válido.');
+      updateCatalog({ testResult: 'Ingresa un nombre y una URL, o pega un magnet válido.' });
       return;
     }
     const id = `${torrentSource ? 'torrent' : 'custom'}-${Math.random().toString(36).slice(2, 8)}`;
@@ -1822,17 +1835,15 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       prompts: [],
       source: torrentSource ? 'torrent' : 'custom',
     };
-    setCustomStations((prev) => [...prev, station]);
-    setPromptState((prev) => ({ ...prev, [id]: [] }));
-    setActiveId(id);
-    setPlaybackWarning(null);
-    setNewStationName('');
-    setNewStationUrl('');
-    setNewStationCountryId('');
-    setNewStationGenreId('');
+    updateCatalog((state) => ({
+      customStations: [...state.customStations, station],
+      promptState: { ...state.promptState, [id]: [] },
+    }));
+    updatePlayback({ activeId: id, playbackWarning: null });
+    updateCatalog({ newStationName: '', newStationUrl: '', newStationCountryId: '', newStationGenreId: '' });
     if (torrentSource) {
-      setIsPlaying(true);
-      setTestResult('Magnet agregado. Buscando peers WebRTC…');
+      updatePlayback({ isPlaying: true });
+      updateCatalog({ testResult: 'Magnet agregado. Buscando peers WebRTC…' });
     }
   };
 
@@ -1842,7 +1853,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     if (!file) return;
     if (!isTorrentFile(file)) {
       const maxMb = Math.round(MAX_TORRENT_FILE_BYTES / (1024 * 1024));
-      setTestResult(`Selecciona un archivo .torrent válido de hasta ${maxMb} MB.`);
+      updateCatalog({ testResult: `Selecciona un archivo .torrent válido de hasta ${maxMb} MB.` });
       return;
     }
 
@@ -1865,50 +1876,49 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       source: 'torrent',
     };
 
-    setCustomStations((prev) => [...prev, station]);
-    setPromptState((prev) => ({ ...prev, [id]: [] }));
-    setActiveId(id);
-    setPlaybackWarning(null);
-    setTestResult('Archivo .torrent cargado. Buscando peers WebRTC…');
-    setIsPlaying(true);
+    updateCatalog((state) => ({
+      customStations: [...state.customStations, station],
+      promptState: { ...state.promptState, [id]: [] },
+    }));
+    updatePlayback({ activeId: id, playbackWarning: null });
+    updateCatalog({ testResult: 'Archivo .torrent cargado. Buscando peers WebRTC…' });
+    updatePlayback({ isPlaying: true });
   };
 
   const removeCustomStation = (id: string) => {
-    setCustomStations((prev) => prev.filter((s) => s.id !== id));
-    setPromptState((prev) => {
-      const next = { ...prev };
+    updateCatalog((state) => {
+      const next = { ...state.promptState };
       delete next[id];
-      return next;
+      return { customStations: state.customStations.filter((s) => s.id !== id), promptState: next };
     });
     if (activeId === id) {
-      setActiveId(defaultStation.id);
+      updatePlayback({ activeId: defaultStation.id });
     }
   };
 
-  const [testResult, setTestResult] = useState<string | null>(null);
   const testStream = async () => {
     const url = newStationUrl.trim();
     if (!url) {
-      setTestResult('Ingresa una URL para probar.');
+      updateCatalog({ testResult: 'Ingresa una URL para probar.' });
       return;
     }
     if (isMagnetLink(url)) {
-      setTestResult('Los magnets se verifican al reproducirlos porque necesitan peers WebRTC.');
+      updateCatalog({ testResult: 'Los magnets se verifican al reproducirlos porque necesitan peers WebRTC.' });
       return;
     }
-    setPlaybackWarning(null);
+    updatePlayback({ playbackWarning: null });
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
     try {
       const res = await fetch(url, { method: 'HEAD', signal: controller.signal });
       if (res.ok) {
         const saved = await persistActiveStream(url, newStationName, newStationCountryId, newStationGenreId);
-        setTestResult(saved ? 'Stream disponible ✅ · guardado en catálogo' : 'Stream disponible ✅');
+        updateCatalog({ testResult: saved ? 'Stream disponible ✅ · guardado en catálogo' : 'Stream disponible ✅' });
       } else {
-        setTestResult('No pudimos validar el stream. Verifica la URL.');
+        updateCatalog({ testResult: 'No pudimos validar el stream. Verifica la URL.' });
       }
     } catch {
-      setTestResult('No pudimos validar el stream. Verifica la URL.');
+      updateCatalog({ testResult: 'No pudimos validar el stream. Verifica la URL.' });
     } finally {
       clearTimeout(timeout);
     }
@@ -1916,26 +1926,28 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
 
   const previewCustomStream = () => {
     if (customPreviewStatus === 'playing') {
-      setIsPlaying(false);
-      setActiveId(beforePreview.current);
-      setPreviewStation(null);
-      setCustomPreviewStatus('idle');
-      setCustomPreviewError(null);
+      updatePlayback({
+        isPlaying: false,
+        activeId: beforePreview.current,
+        previewStation: null,
+        customPreviewStatus: 'idle',
+        customPreviewError: null,
+      });
       return;
     }
     const url = newStationUrl.trim();
     if (!url) {
-      setCustomPreviewStatus('error');
-      setCustomPreviewError('Ingresa una URL para previsualizar.');
+      updatePlayback({ customPreviewStatus: 'error', customPreviewError: 'Ingresa una URL para previsualizar.' });
       return;
     }
     if (isMagnetLink(url)) {
-      setCustomPreviewStatus('error');
-      setCustomPreviewError('Guarda el magnet para reproducirlo en el player principal.');
+      updatePlayback({
+        customPreviewStatus: 'error',
+        customPreviewError: 'Guarda el magnet para reproducirlo en el player principal.',
+      });
       return;
     }
-    setCustomPreviewError(null);
-    setCustomPreviewStatus('loading');
+    updatePlayback({ customPreviewError: null, customPreviewStatus: 'loading' });
     startPreview('custom-preview', url);
   };
 
@@ -1948,20 +1960,14 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       createdAt: toLocalDateInputValue(),
       code: generateTidalCode(value, activeStation.mood).code,
     };
-    setPromptState((prev) => ({
-      ...prev,
-      [activeStation.id]: [newPrompt, ...(prev[activeStation.id] ?? [])],
+    updateCatalog(({ promptState: prev }) => ({
+      promptState: {
+        ...prev,
+        [activeStation.id]: [newPrompt, ...(prev[activeStation.id] ?? [])],
+      },
+      promptDraft: '',
     }));
-    setPromptDraft('');
   };
-
-  const openAndFocusPrompt = useCallback(() => {
-    setExpanded(true);
-    // focus after collapse anim completes
-    setTimeout(() => {
-      promptInputRef.current?.focus();
-    }, 120);
-  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2090,7 +2096,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
         <Tooltip title={muted ? 'Quitar silencio' : 'Silenciar'}>
           <IconButton
             sx={{ minWidth: 44, minHeight: 44 }}
-            onClick={() => setMuted((m) => !m)}
+            onClick={(e) => {
+              e.currentTarget.focus();
+              updatePlayback((state) => ({ muted: !state.muted }));
+            }}
             data-no-drag
             aria-label={muted ? 'Quitar silencio' : 'Silenciar radio'}
           >
@@ -2102,7 +2111,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
             sx={{ minWidth: 44, minHeight: 44 }}
             onClick={(e) => {
               e.stopPropagation();
-              setMiniBarDismissed(true);
+              updatePanel({ miniBarDismissed: true });
             }}
             data-no-drag
             aria-label="Minimizar radio"
@@ -2115,7 +2124,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
             sx={{ minWidth: 44, minHeight: 44 }}
             onClick={() => {
               setMiniBarVisible(false);
-              setExpanded(true);
+              updatePanel({ expanded: true });
             }}
             data-no-drag
             aria-label="Expandir radio"
@@ -2167,7 +2176,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           <Button
             size="small"
             onClick={() => {
-              setMiniBarDismissed(false);
+              updatePanel({ miniBarDismissed: false });
               setMiniBarVisible(true);
             }}
             startIcon={<RadioIcon fontSize="small" />}
@@ -2220,7 +2229,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
             }
             if (e.key.toLowerCase() === 'f') {
               e.preventDefault();
-              setShowFavoritesOnly((v) => !v);
+              updatePanel((state) => ({ showFavoritesOnly: !state.showFavoritesOnly }));
             }
             if (e.key.toLowerCase() === 'r') {
               e.preventDefault();
@@ -2284,7 +2293,11 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
               size="small"
               variant="text"
               sx={{ flex: { xs: 1, sm: '0 1 auto' }, minWidth: 0 }}
-              onClick={() => setShowAdvanced((v) => !v)}
+              onClick={() => {
+                advancedToggleRef.current?.focus();
+                updatePanel((state) => ({ showAdvanced: !state.showAdvanced }));
+              }}
+              ref={advancedToggleRef}
               data-no-drag
               startIcon={showAdvanced ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
             >
@@ -2293,7 +2306,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
             <Tooltip title={pinned ? 'Permitir mover' : 'Fijar posición'}>
               <IconButton
                 size="small"
-                onClick={() => setPinned((v) => !v)}
+                onClick={(e) => {
+                  e.currentTarget.focus();
+                  updatePanel((state) => ({ pinned: !state.pinned }));
+                }}
                 data-no-drag
                 color={pinned ? 'primary' : 'inherit'}
                 aria-label="Alternar fijación del radio"
@@ -2309,20 +2325,95 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
           </Tooltip>
         </Stack>
         </Box>
-        <Box data-testid="radio-panel-content" sx={{ overflowY: 'auto', minHeight: 0, overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
-        <CardContent
-          sx={{ p: 2, cursor: 'pointer' }}
-          onClick={(e) => {
-            if (dragging || dragMovedRef.current) {
-              dragMovedRef.current = false;
-              return;
-            }
-            // Avoid toggling when clicking control buttons
-            const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
-            if (tag === 'button' || tag === 'svg' || tag === 'path') return;
-            openAndFocusPrompt();
+        <Stack
+          direction="row"
+          role="group"
+          aria-label="Controles de reproducción de radio"
+          alignItems="center"
+          justifyContent="space-evenly"
+          sx={{
+            flexShrink: 0,
+            py: 0.5,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+            '& .MuiIconButton-root': { minWidth: 44, minHeight: 44 },
           }}
         >
+          <Tooltip title="Estación anterior">
+            <span>
+              <IconButton
+                onClick={jumpToPreviousStation}
+                data-no-drag
+                sx={controlFadeSx}
+                aria-label="Saltar a la estación anterior"
+                disabled={!canSkipStations}
+              >
+                <SkipPreviousIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={isPlaying ? 'Pausar' : 'Reproducir'}>
+            <IconButton
+              onClick={togglePlay}
+              color="primary"
+              data-no-drag
+              aria-label={isPlaying ? 'Pausar radio' : 'Reproducir radio'}
+            >
+              {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Estación siguiente">
+            <span>
+              <IconButton
+                onClick={jumpToNextStation}
+                data-no-drag
+                sx={controlFadeSx}
+                aria-label="Saltar a la siguiente estación"
+                disabled={!canSkipStations}
+              >
+                <SkipNextIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title="Detener todo (audio y presencia)">
+            <IconButton
+              onClick={stopAllAudio}
+              color="error"
+              data-no-drag
+              sx={controlFadeSx}
+              aria-label="Detener todo el audio y la presencia"
+            >
+              <StopCircleIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={isFavoriteActive ? 'Quitar de favoritos' : 'Marcar favorito'}>
+            <IconButton
+              onClick={() => toggleFavorite(activeStation)}
+              color={isFavoriteActive ? 'warning' : 'inherit'}
+              data-no-drag
+              sx={controlFadeSx}
+              aria-label={favoriteToggleLabel}
+            >
+              {isFavoriteActive ? <StarIcon /> : <StarBorderIcon />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={muted ? 'Quitar silencio' : 'Silenciar'}>
+            <IconButton
+              onClick={(e) => {
+                e.currentTarget.focus();
+                updatePlayback((state) => ({ muted: !state.muted }));
+              }}
+              color="inherit"
+              data-no-drag
+              sx={controlFadeSx}
+              aria-label={muted ? 'Quitar silencio' : 'Silenciar'}
+            >
+              {muted ? <VolumeOffIcon /> : <GraphicEqIcon />}
+            </IconButton>
+          </Tooltip>
+        </Stack>
+        <Box data-testid="radio-panel-content" sx={{ overflowY: 'auto', minHeight: 0, overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
+        <CardContent sx={{ p: 2 }}>
           <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
             <RadioIcon color="secondary" />
             <Box sx={{ flex: '1 1 calc(100% - 40px)', minWidth: 0 }}>
@@ -2346,9 +2437,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       label={s.name}
                       size="small"
                       onClick={() => {
-                        setActiveId(s.id);
-                        setIsPlaying(false);
-                        setMuted(muteOnLoad);
+                        updatePlayback({ activeId: s.id, isPlaying: false, muted: muteOnLoad });
                       }}
                       variant="outlined"
                     />
@@ -2356,75 +2445,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                 </Stack>
               )}
             </Box>
-            <Tooltip title="Estación anterior">
-              <span>
-                <IconButton
-                  onClick={jumpToPreviousStation}
-                  data-no-drag
-                  sx={controlFadeSx}
-                  aria-label="Saltar a la estación anterior"
-                  disabled={!canSkipStations}
-                >
-                  <SkipPreviousIcon />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title={isPlaying ? 'Pausar' : 'Reproducir'}>
-              <IconButton
-                onClick={togglePlay}
-                color="primary"
-                data-no-drag
-                aria-label={isPlaying ? 'Pausar radio' : 'Reproducir radio'}
-              >
-                {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Estación siguiente">
-              <span>
-                <IconButton
-                  onClick={jumpToNextStation}
-                  data-no-drag
-                  sx={controlFadeSx}
-                  aria-label="Saltar a la siguiente estación"
-                  disabled={!canSkipStations}
-                >
-                  <SkipNextIcon />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title="Detener todo (audio y presencia)">
-              <IconButton
-                onClick={stopAllAudio}
-                color="error"
-                data-no-drag
-                sx={controlFadeSx}
-                aria-label="Detener todo el audio y la presencia"
-              >
-                <StopCircleIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={isFavoriteActive ? 'Quitar de favoritos' : 'Marcar favorito'}>
-              <IconButton
-                onClick={() => toggleFavorite(activeStation)}
-                color={isFavoriteActive ? 'warning' : 'inherit'}
-                data-no-drag
-                sx={controlFadeSx}
-                aria-label={favoriteToggleLabel}
-              >
-                {isFavoriteActive ? <StarIcon /> : <StarBorderIcon />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={muted ? 'Quitar silencio' : 'Silenciar'}>
-              <IconButton
-                onClick={() => setMuted((m) => !m)}
-                color="inherit"
-                data-no-drag
-                sx={controlFadeSx}
-                aria-label={muted ? 'Quitar silencio' : 'Silenciar'}
-              >
-                {muted ? <VolumeOffIcon /> : <GraphicEqIcon />}
-              </IconButton>
-            </Tooltip>
             <Box sx={{ flex: '1 1 160px', minWidth: 0, px: 1 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <VolumeUpIcon fontSize="small" />
@@ -2435,8 +2455,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                   onChange={(_, val) => {
                     const numeric = Array.isArray(val) ? val[0] : val;
                     if (typeof numeric !== 'number') return;
-                    setMuted(false);
-                    setVolume(Math.min(1, Math.max(0, numeric / 100)));
+                    updatePlayback({ muted: false, volume: Math.min(1, Math.max(0, numeric / 100)) });
                   }}
                   valueLabelDisplay="auto"
                   sx={{ flex: 1 }}
@@ -2448,8 +2467,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                   size="small"
                   variant="text"
                   onClick={() => {
-                    setMuted(false);
-                    setVolume(0.8);
+                    updatePlayback({ muted: false, volume: 0.8 });
                   }}
                 >
                   Reset
@@ -2461,31 +2479,29 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                 <Switch
                   size="small"
                   checked={muteOnLoad}
-                  onChange={(e) => setMuteOnLoad(e.target.checked)}
+                  onChange={(e) => updatePlayback({ muteOnLoad: e.target.checked })}
                   color="warning"
                 />
               }
               label="Silenciar al cargar"
               sx={{ ml: 1 }}
             />
-            <Tooltip title={showAdvanced ? 'Ocultar catálogo y transmisión' : 'Mostrar catálogo y transmisión'}>
-              <IconButton
-                onClick={() => setShowAdvanced((v) => !v)}
-                color={showAdvanced ? 'secondary' : 'inherit'}
-                data-no-drag
-                aria-label={showAdvanced ? 'Ocultar catálogo y transmisión' : 'Mostrar catálogo y transmisión'}
-                aria-pressed={showAdvanced}
-                sx={controlFadeSx}
-              >
-                {showAdvanced ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-              </IconButton>
-            </Tooltip>
-            <IconButton
+            <Button
+              size="small"
               onClick={() => {
-                setExpanded((p) => !p);
-                if (!expanded) {
-                  setTimeout(() => promptInputRef.current?.focus(), 120);
-                }
+                promptToggleRef.current?.focus();
+                updatePanel((state) => ({ showPrompts: !state.showPrompts }));
+              }}
+              ref={promptToggleRef}
+              aria-expanded={showPrompts}
+              aria-controls="radio-widget-prompts"
+            >
+              {showPrompts ? 'Ocultar prompts' : 'Escribir prompt'}
+            </Button>
+            <IconButton
+              onClick={(e) => {
+                e.currentTarget.focus();
+                updatePanel((state) => ({ expanded: !state.expanded }));
               }}
               color="inherit"
               data-no-drag
@@ -2497,6 +2513,41 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
               {expanded ? <ExpandMoreIcon /> : <ExpandLessIcon />}
             </IconButton>
           </Stack>
+          <Collapse
+            id="radio-widget-prompts"
+            in={showPrompts}
+            onEntered={() => {
+              if (document.activeElement === promptToggleRef.current) promptInputRef.current?.focus();
+            }}
+          >
+            <Stack spacing={1} mt={1}>
+              <Typography variant="caption" color="text.secondary">
+                Streams de muestra; agrega tus prompts para escuchar nuevas variaciones.
+              </Typography>
+              <Typography variant="subtitle2">Prompts en uso</Typography>
+              <PromptList prompts={promptsWithCode} />
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Nuevo prompt"
+                  InputLabelProps={{ shrink: true }}
+                  placeholder="Escribe tu prompt (ej. dembow con quenas y delay granular)"
+                  value={promptDraft}
+                  onChange={(e) => updateCatalog({ promptDraft: e.target.value })}
+                  inputRef={promptInputRef}
+                />
+                <Button variant="contained" onClick={handleAddPrompt} disabled={!promptDraft.trim()} data-no-drag>
+                  Generar Tidal
+                </Button>
+              </Stack>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Tip: estos streams se generan con un agente que convierte prompts en código Tidal Cycles y los publica en tiempo real.
+                </Typography>
+              </Box>
+            </Stack>
+          </Collapse>
           <Collapse in={!expanded}>
             <Stack direction="row" spacing={1} mt={1} alignItems="center">
               <GraphicEqIcon fontSize="small" color="secondary" />
@@ -2593,7 +2644,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label={key === 'compact' ? 'S' : key === 'cozy' ? 'M' : 'L'}
                       color={panelSize === key ? 'primary' : 'default'}
-                      onClick={() => setPanelSize(key)}
+                      onClick={(e) => {
+                        e.currentTarget.focus();
+                        updatePanel({ panelSize: key });
+                      }}
                       sx={{ borderRadius: 999 }}
                     />
                   ))}
@@ -2612,7 +2666,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                         size="small"
                         variant="text"
                         startIcon={showCatalogSection ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                        onClick={() => setShowCatalogSection((v) => !v)}
+                        onClick={(e) => {
+                          e.currentTarget.focus();
+                          updatePanel((state) => ({ showCatalogSection: !state.showCatalogSection }));
+                        }}
                         data-no-drag
                       >
                         Catálogo
@@ -2623,7 +2680,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                         size="small"
                         variant="text"
                         startIcon={showAddSection ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                        onClick={() => setShowAddSection((v) => !v)}
+                        onClick={(e) => {
+                          e.currentTarget.focus();
+                          updatePanel((state) => ({ showAddSection: !state.showAddSection }));
+                        }}
                         data-no-drag
                       >
                         Editar/añadir
@@ -2668,7 +2728,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                         control={
                           <Switch
                             checked={showFavoritesOnly}
-                            onChange={() => setShowFavoritesOnly((v) => !v)}
+                            onChange={() => updatePanel((state) => ({ showFavoritesOnly: !state.showFavoritesOnly }))}
                             color="warning"
                             size="small"
                           />
@@ -2715,7 +2775,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                                 select
                                 label="Fuente de audio"
                                 value={selectedAudioInput}
-                                onChange={(e) => setSelectedAudioInput(e.target.value)}
+                                onChange={(e) => updateBroadcast({ selectedAudioInput: e.target.value })}
                                 fullWidth
                                 size="small"
                                 disabled={!mediaDevicesSupported || browserBroadcastState === 'starting'}
@@ -2798,7 +2858,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                                 label="Auto-stop"
                                 size="small"
                                 value={autoStopOptionId}
-                                onChange={(e) => setAutoStopOptionId(e.target.value)}
+                                onChange={(e) => updateBroadcast({ autoStopOptionId: e.target.value })}
                                 sx={{ minWidth: 140 }}
                                 disabled={autoStopOptionsQuery.isPending || autoStopOptionsQuery.isError}
                                 helperText={
@@ -2857,7 +2917,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                             <TextField
                               label="Nombre"
                               value={broadcastForm.name}
-                              onChange={(e) => setBroadcastForm((p) => ({ ...p, name: e.target.value }))}
+                              onChange={(e) => updateBroadcast({ broadcastForm: { ...broadcastForm, name: e.target.value } })}
                               fullWidth
                               size="small"
                             />
@@ -2865,7 +2925,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                               select
                               label="Género"
                               value={broadcastForm.genreId}
-                              onChange={(e) => setBroadcastForm((p) => ({ ...p, genreId: e.target.value }))}
+                              onChange={(e) => updateBroadcast({ broadcastForm: { ...broadcastForm, genreId: e.target.value } })}
                               fullWidth
                               size="small"
                             >
@@ -2878,7 +2938,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                               select
                               label="País"
                               value={broadcastForm.countryId}
-                              onChange={(e) => setBroadcastForm((p) => ({ ...p, countryId: e.target.value }))}
+                              onChange={(e) => updateBroadcast({ broadcastForm: { ...broadcastForm, countryId: e.target.value } })}
                               fullWidth
                               size="small"
                             >
@@ -3024,36 +3084,40 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                         </Stack>
                       </CardContent>
                     </Card>
-                    {(countryOptions.length > 0 || genreOptions.length > 0) && (
+                    {(suggestedCountries.length > 0 || suggestedGenres.length > 0) && (
                       <Stack spacing={0.5}>
                         <Typography variant="caption" color="text.secondary">
                           Sugerencias rápidas:
                         </Typography>
-                        {countryOptions.length > 0 && (
+                        {suggestedCountries.length > 0 && (
                           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
                             <Typography variant="caption" color="text.secondary">
                               País:
                             </Typography>
-                            {countryOptions.slice(0, 16).map((country) => (
+                            {suggestedCountries.map((country) => (
                               <Chip
                                 key={`country-${country.id}`}
                                 size="small"
-                                label={country.name}
+                                label={country.label}
+                                color={country.selected ? 'primary' : 'default'}
+                                aria-pressed={country.selected}
                                 onClick={() => taxonomyFilters.setSelection(toggleTaxonomyValue(taxonomySelection, 'countryIds', country.id))}
                               />
                             ))}
                           </Stack>
                         )}
-                        {genreOptions.length > 0 && (
+                        {suggestedGenres.length > 0 && (
                           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
                             <Typography variant="caption" color="text.secondary">
                               Género:
                             </Typography>
-                            {genreOptions.slice(0, 16).map((genre) => (
+                            {suggestedGenres.map((genre) => (
                               <Chip
                                 key={`genre-${genre.id}`}
                                 size="small"
-                                label={genre.name}
+                                label={genre.label}
+                                color={genre.selected ? 'primary' : 'default'}
+                                aria-pressed={genre.selected}
                                 onClick={() => taxonomyFilters.setSelection(toggleTaxonomyValue(taxonomySelection, 'genreIds', genre.id))}
                               />
                             ))}
@@ -3098,7 +3162,10 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                             size="small"
                             variant={showHidden ? 'contained' : 'outlined'}
                             startIcon={<VisibilityOffIcon fontSize="small" />}
-                            onClick={() => setShowHidden((v) => !v)}
+                            onClick={(e) => {
+                              e.currentTarget.focus();
+                              updatePanel((state) => ({ showHidden: !state.showHidden }));
+                            }}
                             data-no-drag
                           >
                             {showHidden ? 'Ocultar ocultos' : `Ver ocultos (${hiddenStations.length})`}
@@ -3127,8 +3194,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                               }
                               color={station.id === activeId ? 'primary' : 'default'}
                               onClick={() => {
-                                setPlaybackWarning(null);
-                                setActiveId(station.id);
+                                updatePlayback({ playbackWarning: null, activeId: station.id });
                               }}
                               variant={station.id === activeId ? 'filled' : 'outlined'}
                               onDelete={
@@ -3203,7 +3269,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label="Nombre"
                       value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
+                      onChange={(e) => updateCatalog({ editName: e.target.value })}
                       fullWidth
                     />
                     <TextField
@@ -3211,7 +3277,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label="País"
                       value={editCountryId}
-                      onChange={(e) => setEditCountryId(e.target.value)}
+                      onChange={(e) => updateCatalog({ editCountryId: e.target.value })}
                       fullWidth
                     >
                       <MenuItem value="">Sin país</MenuItem>
@@ -3224,7 +3290,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label="Género"
                       value={editGenreId}
-                      onChange={(e) => setEditGenreId(e.target.value)}
+                      onChange={(e) => updateCatalog({ editGenreId: e.target.value })}
                       fullWidth
                     >
                       <MenuItem value="">Sin género</MenuItem>
@@ -3248,14 +3314,14 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label="Nombre de la radio"
                       value={newStationName}
-                      onChange={(e) => setNewStationName(e.target.value)}
+                      onChange={(e) => updateCatalog({ newStationName: e.target.value })}
                       fullWidth
                     />
                     <TextField
                       size="small"
                       label="URL del stream o magnet"
                       value={newStationUrl}
-                      onChange={(e) => setNewStationUrl(e.target.value)}
+                      onChange={(e) => updateCatalog({ newStationUrl: e.target.value })}
                       placeholder="https://… o magnet:?xt=urn:btih:…"
                       fullWidth
                     />
@@ -3264,7 +3330,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label="País"
                       value={newStationCountryId}
-                      onChange={(e) => setNewStationCountryId(e.target.value)}
+                      onChange={(e) => updateCatalog({ newStationCountryId: e.target.value })}
                       fullWidth
                     >
                       <MenuItem value="">Sin país</MenuItem>
@@ -3277,7 +3343,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                       size="small"
                       label="Género"
                       value={newStationGenreId}
-                      onChange={(e) => setNewStationGenreId(e.target.value)}
+                      onChange={(e) => updateCatalog({ newStationGenreId: e.target.value })}
                       fullWidth
                     >
                       <MenuItem value="">Sin género</MenuItem>
@@ -3346,31 +3412,6 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                     variant="indeterminate"
                     sx={{ height: 6, borderRadius: 999, bgcolor: 'rgba(148,163,184,0.2)' }}
                   />
-                  <Typography variant="caption" color="text.secondary">
-                    Streams de muestra; agrega tus prompts para escuchar nuevas variaciones.
-                  </Typography>
-                  <Typography variant="subtitle2">Prompts en uso</Typography>
-                  <PromptList prompts={promptsWithCode} />
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="Nuevo prompt"
-                      InputLabelProps={{ shrink: true }}
-                      placeholder="Escribe tu prompt (ej. dembow con quenas y delay granular)"
-                      value={promptDraft}
-                      onChange={(e) => setPromptDraft(e.target.value)}
-                      inputRef={promptInputRef}
-                    />
-                    <Button variant="contained" onClick={handleAddPrompt} disabled={!promptDraft.trim()} data-no-drag>
-                      Generar Tidal
-                    </Button>
-                  </Stack>
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">
-                      Tip: estos streams se generan con un agente que convierte prompts en código Tidal Cycles y los publica en tiempo real.
-                    </Typography>
-                  </Box>
                 </Stack>
               </Collapse>
             </Stack>

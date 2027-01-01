@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 592,
-    "named": 503,
+    "total": 612,
+    "named": 523,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 592
+    "covered": 612
   },
   "routes": [
     {
@@ -546,6 +546,7 @@
       "path": "/admin/users",
       "basis": "named",
       "requirements": [
+        "COMMUNITY-PEOPLE-SEARCH-001",
         "ID-ADMIN-USER-CREATE-001"
       ]
     },
@@ -668,6 +669,22 @@
       "basis": "named",
       "requirements": [
         "ART-SELF-SERVICE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/artists/me/photos",
+      "basis": "named",
+      "requirements": [
+        "ART-PROFILE-PHOTOS-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/artists/me/photos/{photoId}",
+      "basis": "named",
+      "requirements": [
+        "ART-PROFILE-PHOTOS-001"
       ]
     },
     {
@@ -1056,6 +1073,7 @@
       "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAY-001",
         "PAY-HOSTED-SESSION-001",
         "PAY-PAYPHONE-CARD-001",
         "PAY-TIP-003"
@@ -1098,7 +1116,8 @@
       "path": "/contests/{edition}/{action}",
       "basis": "named",
       "requirements": [
-        "EVENT-MUSIC-CONTEST-001"
+        "EVENT-MUSIC-CONTEST-001",
+        "EVENT-OPEN-CALL-001"
       ]
     },
     {
@@ -1760,6 +1779,14 @@
     },
     {
       "method": "POST",
+      "path": "/fans/me/profile/avatar",
+      "basis": "named",
+      "requirements": [
+        "PROFILE-PHOTO-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/fans/me/role-request",
       "basis": "named",
       "requirements": [
@@ -2391,6 +2418,23 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/bank-transfer/review",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-FEE-001",
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/processor-fee",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-FEE-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2407,6 +2451,38 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/execute",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/manual-evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/provider-reference",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/refunds/{refundId}/reconcile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-REFUND-EXEC-001"
+      ]
+    },
+    {
       "method": "PATCH",
       "path": "/merch/admin/refunds/{refundId}/status",
       "basis": "named",
@@ -2419,6 +2495,7 @@
       "path": "/merch/admin/settlements",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-FEE-001",
         "PAY-MERCH-SETTLEMENT-001"
       ]
     },
@@ -2435,7 +2512,16 @@
       "path": "/merch/admin/settlements/{settlementId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAYOUT-001",
         "PAY-MERCH-SETTLEMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/stores/{storeId}/payout-profile/verify",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {
@@ -2505,10 +2591,35 @@
     },
     {
       "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/orders/{orderId}/cancel",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-BUYER-001"
+        "MKT-MERCH-BUYER-001",
+        "MKT-MERCH-PAY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/datafast/checkout",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DATAFAST-001"
       ]
     },
     {
@@ -2517,6 +2628,23 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-BUYER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/capture",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-FEE-001",
+        "MKT-MERCH-PAYPAL-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/paypal/create",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYPAL-001"
       ]
     },
     {
@@ -2590,6 +2718,14 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-SELLER-ORDERS-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/payout-profile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {
@@ -3202,7 +3338,8 @@
       "path": "/productions",
       "basis": "named",
       "requirements": [
-        "MUSIC-PRODUCTION-001"
+        "MUSIC-PRODUCTION-001",
+        "PM-PROJECT-001"
       ]
     },
     {
@@ -3210,7 +3347,8 @@
       "path": "/productions/{project}/actions",
       "basis": "named",
       "requirements": [
-        "MUSIC-PRODUCTION-001"
+        "MUSIC-PRODUCTION-001",
+        "PM-PROJECT-001"
       ]
     },
     {
@@ -3937,6 +4075,38 @@
       "basis": "named",
       "requirements": [
         "EVT-FINANCE-ENTRY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/claim",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code/confirm",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/redeem",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
       ]
     },
     {

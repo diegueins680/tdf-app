@@ -2,6 +2,11 @@
 // the Dataweb card form. The widget accepts an empty cardholder name and the
 // gateway then rejects the payment (100.100.400), so the holder is checked
 // before submission, as Datafast's certification script requires.
+//
+// Datafast also requires every card payment to state its credit type and
+// number of installments. TDF sells in regular credit only, so the form always
+// carries SHOPPER_TIPOCREDITO 00 and zero installments; the widget posts any
+// named field inside its card form along with the card data.
 
 /** The widget's own locale codes; TDF pages pass Spanish unless the viewer reads English. */
 export type DatafastWidgetLocale = Parameters<typeof holderCopy>[0];
@@ -49,9 +54,40 @@ export const validateDatafastCardHolder = (
   return false;
 };
 
+/** Regular credit ("corriente"): Datafast credit type 00 with no installments. */
+export const DATAFAST_REGULAR_CREDIT_FIELDS: readonly (readonly [string, string])[] = [
+  ['customParameters[SHOPPER_TIPOCREDITO]', '00'],
+  ['recurring.numberOfInstallments', '0'],
+];
+
+/**
+ * Adds the regular-credit fields to every mounted card form, once. Returns
+ * false when no card form is mounted, so a payment never leaves without them.
+ */
+export const ensureDatafastRegularCredit = (root: ParentNode): boolean => {
+  const forms = root.querySelectorAll<HTMLFormElement>('form.wpwl-form-card');
+  forms.forEach((form) => {
+    DATAFAST_REGULAR_CREDIT_FIELDS.forEach(([name, value]) => {
+      const existing = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="hidden"]')).find(
+        (input) => input.name === name,
+      );
+      const input = existing ?? form.ownerDocument.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = value;
+      if (!existing) form.appendChild(input);
+    });
+  });
+  return forms.length > 0;
+};
+
 export const datafastWidgetOptions = (locale: DatafastWidgetLocale): Record<string, unknown> => ({
   locale,
   style: 'card',
   labels: { cardHolder: holderCopy(locale).label },
-  onBeforeSubmitCard: () => validateDatafastCardHolder(document, locale),
+  onReady: () => {
+    ensureDatafastRegularCredit(document);
+  },
+  onBeforeSubmitCard: () =>
+    ensureDatafastRegularCredit(document) && validateDatafastCardHolder(document, locale),
 });

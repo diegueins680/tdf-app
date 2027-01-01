@@ -111,6 +111,6 @@ code that leaves nothing to pay, and two buyers racing for the last use.
 ## Not in this change
 
 Paying a merch order online, payout details and the payout pilot exception are
-separate changes. Codes that TDF funds, codes across stores, codes per product
+in `PAYMENTS_AND_PAYOUTS.md`. Codes that TDF funds, codes across stores, codes per product
 and automatic discounts are not offered. Rollback: the migration is
 forward-only; to retire discount codes, switch the codes off.
