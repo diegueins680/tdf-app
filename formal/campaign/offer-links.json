@@ -72,6 +72,18 @@
       "label": "historial_app",
       "address": "https://www.tdfrecords.net/app?utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=historial_app",
       "landing": "/app"
+    },
+    {
+      "name": "batalla",
+      "label": "batalla_a",
+      "address": "https://www.tdfrecords.net/concursos/batalla-de-bandas-2027?utm_source=instagram&utm_medium=dm&utm_campaign=batalla_de_bandas_2027&utm_content=batalla_a",
+      "landing": "/concursos/batalla-de-bandas-2027"
+    },
+    {
+      "name": "batalla",
+      "label": "batalla_b",
+      "address": "https://www.tdfrecords.net/concursos/batalla-de-bandas-2027?utm_source=instagram&utm_medium=dm&utm_campaign=batalla_de_bandas_2027&utm_content=batalla_b",
+      "landing": "/concursos/batalla-de-bandas-2027"
     }
   ]
 }

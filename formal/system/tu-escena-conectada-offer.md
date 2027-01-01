@@ -10,6 +10,11 @@ be sent, how TDF answers afterwards and what is charged. The owner approved the 
 on 2026-12-13 after it was derived from the messages sent since October 2026, the sign-up
 pages and the operating instructions.
 
+On 2026-12-26 one segment was added for the call for applications of Batalla de Bandas 2027,
+an edition of the music contests (EVENT-MUSIC-CONTEST-001): the same account, ledger, limit
+and hours carry the invitation to apply. The wording of that invitation awaits the owner's
+approval. Nothing in the earlier segments changed.
+
 ## 1. What a person is offered (CAMP-TEC-OFFER-001)
 
 | Segment | Offer | Address opens | A new account lands on |
@@ -20,6 +25,7 @@ pages and the operating instructions.
 | Musician without a verified role | Explore profiles and releases, follow a first project | General sign-up | `/fans` |
 | Venue, collective or media outlet | Create the profile of the space, collective or outlet to connect with artists and audience | General sign-up | `/mis-clasificados`, where it creates and publishes an organisation or venue profile |
 | Earlier conversation with TDF | Open an account and help test the platform and the mobile app | General sign-up, and the mobile guide at `/app` | `/fans` |
+| Band invited to Batalla de Bandas 2027 | Apply to the free call with one original song until 2 February 2027 | The contest page, public and without sign-up parameters | `/concursos/batalla-de-bandas-2027`: the page offers the login to a visitor who is not signed in and the login returns to it |
 
 Rules that hold for every segment:
 
@@ -29,13 +35,21 @@ Rules that hold for every segment:
   published soon and ask for help testing it; it never offers a download.
 - An address is on `https://www.tdfrecords.net`, path `/login` or `/app`, and carries
   `utm_source=instagram`, `utm_medium=dm`, `utm_campaign=tu_escena_conectada_piloto` and a
-  `utm_content` label that names the segment. The label never names the person.
+  `utm_content` label that names the segment. The label never names the person. The contest
+  address alone has the path `/concursos/batalla-de-bandas-2027` and
+  `utm_campaign=batalla_de_bandas_2027`, with the labels `batalla_a` and `batalla_b`.
 - A message starts with a greeting to the person, ends with `— TDF Records` and never carries
   the line "Si no te interesa…", which was retired on 2026-10-12.
 - The `roles` parameter of an address is a hint about intent. It grants nothing. The artist
   role is self-granted by the existing policy `artist.self-service.artist` when the person
   creates the profile (AUTH-ARTIST-INVITE-001 covers the separate personal invitation links).
 - An invitation promises no plays, bookings, reach, courses, marketplace, tips or events.
+  The contest invitation names the prize the call gives the winning band (a live session
+  recorded at the studio in Quito: up to 5 songs, audio and video, mixing and mastering) and
+  promises it to no one it invites.
+- The contest invitation is valid while the call takes applications. From 2027-02-03 00:00
+  in Quito a draft checked for that segment is refused (`convocatoria_cerrada`). The other
+  segments have no end.
 
 Implementation: `ops/hetzner/tu_escena_offer.py` holds the addresses, the message bodies and
 `violations`, which says why a drafted invitation may not be sent.
@@ -46,6 +60,11 @@ new account through every published address to the page in the table.
 Open: collectives and media outlets use the existing organisation profile kind; the directory
 has no kind of their own. The public directory filter by kind covers person, artist, band and
 project only.
+
+Open: the contest address leads to the edition `batalla-de-bandas-2027`, which is published
+separately from these rules. The rules do not check that the page exists or that the dates
+of the edition match the date written here and in the invitation; whoever starts the
+invitations confirms both.
 
 ## 2. How invitations are sent (CAMP-TEC-OUTREACH-001)
 
@@ -58,11 +77,18 @@ project only.
   sent to that profile. A reservation left from an earlier day counts as unknown.
 - A refusal shown at once gives its place in the day back. A profile that was reached keeps
   its place even if it declines later.
+- A contest invitation is an invitation like any other: it takes one of the same 20 places,
+  starts in the same hours, and a profile invited in any segment is not invited again in
+  another. The ledger refuses to reserve one from 2027-02-03 00:00 in Quito
+  (`convocatoria_cerrada`), before any other rule is read. A reservation made before that
+  moment is confirmed, refused or reconciled as usual.
 
 Model: `formal/campaign/OutreachAdmission.tla` with seven controls. Implementation: the ledger
 `ops/hetzner/tu_escena_outreach.py`, whose decision and write are one SQLite transaction.
 `formal/campaign/outreach_refinement.py` requires the ledger and the model to have the same
-reachable states and transitions under the model's bounds.
+reachable states and transitions under the model's bounds. The model has no segments: its
+rules apply to every invitation. The end of the contest segment is not in the model; it only
+removes reservations the model allows, and the unit tests cover it.
 
 Outside what is verified: operators write and send the messages by hand in Instagram. The
 ledger records what they report and refuses a step that breaks a rule; it cannot see a
@@ -86,6 +112,10 @@ gets no automatic answer.
 
 Prices, commercial questions, other subjects and unclear messages are noted in the contact for
 the team. A request to stop closes the follow-up for that person.
+
+A contest invitation is not a campaign invitation for this service: it has no automatic help
+for the contest, so a thread that holds only that invitation gets no automatic answer and
+the team replies.
 
 Model: `formal/campaign/FollowUp.tla` with eight controls.
 `formal/campaign/followup_conformance.py` runs the service code through every sequence of the

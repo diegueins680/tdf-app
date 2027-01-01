@@ -415,6 +415,14 @@ python3 tu_escena_outreach.py exclude usuario optout       # la persona pidió n
 python3 tu_escena_outreach.py status
 ```
 
+Las invitaciones a la convocatoria de Batalla de Bandas 2027 usan el mismo registro con el segmento `batalla`: ocupan el mismo cupo y el mismo horario, y un perfil ya invitado en cualquier segmento no recibe otra invitación. Desde el 3 de febrero de 2027 a las 00:00 de Quito, `check` y `reserve` las rechazan con `convocatoria_cerrada`. El seguimiento automático no responde en esos hilos; contesta el equipo.
+
+```sh
+python3 tu_escena_outreach.py check batalla borrador.txt
+python3 tu_escena_outreach.py reserve usuario batalla
+python3 tu_escena_outreach.py describe usuario --kind banda --template batalla
+```
+
 El registro vive en el servidor de producción y los operadores lo consultan por SSH, para que todos usen el mismo archivo. Las invitaciones anteriores a su instalación se cargan una vez; la carga nunca cambia un perfil que el registro ya tiene:
 
 ```sh
@@ -433,7 +441,7 @@ printf '{"profile":"usuario","country":"PE"}\n' | python3 tu_escena_outreach.py 
 python3 tu_escena_outreach.py report    # enviadas, rechazos y cuentas por país, ciudad, tipo, fuente y plantilla
 ```
 
-Tipos: artista, banda, dj, productor, musico, espacio, colectivo, medio, festival, sello, estudio, otro. Fuentes: cartel, seguidores, etiqueta, busqueda, recomendacion, crm, otro. Plantillas: estandar, historial. Un campo vacío (`--city ""`) lo borra.
+Tipos: artista, banda, dj, productor, musico, espacio, colectivo, medio, festival, sello, estudio, otro. Fuentes: cartel, seguidores, etiqueta, busqueda, recomendacion, crm, otro. Plantillas: estandar, historial, batalla. Un campo vacío (`--city ""`) lo borra.
 
 El registro está en `/var/lib/tdf-tu-escena/outreach.sqlite3` o en la ruta de `TU_ESCENA_OUTREACH_LEDGER`. El cupo solo se cumple entre operadores que usan el mismo archivo.
 

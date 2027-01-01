@@ -1,14 +1,16 @@
-"""What Tu Escena Conectada offers, as data and pure rules.
+"""What Tu Escena Conectada and the Batalla de Bandas call offer, as data and pure rules.
 
 Specification: formal/system/tu-escena-conectada-offer.md. Nothing here reads a
 clock, a database or the network; the callers pass what they observed.
 """
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 CAMPAIGN = "tu_escena_conectada_piloto"
+CONTEST_CAMPAIGN = "batalla_de_bandas_2027"
+CONTEST_PAGE = "/concursos/batalla-de-bandas-2027"
 HOST = "www.tdfrecords.net"
 CLOSING = "— TDF Records"
 QUITO = ZoneInfo("America/Guayaquil")
@@ -29,17 +31,24 @@ LINKS = {
     "aliado": ("/login", SIGNUP + (("redirect", "/mis-clasificados"),), ("aliado_a", "aliado_b")),
     "historial_cuenta": ("/login", SIGNUP + (("redirect", "/fans"),), ("historial_cuenta",)),
     "historial_app": ("/app", (), ("historial_app",)),
+    "batalla": (CONTEST_PAGE, (), ("batalla_a", "batalla_b")),
 }
+# link -> its utm_campaign label, where it is not CAMPAIGN
+CAMPAIGNS = {"batalla": CONTEST_CAMPAIGN}
 # segment -> the links one invitation carries, in order
 INVITATION_LINKS = {
     "artista": ("artista",), "fan": ("fan",), "dj_productor": ("dj_productor",),
     "musico": ("musico",), "aliado": ("aliado",),
     "historial": ("historial_cuenta", "historial_app"),
+    "batalla": ("batalla",),
 }
 SEGMENTS = tuple(INVITATION_LINKS)
 # Where each address takes a person who has just created an account.
 LANDING = {"artista": "/artista/crear", "fan": "/fans", "dj_productor": "/fans", "musico": "/fans",
-           "aliado": "/mis-clasificados", "historial_cuenta": "/fans", "historial_app": "/app"}
+           "aliado": "/mis-clasificados", "historial_cuenta": "/fans", "historial_app": "/app",
+           "batalla": CONTEST_PAGE}
+# segment -> the moment its invitations end: the call takes applications until then
+CLOSES = {"batalla": datetime(2027, 2, 3, tzinfo=QUITO)}
 
 # What an invitation says after the personal first line. {link} is replaced.
 BODIES = {
@@ -73,6 +82,12 @@ BODIES = {
                   "¿Nos ayudas a probarla? Abre tu cuenta gratis aquí: {historial_cuenta}\n"
                   "Y súmate a la prueba de la app en Android o iPhone aquí: {historial_app}\n"
                   "Cualquier comentario nos sirve muchísimo. " + CLOSING),
+    "batalla": ("Soy Diego de TDF Records. Abrimos Batalla de Bandas 2027: una convocatoria "
+                "gratuita para proyectos con música original, de cualquier género. La banda "
+                "ganadora graba una sesión en vivo en nuestro estudio en Quito (hasta 5 temas, "
+                "audio y video, mezcla y masterización).\n"
+                "Se postula con una canción hasta el 2 de febrero:\n"
+                "{batalla} " + CLOSING),
 }
 
 RETIRED_CLOSING = re.compile(r"si no (?:te|les|le) interesa|no vol(?:vemos|veremos) a escribir", re.I)
@@ -90,7 +105,7 @@ def link(name, variant=None):
     if content not in contents:
         raise ValueError("Etiqueta de segmento desconocida")
     utm = (("utm_source", "instagram"), ("utm_medium", "dm"),
-           ("utm_campaign", CAMPAIGN), ("utm_content", content))
+           ("utm_campaign", CAMPAIGNS.get(name, CAMPAIGN)), ("utm_content", content))
     return "https://" + HOST + path + "?" + urlencode(params + utm)
 
 
@@ -111,7 +126,8 @@ def link_segment(address):
     """The segment a campaign address was sent to, read leniently.
 
     Invitations sent before the labels were fixed carry other utm_content values,
-    so the answer comes from the path and the sign-up parameters alone.
+    so the answer comes from the path and the sign-up parameters alone. The contest
+    address is not one of them: the follow-up service has no help for it.
     """
     url = urlsplit(address)
     if url.hostname != HOST or url.path not in ("/login", "/app"):
@@ -140,11 +156,21 @@ def invitation(segment, first_line, variants=None):
     return first_line.strip() + "\n" + body
 
 
-def violations(segment, text):
-    """Why a drafted invitation must not be sent; empty when it may."""
+def closed(segment, at):
+    """Whether a segment's invitations have ended at an aware datetime."""
+    return segment in CLOSES and at >= CLOSES[segment]
+
+
+def violations(segment, text, at=None):
+    """Why a drafted invitation must not be sent; empty when it may.
+
+    With the time the caller observed, a segment whose invitations have ended is refused.
+    """
     found = []
     if segment not in INVITATION_LINKS:
         return ["segmento_desconocido"]
+    if at is not None and closed(segment, at):
+        found.append("convocatoria_cerrada")
     addresses = [u.rstrip(".,);") for u in URL.findall(text)]
     names = tuple(link_name(u) for u in addresses)
     if None in names:
