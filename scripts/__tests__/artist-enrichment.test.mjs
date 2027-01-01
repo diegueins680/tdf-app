@@ -38,6 +38,8 @@ import {
   runPipeline,
   runTimeBudgetExceeded,
   runTimeBudgetMs,
+
+  secondaryLookupFailure,
   selectRunBatch,
   transcodeWithinBudget,
   uploadDriveFile,
@@ -719,4 +721,16 @@ test('a run stops starting new work once its time budget is spent', () => {
   assert.throws(() => runTimeBudgetMs('soon'), /between 1 and 600/);
   assert.equal(runTimeBudgetExceeded(0, 90 * 60_000 - 1, 90 * 60_000), false);
   assert.equal(runTimeBudgetExceeded(0, 90 * 60_000, 90 * 60_000), true);
+});
+
+test('a failed follow-up lookup is reported with its status and the wait the provider asked for', () => {
+  const limited = secondaryLookupFailure('spotify', 'artist albums', {
+    status: 429,
+    headers: new Headers({ 'retry-after': '3600' }),
+  });
+  assert.equal(limited.provider, 'spotify');
+  assert.equal(limited.operation, 'artist albums');
+  assert.equal(limited.failureClass, 'http_429');
+  assert.equal(limited.retryAfter, '3600');
+  assert.equal(secondaryLookupFailure('discogs', 'artist details', { status: 404, headers: new Headers() }).retryAfter, null);
 });
