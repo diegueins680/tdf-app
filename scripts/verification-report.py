@@ -3597,6 +3597,19 @@ GENERIC_FUNCTION_SUITES = {
          'never-without-the-currency-check'),
         ('matching-capture-accepted', 'other-amount-refused', 'pending-capture-refused'),
         ('amount-not-compared', 'stored-merchant-not-compared', 'status-not-checked')),
+    'paypalcapturevalidation': ('PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001', 'paypal-capture-validation',
+        ('decision', 'never-without-a-capture-identifier', 'never-an-unparsed-amount',
+         'never-another-amount', 'never-without-the-currency-check', 'never-another-order',
+         'never-another-merchant'),
+        ('matching-capture-accepted', 'other-amount-refused', 'missing-capture-identifier-refused',
+         'other-order-refused'),
+        ('amount-not-compared', 'order-not-compared', 'merchant-not-compared')),
+    'datafastpaymentvalidation': ('PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001', 'datafast-payment-validation',
+        ('decision', 'never-an-unparsed-amount', 'never-another-amount', 'never-without-the-currency-check',
+         'never-another-order', 'never-without-a-payment-identifier'),
+        ('matching-payment-accepted', 'other-amount-refused', 'missing-amount-refused',
+         'other-order-refused'),
+        ('amount-not-compared', 'order-not-compared', 'payment-identifier-not-checked')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():

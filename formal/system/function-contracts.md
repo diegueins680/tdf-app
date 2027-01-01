@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 809 requirements below are different in kind. Each
+no proof covers that much. The 811 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -823,6 +823,8 @@ completely, for every input in the declared domain.
 | MKT-MERCH-RAIL-DECISION-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.merchRailDecision` | `decision`, `never-with-a-switch-off`, `never-outside-the-pilot`, `never-for-a-failed-order`, `only-an-order-awaiting-payment`, `never-without-held-stock`, `only-the-transfer-after-a-transfer-choice`, `never-beside-another-payment`, `never-a-capture-after-its-window`, `never-a-new-payment-after-the-hold` | MKT-MERCH-PAY-001 |
 | PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001 | `TDF.Commerce.CheckoutStore.validateApprovedManualPayment` | `decision`, `never-without-staff-verification`, `never-for-an-online-provider`, `never-with-another-binding-type`, `never-a-non-positive-amount` | MKT-MERCH-TRANSFER-001 |
 | PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding` | `decision`, `never-an-unparsed-amount`, `never-an-incomplete-capture`, `never-another-paypal-order`, `never-another-merchant`, `never-another-amount`, `never-without-the-currency-check` | MKT-MERCH-PAYPAL-001 |
+| PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001 | `TDF.Server.ServiceStorefront.validatePaypalSuccessfulCapture` | `decision`, `never-without-a-capture-identifier`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-another-merchant` | MKT-MERCH-PAYPAL-001 |
+| PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001 | `TDF.Commerce.DatafastStatus.validateDatafastSuccessfulPayment` | `decision`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-without-a-payment-identifier` | MKT-MERCH-DATAFAST-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -15525,6 +15527,61 @@ authentication of the webhook, the lookup of the stored payment, the amount pars
 the case conversion of the currency, and the recording of the payment or of a
 reconciliation case are outside this contract.
 
+## PayPal capture: when a capture read from PayPal matches its order — PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001
+
+Contract [paypal-capture-validation-function.json](paypal-capture-validation-function.json), producer
+`scripts/verify-paypal-capture-validation.py`. Every text ranges over all texts, every optional field is absent or any text, and
+the expected amount ranges over the machine integers. The definition is a do block,
+which the translator does not read: the proof program reads it with a reader of its
+own that accepts only the shape present, bindings `name <- maybe (Left "message")
+reader (field outcome)` followed by `unless (condition) (Left "message")`
+statements, and stops on anything else. Each condition except the currency check is
+read by the translator, with each bound name standing for the trimmed field.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | the result is Right () or the first refusal, by the eleven steps in order |
+| never-without-a-capture-identifier | acceptance implies a capture identifier of 1 to 128 characters after trimming |
+| never-an-unparsed-amount | acceptance implies an amount that the parser accepted |
+| never-another-amount | acceptance implies parsed amount = expected amount |
+| never-without-the-currency-check | acceptance implies a currency and the currency check |
+| never-another-order | acceptance implies trimmed custom_id = expected order |
+| never-another-merchant | acceptance implies trimmed payee merchant = trimmed expected merchant |
+
+Witnesses: matching capture accepted; other amount refused; missing capture
+identifier refused; other order refused. Controls: amount not compared; order not
+compared; merchant not compared. The call to PayPal, the reading of its answer into
+the record, the test of the capture status, the amount parser, the case conversion
+of the currencies, and the recording of the payment or of a reconciliation case are
+outside this contract.
+
+## Datafast payment: when a payment read from Datafast matches its order — PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001
+
+Contract [datafast-payment-validation-function.json](datafast-payment-validation-function.json), producer
+`scripts/verify-datafast-payment-validation.py`. Every text ranges over all texts, every optional field is absent or any text, and
+the expected amount ranges over the machine integers. The definition is a do block,
+which the translator does not read: the proof program reads it with a reader of its
+own that accepts only the shape present, bindings `name <- maybe (Left "message")
+reader (field status)` followed by `unless (condition) (Left "message")` statements,
+and stops on anything else. Each condition except the currency check is read by the
+translator, with each bound name standing for the trimmed field.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | the result is Right () or the first refusal, by the nine steps in order |
+| never-an-unparsed-amount | acceptance implies an amount that the parser accepted |
+| never-another-amount | acceptance implies parsed amount = expected amount |
+| never-without-the-currency-check | acceptance implies a currency and the currency check |
+| never-another-order | acceptance implies trimmed merchant transaction identifier = expected order |
+| never-without-a-payment-identifier | acceptance implies a payment identifier of 1 to 256 characters after trimming |
+
+Witnesses: matching payment accepted; other amount refused; missing amount refused;
+other order refused. Controls: amount not compared; order not compared; payment
+identifier not checked. The call to Datafast, the reading of its answer into the
+record, the test of the result code, the amount parser, the case conversion of the
+currencies, and the recording of the payment or of a reconciliation case are outside
+this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15548,7 +15605,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2517 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2530 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15573,7 +15630,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 809 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 811 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

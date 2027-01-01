@@ -21957,6 +21957,63 @@ GENERIC_CASES = {
                           '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nparseDatafastCents :: Text -> Either Text Int\n'),
          'parser of another type': ('parseDatafastCents :: Text -> Either Text Int\n', 'parseDatafastCents :: Text -> Either Text Integer\n'),
          'when in the place of unless': ('  unless (pwcStatus capture == "COMPLETED") $', '  when (pwcStatus capture == "COMPLETED") $')}),
+    'paypalcapturevalidation': (
+        {'capture identifier not checked': ('  unless (not (T.null captureId) && T.length captureId <= 128) (Left "PayPal capture ID is invalid")\n',
+                                            '',
+                                            'never-without-a-capture-identifier'),
+         'checks in another order': ('  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n'
+                                     '  unless (capturedCurrency == T.toUpper (T.strip expectedCurrency)) (Left "PayPal captured currency does not match the immutable '
+                                     'order currency")\n',
+                                     '  unless (capturedCurrency == T.toUpper (T.strip expectedCurrency)) (Left "PayPal captured currency does not match the immutable '
+                                     'order currency")\n'
+                                     '  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n',
+                                     'decision'),
+         'currency not compared': ('  unless (capturedCurrency == T.toUpper (T.strip expectedCurrency)) (Left "PayPal captured currency does not match the immutable '
+                                   'order currency")\n',
+                                   '',
+                                   'never-without-the-currency-check'),
+         'order compared with the merchant': ('(customId == expectedOrderId)', '(customId == expectedMerchant)', 'never-another-order'),
+         'overlong capture identifier allowed': ('T.length captureId <= 128', 'T.length captureId <= 1280', 'never-without-a-capture-identifier')},
+        {'a check before a binding': ('  unless (not (T.null captureId) && T.length captureId <= 128) (Left "PayPal capture ID is invalid")\n'
+                                      '  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n',
+                                      '  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n'
+                                      '  merchantAgain <- maybe (Left "again") (Right . T.strip) (spcoMerchantId outcome)\n'
+                                      '  unless (not (T.null captureId) && T.length captureId <= 128) (Left "PayPal capture ID is invalid")\n'),
+         'a default in the place of a refusal': ('maybe (Left "PayPal response did not include the internal order binding") (Right . T.strip) (spcoInternalOrderId '
+                                                 'outcome)',
+                                                 'maybe (Right expectedOrderId) (Right . T.strip) (spcoInternalOrderId outcome)'),
+         'a field of another record': ('(spcoMerchantId outcome)\n  unless', '(spcoMerchantId other)\n  unless'),
+         'a statement that returns': ('  unless (merchantId == T.strip expectedMerchant) (Left "PayPal payee merchant ID does not match the configured merchant")\n',
+                                      '  unless (merchantId == T.strip expectedMerchant) (Left "PayPal payee merchant ID does not match the configured merchant")\n'
+                                      '  pure ()\n'),
+         'local unless': ('\nvalidatePaypalSuccessfulCapture\n  :: Text',
+                          '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nvalidatePaypalSuccessfulCapture\n  :: Text'),
+         'when in the place of unless': ('  unless (customId == expectedOrderId)', '  when (customId == expectedOrderId)')}),
+    'datafastpaymentvalidation': (
+        {'checks in another order': ('  unless (paidCents == expectedCents) (Left "Datafast amount does not match the immutable order total")\n'
+                                     '  unless (paidCurrency == T.toUpper (T.strip expectedCurrency)) (Left "Datafast currency does not match the immutable order '
+                                     'currency")\n',
+                                     '  unless (paidCurrency == T.toUpper (T.strip expectedCurrency)) (Left "Datafast currency does not match the immutable order '
+                                     'currency")\n'
+                                     '  unless (paidCents == expectedCents) (Left "Datafast amount does not match the immutable order total")\n',
+                                     'decision'),
+         'currency not compared': ('  unless (paidCurrency == T.toUpper (T.strip expectedCurrency)) (Left "Datafast currency does not match the immutable order '
+                                   'currency")\n',
+                                   '',
+                                   'never-without-the-currency-check'),
+         'empty payment identifier allowed': ('(not (T.null paymentId) && T.length paymentId <= 256)',
+                                              '(T.length paymentId <= 256)',
+                                              'never-without-a-payment-identifier')},
+        {'a default in the place of a refusal': ('maybe (Left "Datafast response did not include the merchant transaction ID") (Right . T.strip) '
+                                                 '(sdfpsMerchantTransactionId status)',
+                                                 'maybe (Right expectedOrderId) (Right . T.strip) (sdfpsMerchantTransactionId status)'),
+         'a statement that returns': ('  unless (not (T.null paymentId) && T.length paymentId <= 256) (Left "Datafast payment ID is invalid")\n',
+                                      '  unless (not (T.null paymentId) && T.length paymentId <= 256) (Left "Datafast payment ID is invalid")\n  pure ()\n'),
+         'local unless': ('\nvalidateDatafastSuccessfulPayment\n  :: Text',
+                          '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nvalidateDatafastSuccessfulPayment\n  :: Text'),
+         'parser from another module': ('import TDF.Commerce.PaypalWebhook (isProviderReference, parseDatafastCents)',
+                                        'import TDF.Commerce.Other (isProviderReference, parseDatafastCents)'),
+         'when in the place of unless': ('  unless (paidCents == expectedCents)', '  when (paidCents == expectedCents)')}),
     # GENERIC-CASE-ROWS
 }
 

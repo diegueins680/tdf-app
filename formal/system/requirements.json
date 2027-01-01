@@ -30871,13 +30871,27 @@
       "title": "Decimal ICE scores for creative backlog ranking",
       "statement": "Parse impact, confidence and ease explicitly in base 10, including zero-padded values. Use their product for ranking and display.",
       "domain": "SYS",
-      "actors": ["Creative Director"],
-      "preconditions": ["A backlog idea has a matching ICE score line."],
-      "inputs": ["Markdown backlog"],
-      "state": { "ice": "Unscored or scored with three factors and a total" },
-      "allowedTransitions": ["Matched decimal factors to their product"],
-      "forbiddenTransitions": ["Infer a factor's radix from its prefix"],
-      "effects": ["Print the highest-ranked eligible experiments."],
+      "actors": [
+        "Creative Director"
+      ],
+      "preconditions": [
+        "A backlog idea has a matching ICE score line."
+      ],
+      "inputs": [
+        "Markdown backlog"
+      ],
+      "state": {
+        "ice": "Unscored or scored with three factors and a total"
+      },
+      "allowedTransitions": [
+        "Matched decimal factors to their product"
+      ],
+      "forbiddenTransitions": [
+        "Infer a factor's radix from its prefix"
+      ],
+      "effects": [
+        "Print the highest-ranked eligible experiments."
+      ],
       "authorization": "Local read access to the backlog.",
       "privacy": "The report stays on standard output.",
       "concurrency": "Each invocation reads one backlog snapshot.",
@@ -30889,8 +30903,12 @@
       "source": "agents/tdf-label-creative/TOOLS.md",
       "property": "Leading zeros do not change the value of any ICE factor.",
       "contract": "agents/tdf-label-creative/AGENTS.md",
-      "implementation": ["agents/tdf-label-creative/scripts/prioritize-backlog.js"],
-      "tests": ["agents/tdf-label-creative/scripts/prioritize-backlog.test.js"],
+      "implementation": [
+        "agents/tdf-label-creative/scripts/prioritize-backlog.js"
+      ],
+      "tests": [
+        "agents/tdf-label-creative/scripts/prioritize-backlog.test.js"
+      ],
       "formalModels": [],
       "verification": "node --test agents/tdf-label-creative/scripts/prioritize-backlog.test.js",
       "evidence": "The fixture scores 08 × 09 × 010 as 720 and checks each parseInt radix.",
@@ -92611,6 +92629,162 @@
           "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001:never-without-the-currency-check"
         ],
         "parent": "MKT-MERCH-PAYPAL-001"
+      }
+    },
+    {
+      "id": "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001",
+      "title": "validatePaypalSuccessfulCapture function (PayPal capture)",
+      "statement": "validatePaypalSuccessfulCapture in TDF.Server.ServiceStorefront accepts the capture read from PayPal for an order exactly when the answer carries a capture identifier, an amount, a currency, an internal order reference and a payee merchant; the amount parser accepts the amount; the trimmed capture identifier is not empty and has at most 128 characters; the parsed amount equals the expected amount; the currency check written in the source holds; the trimmed internal order reference equals the expected order; and the trimmed payee merchant equals the trimmed expected merchant. Otherwise it gives the refusal of the first of these steps that fails. So a capture of another amount, for another order or paid to another merchant is never accepted.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-PAYPAL-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Expected order reference, expected currency and expected merchant (any texts)",
+        "Expected amount in cents (Int, the whole range)",
+        "Capture read from PayPal: capture identifier, amount, currency, internal order reference and payee merchant, each absent or any text; its status, payer email and fee are not used",
+        "What parseDatafastCents answers for the amount: a refusal or any amount (an input, not read)",
+        "Whether the upper-case, trimmed captured currency equals the upper-case, trimmed expected currency (one open fact, not decided here)"
+      ],
+      "state": {
+        "boundary": "TDF.Server.ServiceStorefront.validatePaypalSuccessfulCapture; the call to PayPal, the reading of its answer into the record, the test of the capture status, the amount parser, the case conversion of the currencies, and the recording of the payment or of a reconciliation case are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Paid from a capture whose amount, currency, merchant or reference differ"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-PAYPAL-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-PAYPAL-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-PAYPAL-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/ServiceStorefront.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-paypal-capture-validation.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The function does not read the status of the capture. Every caller tests that the status is \"COMPLETED\" before calling it; that test is outside this contract.",
+        "The amount parser parseDatafastCents comes from an open import and is not read: the contract holds for whatever it answers. That a written amount such as \"25.00\" becomes 2500 is not proven here.",
+        "The currency check compares two case-converted texts. Equality of case-converted texts is not decided by the translator, so the check is one open fact: the contract proves that acceptance needs it, not what the conversion gives.",
+        "The parent names the store order; the same function checks the PayPal capture of every other checkout (services, courses, Domo quotes, event tickets, music purchases)."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "validatePaypalSuccessfulCapture(order, cents, currency, merchant, outcome) is Right () iff the five fields are present, the amount parses, 0 < |strip id| <= 128, parsed amount = cents, the currency check holds, strip custom_id = order and strip merchant = strip expected merchant; else the first refusal in the written order",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Server.ServiceStorefront.validatePaypalSuccessfulCapture; the call to PayPal, the reading of its answer into the record, the test of the capture status, the amount parser, the case conversion of the currencies, and the recording of the payment or of a reconciliation case are not part of this contract",
+        "obligations": [
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:decision",
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:never-without-a-capture-identifier",
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:never-an-unparsed-amount",
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:never-another-amount",
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:never-without-the-currency-check",
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:never-another-order",
+          "PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001:never-another-merchant"
+        ],
+        "parent": "MKT-MERCH-PAYPAL-001"
+      }
+    },
+    {
+      "id": "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001",
+      "title": "validateDatafastSuccessfulPayment function (Datafast payment)",
+      "statement": "validateDatafastSuccessfulPayment in TDF.Commerce.DatafastStatus accepts the payment read from Datafast for an order exactly when the answer carries an amount, a currency, a merchant transaction identifier and a payment identifier; the amount parser accepts the amount; the parsed amount equals the expected amount; the currency check written in the source holds; the trimmed merchant transaction identifier equals the expected order; and the trimmed payment identifier is not empty and has at most 256 characters. Otherwise it gives the refusal of the first of these steps that fails. So a payment of another amount or for another order is never accepted.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-DATAFAST-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Expected order reference and expected currency (any texts)",
+        "Expected amount in cents (Int, the whole range)",
+        "Payment read from Datafast: payment identifier, amount, currency and merchant transaction identifier, each absent or any text; its result code is not used",
+        "What parseDatafastCents answers for the amount: a refusal or any amount (an input, not read)",
+        "Whether the upper-case, trimmed paid currency equals the upper-case, trimmed expected currency (one open fact, not decided here)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DatafastStatus.validateDatafastSuccessfulPayment; the call to Datafast, the reading of its answer into the record, the test of the result code, the amount parser, the case conversion of the currencies, and the recording of the payment or of a reconciliation case are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Paid from a payment whose amount, currency, merchant or reference differ"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-DATAFAST-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-DATAFAST-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-DATAFAST-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DatafastStatus.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-datafast-payment-validation.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent forbids paying from a payment whose merchant differs. The record read from Datafast carries no merchant and this function compares none; the merchant is fixed by the credentials of the status request, which is outside this contract.",
+        "The function does not read the result code. Whether the code is a success is decided by isDatafastPaymentSuccess before this function is called; that test is outside this contract.",
+        "The amount parser parseDatafastCents is imported and not read: the contract holds for whatever it answers.",
+        "The currency check compares two case-converted texts. Equality of case-converted texts is not decided by the translator, so the check is one open fact: the contract proves that acceptance needs it, not what the conversion gives.",
+        "The parent names the store order; the same function checks the Datafast payment of the other checkouts that use it."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "validateDatafastSuccessfulPayment(order, cents, currency, status) is Right () iff the four fields are present, the amount parses, parsed amount = cents, the currency check holds, strip merchantTransactionId = order and 0 < |strip id| <= 256; else the first refusal in the written order",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DatafastStatus.validateDatafastSuccessfulPayment; the call to Datafast, the reading of its answer into the record, the test of the result code, the amount parser, the case conversion of the currencies, and the recording of the payment or of a reconciliation case are not part of this contract",
+        "obligations": [
+          "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001:decision",
+          "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001:never-an-unparsed-amount",
+          "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001:never-another-amount",
+          "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001:never-without-the-currency-check",
+          "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001:never-another-order",
+          "PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001:never-without-a-payment-identifier"
+        ],
+        "parent": "MKT-MERCH-DATAFAST-001"
       }
     }
   ]
