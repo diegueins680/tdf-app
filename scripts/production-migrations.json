@@ -1611,6 +1611,11 @@
       "id": "2026-12-22_general_projects",
       "path": "tdf-hq/sql/2026-12-22_general_projects.sql",
       "introducedBy": "c3188ad899e854e791bd2f36ba9aaefe65553c47"
+    },
+    {
+      "id": "2026-12-24_commerce_provider_authorization_code",
+      "path": "tdf-hq/sql/2026-12-24_commerce_provider_authorization_code.sql",
+      "introducedBy": "2505fcedc5b203f6b9e83c25dd40034cf1ebe85f"
     }
   ]
 }

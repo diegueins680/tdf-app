@@ -1,0 +1,19 @@
+{
+  "id": "caec6eb2b525d2e00595",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "A mislabelled state could tell a buyer a payment was approved or rejected when it was not.",
+  "justification": "The cases translate three states of the PaymentSession.state enum in tdf-hq/docs/openapi/api.yaml into the buyer-facing words Placetopay certification requires (Aprobada, Rechazada, Fallida; every other state reads Pendiente). The server remains the authority for the state; this is presentation of a closed API enum.",
+  "reviewed": true,
+  "reviewMethod": "source-and-contract-review",
+  "reviewBatch": "placetopay-certification-2026-12-14",
+  "evidence": {
+    "file": "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
+    "line": 35,
+    "kind": "switch-cases",
+    "name": "state",
+    "valueCount": 3
+  }
+}

@@ -5,7 +5,9 @@
 -- expectation, and money conversion is exact.
 module TDF.Commerce.ProviderAdapterBindingSpec (spec) where
 
-import           Data.Aeson (Value, object, toJSON, (.=))
+import           Data.Aeson (Value (..), object, toJSON, (.=))
+import qualified Data.Aeson.Key as Key
+import qualified Data.Aeson.KeyMap as KeyMap
 import           Data.Either (isLeft, isRight)
 import           Data.Int (Int64)
 import           Data.Scientific (scientific)
@@ -83,6 +85,11 @@ payPhone = either (error . show) id $ payPhoneAdapter PayPhoneConfig
 amountJson :: T.Text -> Int64 -> Value
 amountJson currency minor = object ["currency" .= currency, "total" .= scientific (fromIntegral minor) (-2)]
 
+adjustKey :: (Value -> Value) -> Key.Key -> KeyMap.KeyMap Value -> KeyMap.KeyMap Value
+adjustKey change key fields = case KeyMap.lookup key fields of
+  Just value -> KeyMap.insert key (change value) fields
+  Nothing -> fields
+
 placeToPayQuery :: T.Text -> Reported -> [T.Text] -> Value
 placeToPayQuery status reported transactionStatuses = object
   [ "requestId" .= (4711 :: Int64)
@@ -153,6 +160,32 @@ spec = describe "Provider adapter binding admission (PAY-ADAPTER-BINDING-001)" $
               (placeToPayQuery "REJECTED" reported ["REJECTED", "PENDING"])
         in (fmap adapterResultCertainty rejected === Right ProviderConfirmedNoCharge)
              .&&. (fmap adapterResultCertainty mixed === Right ProviderAmbiguous)
+
+  describe "PlaceToPay authorization code" $ do
+    let reported = Reported "TDF-ref" 1150 "USD" True
+        session statuses = placeToPayQuery "APPROVED" reported statuses
+        withCode code value = case value of
+          Object fields -> Object (adjustKey (codes code) "payment" fields)
+          other -> other
+        codes code value = case value of
+          Array payments -> Array (fmap (setCode code) payments)
+          other -> other
+        setCode code value = case value of
+          Object payment -> Object (KeyMap.insert "authorization" (String code) payment)
+          other -> other
+    it "reads the code of the one approved transaction, and nothing else" $ do
+      placeToPayApprovedAuthorization (withCode " 000123 " (session ["APPROVED"]))
+        `shouldBe` Just "000123"
+      placeToPayApprovedAuthorization (withCode "000123" (session ["REJECTED", "APPROVED"]))
+        `shouldBe` Just "000123"
+      placeToPayApprovedAuthorization (session ["APPROVED"]) `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode "" (session ["APPROVED"])) `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode "000123" (session ["REJECTED"])) `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode "000123" (session ["APPROVED", "APPROVED"]))
+        `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode (T.replicate 65 "9") (session ["APPROVED"]))
+        `shouldBe` Nothing
+      placeToPayApprovedAuthorization (toJSON ("not a session" :: T.Text)) `shouldBe` Nothing
 
   describe "hosted session fallback" $ do
     it "keeps every outstanding operation locked until a terminal, safe outcome" $ do

@@ -6804,22 +6804,69 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// PM-PROJECT-001: the general projects migration appends after the Batalla de Bandas migrations.
+// PAY-PLACETOPAY-CERT-001: the provider authorization code migration (buyer payment history) is the newest
+// append. It follows protected main's manifest, whose last entry is the general projects migration, and keeps
+// main's review unchanged as the one before it. Earlier assertions compare what precedes it.
+const PAYMENT_HISTORY_ENTRY = Object.freeze({
+  id: '2026-12-24_commerce_provider_authorization_code',
+  path: 'tdf-hq/sql/2026-12-24_commerce_provider_authorization_code.sql',
+  introducedBy: '2505fcedc5b203f6b9e83c25dd40034cf1ebe85f',
+});
+const PAYMENT_HISTORY_BATCH = 'placetopay-payment-history-20261230';
+function beforePaymentHistory(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), PAYMENT_HISTORY_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function paymentHistoryDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, PAYMENT_HISTORY_BATCH);
+  return tip;
+}
+
+test('the provider authorization code migration appends its reviewed SQL after protected main and keeps its review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was last synchronised.
+  const main = 'c9b5f5940b77ddd5615c67fa109c6ff43bf253c7';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(main, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, PAYMENT_HISTORY_ENTRY] });
+  assert.deepEqual(beforePaymentHistory(manifest), parent);
+  const entry = PAYMENT_HISTORY_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const current = paymentHistoryDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  // The history store is content-addressed, so a reference equal to the hash of the review recorded at main
+  // proves the earlier review is kept byte for byte.
+  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  assert.equal(recorded.id, current.id);
+  assert.deepEqual(recorded.previousDecision,
+    { $historyRef: objectHash((await integrationParent(main, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
+  assert.equal(current.previousDecision.reviewBatch, 'general-projects-20261227');
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+});
+
+// PM-PROJECT-001: the general projects migration precedes it, after the Batalla de Bandas migrations.
 const GENERAL_PROJECT_ENTRIES = [
   ['2026-12-22_general_projects', 'c3188ad899e854e791bd2f36ba9aaefe65553c47'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
-function beforeGeneralProjects(manifest) {
+function beforeGeneralProjects(current) {
+  const manifest = beforePaymentHistory(current);
   assert.deepEqual(manifest.migrations.slice(-GENERAL_PROJECT_ENTRIES.length), GENERAL_PROJECT_ENTRIES);
   return { ...manifest, migrations: manifest.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) };
 }
 function generalProjectsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = paymentHistoryDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'general-projects-20261227');
   return tip;
 }
 
-async function recordedBeforeGeneralProjects(tip) {
+async function recordedBeforeGeneralProjects(newest) {
+  // The newest recorded review is the payment history one; the general projects review is the stored one before it.
+  assert.equal(newest.reviewBatch, PAYMENT_HISTORY_BATCH);
+  const tip = await storedReview(newest.previousDecision);
   assert.equal(tip.reviewBatch, 'general-projects-20261227');
   const ref = tip.previousDecision.$historyRef;
   const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
@@ -6833,9 +6880,10 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   // Protected main when the branch was last synchronised.
   const base = 'e4349f3bbab0587bb5e7bd5e88043983a22de16b';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const newest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforePaymentHistory(newest);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...GENERAL_PROJECT_ENTRIES] });
-  assert.deepEqual(beforeGeneralProjects(manifest), parent);
+  assert.deepEqual(beforeGeneralProjects(newest), parent);
   for (const added of GENERAL_PROJECT_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
     assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
@@ -6845,7 +6893,9 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
   // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
-  const tip = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  const tip = await storedReview(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8'))
+    .decisions.find(isMigrationManifest).previousDecision);
+  assert.equal(tip.id, current.id);
   assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
   assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
 });

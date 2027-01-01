@@ -33422,22 +33422,25 @@
       }
     },
     {
-      "id": "caec6eb2b525d2e00595",
+      "id": "1a76365a8972551fc21c",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "A mislabelled state could tell a buyer a payment was approved or rejected when it was not.",
-      "justification": "The cases translate three states of the PaymentSession.state enum in tdf-hq/docs/openapi/api.yaml into the buyer-facing words Placetopay certification requires (Aprobada, Rechazada, Fallida; every other state reads Pendiente). The server remains the authority for the state; this is presentation of a closed API enum.",
+      "justification": "The same three cases as the reviewed decision it succeeds, moved unchanged from ProviderPaymentReturnPage.tsx into paymentSessionDisplay.ts so that the buyer's payment history and the return summary use one mapping: they translate three states of the PaymentSession.state enum in tdf-hq/docs/openapi/api.yaml into the buyer-facing words Placetopay certification requires (Aprobada, Rechazada, Fallida; every other state reads Pendiente). The server remains the authority for the state; this is presentation of a closed API enum.",
       "reviewed": true,
-      "reviewMethod": "source-and-contract-review",
-      "reviewBatch": "placetopay-certification-2026-12-14",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "placetopay-payment-history-20261230",
       "evidence": {
-        "file": "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
-        "line": 35,
+        "file": "tdf-hq-ui/src/utils/paymentSessionDisplay.ts",
+        "line": 6,
         "kind": "switch-cases",
         "name": "state",
         "valueCount": 3
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:ff0a4746a654b9521957fb46eb7d85f0b871b1aa4a8f44ec287c3d069c61172d"
       }
     },
     {
@@ -33989,20 +33992,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "2e8282194b5e666d4a58",
+      "id": "7016db812d7b7de918d3",
       "reviewed": true,
-      "justification": "Preserve the 316 reviewed migrations of protected main e4349f3bb (Batalla de Bandas merged) in order and every applied SQL byte; append, in date order, the original SQL of the general projects branch: 2026-12-22_general_projects (general projects). The earlier review is kept unchanged as previousDecision.",
+      "justification": "Preserve the 317 reviewed migrations of protected main c9b5f5940 (general projects merged) in order and every applied SQL byte, ending with 2026-12-22_general_projects; append after them 2026-12-24_commerce_provider_authorization_code (PAY-PLACETOPAY-CERT-001), which creates the table that keeps the provider authorization code of an approved payment for the buyer's payment history. It adds one table and changes no existing object. The earlier review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "general-projects-20261227",
+      "reviewBatch": "placetopay-payment-history-20261230",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 317
+        "valueCount": 318
       },
       "previousDecision": {
-        "$historyRef": "sha256:dc1824db9bc93a3b59ad7711b9cfea4033ee49a3acd6c07aec2145bb6079548e"
+        "$historyRef": "sha256:555823f5bd6a57ea0b9d616880035919ea3ca960eeb86aac43d91aad43cef7e5"
       }
     },
     {

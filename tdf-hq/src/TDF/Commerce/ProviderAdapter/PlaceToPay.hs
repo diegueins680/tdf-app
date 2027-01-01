@@ -10,20 +10,21 @@ module TDF.Commerce.ProviderAdapter.PlaceToPay
   , placeToPayReference
   , placeToPayBuyer
   , verifyPlaceToPayNotification
+  , placeToPayApprovedAuthorization
   ) where
 
 import           Control.Monad (unless, when)
 import           Crypto.Hash (Digest, SHA256, hash)
 import           Data.Aeson ((.:), (.:?), (.=), Value)
 import qualified Data.Aeson as A
-import           Data.Aeson.Types (Pair, Parser, parseEither)
+import           Data.Aeson.Types (Pair, Parser, parseEither, parseMaybe)
 import           Data.ByteArray (constEq, convert)
 import qualified Data.ByteArray.Encoding as BAE
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Base64 as B64
 import           Data.Int (Int64)
 import           Data.List (nub)
-import           Data.Maybe (fromMaybe)
+import           Data.Maybe (catMaybes, fromMaybe)
 import           Data.Scientific (Scientific)
 import           Data.Text (Text)
 import qualified Data.Text as T
@@ -320,6 +321,27 @@ validateTransaction expected = A.withObject "PlaceToPay payment transaction" $ \
       minor <- maybe (fail "PlaceToPay transaction amount precision is invalid") pure
         (decimalToMinor total)
       validateBindingParser expected reference minor currency
+
+-- | The authorization code of a session's one approved transaction, for the
+-- buyer's payment history. It is display evidence only: it takes no part in
+-- admitting a payment, which stays with the query parser. Nothing unless the
+-- answer names exactly one approved transaction with a short printable code.
+placeToPayApprovedAuthorization :: Value -> Maybe Text
+placeToPayApprovedAuthorization value = do
+  codes <- parseMaybe approvedCodes value
+  case codes of
+    [code] | not (T.null code), T.length code <= 64, T.all printable code -> Just code
+    _ -> Nothing
+  where
+    printable character = character > ' ' && character <= '~'
+    approvedCodes = A.withObject "PlaceToPay session" $ \object -> do
+      payments <- fromMaybe [] <$> object .:? "payment" :: Parser [Value]
+      catMaybes <$> mapM approvedCode payments
+    approvedCode = A.withObject "PlaceToPay transaction" $ \payment -> do
+      status <- parseStatus payment
+      if status /= "APPROVED" then pure Nothing else do
+        code <- payment .:? "authorization" :: Parser (Maybe Text)
+        pure (Just (maybe "" T.strip code))
 
 parseStatus :: A.Object -> Parser Text
 parseStatus object = do
