@@ -101,6 +101,13 @@ const providerResponse = (provider, operation, response) => {
   throw new Error(`${provider} ${operation} failed (${response.status})`);
 };
 
+export const secondaryLookupFailure = (provider, operation, response) => ({
+  provider,
+  operation,
+  failureClass: `http_${response.status}`,
+  retryAfter: response.headers?.get?.('retry-after') ?? null,
+});
+
 export async function optionalProviderResult(provider, operation) {
   try {
     return { value: await operation(), outage: null };
@@ -444,7 +451,10 @@ async function spotifyAlbums(artistId, spotifyToken) {
   const response = await queuedProviderFetch('spotify', `https://api.spotify.com/v1/artists/${encodeURIComponent(artistId)}/albums?include_groups=album,single&limit=50`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!response.ok) return [];
+  if (!response.ok) {
+    log('warn', 'external_provider_secondary_lookup_failed', secondaryLookupFailure('spotify', 'artist albums', response));
+    return [];
+  }
   return (await response.json()).items ?? [];
 }
 
@@ -508,6 +518,9 @@ async function researchDiscogs(name) {
   const selected = exactMatches[0];
   if (!selected?.resource_url) return null;
   const details = await discogsFetch(selected.resource_url, { headers });
+  if (!details.ok) {
+    log('warn', 'external_provider_secondary_lookup_failed', secondaryLookupFailure('discogs', 'artist details', details));
+  }
   return {
     candidate: details.ok ? await details.json() : selected,
     exactMatchCount: exactMatches.length,
