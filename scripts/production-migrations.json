@@ -1611,6 +1611,11 @@
       "id": "2026-12-22_general_projects",
       "path": "tdf-hq/sql/2026-12-22_general_projects.sql",
       "introducedBy": "c3188ad899e854e791bd2f36ba9aaefe65553c47"
+    },
+    {
+      "id": "2027-01-01_music_contest_open_call_fee",
+      "path": "tdf-hq/sql/2027-01-01_music_contest_open_call_fee.sql",
+      "introducedBy": "b381e3a12e171e6963f8ecf52d208a9262b94e1a"
     }
   ]
 }
