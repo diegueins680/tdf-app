@@ -1615,7 +1615,7 @@
     {
       "id": "2027-01-01_music_contest_open_call_fee",
       "path": "tdf-hq/sql/2027-01-01_music_contest_open_call_fee.sql",
-      "introducedBy": "b381e3a12e171e6963f8ecf52d208a9262b94e1a"
+      "introducedBy": "0f245b8a9e29eec88e72d6ff565b968ba1454ed5"
     }
   ]
 }

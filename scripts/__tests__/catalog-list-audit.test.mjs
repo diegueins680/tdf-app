@@ -6806,7 +6806,7 @@ function combinedContestsDecision(decisions) {
 
 // EVENT-OPEN-CALL-FEE-001: the open-call registration fee migration appends after the general projects migration.
 const OPEN_CALL_FEE_ENTRIES = [
-  ['2027-01-01_music_contest_open_call_fee', 'b381e3a12e171e6963f8ecf52d208a9262b94e1a'],
+  ['2027-01-01_music_contest_open_call_fee', '0f245b8a9e29eec88e72d6ff565b968ba1454ed5'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeOpenCallFee(manifest) {
   assert.deepEqual(manifest.migrations.slice(-OPEN_CALL_FEE_ENTRIES.length), OPEN_CALL_FEE_ENTRIES);
