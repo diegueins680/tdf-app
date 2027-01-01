@@ -61,10 +61,12 @@ const loopPollingScriptPath = path.resolve(testDir, '..', 'set-loop-github-polli
 
 // Fixture loops set their own disk reserve independently of the supervising loop.
 const inheritedReserve = process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
-delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
-test.after(() => {
-  if (inheritedReserve !== undefined) process.env.CONTINUOUS_LOOP_MIN_FREE_MB = inheritedReserve;
-});
+if (inheritedReserve !== undefined) {
+  delete process.env.CONTINUOUS_LOOP_MIN_FREE_MB;
+  test.after(() => {
+    process.env.CONTINUOUS_LOOP_MIN_FREE_MB = inheritedReserve;
+  });
+}
 
 test('expandTemplate substitutes known placeholders and leaves unknown ones intact', () => {
   const rendered = expandTemplate('idea={idea_file} missing={unknown}', {
@@ -1904,7 +1906,13 @@ test('a supervisor takes over a stale lock and releases it on exit', async () =>
       owner = (await fs.readFile(path.join(lockDir, 'pid'), 'utf8').catch(() => '')).trim();
     }
     assert.equal(owner, String(supervisor.pid));
-    await assert.rejects(() => fs.access(`${lockDir}.takeover`));
+    // The supervisor writes its PID first and removes the takeover guard just after.
+    let guardPresent = true;
+    for (let attempt = 0; attempt < 50 && guardPresent; attempt += 1) {
+      guardPresent = await fs.access(`${lockDir}.takeover`).then(() => true, () => false);
+      if (guardPresent) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.equal(guardPresent, false);
 
     supervisor.kill('SIGTERM');
     await exited;
@@ -2288,7 +2296,7 @@ test('the launchd installer can pin the tooling to a revision and passes the sta
     await execFileAsync('bash', [installerPath], {
       cwd: tempRoot,
       env: {
-        ...process.env,
+        // Inheriting the running loop's config would bypass the installer default.
         HOME: path.join(tempRoot, 'home'),
         PATH: `${binDir}:${process.env.PATH}`,
         CONTINUOUS_LOOP_WORKTREE: worktreeDir,
