@@ -56,6 +56,11 @@ function Workspace({ actor }: { actor: number }) {
             </SelectField></Form></details>
           <details><summary>Nueva tarea de proyecto o de canciones</summary><TaskForm project={p} save={body => void save(p,body)} /></details>
         </Stack>}
+        {view === 'Tablero por canción' && !p.tasks.length && <p>
+          {p.role === 'producer'
+            ? 'Crea la primera tarea en «Nueva tarea de proyecto o de canciones».'
+            : 'Aún no hay tareas visibles para ti. Si esperabas ver alguna, consulta con el equipo del proyecto.'}
+        </p>}
         {view === 'Tablero por canción' && [{ id: '', title: 'Tareas de proyecto' }, ...p.songs].map(s => {
           const tasks = p.tasks.filter(t => s.id ? t.songs.includes(s.id) : !t.songs.length);
           if (!tasks.length) return null;
