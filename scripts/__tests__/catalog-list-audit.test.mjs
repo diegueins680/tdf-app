@@ -6881,7 +6881,7 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   const parent = await integrationParent(base, file);
   const manifest = beforeOpenCallFee(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...GENERAL_PROJECT_ENTRIES] });
-  assert.deepEqual(beforeGeneralProjects(manifest), parent);
+  assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) }, parent);
   for (const added of GENERAL_PROJECT_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
     assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
