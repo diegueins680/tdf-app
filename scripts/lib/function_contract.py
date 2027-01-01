@@ -51,6 +51,46 @@ def declares(block):
     return False
 
 
+def separated(block):
+    """True when a semicolon of a top-level block may separate top-level declarations.
+
+    A semicolon inside a bracket belongs to what the bracket holds. Outside every bracket it is
+    accepted only on an indented line that is, from its start, nothing but case alternatives:
+    each part has a `->` outside every bracket with no `$`, `\\` or `=` before it. Such a part is
+    neither a declaration nor an expression, so it cannot be a declaration of the module or a
+    splice. Any other semicolon is taken for one that ends the declaration and starts another.
+    """
+    depth = 0
+    for line in block.split('\n'):
+        parts, start, opened = [], 0, depth
+        for index, character in enumerate(line):
+            if character in '([{':
+                depth += 1
+            elif character in ')]}':
+                depth -= 1
+            elif character == ';' and depth == 0:
+                parts.append(line[start:index])
+                start = index + 1
+        if not parts:
+            continue
+        if opened != 0 or not line[:1].isspace():
+            return True
+        for part in parts + [line[start:]]:
+            inner = 0
+            for index, character in enumerate(part):
+                if character in '([{':
+                    inner += 1
+                elif character in ')]}':
+                    inner -= 1
+                elif inner == 0 and part.startswith('->', index):
+                    if not part[:index].strip() or re.search(r'[$\\=]', part[:index]):
+                        return True
+                    break
+            else:
+                return True
+    return False
+
+
 def spliced(text):
     """True when the module, comments removed, may hold a declaration splice, a quotation or a quoted name.
 
@@ -62,15 +102,20 @@ def spliced(text):
     After the module header every top-level block must start with a declaration keyword or be a
     signature or a definition (see `declares`). Any other block is taken for a splice: one that
     starts with an expression keyword, with a qualified or a constructor name, or with a bracket.
+    A block with a semicolon that may end a declaration is taken for one too (see `separated`):
+    `import Generator; $(makeInstances)` is an import and a splice.
     """
-    bare = re.sub(r'"(?:[^"\\\n]|\\\s+\\|\\.)*"', '""', text)
-    bare = re.sub(r"(?<![A-Za-z0-9_'])'(?:[^'\\\n]|\\[^'\n]*)'", "' '", bare)
+    # One pass, so that a quote inside a character literal does not open a string: '"' = "&quot;".
+    bare = re.sub(r'"(?:[^"\\\n]|\\\s+\\|\\.)*"' r"|(?<![A-Za-z0-9_'])'(?:[^'\\\n]|\\[^'\n]*)'",
+                  lambda literal: '""' if literal.group().startswith('"') else "' '", text)
     if re.search(r"(?m)^\$|\[[A-Za-z_]*\||\|\]|(?<![A-Za-z0-9_'])'{1,2}(?:[A-Za-z_]|\[\]|\(\)|\(,)", bare):
         return True
     header = re.search(r'(?ms)^module\b.*?\bwhere\b', bare)
     for block in re.split(r'\n(?=\S)', bare[header.end():] if header else bare):
         if not block.strip():
             continue
+        if separated(block):
+            return True
         head = re.match(r"[a-z_][A-Za-z0-9_']*", block)
         if not head or head.group() in EXPRESSION_WORDS:
             return True
