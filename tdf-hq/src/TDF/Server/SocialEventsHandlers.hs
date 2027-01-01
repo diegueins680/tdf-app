@@ -5727,8 +5727,11 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             throwError err409 {errBody = "Refund requires one unambiguous verified payment provider"}
         -- A PayPhone order joins the canonical flow only while that flow is enabled.
         payPhoneRefunds <- liftIO TicketRefunds.payPhoneTicketRefundsEnabled
+        -- So does a Placetopay order, under its own switch.
+        placeToPayRefunds <- liftIO TicketRefunds.placeToPayTicketRefundsEnabled
         if providers `elem` [[Single "paypal"], [Single "bank_transfer"], [Single "cash"]]
-            || (payPhoneRefunds && providers == [Single "payphone"]) then do
+            || (payPhoneRefunds && providers == [Single "payphone"])
+            || (placeToPayRefunds && providers == [Single "placetopay"]) then do
             result <- liftIO $ try (runSqlPool
                 (TicketRefund.requestTicketRefundForOrder currentPartyId eventKey orderKey
                     refundRequestAmountCents refundRequestReason now) envPool)

@@ -5,11 +5,15 @@
 -- expectation, and money conversion is exact.
 module TDF.Commerce.ProviderAdapterBindingSpec (spec) where
 
-import           Data.Aeson (Value, object, toJSON, (.=))
+import           Data.Aeson (Value (..), object, toJSON, (.=))
+import qualified Data.Aeson.Key as Key
+import qualified Data.Aeson.KeyMap as KeyMap
+import qualified Data.ByteString as BS
 import           Data.Either (isLeft, isRight)
 import           Data.Int (Int64)
 import           Data.Scientific (scientific)
 import qualified Data.Text as T
+import           Data.Time (UTCTime)
 import           Test.Hspec
 import           Test.QuickCheck
 
@@ -83,6 +87,11 @@ payPhone = either (error . show) id $ payPhoneAdapter PayPhoneConfig
 amountJson :: T.Text -> Int64 -> Value
 amountJson currency minor = object ["currency" .= currency, "total" .= scientific (fromIntegral minor) (-2)]
 
+adjustKey :: (Value -> Value) -> Key.Key -> KeyMap.KeyMap Value -> KeyMap.KeyMap Value
+adjustKey change key fields = case KeyMap.lookup key fields of
+  Just value -> KeyMap.insert key (change value) fields
+  Nothing -> fields
+
 placeToPayQuery :: T.Text -> Reported -> [T.Text] -> Value
 placeToPayQuery status reported transactionStatuses = object
   [ "requestId" .= (4711 :: Int64)
@@ -153,6 +162,60 @@ spec = describe "Provider adapter binding admission (PAY-ADAPTER-BINDING-001)" $
               (placeToPayQuery "REJECTED" reported ["REJECTED", "PENDING"])
         in (fmap adapterResultCertainty rejected === Right ProviderConfirmedNoCharge)
              .&&. (fmap adapterResultCertainty mixed === Right ProviderAmbiguous)
+
+  describe "PlaceToPay reversal" $ do
+    let expected = ExpectedPayment "TDF-ref" 1150 "USD"
+        reported = Reported "TDF-ref" 1150 "USD" True
+        refundedFlag flag value = case value of
+          Object session -> Object (adjustKey (mapPayments flag) "payment" session)
+          other -> other
+        mapPayments flag value = case value of
+          Array payments -> Array (fmap (setRefunded flag) payments)
+          other -> other
+        setRefunded flag value = case value of
+          Object payment -> Object (KeyMap.insert "refunded" (Bool flag) payment)
+          other -> other
+        settled value = do
+          query <- adapterBuildSettledStatusQuery placeToPay context (locatorFor "4711" expected)
+          parseStatusResponse query value
+        context = AdapterContext (read "2026-12-24 16:00:00 UTC" :: UTCTime) (BS.replicate 32 7)
+    it "reads the approved transaction of a paid session and names it for a reverse" $ do
+      let result = settled (placeToPayQuery "APPROVED" reported ["APPROVED"])
+      fmap adapterResultState result `shouldBe` Right AdapterSucceeded
+      fmap adapterResultExternalId result `shouldBe` Right "99"
+      fmap adapterResultAmountMinor result `shouldBe` Right (Just 1150)
+    it "reads a refunded transaction as reversed, and nothing else" $ do
+      fmap adapterResultState (settled (refundedFlag True (placeToPayQuery "APPROVED" reported ["APPROVED"])))
+        `shouldBe` Right AdapterReversed
+      settled (placeToPayQuery "APPROVED" reported ["APPROVED", "APPROVED"]) `shouldSatisfy` isLeft
+      settled (placeToPayQuery "APPROVED" reported ["REJECTED"]) `shouldSatisfy` isLeft
+      settled (placeToPayQuery "PENDING" reported ["APPROVED"]) `shouldSatisfy` isLeft
+      settled (placeToPayQuery "APPROVED" (Reported "TDF-ref" 1151 "USD" False) ["APPROVED"])
+        `shouldSatisfy` isLeft
+    it "sends one whole-charge reverse for the transaction reference" $ do
+      let mutation amount = PaymentMutation (locatorFor "99" expected) amount (acNow context)
+          request = adapterBuildSameDayReverse placeToPay context (mutation 1150)
+      fmap arUrl request `shouldBe` Right "https://checkout-test.placetopay.ec/api/reverse"
+      fmap arOperation request `shouldBe` Right AdapterSameDayReverse
+      let internalReference body = case body of
+            Just (Object fields) -> KeyMap.lookup "internalReference" fields
+            _ -> Nothing
+      fmap (internalReference . arBody) request `shouldBe` Right (Just (Number 99))
+      fmap arUrl (adapterBuildSameDayReverse placeToPay context (mutation 500)) `shouldSatisfy` isLeft
+      fmap arUrl (adapterBuildSameDayReverse placeToPay context
+        (PaymentMutation (locatorFor "not-a-number" expected) 1150 (acNow context))) `shouldSatisfy` isLeft
+    it "confirms a reverse only on an approved answer" $ do
+      let parse = adapterParseResponse placeToPay AdapterSameDayReverse (locatorFor "99" expected)
+          answer status = object ["status" .= object ["status" .= (status :: T.Text)]]
+          withPayment status = object
+            [ "status" .= object ["status" .= ("APPROVED" :: T.Text)]
+            , "payment" .= object ["status" .= object ["status" .= (status :: T.Text)]] ]
+      fmap adapterResultState (parse (answer "APPROVED")) `shouldBe` Right AdapterReversed
+      fmap adapterResultState (parse (withPayment "APPROVED")) `shouldBe` Right AdapterReversed
+      parse (answer "REJECTED") `shouldSatisfy` isLeft
+      parse (answer "FAILED") `shouldSatisfy` isLeft
+      parse (withPayment "REJECTED") `shouldSatisfy` isLeft
+      parse (object []) `shouldSatisfy` isLeft
 
   describe "hosted session fallback" $ do
     it "keeps every outstanding operation locked until a terminal, safe outcome" $ do

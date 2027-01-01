@@ -3668,8 +3668,6 @@ main = hspec $ do
             parse (transaction 2 "Canceled" 100) `shouldSatisfy` isLeft
             parse (A.toJSON [transaction 3 "Approved" 12515, transaction 2 "Canceled" 12515])
               `shouldSatisfy` isLeft
-            isLeft (ProviderAdapter.adapterBuildSettledStatusQuery ptp adapterContext locator)
-              `shouldBe` True
 
         it "does not advertise PayPhone tokenization or post-settlement refunds" $ do
             let capabilities = ProviderCapabilities.providerCapabilities
