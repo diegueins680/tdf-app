@@ -21865,6 +21865,8 @@ GENERIC_CASES = {
                                          'again = applyPaymentEvent\n'
                                          '\n'
                                          'eventName :: CheckoutEvent -> Text'),
+         'table continued after a blank line': ('  _ -> invalidPaymentTransition lifecycle event\n',
+                                                '  _ -> invalidPaymentTransition lifecycle event\n\n    `seq` Right lifecycle\n'),
          'table without its fallback': ('  _ -> invalidPaymentTransition lifecycle event\n', '')}),
     'authcomposedaccess': (
         {'module access without coherent grants': ('  hasCoherentRoleGrants user && moduleTag `Set.member` auModules',

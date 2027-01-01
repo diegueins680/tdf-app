@@ -68,7 +68,9 @@ def build(m):
                '<> " using " <> T.pack (show event) )')
     if len(fallback) != 1 or ' '.join(fallback[0].split()) != REFUSAL or len(re.findall(r'(?m)^invalidPaymentTransition\b', text)) != 2:
         raise hs.Unsupported('invalidPaymentTransition must be one definition that refuses')
-    found = re.findall(r'(?m)^applyPaymentEvent lifecycle event = case \(paymentState lifecycle, event\) of\n((?:  [^\n]*\n)+)', text)
+    # The whole table, through blank lines to the next declaration: a line continuing the
+    # last alternative after a blank line is read with it and refused there.
+    found = re.findall(r'(?m)^applyPaymentEvent lifecycle event = case \(paymentState lifecycle, event\) of\n((?:(?:[ \t][^\n]*)?\n)*)', text)
     if len(found) != 1 or len(re.findall(r'(?m)^applyPaymentEvent\b', text)) != 2:
         raise hs.Unsupported('Expected one definition of applyPaymentEvent as a case on the state and the event')
     alternatives = [' '.join(part.split()) for part in re.split(r'(?m)^  (?=\S)', found[0]) if part.strip()]
