@@ -85,9 +85,11 @@ Closing social participation clears follows and requests in both directions.
   follow that starts or ends at a private profile is drawn, and counted as shared,
   only for a viewer with `open(viewer, that profile)`. The sharing switch of both
   ends still applies. Each item carries `private` and `followRequested`.
-- **Listener chart**: a private owner's shared chart is returned to the owner and to
-  viewers with `open(viewer, owner)`. A signed-out viewer reads the chart of a
-  public owner only.
+- **Listener chart**: the database function returns a private owner's shared chart
+  to the owner and to viewers with `open(viewer, owner)`; a signed-out viewer reads
+  the chart of a public owner only. The server reads another person's chart only
+  through the signed-out endpoint (`GET /music/listeners/{partyId}/top-songs`), so
+  today a private owner's chart is shown to the owner alone.
 - **Own state** (`GET /social/v2/me`): `private`, `privateAllowed` and up to 50
   `followRequests`, oldest first. Every relationship state, including those in
   `GET /social/v2/discover`, carries `followRequested`, `followRequestIncoming`,
@@ -145,6 +147,9 @@ contract.
 
 ## Not covered
 
+- A signed-in read of another person's listener chart. Until it exists, an approved
+  follower does not see a private owner's chart, although the database rule admits
+  them.
 - Push or email for the two notices. They reach the in-app inbox only.
 - The mobile screens were tested with Jest and not tried on a device.
 - The event-activity rule is wired in the server handler and has no automated test
