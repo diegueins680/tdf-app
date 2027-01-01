@@ -15,7 +15,6 @@ const calendarDay = (date: string) => day(date + 'T12:00:00-05:00');
 const lastDay = (iso: string) => day(new Date(Date.parse(iso) - 60_000).toISOString());
 const lines = (form: FormData, name: string) => textField(form, name).split(/\r?\n/).map(v => v.trim()).filter(Boolean);
 const usd = (minor: number) => 'USD ' + (minor / 100).toFixed(minor % 100 ? 2 : 0);
-const finalPayment = ['failed', 'expired', 'cancelled', 'refunded'];
 
 interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; entries?: Entry[]; identity?: FanIdentity | null; fans?: FanDesk | null; jury?: JuryDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
 
@@ -151,7 +150,8 @@ function Payment({ edition, eventId, fee, entry, id, busy, act }: { edition: str
     if (!token) { try { token = localStorage.getItem(`tdf:event-ticket-checkout:${eventId}:${orderId}`) ?? ''; } catch { /* allow manual key */ } }
     void act('open-receipt', { orderId, token }, 'Vinculamos tu comprobante.');
   }
-  const failed = finalPayment.includes(entry?.payment ?? '');
+  // The server decides whether the order reached a final state; a live one is never offered again.
+  const failed = !!entry?.orderId && !!entry.payment && entry.payment !== 'pending' && !entry.verified;
   return <div className="contest-panel">
     {entry?.orderId && !failed
       ? <p>Tu pago está en proceso. <Link to={`/eventos/${eventId}/orden/${entry.orderId}`}>Ver comprobante #{entry.orderId}</Link></p>
