@@ -16977,6 +16977,7 @@
         "scripts/audit-formal-methods.mjs"
       ],
       "tests": [
+        "Cases2.hs",
         "scripts/__tests__/formal-methods-audit.test.mjs"
       ],
       "formalModels": [],
@@ -30863,6 +30864,43 @@
       "conformance": {
         "classification": "PARTIAL",
         "reason": "Local tests pass; hosted gates remain pending."
+      }
+    },
+    {
+      "id": "SYS-CREATIVE-ICE-001",
+      "title": "Decimal ICE scores for creative backlog ranking",
+      "statement": "Parse impact, confidence and ease explicitly in base 10, including zero-padded values. Use their product for ranking and display.",
+      "domain": "SYS",
+      "actors": ["Creative Director"],
+      "preconditions": ["A backlog idea has a matching ICE score line."],
+      "inputs": ["Markdown backlog"],
+      "state": { "ice": "Unscored or scored with three factors and a total" },
+      "allowedTransitions": ["Matched decimal factors to their product"],
+      "forbiddenTransitions": ["Infer a factor's radix from its prefix"],
+      "effects": ["Print the highest-ranked eligible experiments."],
+      "authorization": "Local read access to the backlog.",
+      "privacy": "The report stays on standard output.",
+      "concurrency": "Each invocation reads one backlog snapshot.",
+      "idempotency": "Identical input produces identical scores.",
+      "failure": "An unmatched score leaves the idea unscored.",
+      "recovery": "Correct the score line and rerun the script.",
+      "observability": "The report shows the factors and their product.",
+      "authority": "Creative Director scoring workflow and the explicit radix requirement from the logical correctness audit.",
+      "source": "agents/tdf-label-creative/TOOLS.md",
+      "property": "Leading zeros do not change the value of any ICE factor.",
+      "contract": "agents/tdf-label-creative/AGENTS.md",
+      "implementation": ["agents/tdf-label-creative/scripts/prioritize-backlog.js"],
+      "tests": ["agents/tdf-label-creative/scripts/prioritize-backlog.test.js"],
+      "formalModels": [],
+      "verification": "node --test agents/tdf-label-creative/scripts/prioritize-backlog.test.js",
+      "evidence": "The fixture scores 08 × 09 × 010 as 720 and checks each parseInt radix.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "The regression test checks the radix and printed product for zero-padded factors.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The test covers decimal scoring. It does not exercise ranking ties."
       }
     },
     {
