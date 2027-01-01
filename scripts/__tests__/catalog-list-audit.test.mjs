@@ -6660,6 +6660,51 @@ function decisionBeforeOccupancy(decisions) {
   return occupancy.previousDecision;
 }
 
+// The expanded review history is a graph: about 1,100 objects that unfold to ten billion nodes once a
+// concurrent review shares the earlier decisions. assert.deepEqual walks the unfolded tree (twenty minutes
+// per comparison), so compare each pair of objects once. Same rule as assert.deepEqual for parsed JSON.
+const reviewGraphPairs = new WeakMap();
+function reviewGraphDifference(actual, expected, trail = '$') {
+  if (Object.is(actual, expected)) return null;
+  if (!actual || !expected || typeof actual !== 'object' || typeof expected !== 'object') return trail;
+  const proven = reviewGraphPairs.get(actual);
+  if (proven?.has(expected)) return null;
+  if (Array.isArray(actual) !== Array.isArray(expected)) return trail;
+  const keys = Object.keys(actual);
+  if (keys.length !== Object.keys(expected).length) return trail;
+  for (const key of keys) {
+    if (!Object.hasOwn(expected, key)) return `${trail}.${key}`;
+    const found = reviewGraphDifference(actual[key], expected[key], `${trail}.${key}`);
+    if (found) return found;
+  }
+  if (proven) proven.add(expected);
+  else reviewGraphPairs.set(actual, new WeakSet([expected]));
+  return null;
+}
+function assertSameReviewGraph(actual, expected) {
+  const difference = reviewGraphDifference(actual, expected);
+  assert.equal(difference, null, `Review graphs differ at ${difference}`);
+}
+
+test('the review graph comparison agrees with assert.deepEqual on parsed JSON and names the first difference', () => {
+  const shared = { id: 'a', evidence: { valueCount: 2, values: ['x', 'y'] } };
+  const graph = { previousDecision: shared, concurrentReviewHistory: [{ previousDecision: shared }] };
+  assertSameReviewGraph(graph, JSON.parse(JSON.stringify(graph)));
+  for (const [actual, expected, trail] of [
+    [{ a: 1 }, { a: '1' }, '$.a'],
+    [{ a: [1, 2] }, { a: [1, 2, 3] }, '$.a'],
+    [{ a: null }, { a: {} }, '$.a'],
+    [{ a: {} }, { a: [] }, '$.a'],
+    [{ a: 1 }, { b: 1 }, '$.a'],
+    [{ a: { b: [{ c: 1 }] } }, { a: { b: [{ c: 2 }] } }, '$.a.b.0.c'],
+    [graph, { ...graph, concurrentReviewHistory: [{ previousDecision: { ...shared, id: 'b' } }] }, '$.concurrentReviewHistory.0.previousDecision.id'],
+  ]) {
+    assert.equal(reviewGraphDifference(actual, expected), trail);
+    assert.throws(() => assert.deepEqual(actual, expected));
+    assert.throws(() => assertSameReviewGraph(actual, expected), /Review graphs differ at/);
+  }
+});
+
 test('school schedule occupancy appends its original SQL after the protected manifest and keeps its decision', async () => {
   const file = 'scripts/production-migrations.json';
   const main = '19837c52930c493bb39c18a41791327e61d4f900';
@@ -6673,7 +6718,7 @@ test('school schedule occupancy appends its original SQL after the protected man
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
   const prior = expandAtRevision(await integrationParent(main, DECISIONS_FILE), readObject);
-  assert.deepEqual(decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+  assertSameReviewGraph(decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
 });
 
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
@@ -6727,18 +6772,18 @@ test('the fifth combined batch appends its SQL after the fourth and preserves ev
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = combinedWorkspacesDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const batchReview = await reviewAt(batch);
   assert.equal(batchReview.reviewBatch, 'combined-workspaces-20261215');
-  assert.deepEqual(current.concurrentReviewHistory, [batchReview]);
-  assert.deepEqual(batchReview.previousDecision, await reviewAt(combinedOn));
+  assertSameReviewGraph(current.concurrentReviewHistory, [batchReview]);
+  assertSameReviewGraph(batchReview.previousDecision, await reviewAt(combinedOn));
   const reviews = [];
   for (const [name, head] of Object.entries(branches)) {
     const review = await reviewAt(head);
     assert.equal(review.reviewBatch, name);
     reviews.push(review);
   }
-  assert.deepEqual(batchReview.concurrentReviewHistory, reviews);
+  assertSameReviewGraph(batchReview.concurrentReviewHistory, reviews);
 });
 
 // Fourth combined batch of 2026-12-15: #890 and #892 are the newest appends. Protected main appended the
@@ -6990,32 +7035,6 @@ async function recordedBeforeArtistPhoto(recordedTip) {
   return stored;
 }
 
-// The expanded review history is a graph: about 1,100 objects that unfold to ten billion nodes once a
-// concurrent review shares the earlier decisions. assert.deepEqual walks the unfolded tree (twenty minutes
-// per comparison), so compare each pair of objects once. Same rule as assert.deepEqual for parsed JSON.
-const reviewGraphPairs = new WeakMap();
-function reviewGraphDifference(actual, expected, trail = '$') {
-  if (Object.is(actual, expected)) return null;
-  if (!actual || !expected || typeof actual !== 'object' || typeof expected !== 'object') return trail;
-  const proven = reviewGraphPairs.get(actual);
-  if (proven?.has(expected)) return null;
-  if (Array.isArray(actual) !== Array.isArray(expected)) return trail;
-  const keys = Object.keys(actual);
-  if (keys.length !== Object.keys(expected).length) return trail;
-  for (const key of keys) {
-    if (!Object.hasOwn(expected, key)) return `${trail}.${key}`;
-    const found = reviewGraphDifference(actual[key], expected[key], `${trail}.${key}`);
-    if (found) return found;
-  }
-  if (proven) proven.add(expected);
-  else reviewGraphPairs.set(actual, new WeakSet([expected]));
-  return null;
-}
-function assertSameReviewGraph(actual, expected) {
-  const difference = reviewGraphDifference(actual, expected);
-  assert.equal(difference, null, `Review graphs differ at ${difference}`);
-}
-
 test('the artist profile photo table appends its original SQL and keeps the complete protected manifest decision', async () => {
   const file = 'scripts/production-migrations.json';
   // Protected main when the gallery was last synchronised.
@@ -7164,7 +7183,7 @@ test('merch order payments append their original SQL after discount codes and ke
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = merchOrderPaymentsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, prior);
+  assertSameReviewGraph(current.previousDecision, prior);
 });
 
 // MKT-MERCH-DISCOUNT-001: the merch discount codes migration is the newest append, after brand storefronts. Earlier assertions compare what precedes it.
@@ -7202,7 +7221,7 @@ test('merch discount codes append their original SQL after brand storefronts and
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = merchDiscountCodesDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, prior);
+  assertSameReviewGraph(current.previousDecision, prior);
 });
 
 // MKT-BRAND-STORE-001: the brand storefronts migration (#980) is the newest append, after the artist social publication. Earlier assertions compare what precedes it.
@@ -7241,7 +7260,7 @@ test('brand storefronts append their original SQL after protected main and keep 
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = brandStorefrontsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, prior);
+  assertSameReviewGraph(current.previousDecision, prior);
 });
 
 // SOCIAL-STAFF-TOOLS-001: the artist social publication migration (#968) is the newest append,
@@ -7279,10 +7298,10 @@ test('the artist social publication appends its original SQL after protected mai
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = artistSocialPublicationDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(main));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(main));
   const branchReview = await reviewAt(branch);
   assert.equal(branchReview.reviewBatch, 'artist-social-posts-20261219');
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  assertSameReviewGraph(current.concurrentReviewHistory, [branchReview]);
 });
 
 test('the fourth combined batch appends its SQL after the event series and preserves every catalog review', async () => {
@@ -7312,22 +7331,22 @@ test('the fourth combined batch appends its SQL after the event series and prese
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = combinedContestsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const batchReview = await reviewAt(batch);
   assert.equal(batchReview.reviewBatch, 'combined-contests-20261215');
-  assert.deepEqual(current.concurrentReviewHistory, [batchReview]);
-  assert.deepEqual(batchReview.previousDecision, await reviewAt(jamBase));
+  assertSameReviewGraph(current.concurrentReviewHistory, [batchReview]);
+  assertSameReviewGraph(batchReview.previousDecision, await reviewAt(jamBase));
   const earlierReview = await reviewAt(earlierBatch);
   assert.equal(earlierReview.reviewBatch, 'combined-contests-20261215');
-  assert.deepEqual(batchReview.concurrentReviewHistory, [earlierReview]);
-  assert.deepEqual(earlierReview.previousDecision, await reviewAt(combinedOn));
+  assertSameReviewGraph(batchReview.concurrentReviewHistory, [earlierReview]);
+  assertSameReviewGraph(earlierReview.previousDecision, await reviewAt(combinedOn));
   const reviews = [];
   for (const [name, head] of Object.entries(branches)) {
     const review = await reviewAt(head);
     assert.equal(review.reviewBatch, name);
     reviews.push(review);
   }
-  assert.deepEqual(earlierReview.concurrentReviewHistory, reviews);
+  assertSameReviewGraph(earlierReview.concurrentReviewHistory, reviews);
 });
 
 // EVT-SERIES-001: the event series migration is the newest append, after the Jam event
@@ -7374,8 +7393,8 @@ test('the event series appends after protected main and keeps both manifest revi
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = eventSeriesIntegrationDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(main));
-  assert.deepEqual(current.concurrentReviewHistory, [await reviewAt(branch)]);
+  assertSameReviewGraph(current.previousDecision, await reviewAt(main));
+  assertSameReviewGraph(current.concurrentReviewHistory, [await reviewAt(branch)]);
 });
 
 test('the event series appends its original SQL and keeps the reviewed manifest', async () => {
@@ -7396,10 +7415,10 @@ test('the event series appends its original SQL and keeps the reviewed manifest'
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = eventSeriesDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const branchReview = await reviewAt(branch);
   assert.equal(branchReview.reviewBatch, EVENT_SERIES_BATCH);
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  assertSameReviewGraph(current.concurrentReviewHistory, [branchReview]);
 });
 
 // EVT-CREATE-ENTRY-001: the Jam event type migration is the newest append, after the
@@ -7438,10 +7457,10 @@ test('the Jam event type appends its original SQL and keeps both manifest review
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = jamEventTypeDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const branchReview = await reviewAt(branch);
   assert.equal(branchReview.reviewBatch, JAM_EVENT_TYPE_BATCH);
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  assertSameReviewGraph(current.concurrentReviewHistory, [branchReview]);
 });
 
 // Third combined batch of 2026-12-15: #745, #875 and the saved chat messages backend are the newest
@@ -7483,14 +7502,14 @@ test('the third combined batch appends its original SQL and preserves every cata
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = combinedEventsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const reviews = [];
   for (const [batch, head] of Object.entries(branches)) {
     const review = await reviewAt(head);
     assert.equal(review.reviewBatch, batch);
     reviews.push(review);
   }
-  assert.deepEqual(current.concurrentReviewHistory, reviews);
+  assertSameReviewGraph(current.concurrentReviewHistory, reviews);
 });
 
 // Second combined batch of 2026-12-15: four approved pull requests (#760, #837, #889 and #897) are the
@@ -7535,14 +7554,14 @@ test('the second combined batch appends its original SQL and preserves every cat
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = combinedFeaturesDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const reviews = [];
   for (const [batch, head] of Object.entries(branches)) {
     const review = await reviewAt(head);
     assert.equal(review.reviewBatch, batch);
     reviews.push(review);
   }
-  assert.deepEqual(current.concurrentReviewHistory, reviews);
+  assertSameReviewGraph(current.concurrentReviewHistory, reviews);
 });
 
 // Combined migrations of 2026-12-15: five approved pull requests (#896, #898, #902, #905 and
@@ -7590,14 +7609,14 @@ test('the combined migrations append their original SQL and preserve every catal
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = combinedMigrationsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  assertSameReviewGraph(current.previousDecision, await reviewAt(base));
   const reviews = [];
   for (const [batch, head] of Object.entries(branches)) {
     const review = await reviewAt(head);
     assert.equal(review.reviewBatch, batch);
     reviews.push(review);
   }
-  assert.deepEqual(current.concurrentReviewHistory, reviews);
+  assertSameReviewGraph(current.concurrentReviewHistory, reviews);
 });
 
 // COURSE-SIGNUP-STAFF-ALERT-001: the course notification types migration is the newest

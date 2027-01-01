@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/DomoQuotes.hs": "54da88fdabb8ad1160224d3b930dfa1d44cd656cf491e74cfb0dba35c353eef4"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-1",
+      "claim": "For DomoDraft, domoQuoteStateText gives \"draft\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-2",
+      "claim": "For DomoSent, domoQuoteStateText gives \"sent\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-3",
+      "claim": "For DomoViewed, domoQuoteStateText gives \"viewed\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-4",
+      "claim": "For DomoAccepted, domoQuoteStateText gives \"accepted\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-5",
+      "claim": "For DomoDepositDue, domoQuoteStateText gives \"deposit_due\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-6",
+      "claim": "For DomoDepositPaid, domoQuoteStateText gives \"deposit_paid\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-7",
+      "claim": "For DomoInProgress, domoQuoteStateText gives \"in_progress\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-8",
+      "claim": "For DomoBalanceDue, domoQuoteStateText gives \"balance_due\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-9",
+      "claim": "For DomoCompleted, domoQuoteStateText gives \"completed\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-10",
+      "claim": "For DomoCancelled, domoQuoteStateText gives \"cancelled\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "value-11",
+      "claim": "For DomoExpired, domoQuoteStateText gives \"expired\"."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-DOMO-QUOTES-DOMO-QUOTE-STATE-TEXT-FUNCTION-001",
+      "category": "source-derived-commercedomoquotesdomoquotestatetext-SMT",
+      "implementation": "TDF.Commerce.DomoQuotes.domoQuoteStateText",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The value ranges over the constructors of DomoQuoteState, read from its declaration in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of DomoQuoteState are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "distinct-texts",
+      "claim": "Different values give different texts."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
+      "reviewedAgainst": "81a5a6e26",
+      "currentSha256": "54da88fdabb8ad1160224d3b930dfa1d44cd656cf491e74cfb0dba35c353eef4",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

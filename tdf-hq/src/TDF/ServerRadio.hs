@@ -21,6 +21,9 @@ module TDF.ServerRadio
   , validateRadioImportSources
   , validateRadioImportLimit
   , validateRadioMetadataRefreshLimit
+  , radioMetadataRefreshCandidates
+  , radioMetadataRefreshBudgetSeconds
+  , fetchRadioStreamMetadata
   , resolveRadioNowPlayingFetchResult
   , parseIcyMetaIntHeader
   , validateRadioCatalogAccess
@@ -37,7 +40,7 @@ import           Data.Char              (GeneralCategory(Format, LineSeparator, 
                                          digitToInt, generalCategory, isAlphaNum, isAscii, isControl, isDigit,
                                          isHexDigit, isSpace)
 import           Data.Int               (Int64)
-import           Data.List              (find, findIndex)
+import           Data.List              (find, findIndex, sortOn)
 import qualified Data.Map.Strict        as Map
 import           Data.Maybe             (catMaybes, fromMaybe, isJust, isNothing)
 import qualified Data.ByteString        as BS
@@ -47,11 +50,12 @@ import           Data.Text              (Text)
 import qualified Data.Text              as T
 import qualified Data.Text.Encoding     as TE
 import           Data.Text.Encoding.Error (lenientDecode)
-import           Data.Time              (UTCTime, getCurrentTime)
+import           Data.Time              (NominalDiffTime, UTCTime, diffUTCTime, getCurrentTime)
+import           System.Timeout         (timeout)
 import           Text.Read              (readMaybe)
 import qualified Data.ByteString.Lazy   as BL
 import           Database.Persist       (Entity(..), PersistValue(PersistText), (=.), (==.), (+=.), (<-.),
-                                         SelectOpt(Asc, Desc), deleteBy, getBy, insert, repsert,
+                                         SelectOpt(Asc), deleteBy, getBy, insert, repsert,
                                          get, selectFirst, selectList, update, updateWhere)
 import           Database.Persist.Sql   (Single(..), SqlPersistT, fromSqlKey, rawSql, runSqlPool, toSqlKey)
 import           Servant                (NoContent(..), ServerError, ServerT, err400, err403, err500, err502, err503, errBody, throwError, (:<|>)(..))
@@ -791,6 +795,44 @@ validateRadioBatchLimit defaultLimit (Just rawLimit)
   | otherwise =
       Right rawLimit
 
+-- | The streams one refresh request works through, least recently checked
+-- first (never checked before any other). Every attempt stamps the stream, so
+-- repeated requests move through the whole catalog instead of retrying the
+-- same unreachable or unclassifiable streams.
+radioMetadataRefreshCandidates :: Bool -> Int -> [Entity RadioStream] -> [Entity RadioStream]
+radioMetadataRefreshCandidates onlyMissing cap =
+  take cap . sortOn checkedOrder . filter wanted
+  where
+    checkedOrder (Entity streamId stream) = (radioStreamLastCheckedAt stream, streamId)
+    wanted (Entity _ stream) =
+      not onlyMissing || isNothing (radioStreamName stream) || isNothing (radioStreamGenreId stream)
+
+-- | One refresh request starts no further fetch after this long, so it ends
+-- well inside a proxy's request limit however many streams are unreachable.
+radioMetadataRefreshBudgetSeconds :: NominalDiffTime
+radioMetadataRefreshBudgetSeconds = 40
+
+-- | Read the ICY name and genre of a stream from its response headers. A
+-- live stream's body never ends, so it is not read: the connection is closed
+-- as soon as the headers arrive. The whole fetch is bounded as well, because
+-- the response timeout alone does not cover a connection that never opens.
+fetchRadioStreamMetadata :: Manager -> Text -> IO (Either Text StreamMetadata)
+fetchRadioStreamMetadata manager url = do
+  result <- fixedFailure "radio_fetch_failed" $ timeout 8000000 $ do
+    req0 <- parseRequest (T.unpack url)
+    let req = (hardenRadioFetchRequest req0)
+          { requestHeaders = ("Icy-MetaData","1") : ("User-Agent","tdf-radio-metadata/1.0") : requestHeaders req0
+          , responseTimeout = responseTimeoutMicro 5000000
+          }
+    withResponse req manager (pure . responseHeaders)
+  pure $ case result of
+    Left failure -> Left failure
+    Right Nothing -> Left "radio_fetch_timed_out"
+    Right (Just hdrs) ->
+      let lookupTxt nameKey = TE.decodeUtf8With lenientDecode <$> lookupHeader nameKey hdrs
+      in validateRadioFetchedMetadata StreamMetadata
+           { smName = lookupTxt "icy-name", smGenre = lookupTxt "icy-genre" }
+
 resolveRadioNowPlayingFetchResult
   :: Either Text (Maybe Text)
   -> Either ServerError RadioNowPlayingResult
@@ -1116,36 +1158,41 @@ radioServer user =
       now <- liftIO getCurrentTime
       Env{..} <- ask
       rows <- liftIO $ flip runSqlPool envPool $
-        selectList [RadioStreamIsActive ==. True] [Desc RadioStreamUpdatedAt]
-      let candidates =
-            take cap $
-              if onlyMissing
-                then filter (\(Entity _ RadioStream{..}) -> isNothing radioStreamName || isNothing radioStreamGenreId) rows
-                else rows
-      manager <- pure sharedTlsManager
-      results <- forM candidates $ \(Entity sid stream) -> do
-        -- Stored URLs predate or bypass the current host rules; check again before fetching.
-        metaResult <- case validateRadioStreamUrl (radioStreamStreamUrl stream) of
-          Left _ -> pure (Left "radio_stream_url_rejected")
-          Right safeUrl -> liftIO $ fetchStreamMetadata manager safeUrl
-        case metaResult of
-          Left _ -> do
-            liftIO $ flip runSqlPool envPool $
-              update sid [RadioStreamLastCheckedAt =. Just now]
-            pure False
-          Right StreamMetadata{..} -> do
-            liftIO $ flip runSqlPool envPool $
-              do
-                resolution <- traverse resolveObservedGenre smGenre
-                forM_ resolution (recordGenreObservation now sid "icy-metadata")
-                update sid
-                  [ RadioStreamName =. (smName <|> radioStreamName stream)
-                  , RadioStreamGenreId =. maybe (radioStreamGenreId stream) ogrGenreId resolution
-                  , RadioStreamLastCheckedAt =. Just now
-                  , RadioStreamUpdatedAt =. now
-                  ]
-            pure True
-      let processed = length candidates
+        selectList [RadioStreamIsActive ==. True] []
+      let candidates = radioMetadataRefreshCandidates onlyMissing cap rows
+          manager = sharedTlsManager
+          refreshOne (Entity sid stream) = do
+            -- Stored URLs predate or bypass the current host rules; check again before fetching.
+            metaResult <- case validateRadioStreamUrl (radioStreamStreamUrl stream) of
+              Left _ -> pure (Left "radio_stream_url_rejected")
+              Right safeUrl -> fetchRadioStreamMetadata manager safeUrl
+            case metaResult of
+              Left _ -> do
+                flip runSqlPool envPool $
+                  update sid [RadioStreamLastCheckedAt =. Just now]
+                pure False
+              Right StreamMetadata{..} -> do
+                flip runSqlPool envPool $ do
+                  resolution <- traverse resolveObservedGenre smGenre
+                  forM_ resolution (recordGenreObservation now sid "icy-metadata")
+                  update sid
+                    [ RadioStreamName =. (smName <|> radioStreamName stream)
+                    , RadioStreamGenreId =. maybe (radioStreamGenreId stream) ogrGenreId resolution
+                    , RadioStreamLastCheckedAt =. Just now
+                    , RadioStreamUpdatedAt =. now
+                    ]
+                pure True
+          -- Streams left over when the budget runs out come first in the next request.
+          refreshWithinBudget done [] = pure (reverse done)
+          refreshWithinBudget done (candidate : rest) = do
+            elapsed <- (`diffUTCTime` now) <$> getCurrentTime
+            if elapsed >= radioMetadataRefreshBudgetSeconds
+              then pure (reverse done)
+              else do
+                outcome <- refreshOne candidate
+                refreshWithinBudget (outcome : done) rest
+      results <- liftIO (refreshWithinBudget [] candidates)
+      let processed = length results
           updated = length (filter id results)
           failed = processed - updated
       pure RadioMetadataRefreshResult
@@ -1447,25 +1494,6 @@ radioServer user =
       let noProto = fromMaybe url (T.stripPrefix "https://" url <|> T.stripPrefix "http://" url)
           host = T.takeWhile (/= '/') noProto
       in if T.null host then "Radio" else host
-
-    fetchStreamMetadata :: Manager -> Text -> IO (Either Text StreamMetadata)
-    fetchStreamMetadata manager url = do
-      result <- fixedFailure "radio_fetch_failed" $ do
-        req0 <- parseRequest (T.unpack url)
-        let req = (hardenRadioFetchRequest req0)
-              { requestHeaders = ("Icy-MetaData","1") : ("User-Agent","tdf-radio-metadata/1.0") : requestHeaders req0
-              , responseTimeout = responseTimeoutMicro 5000000
-              }
-        httpLbs req manager
-      pure $ case result of
-        Left failure -> Left failure
-        Right resp ->
-          let hdrs = responseHeaders resp
-              lookupTxt nameKey = fmap (TE.decodeUtf8With lenientDecode) (lookupHeader nameKey hdrs)
-              metaName = lookupTxt "icy-name"
-              metaGenre = lookupTxt "icy-genre"
-              metadata = StreamMetadata { smName = metaName, smGenre = metaGenre }
-          in validateRadioFetchedMetadata metadata
 
     fetchNowPlaying :: Manager -> Text -> IO (Either Text (Maybe Text))
     fetchNowPlaying manager url = do

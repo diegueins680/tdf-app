@@ -431,7 +431,7 @@ function EventActions({
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-start' }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <UserSelector
-                  field={{ label: 'Persona a invitar', helperText: 'Busca por nombre o @username.' }}
+                  field={{ label: 'Persona a invitar', helperText: 'Busca por nombre.' }}
                   value={inviteDraft.party}
                   onChange={(party) => setInviteDraft({ ...inviteDraft, party })}
                   search={{ context: 'event_invitation', excludedPartyIds: [Number(sessionPartyId)] }}

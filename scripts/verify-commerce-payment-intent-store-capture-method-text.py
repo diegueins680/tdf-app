@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Source-derived contract of captureMethodText in TDF.Commerce.PaymentIntentStore.
+
+The value ranges over the constructors of CaptureMethod, read from its
+declaration in the same module. An unrecognized shape fails closed. What
+callers do with the result are outside this contract.
+"""
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
+import function_contract as fc  # noqa: E402
+
+CONTRACT = 'formal/system/commerce-payment-intent-store-capture-method-text-function.json'
+SCRIPT = 'scripts/verify-commerce-payment-intent-store-capture-method-text.py'
+SOURCE = 'tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs'
+MUTATIONS = (
+    ('changed-value-1',
+     'captureMethodText CaptureAutomatic = "automatic"\ncaptureMethodText CaptureManual = "manual"',
+     'captureMethodText CaptureAutomatic = "automaticx"\ncaptureMethodText CaptureManual = "manual"', 'value-1'),
+    ('changed-value-2',
+     'captureMethodText CaptureAutomatic = "automatic"\ncaptureMethodText CaptureManual = "manual"',
+     'captureMethodText CaptureAutomatic = "automatic"\ncaptureMethodText CaptureManual = "manualx"', 'value-2'),
+)
+
+
+def build(m):
+    """Negated claims and witnesses. The right-hand sides restate the contract, not the source."""
+    import z3
+    value = m.variable('value', 'CaptureMethod')
+    found = m.call('captureMethodText', value)
+    other = m.variable('other', 'CaptureMethod')
+    other_found = m.call('captureMethodText', other)
+    claims = {
+        'value-1': z3.And(z3.Or(value.term == m.constructor('CaptureAutomatic')), z3.Not(found.term == z3.StringVal('automatic'))),
+        'value-2': z3.And(z3.Or(value.term == m.constructor('CaptureManual')), z3.Not(found.term == z3.StringVal('manual'))),
+        'distinct-texts': z3.And(value.term != other.term, fc.hs.identical(found, other_found)),
+    }
+    witnesses = {
+        'capture-automatic': z3.And(value.term == m.constructor('CaptureAutomatic'), found.term == z3.StringVal('automatic')),
+        'capture-manual': z3.And(value.term == m.constructor('CaptureManual'), found.term == z3.StringVal('manual')),
+    }
+    return claims, witnesses
+
+
+GENERATE = fc.problems(build, MUTATIONS)
+
+
+def problems(sources):
+    return GENERATE(sources[SOURCE])
+
+
+if __name__ == '__main__':
+    sys.exit(fc.main(__doc__, CONTRACT, SCRIPT, 'ALL', problems))
