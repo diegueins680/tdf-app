@@ -181,8 +181,12 @@ def build(m):
 
     accepted = z3.Not(z3.Or(*refused))
     subtotal, discount, tax, shipping, cost, rate = (scope[name].term for name, _ in PARAMETERS)
+    NAMES = ('merchProductSubtotalMinor', 'merchDiscountMinor', 'merchTaxMinor', 'merchShippingMinor', 'merchProcessorFeeMinor',
+             'merchCommissionBps', 'merchCommissionMinor', 'merchSellerNetMinor', 'merchTotalMinor')
+    if [name for name, _ in declared] != list(NAMES):
+        raise hs.Unsupported('The fields of the record are not the ones the claims name')
     (kept_subtotal, kept_discount, kept_tax, kept_shipping, kept_cost, kept_rate,
-     commission, seller, total) = (exact[name] for name, _ in declared)
+     commission, seller, total) = (exact[name] for name in NAMES)
     claims = {
         'every-amount-fits-64-bits': z3.And(accepted, z3.Or(*[z3.Or(exact[name] < -2**63, exact[name] > 2**63 - 1) for name, _ in declared])),
         'never-priced-outside-the-limits': z3.And(accepted, z3.Not(z3.And(

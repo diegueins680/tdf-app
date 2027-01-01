@@ -203,7 +203,10 @@ def build(m):
     price, tax_rate, deposit_rate = (scope[name].term for name in ('priceMinor', 'taxBps', 'depositBps'))
     full = hs.lower('paymentMode == CourseFullPayment', scope).term
     by_deposit = hs.lower('paymentMode == CourseDeposit', scope).term
-    subtotal, tax, total, due, balance = (exact[name] for name, _ in declared)
+    NAMES = ('cpbSubtotalMinor', 'cpbTaxMinor', 'cpbTotalMinor', 'cpbDueNowMinor', 'cpbBalanceMinor')
+    if [name for name, _ in declared] != list(NAMES):
+        raise hs.Unsupported('The fields of the record are not the ones the claims name')
+    subtotal, tax, total, due, balance = (exact[name] for name in NAMES)
     deposit, raised = outcome
     claims = {
         'every-amount-fits-64-bits': z3.And(accepted, z3.Or(*[z3.Or(exact[name] < -2**63, exact[name] > 2**63 - 1) for name, _ in declared])),

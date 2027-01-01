@@ -48,8 +48,11 @@ def build(m):
     m.kind('ModuleAccess')
 
     def body(name, signature, arguments):
-        """The whole definition of `name`, on one line, after its head; anything else stops the suite."""
-        blocks = re.findall(r'(?m)^' + name + r' :: ([^\n]+)\n([^\n]+(?:\n[^\n]+)*)', text)
+        """The whole definition of `name`, on one line, after its head; anything else stops the suite.
+
+        The definition runs to the next line that starts a declaration, through blank lines.
+        """
+        blocks = re.findall(r'(?m)^' + name + r' :: ([^\n]+)\n(\S[^\n]*(?:\n(?:[ \t][^\n]*)?)*)', text)
         if len(blocks) != 1 or len(re.findall(r'(?m)^' + name + r"\b(?!')", text)) != 2:
             raise hs.Unsupported('Expected one complete definition of ' + name)
         written, definition = blocks[0]

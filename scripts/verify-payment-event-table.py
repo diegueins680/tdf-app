@@ -62,8 +62,11 @@ def build(m):
     if 'applyPaymentEvent' in header or len(re.findall(r'\bapplyPaymentEvent\b', text)) != 3 \
             or len(re.findall(r'(?m)^  \| otherwise = applyPaymentEvent lifecycle event$', text)) != 1:
         raise hs.Unsupported('applyPaymentEvent must be private and called once, by transitionPayment')
-    fallback = re.findall(r'(?m)^invalidPaymentTransition lifecycle event =\n  Left\n', text)
-    if len(fallback) != 1 or len(re.findall(r'(?m)^invalidPaymentTransition\b', text)) != 2:
+    # The whole fallback, to the next declaration, is the refusal written here and nothing more.
+    fallback = re.findall(r'(?m)^invalidPaymentTransition lifecycle event =\n((?:(?:[ \t][^\n]*)?\n)*)', text)
+    REFUSAL = ('Left ( "Invalid payment transition from " <> T.pack (show (paymentState lifecycle)) '
+               '<> " using " <> T.pack (show event) )')
+    if len(fallback) != 1 or ' '.join(fallback[0].split()) != REFUSAL or len(re.findall(r'(?m)^invalidPaymentTransition\b', text)) != 2:
         raise hs.Unsupported('invalidPaymentTransition must be one definition that refuses')
     found = re.findall(r'(?m)^applyPaymentEvent lifecycle event = case \(paymentState lifecycle, event\) of\n((?:  [^\n]*\n)+)', text)
     if len(found) != 1 or len(re.findall(r'(?m)^applyPaymentEvent\b', text)) != 2:

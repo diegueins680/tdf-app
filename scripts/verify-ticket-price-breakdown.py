@@ -182,7 +182,11 @@ def build(m):
     included = scope['taxIncluded'].term
     unit, quantity, discount = (scope[name].term for name in ('unitPrice', 'quantity', 'discount'))
     buyer_rate, organizer_rate, tax_rate = (scope[name].term for name in ('buyerFeeBps', 'organizerFeeBps', 'taxBps'))
-    gross, given, net, buyer, organizer, tax, total, payable, platform = (exact[name] for name, _ in declared)
+    NAMES = ('tpbGrossFaceValueMinor', 'tpbDiscountMinor', 'tpbNetFaceValueMinor', 'tpbBuyerFeeMinor', 'tpbOrganizerFeeMinor',
+             'tpbTaxMinor', 'tpbCheckoutTotalMinor', 'tpbOrganizerPayableMinor', 'tpbPlatformFeeMinor')
+    if [name for name, _ in declared] != list(NAMES):
+        raise hs.Unsupported('The fields of the record are not the ones the claims name')
+    gross, given, net, buyer, organizer, tax, total, payable, platform = (exact[name] for name in NAMES)
     rate = lambda value: z3.And(value >= 0, value <= 10000)
     # Nearest whole unit, a half rounded up: 10000 * part is within half a unit of amount * rate.
     rounded = lambda part, amount, basis: z3.And(10000 * part <= amount * basis + 5000, 10000 * part > amount * basis - 5000)
