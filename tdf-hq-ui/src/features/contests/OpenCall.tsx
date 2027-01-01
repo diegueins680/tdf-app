@@ -5,7 +5,7 @@ import FanBoard from './FanBoard';
 import FanIdentityPanel from './FanIdentityPanel';
 import JuryPanel, { ContestResultView } from './Jury';
 import { InviteManager, JuryInvitation, PublicJury } from './JuryInvitations';
-import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type OpenCallDesk, type FanIdentity, type FanDesk, type JuryDesk } from './contest';
+import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type Entry, type OpenCallDesk, type FanIdentity, type FanDesk, type JuryDesk } from './contest';
 
 const phaseTitle = { draft: 'Convocatoria en preparación', upcoming: 'La convocatoria abre pronto', registration: 'Convocatoria abierta',
   admission: 'Preselección en curso', voting: 'Competencia de fans', closed: 'Competencia cerrada' };
@@ -14,10 +14,12 @@ const calendarDay = (date: string) => day(date + 'T12:00:00-05:00');
 // Deadlines are stored as the first instant that no longer counts.
 const lastDay = (iso: string) => day(new Date(Date.parse(iso) - 60_000).toISOString());
 const lines = (form: FormData, name: string) => textField(form, name).split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+const usd = (minor: number) => 'USD ' + (minor / 100).toFixed(minor % 100 ? 2 : 0);
+const finalPayment = ['failed', 'expired', 'cancelled', 'refunded'];
 
-interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; identity?: FanIdentity | null; fans?: FanDesk | null; jury?: JuryDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
+interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; entries?: Entry[]; identity?: FanIdentity | null; fans?: FanDesk | null; jury?: JuryDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
 
-export default function OpenCall({ edition, contest, desk, identity, fans, jury, deskError, signedIn, refresh }: Props) {
+export default function OpenCall({ edition, contest, desk, entries = [], identity, fans, jury, deskError, signedIn, refresh }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
@@ -36,14 +38,17 @@ export default function OpenCall({ edition, contest, desk, identity, fans, jury,
   const mine = desk?.applications.find(a => a.mine);
   const active = mine && !mine.withdrawn ? mine : undefined;
   const login = '/login?redirect=' + encodeURIComponent('/concursos/' + edition);
+  const fee = contest.feeMinor;
+  const payment = (id: number) => entries.find(e => e.id === id);
+  const paid = (id: number) => fee === 0 || !!payment(id)?.verified;
 
   // Prize and dates are announced with the approved terms, not before.
   if (contest.phase === 'draft' && !desk?.staff) return <section><h2>{phaseTitle.draft}</h2><p>Pronto publicaremos las bases y las fechas.</p></section>;
   return <>
     <section><h2>{phaseTitle[contest.phase]}</h2>
-      <p>Postula gratis con una canción original, de cualquier género. La banda ganadora graba una sesión en vivo en los estudios de TDF Records.</p>
+      <p>{fee > 0 ? `Postula con una canción original, de cualquier género. La inscripción cuesta ${usd(fee)} por banda, sin importar cuántos integrantes tenga.` : 'Postula gratis con una canción original, de cualquier género.'} La banda ganadora graba una sesión en vivo en los estudios de TDF Records.</p>
       <ol className="contest-steps">
-        <li><strong>Postulación:</strong> hasta el {lastDay(contest.registrationEnds)}, 23:59.</li>
+        <li><strong>Postulación:</strong> hasta el {lastDay(contest.registrationEnds)}, 23:59.{fee > 0 && ' La postulación entra a revisión cuando se confirma el pago, que también cierra en ese plazo. La inscripción no se reembolsa.'}</li>
         <li><strong>Finalistas:</strong> TDF elige hasta {call.finalistLimit} por originalidad, interpretación y viabilidad de la sesión.</li>
         <li><strong>Competencia de fans:</strong> del {day(contest.opens)} al {lastDay(contest.closes)}. Suman las personas en tu club de fans y sus reacciones y comentarios en TDF. Un jurado completa el puntaje.</li>
         <li><strong>Anuncio:</strong> {calendarDay(call.announcement)}.</li>
@@ -59,11 +64,13 @@ export default function OpenCall({ edition, contest, desk, identity, fans, jury,
     {signedIn && <section>
       {deskError && <p role="alert">No se pudo cargar tu postulación. <button onClick={() => void refresh()}>Reintentar</button></p>}
       {active && <><h2>Tu postulación</h2>
-        <p><strong>{active.song}</strong> · Recibida. Folio #{active.id}</p>
-        <Player entry={active} /></>}
+        <p><strong>{active.song}</strong> · Recibida. Folio #{active.id}{paid(active.id) ? (fee > 0 ? ' · Inscripción pagada' : '') : ' · Falta pagar la inscripción'}</p>
+        <Player entry={active} />
+        {fee > 0 && !paid(active.id) && contest.phase === 'registration' && contest.eventId &&
+          <Payment edition={edition} eventId={contest.eventId} fee={fee} entry={payment(active.id)} id={active.id} busy={busy} act={act} />}</>}
       {desk && contest.phase === 'registration' && (active
         ? <><details><summary>Editar postulación</summary><ApplicationForm key={active.updatedAt} edition={edition} contest={contest} current={active} busy={busy} perform={perform} /></details>
-          <details><summary>Retirar postulación</summary><p>Puedes volver a postular antes del cierre.</p>
+          <details><summary>Retirar postulación</summary><p>Puedes volver a postular antes del cierre.{fee > 0 && ' La inscripción pagada no se reembolsa y sigue valiendo si vuelves a postular.'}</p>
             <button disabled={busy} onClick={() => void act('open-withdraw', {}, 'Retiraste tu postulación.')}>Confirmar retiro</button></details></>
         : <><h2>Postula tu proyecto</h2><ApplicationForm edition={edition} contest={contest} current={mine} busy={busy} perform={perform} /></>)}
     </section>}
@@ -74,7 +81,7 @@ export default function OpenCall({ edition, contest, desk, identity, fans, jury,
     {desk?.staff && jury && !jury.announced && <InviteManager edition={edition} jury={jury} busy={busy} perform={perform} act={act} />}
     {jury && (jury.juror || desk?.staff) && <JuryPanel jury={jury} result={call.result} staff={!!desk?.staff} director={!!desk?.director} busy={busy} act={act} />}
     {signedIn && contest.phase !== 'closed' && <FanIdentityPanel edition={edition} identity={identity} refresh={refresh} />}
-    {desk?.staff && <Review contest={contest} desk={desk} busy={busy} act={act} />}
+    {desk?.staff && <Review contest={contest} desk={desk} paid={paid} busy={busy} act={act} />}
   </>;
 }
 
@@ -108,7 +115,7 @@ function ApplicationForm({ edition, contest, current, busy, perform }: { edition
         links: lines(form, 'links'), lineup: lines(form, 'lineup'), minors, guardian: minors && form.has('guardian'),
         adult: form.has('adult'), original: form.has('original'), available: form.has('available'), travel: form.has('travel'),
         accepted: form.has('accepted'), terms: contest.terms });
-    }, 'Recibimos tu postulación. Puedes editarla hasta el cierre.');
+    }, contest.feeMinor > 0 && !current ? `Recibimos tu postulación. Paga la inscripción de ${usd(contest.feeMinor)} para que entre a revisión.` : 'Recibimos tu postulación. Puedes editarla hasta el cierre.');
   }
   return <form onSubmit={submit}>
     {!current && <p>Necesitas un perfil de artista. <Link to="/artista/crear">Crear mi perfil</Link></p>}
@@ -134,11 +141,35 @@ function ApplicationForm({ edition, contest, current, busy, perform }: { edition
   </form>;
 }
 
-function Review({ contest, desk, busy, act }: { contest: Contest; desk: OpenCallDesk; busy: boolean;
+function Payment({ edition, eventId, fee, entry, id, busy, act }: { edition: string; eventId: number; fee: number; entry?: Entry; id: number; busy: boolean;
+  act: (action: string, body: Record<string, unknown>, success: string) => Promise<void> }) {
+  function bind(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const orderId = Number(form.get('orderId'));
+    let token = textField(form, 'token');
+    if (!token) { try { token = localStorage.getItem(`tdf:event-ticket-checkout:${eventId}:${orderId}`) ?? ''; } catch { /* allow manual key */ } }
+    void act('open-receipt', { orderId, token }, 'Vinculamos tu comprobante.');
+  }
+  const failed = finalPayment.includes(entry?.payment ?? '');
+  return <div className="contest-panel">
+    {entry?.orderId && !failed
+      ? <p>Tu pago está en proceso. <Link to={`/eventos/${eventId}/orden/${entry.orderId}`}>Ver comprobante #{entry.orderId}</Link></p>
+      : !entry?.orderId && <Link className="contest-primary" to={`/eventos/${eventId}/entradas?concurso=${encodeURIComponent(edition)}&candidatura=${id}`}>Pagar inscripción · {usd(fee)}</Link>}
+    {failed && <p>El pago anterior no se completó. <button disabled={busy} onClick={() => void act('open-renew', {}, 'Puedes pagar otra vez.')}>Intentar otro pago</button></p>}
+    <details><summary>¿Pagaste desde otro dispositivo?</summary><form onSubmit={bind}>
+      <label>Número de orden<input name="orderId" type="number" min="1" required /></label>
+      <label>Clave de consulta (si compraste en otro dispositivo)<input name="token" type="password" autoComplete="off" /></label>
+      <button disabled={busy}>Vincular comprobante</button></form></details>
+  </div>;
+}
+
+function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: OpenCallDesk; paid: (id: number) => boolean; busy: boolean;
   act: (action: string, body: Record<string, unknown>, success: string) => Promise<void> }) {
   const [terms, setTerms] = useState(desk.draftTerms ?? '');
   const active = desk.applications.filter(a => !a.withdrawn);
   const saved = terms.trim() === desk.draftTerms;
+  const [tier, setTier] = useState(contest.tierId ? String(contest.tierId) : '');
   return <section className="contest-panel"><h2>Equipo de TDF</h2>
     {contest.phase === 'draft' && <form onSubmit={e => { e.preventDefault(); void act('open-save', { terms }, 'Borrador guardado.'); }}>
       <label>Bases del concurso<textarea value={terms} onChange={e => setTerms(e.target.value)} rows={14} minLength={40} required /></label>
@@ -148,16 +179,22 @@ function Review({ contest, desk, busy, act }: { contest: Contest; desk: OpenCall
         : <p>Dirección aprueba las bases y abre la convocatoria.</p>}
       <p className="contest-note">Al abrir, las bases ya no se pueden cambiar.</p>
     </form>}
-    {contest.phase !== 'draft' && <><p>{active.length} postulaciones · {active.filter(a => a.shortlisted).length} de {contest.openCall?.finalistLimit} preseleccionadas</p>
+    {contest.phase === 'draft' && <form onSubmit={e => { e.preventDefault(); void act('open-fee', { tierId: tier ? Number(tier) : null }, tier ? 'Inscripción guardada.' : 'La convocatoria queda gratuita.'); }}>
+      <p>Inscripción: {contest.feeMinor > 0 ? usd(contest.feeMinor) + ' por postulación' : 'gratuita'}</p>
+      <label>ID de la tarifa de inscripción (código contest-registration, vacío para gratuita)<input value={tier} onChange={e => setTier(e.target.value)} inputMode="numeric" pattern="[0-9]*" /></label>
+      <button disabled={busy}>Guardar inscripción</button>
+      <p className="contest-note">El precio sale de la tarifa. Al abrir, la inscripción ya no cambia.</p>
+    </form>}
+    {contest.phase !== 'draft' && <><p>{active.length} postulaciones{contest.feeMinor > 0 ? ` · ${active.filter(a => paid(a.id)).length} con pago` : ''} · {active.filter(a => a.shortlisted).length} de {contest.openCall?.finalistLimit} preseleccionadas</p>
       {active.map(a => <article className="contest-entry" key={a.id}><h3>{a.name} · {a.song}</h3>
-        <p>{a.genre} · {a.city}{a.hasMinors ? ' · Con menores de edad' : ''}{a.shortlisted ? ' · Preseleccionada' : ''}</p>
+        <p>{a.genre} · {a.city}{a.hasMinors ? ' · Con menores de edad' : ''}{a.shortlisted ? ' · Preseleccionada' : ''}{contest.feeMinor > 0 ? (paid(a.id) ? ' · Pago conciliado' : ' · Sin pago conciliado') : ''}</p>
         <Player entry={a} />
         <details><summary>Ver detalles</summary><p>{a.credits}</p><p>{a.lineup.join(' · ')}</p><p>{a.contactName} · {a.contactPhone}</p>
           {a.links.map(link => <p key={link}><a href={link} target="_blank" rel="noreferrer nofollow">{link}</a></p>)}</details>
         {['registration', 'admission'].includes(contest.phase) && <form key={a.updatedAt} onSubmit={e => { e.preventDefault(); void act('open-review',
           { entry: a.id, updatedAt: a.updatedAt, shortlisted: !a.shortlisted, note: textField(new FormData(e.currentTarget), 'note') }, a.shortlisted ? 'Quitada de la preselección.' : 'Agregada a la preselección.'); }}>
           <label>Nota interna<textarea name="note" defaultValue={a.reviewNote} maxLength={1200} /></label>
-          <button disabled={busy}>{a.shortlisted ? 'Quitar de la preselección' : 'Preseleccionar'}</button></form>}
+          <button disabled={busy || (!a.shortlisted && !paid(a.id))}>{a.shortlisted ? 'Quitar de la preselección' : 'Preseleccionar'}</button></form>}
       </article>)}</>}
   </section>;
 }
