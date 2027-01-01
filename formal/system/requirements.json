@@ -35020,6 +35020,7 @@
         "scripts/verify-event-operations-formal.sh",
         ".github/workflows/ci.yml",
         "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/pages/MusicContestPage.tsx"
       ],
       "tests": [

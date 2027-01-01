@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { Application, Contest, Entry, OpenCallDesk } from './contest';
+import type { Application, Contest, OpenCallDesk } from './contest';
 
 const post = jest.fn<(path: string, body: Record<string, unknown>) => Promise<unknown>>();
 const uploadToDrive = jest.fn<() => Promise<{ id: string }>>();
@@ -21,8 +21,8 @@ const application: Application = { id: 4, artist: 7, mine: true, name: 'Los Pár
   hasMinors: false, updatedAt: '2026-12-20T12:00:00Z' };
 const own: OpenCallDesk = { staff: false, director: false, draftTerms: null, applications: [] };
 const refresh = jest.fn(() => Promise.resolve());
-const show = (props: { contest?: Contest; desk?: OpenCallDesk; entries?: Entry[]; signedIn?: boolean }) => render(<MemoryRouter>
-  <OpenCall edition="batalla-de-bandas-2027" contest={props.contest ?? contest} desk={props.desk} entries={props.entries} deskError={false} signedIn={props.signedIn ?? true} refresh={refresh} /></MemoryRouter>);
+const show = (props: { contest?: Contest; desk?: OpenCallDesk; signedIn?: boolean }) => render(<MemoryRouter>
+  <OpenCall edition="batalla-de-bandas-2027" contest={props.contest ?? contest} desk={props.desk} deskError={false} signedIn={props.signedIn ?? true} refresh={refresh} /></MemoryRouter>);
 const fill = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 it('shows the last valid day of each stage and invites visitors to sign in', () => {
@@ -82,11 +82,10 @@ it('lets staff shortlist the exact version on screen and leaves opening to the d
 });
 
 const paidCall: Contest = { ...contest, feeMinor: 1000, eventId: 90, tierId: 900 };
-const entry = (over: Partial<Entry>): Entry => ({ id: 4, artist: 7, song: 'Neblina', genre: 'Cumbia punk', media: 'm', media_type: 'audio/mpeg', checkoutKey: 'k',
-  approved: false, name: 'Los Páramos', credits: 'Propia', payment: null, verified: false, orderId: null, members: [7], ...over });
+const unpaid: Application = { ...application, paid: false, orderId: null, payment: null, paymentFinal: false };
 
 it('states the fee per band and sends an unpaid application to the registration checkout', () => {
-  show({ contest: paidCall, desk: { ...own, applications: [application] }, entries: [entry({})] });
+  show({ contest: paidCall, desk: { ...own, applications: [unpaid] } });
   expect(screen.getByText(/La inscripción cuesta USD 10 por banda/)).toBeTruthy();
   expect(screen.queryByText(/Postula gratis/)).toBeNull();
   expect(screen.getByText(/Falta pagar la inscripción/)).toBeTruthy();
@@ -94,8 +93,14 @@ it('states the fee per band and sends an unpaid application to the registration 
     .toBe('/eventos/90/entradas?concurso=batalla-de-bandas-2027&candidatura=4');
 });
 
+it('keeps the receipt of a live order and offers no new payment for it', () => {
+  show({ contest: paidCall, desk: { ...own, applications: [{ ...unpaid, orderId: 55, payment: 'awaiting_payment' }] } });
+  expect(screen.getByRole('link', { name: 'Ver comprobante #55' }).getAttribute('href')).toBe('/eventos/90/orden/55');
+  expect(screen.queryByRole('button', { name: 'Intentar otro pago' })).toBeNull();
+});
+
 it('offers a new payment only after a final failure and binds an order from another device', async () => {
-  show({ contest: paidCall, desk: { ...own, applications: [application] }, entries: [entry({ orderId: 55, payment: 'failed' })] });
+  show({ contest: paidCall, desk: { ...own, applications: [{ ...unpaid, orderId: 55, payment: 'failed', paymentFinal: true }] } });
   fireEvent.click(screen.getByRole('button', { name: 'Intentar otro pago' }));
   await waitFor(() => expect(post).toHaveBeenLastCalledWith('/contests/batalla-de-bandas-2027/open-renew', {}));
   fill(/^Número de orden/, '56'); fill(/^Clave de consulta/, 'clave');
@@ -104,9 +109,8 @@ it('offers a new payment only after a final failure and binds an order from anot
 });
 
 it('shows a paid application as complete and lets staff shortlist only paid ones', () => {
-  const other = { ...application, id: 5, mine: false, name: 'Los Volcanes', updatedAt: '2026-12-21T12:00:00Z' };
-  show({ contest: paidCall, desk: { ...own, staff: true, applications: [application, other] },
-    entries: [entry({ orderId: 55, payment: 'paid', verified: true }), entry({ id: 5, artist: 8 })] });
+  const other = { ...unpaid, id: 5, mine: false, name: 'Los Volcanes', updatedAt: '2026-12-21T12:00:00Z' };
+  show({ contest: paidCall, desk: { ...own, staff: true, applications: [{ ...unpaid, paid: true, orderId: 55, payment: 'paid' }, other] } });
   expect(screen.getByText(/Inscripción pagada/)).toBeTruthy();
   expect(screen.queryByRole('link', { name: /Pagar inscripción/ })).toBeNull();
   expect(screen.getByText(/2 postulaciones · 1 con pago/)).toBeTruthy();

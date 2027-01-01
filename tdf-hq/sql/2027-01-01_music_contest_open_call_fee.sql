@@ -40,17 +40,39 @@ BEGIN
   RETURN jsonb_build_object('saved',true);
 END $$;
 
--- Opening a paid call needs the tier to still sell exactly the stored fee.
+-- Opening a paid call needs the tier to still be the event's only registration tier, at exactly the stored fee.
 CREATE FUNCTION music_contest_open_fee_ready() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.enabled AND NOT OLD.enabled AND NEW.format='open-call' AND NEW.fee_minor>0 AND NOT EXISTS(
     SELECT 1 FROM event_ticket_tier t WHERE t.id=NEW.tier AND t.event_id=NEW.registration_event AND t.is_active
-      AND t.price_cents=NEW.fee_minor AND t.currency='USD' AND NOT t.allow_transfers) THEN
+      AND lower(t.code)='contest-registration' AND t.price_cents=NEW.fee_minor AND t.currency='USD' AND NOT t.allow_transfers
+      AND NOT EXISTS(SELECT 1 FROM event_ticket_tier o WHERE o.event_id=t.event_id AND o.id<>t.id AND o.is_active)) THEN
     RAISE EXCEPTION 'La tarifa de inscripción cambió. Guárdala otra vez antes de abrir.'; END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER music_contest_open_fee_ready BEFORE UPDATE OF enabled ON music_contest
 FOR EACH ROW EXECUTE FUNCTION music_contest_open_fee_ready();
+
+-- The desk carries each application's payment to the applicant and to staff, including the director.
+-- paymentFinal marks an order that ended and may be replaced; live states keep their receipt.
+CREATE OR REPLACE FUNCTION music_contest_open_desk(key text, actor_id bigint, staff boolean, director boolean)
+RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT jsonb_build_object('staff',staff,'director',director,
+    'draftTerms',CASE WHEN staff THEN c.terms END,
+    'applications',coalesce((SELECT jsonb_agg(jsonb_build_object(
+      'id',e.id,'artist',e.artist,'mine',e.artist=actor_id,'name',p.display_name,'genre',e.genre,'song',e.song,'credits',e.credits,
+      'media',e.media,'media_type',u.media_type,'withdrawn',e.withdrawn,
+      'contactName',a.contact_name,'contactPhone',a.contact_phone,'city',a.city,'links',a.links,'lineup',a.lineup,
+      'hasMinors',a.has_minors,'submittedAt',a.submitted_at,'updatedAt',a.updated_at,
+      'paid',c.fee_minor=0 OR coalesce(pay.verified,false),'orderId',e.order_id,'payment',pay.status,
+      'paymentFinal',coalesce(pay.status IN ('failed','expired','cancelled','refunded'),false))
+      || CASE WHEN staff THEN jsonb_build_object('shortlisted',a.shortlisted,'reviewNote',a.review_note) ELSE '{}'::jsonb END
+      ORDER BY e.id)
+      FROM music_contest_entry e JOIN music_contest_application a ON a.entry=e.id JOIN party p ON p.id=e.artist
+      JOIN content_storage_upload u ON u.id=e.media LEFT JOIN music_contest_payment pay ON pay.entry_id=e.id
+      WHERE e.edition=key AND (staff OR e.artist=actor_id)),'[]'::jsonb))
+  FROM music_contest c JOIN music_contest_open_call o ON o.edition=c.slug WHERE c.slug=key
+$$;
 
 -- Only paid applications can be shortlisted, and so only they reach the fan competition.
 CREATE FUNCTION music_contest_open_shortlist_paid() RETURNS trigger LANGUAGE plpgsql AS $$

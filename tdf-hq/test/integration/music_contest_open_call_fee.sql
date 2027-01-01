@@ -103,6 +103,10 @@ SELECT ensure(music_contest_public('batalla-de-bandas-2027')->'tierId'='null'::j
 UPDATE event_ticket_tier SET price_cents=1200 WHERE id=900;
 SELECT refuses(20,false,true,'open-publish',form(1),'tarifa de inscripción cambió');
 UPDATE event_ticket_tier SET price_cents=1000 WHERE id=900;
+-- ...or a tier renamed away from registration after the fee was saved.
+UPDATE event_ticket_tier SET code='general' WHERE id=900;
+SELECT refuses(20,false,true,'open-publish',form(1),'tarifa de inscripción cambió');
+UPDATE event_ticket_tier SET code='contest-registration' WHERE id=900;
 SELECT act(20,false,true,'open-publish',form(1));
 SELECT ensure((music_contest_public('batalla-de-bandas-2027')->>'tierId')::bigint=900,'open page names the tier');
 SELECT refuses(19,true,false,'open-fee','{"tierId":null}','no cambia');
@@ -129,6 +133,13 @@ SELECT refuses(19,true,false,'open-review',mark(5),'pago conciliado');
 SELECT act(19,true,false,'open-review',mark(1));
 SELECT act(19,true,false,'open-review',mark(3));
 SELECT ensure(music_contest_open_paid(entry_of(1)) AND NOT music_contest_open_paid(entry_of(2)),'paid predicate');
+-- Staff and the director see every payment; an applicant sees only their own, and only ended orders may be replaced.
+CREATE FUNCTION desk_app(viewer bigint, staff boolean, director boolean, artist_id bigint) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT x FROM jsonb_array_elements(music_contest_open_desk('batalla-de-bandas-2027',viewer,staff,director)->'applications') x
+  WHERE (x->>'artist')::bigint=artist_id $$;
+SELECT ensure((desk_app(20,true,true,1)->>'paid')::boolean AND NOT (desk_app(20,true,true,2)->>'paid')::boolean,'director sees payments');
+SELECT ensure((desk_app(2,false,false,2)->>'paymentFinal')::boolean AND NOT (desk_app(4,false,false,4)->>'paymentFinal')::boolean,'final versus live orders');
+SELECT ensure(desk_app(2,false,false,1) IS NULL,'others stay private');
 -- A refunded registration is no longer paid.
 UPDATE commerce_checkout_session SET refunded_minor=1000,status='refunded' WHERE id=md5('s130')::uuid;
 SELECT ensure(NOT music_contest_open_paid(entry_of(3)),'refund removes the payment');

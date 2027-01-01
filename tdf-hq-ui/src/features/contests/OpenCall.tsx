@@ -5,7 +5,7 @@ import FanBoard from './FanBoard';
 import FanIdentityPanel from './FanIdentityPanel';
 import JuryPanel, { ContestResultView } from './Jury';
 import { InviteManager, JuryInvitation, PublicJury } from './JuryInvitations';
-import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type Entry, type OpenCallDesk, type FanIdentity, type FanDesk, type JuryDesk } from './contest';
+import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type OpenCallDesk, type FanIdentity, type FanDesk, type JuryDesk } from './contest';
 
 const phaseTitle = { draft: 'Convocatoria en preparación', upcoming: 'La convocatoria abre pronto', registration: 'Convocatoria abierta',
   admission: 'Preselección en curso', voting: 'Competencia de fans', closed: 'Competencia cerrada' };
@@ -16,9 +16,9 @@ const lastDay = (iso: string) => day(new Date(Date.parse(iso) - 60_000).toISOStr
 const lines = (form: FormData, name: string) => textField(form, name).split(/\r?\n/).map(v => v.trim()).filter(Boolean);
 const usd = (minor: number) => 'USD ' + (minor / 100).toFixed(minor % 100 ? 2 : 0);
 
-interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; entries?: Entry[]; identity?: FanIdentity | null; fans?: FanDesk | null; jury?: JuryDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
+interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; identity?: FanIdentity | null; fans?: FanDesk | null; jury?: JuryDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
 
-export default function OpenCall({ edition, contest, desk, entries = [], identity, fans, jury, deskError, signedIn, refresh }: Props) {
+export default function OpenCall({ edition, contest, desk, identity, fans, jury, deskError, signedIn, refresh }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
@@ -38,8 +38,7 @@ export default function OpenCall({ edition, contest, desk, entries = [], identit
   const active = mine && !mine.withdrawn ? mine : undefined;
   const login = '/login?redirect=' + encodeURIComponent('/concursos/' + edition);
   const fee = contest.feeMinor;
-  const payment = (id: number) => entries.find(e => e.id === id);
-  const paid = (id: number) => fee === 0 || !!payment(id)?.verified;
+  const paid = (a: Application) => fee === 0 || !!a.paid;
 
   // Prize and dates are announced with the approved terms, not before.
   if (contest.phase === 'draft' && !desk?.staff) return <section><h2>{phaseTitle.draft}</h2><p>Pronto publicaremos las bases y las fechas.</p></section>;
@@ -63,10 +62,10 @@ export default function OpenCall({ edition, contest, desk, entries = [], identit
     {signedIn && <section>
       {deskError && <p role="alert">No se pudo cargar tu postulación. <button onClick={() => void refresh()}>Reintentar</button></p>}
       {active && <><h2>Tu postulación</h2>
-        <p><strong>{active.song}</strong> · Recibida. Folio #{active.id}{paid(active.id) ? (fee > 0 ? ' · Inscripción pagada' : '') : ' · Falta pagar la inscripción'}</p>
+        <p><strong>{active.song}</strong> · Recibida. Folio #{active.id}{paid(active) ? (fee > 0 ? ' · Inscripción pagada' : '') : ' · Falta pagar la inscripción'}</p>
         <Player entry={active} />
-        {fee > 0 && !paid(active.id) && contest.phase === 'registration' && contest.eventId &&
-          <Payment edition={edition} eventId={contest.eventId} fee={fee} entry={payment(active.id)} id={active.id} busy={busy} act={act} />}</>}
+        {fee > 0 && !paid(active) && contest.phase === 'registration' && contest.eventId &&
+          <Payment edition={edition} eventId={contest.eventId} fee={fee} application={active} busy={busy} act={act} />}</>}
       {desk && contest.phase === 'registration' && (active
         ? <><details><summary>Editar postulación</summary><ApplicationForm key={active.updatedAt} edition={edition} contest={contest} current={active} busy={busy} perform={perform} /></details>
           <details><summary>Retirar postulación</summary><p>Puedes volver a postular antes del cierre.{fee > 0 && ' La inscripción pagada no se reembolsa y sigue valiendo si vuelves a postular.'}</p>
@@ -140,7 +139,7 @@ function ApplicationForm({ edition, contest, current, busy, perform }: { edition
   </form>;
 }
 
-function Payment({ edition, eventId, fee, entry, id, busy, act }: { edition: string; eventId: number; fee: number; entry?: Entry; id: number; busy: boolean;
+function Payment({ edition, eventId, fee, application, busy, act }: { edition: string; eventId: number; fee: number; application: Application; busy: boolean;
   act: (action: string, body: Record<string, unknown>, success: string) => Promise<void> }) {
   function bind(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,12 +149,13 @@ function Payment({ edition, eventId, fee, entry, id, busy, act }: { edition: str
     if (!token) { try { token = localStorage.getItem(`tdf:event-ticket-checkout:${eventId}:${orderId}`) ?? ''; } catch { /* allow manual key */ } }
     void act('open-receipt', { orderId, token }, 'Vinculamos tu comprobante.');
   }
-  // The server decides whether the order reached a final state; a live one is never offered again.
-  const failed = !!entry?.orderId && !!entry.payment && entry.payment !== 'pending' && !entry.verified;
+  // The server marks orders that ended; a live one keeps its receipt and is never replaced.
+  const failed = !!application.paymentFinal;
+  const order = application.orderId;
   return <div className="contest-panel">
-    {entry?.orderId && !failed
-      ? <p>Tu pago está en proceso. <Link to={`/eventos/${eventId}/orden/${entry.orderId}`}>Ver comprobante #{entry.orderId}</Link></p>
-      : !entry?.orderId && <Link className="contest-primary" to={`/eventos/${eventId}/entradas?concurso=${encodeURIComponent(edition)}&candidatura=${id}`}>Pagar inscripción · {usd(fee)}</Link>}
+    {order && !failed
+      ? <p>Tu pago está en proceso. <Link to={`/eventos/${eventId}/orden/${order}`}>Ver comprobante #{order}</Link></p>
+      : !order && <Link className="contest-primary" to={`/eventos/${eventId}/entradas?concurso=${encodeURIComponent(edition)}&candidatura=${application.id}`}>Pagar inscripción · {usd(fee)}</Link>}
     {failed && <p>El pago anterior no se completó. <button disabled={busy} onClick={() => void act('open-renew', {}, 'Puedes pagar otra vez.')}>Intentar otro pago</button></p>}
     <details><summary>¿Pagaste desde otro dispositivo?</summary><form onSubmit={bind}>
       <label>Número de orden<input name="orderId" type="number" min="1" required /></label>
@@ -164,7 +164,7 @@ function Payment({ edition, eventId, fee, entry, id, busy, act }: { edition: str
   </div>;
 }
 
-function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: OpenCallDesk; paid: (id: number) => boolean; busy: boolean;
+function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: OpenCallDesk; paid: (a: Application) => boolean; busy: boolean;
   act: (action: string, body: Record<string, unknown>, success: string) => Promise<void> }) {
   const [terms, setTerms] = useState(desk.draftTerms ?? '');
   const active = desk.applications.filter(a => !a.withdrawn);
@@ -185,16 +185,16 @@ function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: Op
       <button disabled={busy}>Guardar inscripción</button>
       <p className="contest-note">El precio sale de la tarifa. Al abrir, la inscripción ya no cambia.</p>
     </form>}
-    {contest.phase !== 'draft' && <><p>{active.length} postulaciones{contest.feeMinor > 0 ? ` · ${active.filter(a => paid(a.id)).length} con pago` : ''} · {active.filter(a => a.shortlisted).length} de {contest.openCall?.finalistLimit} preseleccionadas</p>
+    {contest.phase !== 'draft' && <><p>{active.length} postulaciones{contest.feeMinor > 0 ? ` · ${active.filter(a => paid(a)).length} con pago` : ''} · {active.filter(a => a.shortlisted).length} de {contest.openCall?.finalistLimit} preseleccionadas</p>
       {active.map(a => <article className="contest-entry" key={a.id}><h3>{a.name} · {a.song}</h3>
-        <p>{a.genre} · {a.city}{a.hasMinors ? ' · Con menores de edad' : ''}{a.shortlisted ? ' · Preseleccionada' : ''}{contest.feeMinor > 0 ? (paid(a.id) ? ' · Pago conciliado' : ' · Sin pago conciliado') : ''}</p>
+        <p>{a.genre} · {a.city}{a.hasMinors ? ' · Con menores de edad' : ''}{a.shortlisted ? ' · Preseleccionada' : ''}{contest.feeMinor > 0 ? (paid(a) ? ' · Pago conciliado' : ' · Sin pago conciliado') : ''}</p>
         <Player entry={a} />
         <details><summary>Ver detalles</summary><p>{a.credits}</p><p>{a.lineup.join(' · ')}</p><p>{a.contactName} · {a.contactPhone}</p>
           {a.links.map(link => <p key={link}><a href={link} target="_blank" rel="noreferrer nofollow">{link}</a></p>)}</details>
         {['registration', 'admission'].includes(contest.phase) && <form key={a.updatedAt} onSubmit={e => { e.preventDefault(); void act('open-review',
           { entry: a.id, updatedAt: a.updatedAt, shortlisted: !a.shortlisted, note: textField(new FormData(e.currentTarget), 'note') }, a.shortlisted ? 'Quitada de la preselección.' : 'Agregada a la preselección.'); }}>
           <label>Nota interna<textarea name="note" defaultValue={a.reviewNote} maxLength={1200} /></label>
-          <button disabled={busy || (!a.shortlisted && !paid(a.id))}>{a.shortlisted ? 'Quitar de la preselección' : 'Preseleccionar'}</button></form>}
+          <button disabled={busy || (!a.shortlisted && !paid(a))}>{a.shortlisted ? 'Quitar de la preselección' : 'Preseleccionar'}</button></form>}
       </article>)}</>}
   </section>;
 }
