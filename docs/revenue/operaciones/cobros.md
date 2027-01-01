@@ -97,6 +97,24 @@ Costo publicado por PayPhone: 5 % más IVA sobre esa comisión.
 2. Sección C apenas el dueño tenga las credenciales de producción.
 3. Sección B cuando esté fijada la tarifa sin IVA de cada servicio.
 
+## E. Datafast (Dataweb) en producción: prueba privada
+
+Datafast entregó las credenciales de producción el 30 de diciembre de 2026 y pide una captura del formulario de pago y una prueba final coordinada con ellos antes de dar por terminada la certificación. La prueba privada permite hacer ambas cosas sin ofrecer la tarjeta de Datafast a ningún otro comprador.
+
+Qué tiene que estar listo, en todas las instancias de la API:
+
+1. `DATAFAST_ENV=production`, `DATAFAST_BASE_URL` en el host de producción de oppwa.com, `DATAFAST_ENTITY_ID`, `DATAFAST_BEARER_TOKEN`, `DATAFAST_MID`, `DATAFAST_TID`, `DATAFAST_PSERV` y `DATAFAST_USER_DATA2`, sin `DATAFAST_TEST_MODE`.
+2. `DATAFAST_TAX_PROJECTION=untaxed_base0` solo si el dueño confirma que las entradas vendidas por Datafast tienen IVA 0 %. Sin ese ajuste no se envía el desglose de impuestos que Datafast exige.
+3. La cuenta de Datafast de producción en la base: contrato aprobado, credenciales validadas, `merchant_account_ref` igual a `DATAFAST_ENTITY_ID`, estado `ready`, y el flag `checkout.datafast` habilitado. Registrar la evidencia de la certificación de diciembre de 2026 de `card/one_time` y `card/server_verification` en la cuenta de producción como `sandbox_verified`.
+
+Antes de crear el pedido, ejecutar en la base de producción `ops/hetzner/datafast-card-trial-preflight.sql`. Solo lee: lista las 10 condiciones de la base de datos y dice cuáles siguen cerradas, para la prueba privada y para el público.
+
+Usar un evento propio de TDF con venta abierta y política aprobada. Crear para el dueño un pedido con total de USD 1,00. Configurar `DATAFAST_CARD_TRIAL_CHECKOUT_ID` con el UUID canónico de ese checkout en todas las instancias antes de habilitar la cuenta. Mientras esté definida, la tarjeta de Datafast solo se ofrece a ese checkout, y un valor vacío o mal formado la cierra para todos. Comprobar que el pedido del dueño ofrezca el formulario y que la consulta pública de capacidades no devuelva una ruta de Datafast. El límite es un intento por checkout, incluso después de un rechazo.
+
+Con el formulario visible, enviar la captura a Datafast y acordar con ellos la fecha y la hora de la prueba final. No pagar antes de esa coordinación, y avisarles por correo en cuanto se haga la transacción.
+
+Después de que Datafast confirme la prueba y de verificar su reverso, registrar las dos capacidades como `production_verified` y retirar `DATAFAST_CARD_TRIAL_CHECKOUT_ID` en todas las instancias para abrir la tarjeta al público.
+
 ---
 
 # How TDF collects (English)
@@ -197,3 +215,21 @@ PayPhone's published cost: 5% plus IVA on that commission.
 1. Section A from today.
 2. Section C as soon as the owner has the production credentials.
 3. Section B once each service's pre-tax rate is set.
+
+## E. Datafast (Dataweb) in production: private trial
+
+Datafast issued the production credentials on December 30, 2026. Before closing the certification it asks for a screenshot of the payment form and a final test agreed with them. The private trial allows both without offering Datafast cards to any other buyer.
+
+What must be ready, on every API instance:
+
+1. `DATAFAST_ENV=production`, `DATAFAST_BASE_URL` on the production oppwa.com host, `DATAFAST_ENTITY_ID`, `DATAFAST_BEARER_TOKEN`, `DATAFAST_MID`, `DATAFAST_TID`, `DATAFAST_PSERV` and `DATAFAST_USER_DATA2`, with no `DATAFAST_TEST_MODE`.
+2. `DATAFAST_TAX_PROJECTION=untaxed_base0` only if the owner confirms that tickets sold through Datafast carry 0% IVA. Without it the tax breakdown Datafast requires is not sent.
+3. The production Datafast account in the database: approved contract, validated credentials, `merchant_account_ref` equal to `DATAFAST_ENTITY_ID`, status `ready`, and the `checkout.datafast` flag enabled. Record the December 2026 certification evidence for `card/one_time` and `card/server_verification` on the production account as `sandbox_verified`.
+
+Before creating the order, run `ops/hetzner/datafast-card-trial-preflight.sql` against the production database. It only reads: it lists the 10 database gates and says which are still closed, for the private trial and for the public.
+
+Use a TDF-owned event with an approved policy and tickets on sale. Create an order for the owner totaling USD 1.00. Set `DATAFAST_CARD_TRIAL_CHECKOUT_ID` to that checkout's canonical UUID on every instance before enabling the account. While it is set, Datafast cards are offered only to that checkout, and an empty or malformed value closes them for everyone. Check that the owner's order offers the form and that the public capability lookup returns no Datafast route. The limit is one attempt per checkout, even after a decline.
+
+With the form visible, send the screenshot to Datafast and agree the date and time of the final test with them. Do not pay before that, and email them as soon as the transaction is made.
+
+After Datafast confirms the test and its reversal is verified, record both capabilities as `production_verified` and remove `DATAFAST_CARD_TRIAL_CHECKOUT_ID` on every instance to open cards to the public.
