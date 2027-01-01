@@ -44,7 +44,7 @@ import { Taxonomy } from '../api/taxonomy';
 import { useTranslation } from 'react-i18next';
 import { useProfileCityDefault } from './taxonomyFilters/useProfileCityDefault';
 import TaxonomyFilterBar from './taxonomyFilters/TaxonomyFilterBar';
-import { isTaxonomySelectionEmpty, toggleTaxonomyValue } from './taxonomyFilters/taxonomyFilterModel';
+import { carriedTaxonomyValues, isTaxonomySelectionEmpty, taxonomySuggestions, toggleTaxonomyValue } from './taxonomyFilters/taxonomyFilterModel';
 import { useSurfaceTaxonomyFilters, useTaxonomyFilterOptions } from './taxonomyFilters/useTaxonomyFilters';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StarIcon from '@mui/icons-material/Star';
@@ -793,6 +793,29 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     () => new Map(genreOptions.map((genre) => [genre.id, genre.name])),
     [genreOptions],
   );
+  // Quick chips offer a country or genre only when a station the widget has
+  // loaded and would show carries it under the other active filters, so a
+  // chip never leads to an empty catalog. The facet counts alone cannot say
+  // that: they also count stations the list withholds. Stations past the
+  // loaded page stay reachable through the filter bar.
+  const { suggestedCountries, suggestedGenres } = useMemo(() => {
+    const shown = (fullCatalog.data ?? []).concat(radioSearch.data ?? []).filter((stream) => {
+      const key = stream.rsStreamUrl?.toLowerCase();
+      return !!key && stream.rsActive !== false
+        && (showHidden || !hiddenSet.has(key)) && (!showFavoritesOnly || favoriteSet.has(key));
+    });
+    const carried = carriedTaxonomyValues(
+      shown.map((stream) => ({ countryId: stream.rsCountryId, genreId: stream.rsGenreId })),
+      taxonomySelection, taxonomyOptions.data);
+    const label = (item: CatalogItem) => ({ id: item.id, label: item.name });
+    return {
+      suggestedCountries: taxonomySuggestions(
+        countryOptions.map(label), radioFacets.data?.countries, taxonomySelection.countryIds, carried.countryIds),
+      suggestedGenres: taxonomySuggestions(
+        genreOptions.map(label), radioFacets.data?.genres, taxonomySelection.genreIds, carried.genreIds),
+    };
+  }, [countryOptions, genreOptions, fullCatalog.data, radioSearch.data, radioFacets.data, taxonomyOptions.data,
+    taxonomySelection, showHidden, hiddenSet, showFavoritesOnly, favoriteSet]);
   const stationPrompts = promptState[activeStation.id] ?? activeStation.prompts;
   useEffect(() => {
     updateCatalog({
@@ -3061,36 +3084,40 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
                         </Stack>
                       </CardContent>
                     </Card>
-                    {(countryOptions.length > 0 || genreOptions.length > 0) && (
+                    {(suggestedCountries.length > 0 || suggestedGenres.length > 0) && (
                       <Stack spacing={0.5}>
                         <Typography variant="caption" color="text.secondary">
                           Sugerencias rápidas:
                         </Typography>
-                        {countryOptions.length > 0 && (
+                        {suggestedCountries.length > 0 && (
                           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
                             <Typography variant="caption" color="text.secondary">
                               País:
                             </Typography>
-                            {countryOptions.slice(0, 16).map((country) => (
+                            {suggestedCountries.map((country) => (
                               <Chip
                                 key={`country-${country.id}`}
                                 size="small"
-                                label={country.name}
+                                label={country.label}
+                                color={country.selected ? 'primary' : 'default'}
+                                aria-pressed={country.selected}
                                 onClick={() => taxonomyFilters.setSelection(toggleTaxonomyValue(taxonomySelection, 'countryIds', country.id))}
                               />
                             ))}
                           </Stack>
                         )}
-                        {genreOptions.length > 0 && (
+                        {suggestedGenres.length > 0 && (
                           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
                             <Typography variant="caption" color="text.secondary">
                               Género:
                             </Typography>
-                            {genreOptions.slice(0, 16).map((genre) => (
+                            {suggestedGenres.map((genre) => (
                               <Chip
                                 key={`genre-${genre.id}`}
                                 size="small"
-                                label={genre.name}
+                                label={genre.label}
+                                color={genre.selected ? 'primary' : 'default'}
+                                aria-pressed={genre.selected}
                                 onClick={() => taxonomyFilters.setSelection(toggleTaxonomyValue(taxonomySelection, 'genreIds', genre.id))}
                               />
                             ))}
