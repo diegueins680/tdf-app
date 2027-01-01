@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "733951e1053ad8a551c2",
+  "reviewed": true,
+  "justification": "Preserve the 310 reviewed migrations of protected main 120db1e7c20c985e005ad48ca735a7715438b597 in order, ending with 2026-12-22_event_incentive_vouchers and 2026-12-23_merch_order_bank_transfer, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "artist-profile-photo-20261205",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 311
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:61f98c617b3bb22bbfae9178efa8f96a691b07eb91677c0cfbff41bc885784a1"
+  }
+}

@@ -53,6 +53,7 @@ import           TDF.Config (assetsRootDir)
 import           TDF.DB (Env(..))
 import qualified TDF.Server.MerchBankTransfer as BankTransfer
 import qualified TDF.Server.MerchProviderPayments as ProviderPayments
+import           TDF.Server.MerchRefundExecution (merchRefundExecutionServer, refundSelectSql, refuseSettlementWithOpenRefund, refuseUnknownProcessorFees)
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
 
 type AppM = ReaderT Env Handler
@@ -962,6 +963,7 @@ merchProtectedServer user =
   :<|> verifyPayoutProfile user
   :<|> listAdminBankTransfers user
   :<|> reviewAdminBankTransfer user
+  :<|> merchRefundExecutionServer user
 
 addFavorite :: AuthedUser -> UUID -> AppM NoContent
 addFavorite user productId = do
@@ -1779,8 +1781,8 @@ listSellerOrders user storeId rawStatus = do
   financeAllowed <- hasStorePermission user storeId "finance"
   status <- validatedSellerOrderStatus rawStatus
   jsonRows
-    "SELECT jsonb_strip_nulls(jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'customerName',order_record.customer_name,'customerEmail',order_record.customer_email,'customerPhone',order_record.customer_phone,'recipient',order_record.recipient_snapshot,'shippingMethod',order_record.shipping_method,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'totalMinor',order_record.total_minor,'tdfCommissionMinor',CASE WHEN ?::boolean THEN order_record.tdf_commission_minor ELSE NULL END,'sellerNetMinor',CASE WHEN ?::boolean THEN order_record.seller_net_minor ELSE NULL END,'commercialStatus',order_record.commercial_status,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'refundStatus',order_record.refund_status,'disputeStatus',order_record.dispute_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at,'lines',(SELECT jsonb_agg(jsonb_build_object('quantity',line.quantity,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id))) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND (?::text IS NULL OR order_record.fulfillment_status=?::text) ORDER BY order_record.created_at DESC,order_record.id"
-    [PersistBool financeAllowed,PersistBool financeAllowed,PersistText (uuidText storeId),optionalText status,optionalText status]
+    "SELECT jsonb_strip_nulls(jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'customerName',order_record.customer_name,'customerEmail',order_record.customer_email,'customerPhone',order_record.customer_phone,'recipient',order_record.recipient_snapshot,'shippingMethod',order_record.shipping_method,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'totalMinor',order_record.total_minor,'tdfCommissionMinor',CASE WHEN ?::boolean THEN order_record.tdf_commission_minor ELSE NULL END,'sellerNetMinor',CASE WHEN ?::boolean THEN order_record.seller_net_minor ELSE NULL END,'processorFeeMinor',CASE WHEN ?::boolean AND order_record.processor_fee_status<>'unknown' THEN order_record.processor_fee_minor ELSE NULL END,'processorFeeStatus',CASE WHEN ?::boolean THEN order_record.processor_fee_status ELSE NULL END,'commercialStatus',order_record.commercial_status,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'refundStatus',order_record.refund_status,'disputeStatus',order_record.dispute_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at,'lines',(SELECT jsonb_agg(jsonb_build_object('quantity',line.quantity,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id))) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND (?::text IS NULL OR order_record.fulfillment_status=?::text) ORDER BY order_record.created_at DESC,order_record.id"
+    (replicate 4 (PersistBool financeAllowed) <> [PersistText (uuidText storeId),optionalText status,optionalText status])
 
 validatedSellerOrderStatus :: Maybe Text -> AppM (Maybe Text)
 validatedSellerOrderStatus Nothing = pure Nothing
@@ -2008,7 +2010,7 @@ reviewAdminRefund user refundId MerchRefundReviewRequest{..} = do
               (if decision == "approve" then "refund.approved" else "refund.cancelled")
               "refund" (uuidText refundId)
               (object ["orderId" .= orderText,"reviewNote" .= reviewNote,
-                "providerExecution" .= False])
+                "executed" .= False])
             pure (Right ())
       [] -> pure (Left "Merch refund was not found")
       _ -> pure (Left "Merch refund binding is ambiguous")
@@ -2034,26 +2036,6 @@ listAdminDisputes user = do
 loadAdminRefund :: Text -> AppM Value
 loadAdminRefund refundId = jsonOne err404
   (refundSelectSql <> " WHERE refund.id=?::uuid") [PersistText refundId]
-
-refundSelectSql :: Text
-refundSelectSql =
-  "SELECT jsonb_strip_nulls(jsonb_build_object('id',refund.id,'orderId',order_record.id,\
-  \ 'orderNumber',order_record.order_number,'storeId',store.id,'storeName',store.display_name,\
-  \ 'issueId',case_record.issue_id,'status',refund.status,'amountMinor',refund.amount_minor,\
-  \ 'currency',refund.currency,'reasonCode',refund.reason_code,'requestNote',case_record.request_note,\
-  \ 'provider',refund.provider,'providerRefundId',refund.provider_refund_id,\
-  \ 'requestedBy',refund.requested_by,'requestedByName',requester.display_name,\
-  \ 'approvedBy',refund.approved_by,'approvedByName',approver.display_name,\
-  \ 'createdAt',refund.created_at,'completedAt',refund.completed_at,\
-  \ 'settlementStatus',order_record.settlement_status,\
-  \ 'executionAvailable',FALSE,\
-  \ 'executionMessage','Provider execution is disabled until the merch adapter passes sandbox verification'))\
-  \ FROM merch_refund_case case_record\
-  \ JOIN commerce_refund refund ON refund.id=case_record.refund_id\
-  \ JOIN merch_order order_record ON order_record.id=case_record.order_id AND order_record.checkout_id=refund.checkout_id\
-  \ JOIN merch_store store ON store.id=order_record.store_id\
-  \ JOIN party requester ON requester.id=refund.requested_by\
-  \ LEFT JOIN party approver ON approver.id=refund.approved_by"
 
 requireRefundIdempotencyKey :: Maybe Text -> AppM Text
 requireRefundIdempotencyKey raw = do
@@ -2267,8 +2249,13 @@ createSettlement user MerchSettlementRequest{..} = do
   when (periodEnd <= periodStart) $ throwError (badRequest "periodEnd must be after periodStart")
   reviewNotes <- traverse (requiredSafeText "reviewNotes" 2000) mseReviewNotes
   settlementId <- liftIO nextRandom
+  -- MKT-MERCH-FEE-001: an order whose processor cost is unknown is named and refused.
+  -- A fully refunded order that still nets to something (the processor cost
+  -- nobody gave back) is selected too, so a later settlement carries it. While
+  -- its cost is unknown it stays in the staff queue, where the cost is recorded.
+  refuseUnknownProcessorFees mseOrderIds
   created <- runDB (rawSql
-    "WITH selected AS (SELECT order_record.* FROM merch_order order_record WHERE order_record.id=ANY(?::uuid[]) AND order_record.store_id=?::uuid AND order_record.created_at>=?::timestamptz AND order_record.created_at<?::timestamptz AND order_record.payment_status IN ('paid','partially_refunded') AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) FOR UPDATE),\
+    "WITH selected AS (SELECT order_record.* FROM merch_order order_record WHERE order_record.id=ANY(?::uuid[]) AND order_record.processor_fee_status<>'unknown' AND order_record.store_id=?::uuid AND order_record.created_at>=?::timestamptz AND order_record.created_at<?::timestamptz AND (order_record.payment_status IN ('paid','partially_refunded') OR (order_record.payment_status='refunded' AND (order_record.processor_fee_status='unknown' OR order_record.seller_net_minor-order_record.refunded_minor+order_record.adjusted_minor<>0))) AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) FOR UPDATE),\
     \ totals AS (SELECT count(*) count,sum(product_subtotal_minor) gross,sum(discount_minor) discounts,sum(tax_minor) taxes,sum(shipping_minor) shipping,sum(processor_fee_minor) processor_fees,sum(tdf_commission_minor) commission,sum(refunded_minor) refunds,sum(adjusted_minor) adjustments,sum(seller_net_minor-refunded_minor+adjusted_minor) seller_net FROM selected),\
     \ inserted AS (INSERT INTO merch_settlement(id,store_id,period_start,period_end,currency,gross_product_minor,discounts_minor,taxes_minor,shipping_minor,processor_fees_minor,tdf_commission_minor,refunds_minor,adjustments_minor,seller_net_minor,status,review_notes,prepared_by) SELECT ?::uuid,?::uuid,?::timestamptz,?::timestamptz,'USD',gross,discounts,taxes,shipping,processor_fees,commission,refunds,adjustments,seller_net,'under_review',?,? FROM totals WHERE count=? RETURNING id),\
     \ linked AS (INSERT INTO merch_settlement_order(settlement_id,order_id,seller_net_minor,refund_minor,adjustment_minor) SELECT inserted.id,selected.id,selected.seller_net_minor,selected.refunded_minor,selected.adjusted_minor FROM inserted CROSS JOIN selected RETURNING order_id)\
@@ -2299,6 +2286,7 @@ updateSettlementStatus user settlementId MerchStatusRequest{..} = do
   -- person has confirmed. The check and the approval share one transaction,
   -- and the check keeps the details locked until it commits, so details
   -- replaced meanwhile cannot slip under an approval.
+  when (status == "approved") $ refuseSettlementWithOpenRefund settlementId
   outcome <- runDB $ do
     ready <- if status /= "approved" then pure True else (== [Single True]) <$> (rawSql
       "SELECT TRUE FROM merch_settlement settlement JOIN merch_store_payout_profile payout ON payout.store_id=settlement.store_id WHERE settlement.id=?::uuid AND payout.status='verified' FOR SHARE OF payout"
@@ -2347,7 +2335,7 @@ listSettlementEligibleOrders :: AuthedUser -> UUID -> AppM [Value]
 listSettlementEligibleOrders user storeId = do
   requireAdmin user
   jsonRows
-    "SELECT jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'discountMinor',order_record.discount_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'processorFeeMinor',order_record.processor_fee_minor,'tdfCommissionMinor',order_record.tdf_commission_minor,'sellerNetMinor',order_record.seller_net_minor,'refundsMinor',order_record.refunded_minor,'adjustmentsMinor',order_record.adjusted_minor,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND order_record.payment_status IN ('paid','partially_refunded') AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) AND NOT EXISTS(SELECT 1 FROM merch_settlement_order linked WHERE linked.order_id=order_record.id) ORDER BY order_record.created_at,order_record.id"
+    "SELECT jsonb_build_object('id',order_record.id,'orderNumber',order_record.order_number,'currency',order_record.currency,'productSubtotalMinor',order_record.product_subtotal_minor,'discountMinor',order_record.discount_minor,'taxMinor',order_record.tax_minor,'shippingMinor',order_record.shipping_minor,'processorFeeMinor',order_record.processor_fee_minor,'processorFeeStatus',order_record.processor_fee_status,'tdfCommissionMinor',order_record.tdf_commission_minor,'sellerNetMinor',order_record.seller_net_minor,'refundsMinor',order_record.refunded_minor,'adjustmentsMinor',order_record.adjusted_minor,'paymentStatus',order_record.payment_status,'fulfillmentStatus',order_record.fulfillment_status,'settlementStatus',order_record.settlement_status,'createdAt',order_record.created_at) FROM merch_order order_record WHERE order_record.store_id=?::uuid AND (order_record.payment_status IN ('paid','partially_refunded') OR (order_record.payment_status='refunded' AND (order_record.processor_fee_status='unknown' OR order_record.seller_net_minor-order_record.refunded_minor+order_record.adjusted_minor<>0))) AND order_record.fulfillment_status IN ('delivered','returned') AND order_record.settlement_status IN ('not_ready','ready') AND order_record.refund_status NOT IN ('requested','approved','processing') AND order_record.dispute_status IN ('none','won') AND NOT EXISTS(SELECT 1 FROM merch_order_issue issue WHERE issue.order_id=order_record.id AND issue.issue_type IN ('cancellation','return','refund','dispute','fraud') AND issue.status IN ('open','seller_review','staff_review','awaiting_buyer')) AND NOT EXISTS(SELECT 1 FROM merch_settlement_order linked WHERE linked.order_id=order_record.id) ORDER BY order_record.created_at,order_record.id"
     [PersistText (uuidText storeId)]
 
 recordSettlementPayment :: AuthedUser -> UUID -> Maybe Text -> MerchSettlementPaymentForm -> AppM Value
@@ -2398,6 +2386,7 @@ recordSettlementPayment user settlementId rawIdempotency MerchSettlementPaymentF
         :: SqlPersistT IO [Single Bool])
       unless (eligible == [Single True]) $
         throwError (conflict "Settlement must be approved and payment confirmed by someone other than its preparer")
+      refuseSettlementWithOpenRefund settlementId
       evidenceId <- liftIO nextRandom
       configuredRoot <- liftIO (lookupEnv "MERCH_SETTLEMENT_EVIDENCE_DIR")
       environment <- liftIO featureEnvironment

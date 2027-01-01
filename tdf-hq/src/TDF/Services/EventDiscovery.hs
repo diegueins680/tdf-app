@@ -28,6 +28,8 @@ module TDF.Services.EventDiscovery
   , loadSubscribedDiscoveryCities
   , loadRegistryDiscoveryCities
   , decodeBuenPlanResponse
+  , decodeBuenPlanPage
+  , DiscoveryInventory(..)
   , normalizeTicketmasterResponse
   , normalizeUserCities
   , publishedEventTypeLookupParams
@@ -67,7 +69,6 @@ import Data.Aeson
   ( FromJSON(..)
   , Value(..)
   , ToJSON(toJSON)
-  , decodeStrict'
   , encode
   , eitherDecode
   , object
@@ -143,6 +144,15 @@ import TDF.Config
   , normalizeConfiguredHttpsUrl
   )
 import TDF.DB (ConnectionPool, sharedTlsManager)
+import TDF.Services.EventDiscoveryPublication
+  ( approvedResearchSale
+  , isDraftSourceStatus
+  , isMaterializationDraftSourceStatus
+  , metadataObject
+  , normalizeImportedSourceStatus
+  , recordSaleSighting
+  , sourceRefIsActive
+  )
 import TDF.Internationalization (currencyDecimalPlaces, currencyDefinition, normalizeCurrencyCode)
 import qualified TDF.Models.SocialEventsModels as Social
 import qualified TDF.SocialEventLifecycle as EventLifecycle
@@ -304,7 +314,7 @@ finishEventDiscoveryRunDb (EventDiscoveryRunHandle runKey) now citiesCount stats
 -- Disablement either wins first (no completion writes) or follows this commit.
 completeEventDiscoverySourceRun ::
   ConnectionPool -> Social.EventDiscoverySourceId -> EventDiscoveryRunHandle ->
-  UTCTime -> Text -> [EventDiscoveryCity] -> [Text] -> DiscoverySyncStats -> IO ()
+  UTCTime -> Text -> [EventDiscoveryCity] -> DiscoveryInventory -> DiscoverySyncStats -> IO ()
 completeEventDiscoverySourceRun pool sourceKey handle now provider cities seen stats =
   runSqlPool complete pool
   where
@@ -655,14 +665,23 @@ buenPlanApiBase = "https://api.buenplan.com.ec"
 buenPlanWebBase :: Text
 buenPlanWebBase = "https://www.buenplan.com.ec"
 
+-- The national feed is broader than the city and date slice eligible for import.
+-- Only a complete fetch can supply sale evidence for an existing reviewed listing.
+type BuenPlanSales = Map.Map Text (UTCTime, Text)
+
+data DiscoveryInventory = DiscoveryInventory
+  { syncedExternalIds :: [Text]
+  , nationalSales :: Maybe BuenPlanSales
+  }
+
 fetchBuenPlanEvents ::
   AppConfig ->
   [EventDiscoveryCity] ->
   UTCTime ->
-  IO (Either Text [DiscoveredEvent])
+  IO (Either Text ([DiscoveredEvent], Maybe BuenPlanSales))
 fetchBuenPlanEvents cfg cities now
-  | null providerCities = pure (Right [])
-  | otherwise = fetchPage 1 []
+  | null providerCities = pure (Right ([], Nothing))
+  | otherwise = fetchPage 1 [] Map.empty
   where
     providerCities =
       filter ((== "EC") . eventDiscoveryCityCountryCode) cities
@@ -670,7 +689,7 @@ fetchBuenPlanEvents cfg cities now
       addUTCTime
         (fromIntegral (eventDiscoveryLookaheadDays cfg * 86400))
         now
-    fetchPage pageNumber collected
+    fetchPage pageNumber collected sales
       | pageNumber > 10 = pure (Left "Buen Plan pagination budget exhausted; inventory incomplete")
       | otherwise = do
           requestResult <-
@@ -709,12 +728,14 @@ fetchBuenPlanEvents cfg cities now
                                     body
                                 of
                                   Left err -> pure (Left err)
-                                  Right (pageCount, normalized) -> do
+                                  Right (pageCount, normalized, pageSales) -> do
                                     let nextCollected = collected ++ normalized
+                                        nextSales = Map.union sales pageSales
                                     case buenPlanNextPage pageNumber pageCount of
                                       Left err -> pure (Left err)
-                                      Right Nothing -> pure (Right nextCollected)
-                                      Right (Just nextPage) -> fetchPage nextPage nextCollected
+                                      Right Nothing -> pure (Right (nextCollected, Just nextSales))
+                                      Right (Just nextPage) ->
+                                        fetchPage nextPage nextCollected nextSales
 
     buildBuenPlanRequestUrl pageNumber =
       T.unpack
@@ -792,13 +813,15 @@ normalizeBuenPlanEvent configuredDefault cities now endTime BuenPlanEvent{..} = 
       , discoveredEventPriceCents = Nothing
       , discoveredEventCurrency = currency
       , discoveredEventTicketUrl =
-          normalizeHttpsUrl
-            "Buen Plan ticket URL"
-            (buenPlanWebBase <> "/event/" <> slug)
+          buenPlanTicketUrl slug
       , discoveredEventImageUrl = imageUrl
       , discoveredEventType = "other"
       , discoveredEventStatus = status
       }
+
+buenPlanTicketUrl :: Text -> Maybe Text
+buenPlanTicketUrl slug =
+  normalizeHttpsUrl "Buen Plan ticket URL" (buenPlanWebBase <> "/event/" <> slug)
 
 decodeBuenPlanResponse ::
   Text ->
@@ -808,7 +831,7 @@ decodeBuenPlanResponse ::
   BL.ByteString ->
   Either Text [DiscoveredEvent]
 decodeBuenPlanResponse configuredDefault cities now endTime =
-  fmap snd . decodeBuenPlanPage configuredDefault cities now endTime
+  fmap (\(_, events, _) -> events) . decodeBuenPlanPage configuredDefault cities now endTime
 
 decodeBuenPlanPage ::
   Text ->
@@ -816,7 +839,7 @@ decodeBuenPlanPage ::
   UTCTime ->
   UTCTime ->
   BL.ByteString ->
-  Either Text (Int, [DiscoveredEvent])
+  Either Text (Int, [DiscoveredEvent], BuenPlanSales)
 decodeBuenPlanPage configuredDefault cities now endTime body =
   case eitherDecode body of
     Left _ -> Left "Buen Plan returned an invalid event response"
@@ -825,9 +848,17 @@ decodeBuenPlanPage configuredDefault cities now endTime body =
           Left "Buen Plan returned no usable event records"
       | not (null targetedEventsInWindow) && null normalized ->
           Left "Buen Plan returned targeted records but none were usable"
-      | otherwise -> Right (buenPlanPageCount (buenPlanMeta decoded), normalized)
+      | otherwise -> Right (buenPlanPageCount (buenPlanMeta decoded), normalized, sales)
       where
         decodedEvents = buenPlanEvents decoded
+        sales = Map.fromList
+          [ (externalId, (buenPlanEventStart event, url))
+          | event <- decodedEvents
+          , buenPlanEventSellActive event
+          , buenPlanEventStart event >= now
+          , Just externalId <- [cleanIdentifier (buenPlanEventId event)]
+          , Just url <- [cleanIdentifier (buenPlanEventSlug event) >>= buenPlanTicketUrl]
+          ]
         targetedEvents =
           filter
             ( \event ->
@@ -1974,8 +2005,12 @@ reconcileImportedEvents pool now activeCities =
                 updateImportedLifecycle eventKey eventRow "completed" False
                 pure 1
             | not (eventCoveredBySubscription eventRefs) -> do
-                updateImportedLifecycle eventKey eventRow "out_of_scope" False
-                pure 1
+                approved <- filterM (approvedResearchSale now eventRow . entityVal) eventRefs
+                if null approved
+                  then do
+                    updateImportedLifecycle eventKey eventRow "out_of_scope" False
+                    pure 1
+                  else refreshCanonicalVisibility now eventKey >> pure 0
             | otherwise -> do
                 refreshCanonicalVisibility now eventKey
                 pure 0
@@ -2017,24 +2052,21 @@ reconcileProviderEvents ::
   [Text] ->
   IO Int
 reconcileProviderEvents pool now provider targetCities seenExternalIds =
-  runSqlPool (reconcileProviderEventsDb now provider targetCities seenExternalIds) pool
+  runSqlPool (reconcileProviderEventsDb now provider targetCities
+    (DiscoveryInventory seenExternalIds Nothing)) pool
 
 reconcileProviderEventsDb ::
-  UTCTime -> Text -> [EventDiscoveryCity] -> [Text] -> SqlPersistT IO Int
-reconcileProviderEventsDb now provider targetCities seenExternalIds = reconcile
+  UTCTime -> Text -> [EventDiscoveryCity] -> DiscoveryInventory -> SqlPersistT IO Int
+reconcileProviderEventsDb now provider targetCities DiscoveryInventory{..} = reconcile
   where
-    seen =
-      Map.fromList
-        [ (externalId, ())
-        | externalId <- seenExternalIds
-        ]
+    seen = Map.fromList [(externalId, ()) | externalId <- syncedExternalIds]
+    sales = if provider == "buenplan" then nationalSales else Nothing
+    inScope ref = refMatchesTargetCity ref || isJust sales
     reconcile = do
       allProviderRefs <-
         selectList [Social.ExternalEventRefProvider ==. provider] []
       let initialRefs =
-            filter
-              (refMatchesTargetCity . entityVal)
-              allProviderRefs
+            filter (inScope . entityVal) allProviderRefs
           touchedEventKeys =
             Map.keys
               ( Map.fromList
@@ -2046,39 +2078,54 @@ reconcileProviderEventsDb now provider targetCities seenExternalIds = reconcile
         -- Deletion uses this same event-first lock order. Re-read references
         -- only after taking it so a committed suppression marker can never be
         -- overwritten by a status computed from the initial snapshot.
-        _ <- lockDiscoveredSocialEvent eventKey
+        locked <- lockDiscoveredSocialEvent eventKey
         currentProviderRefs <-
           selectList
             [ Social.ExternalEventRefProvider ==. provider
             , Social.ExternalEventRefEventId ==. eventKey
             ]
             [Asc Social.ExternalEventRefId]
-        let currentRefs =
-              filter
-                (refMatchesTargetCity . entityVal)
-                currentProviderRefs
-        eventChanges <- forM currentRefs $ \(Entity refKey ref) ->
-          if Map.member (Social.externalEventRefExternalId ref) seen
-            then pure 0
-            else do
-              let nextMissing = Social.externalEventRefMissingRuns ref + 1
-                  nextStatus =
-                    if Social.externalEventRefIsSuppressed ref
-                      || isMaterializationDraftSourceStatus (Social.externalEventRefSourceStatus ref)
-                      then Social.externalEventRefSourceStatus ref
-                      else
-                        if nextMissing >= 2
-                          then "missing"
-                          else Social.externalEventRefSourceStatus ref
-              update
-                refKey
-                [ Social.ExternalEventRefMissingRuns =. nextMissing
-                , Social.ExternalEventRefSourceStatus =. nextStatus
-                ]
-              pure 1
-        refreshCanonicalVisibility now eventKey
-        pure (sum eventChanges)
+        -- A complete national feed can also confirm or lose a reviewed sale
+        -- outside this run's target cities. Leave other such references alone.
+        eventChanges <- forM currentProviderRefs $ \(Entity refKey ref) -> do
+          let externalId = Social.externalEventRefExternalId ref
+              targeted = refMatchesTargetCity ref
+          approved <- case (sales, locked) of
+            (Just _, Just (Entity _ row)) | Map.notMember externalId seen ->
+              approvedResearchSale now row ref
+            _ -> pure False
+          case (sales >>= Map.lookup externalId, locked) of
+            _ | not targeted && not approved -> pure Nothing
+              | Map.member externalId seen -> pure (Just 0)
+            (Just (start, url), Just (Entity _ row))
+              | approved
+              , start == Social.socialEventStartTime row
+              , Just url == Social.externalEventRefSourceUrl ref -> do
+                  recordSaleSighting now refKey
+                  pure (Just 0)
+            _ -> Just <$> markMissing refKey ref
+        let changes = catMaybes eventChanges
+        unless (null changes) (refreshCanonicalVisibility now eventKey)
+        pure (sum changes)
       pure (sum changed)
+
+    markMissing :: Social.ExternalEventRefId -> Social.ExternalEventRef -> SqlPersistT IO Int
+    markMissing refKey ref = do
+      let nextMissing = Social.externalEventRefMissingRuns ref + 1
+          nextStatus =
+            if Social.externalEventRefIsSuppressed ref
+              || isMaterializationDraftSourceStatus (Social.externalEventRefSourceStatus ref)
+              then Social.externalEventRefSourceStatus ref
+              else
+                if nextMissing >= 2
+                  then "missing"
+                  else Social.externalEventRefSourceStatus ref
+      update
+        refKey
+        [ Social.ExternalEventRefMissingRuns =. nextMissing
+        , Social.ExternalEventRefSourceStatus =. nextStatus
+        ]
+      pure 1
 
     refMatchesTargetCity ref =
       any
@@ -2223,42 +2270,6 @@ hideEditorialListing now eventKey eventRow = do
   unless (AesonKeyMap.lookup "isPublic" metadata == Just (Bool False)) $
     update eventKey [Social.SocialEventMetadata =. Just (encodeMetadata (AesonKeyMap.insert "isPublic" (Bool False) metadata)), Social.SocialEventUpdatedAt =. now]
 
-sourceRefIsActive :: Social.ExternalEventRef -> Bool
-sourceRefIsActive ref =
-  Social.externalEventRefMissingRuns ref < 2
-    && not (isDraftSourceStatus (Social.externalEventRefSourceStatus ref))
-    && normalizedStatus
-      `notElem`
-        [ "cancelled"
-        , "canceled"
-        , "completed"
-        , "missing"
-        , "removed"
-        , Social.externalEventRefSuppressedStatus
-        , "unavailable"
-        ]
-  where
-    normalizedStatus =
-      T.toCaseFold (T.strip (Social.externalEventRefSourceStatus ref))
-
-isDraftSourceStatus :: Text -> Bool
-isDraftSourceStatus rawStatus =
-  let normalized = T.toCaseFold (T.strip rawStatus)
-   in T.isPrefixOf "draft:" normalized
-        || T.isPrefixOf "materialization_draft:" normalized
-
-isMaterializationDraftSourceStatus :: Text -> Bool
-isMaterializationDraftSourceStatus =
-  T.isPrefixOf "materialization_draft:" . T.toCaseFold . T.strip
-
-normalizeImportedSourceStatus :: Text -> Text
-normalizeImportedSourceStatus rawStatus
-  | normalized `elem` ["onsale", "on_sale", "confirmed"] = "on_sale"
-  | normalized `elem` ["live", "announced", "postponed"] = normalized
-  | otherwise = "announced"
-  where
-    normalized = T.toCaseFold (T.strip rawStatus)
-
 -- Automated imports may hide an event without regressing its persisted
 -- lifecycle. The catalog trigger is authoritative: use the desired state only
 -- when the database exposes a direct transition, otherwise preserve the
@@ -2316,7 +2327,21 @@ syncDiscoveredEventDb requestedPublication now event@DiscoveredEvent{..} = do
             [ Social.ExternalEventRefLastSeenAt =. now
             , Social.ExternalEventRefMissingRuns =. 0
             ]
-          pure suppressedDiscoverySyncStats
+          pure referenceOnlyStats
+    Just (Entity refKey ref)
+      | not autoPublish
+      , discoveredEventStatus == "on_sale"
+      , discoveredEventTicketUrl == Social.externalEventRefSourceUrl ref -> do
+          current <- get (Social.externalEventRefEventId ref)
+          approved <- case current of
+            Just row | Social.socialEventStartTime row == discoveredEventStart ->
+              approvedResearchSale now row ref
+            _ -> pure False
+          if approved
+            then do
+              recordSaleSighting now refKey
+              pure referenceOnlyStats
+            else syncUnsuppressedDiscoveredEventDb False now event existingRef Nothing
     _ -> do
       mergeCandidate <-
         case existingRef of
@@ -2347,7 +2372,7 @@ syncDiscoveredEventDb requestedPublication now event@DiscoveredEvent{..} = do
                     , Social.externalEventRefSourceStatus =
                         Social.externalEventRefSuppressedStatus
                     }
-              pure suppressedDiscoverySyncStats
+              pure referenceOnlyStats
         _ ->
           syncUnsuppressedDiscoveredEventDb
             autoPublish
@@ -2356,7 +2381,7 @@ syncDiscoveredEventDb requestedPublication now event@DiscoveredEvent{..} = do
             existingRef
             mergeCandidate
   where
-    suppressedDiscoverySyncStats =
+    referenceOnlyStats =
       emptyDiscoverySyncStats
         { discoveryEventsSeen = 1
         , discoveryEventsUpdated = 1
@@ -2641,11 +2666,6 @@ currentEventSnapshot current = AesonKeyMap.fromList
   , ("eventTypeId", toJSON (Social.socialEventEventTypeId current))
   , ("workflowStateId", toJSON (Social.socialEventWorkflowStateId current))
   ] <> metadataObject (Social.socialEventMetadata current)
-
-metadataObject :: Maybe Text -> AesonKeyMap.KeyMap Value
-metadataObject value = case value >>= decodeStrict' . TE.encodeUtf8 of
-  Just (Object fields) -> fields
-  _ -> AesonKeyMap.empty
 
 encodeMetadata :: AesonKeyMap.KeyMap Value -> Text
 encodeMetadata = TE.decodeUtf8 . BL.toStrict . encode . Object

@@ -1,5 +1,6 @@
 import type { TaxonomyFilterOptions } from '../../api/taxonomy';
 import {
+  carriedTaxonomyValues,
   emptyTaxonomySelection,
   genreOptions,
   hasTaxonomyUrlState,
@@ -14,7 +15,9 @@ import {
   taxonomyChips,
   taxonomyName,
   taxonomySelectionsEqual,
+  taxonomySuggestions,
   toggleTaxonomyValue,
+  withGenreAncestors,
   writeTaxonomySelectionToUrl,
 } from './taxonomyFilterModel';
 
@@ -114,6 +117,50 @@ describe('TAX-FILTER-001 taxonomy filter model', () => {
   it('lists countries with matching items first', () => {
     const lists = locationOptions(options, emptyTaxonomySelection(), 'es', { countries: [{ id: CO, count: 2 }] });
     expect(lists.countries.map((country) => [country.label, country.count])).toEqual([['Colombia', 2], ['Ecuador', 0]]);
+  });
+
+  it('suggests only values with items to show, most items first, and keeps a selected value', () => {
+    const items = [{ id: EC, label: 'Ecuador' }, { id: CO, label: 'Colombia' }, { id: ROCK, label: 'Rock' }];
+    const facets = [{ id: EC, count: 1 }, { id: CO, count: 4 }, { id: ROCK, count: 0 }];
+    expect(taxonomySuggestions(items, facets, [])).toEqual([
+      { id: CO, label: 'Colombia', selected: false },
+      { id: EC, label: 'Ecuador', selected: false },
+    ]);
+    // Counted by the facets but carried by no listed item: not offered.
+    expect(taxonomySuggestions(items, facets, [], new Set([EC])).map((item) => item.id)).toEqual([EC]);
+    // A selected value stays, so the chip can switch it off again.
+    expect(taxonomySuggestions(items, facets, [ROCK], new Set([EC]))).toEqual([
+      { id: EC, label: 'Ecuador', selected: false },
+      { id: ROCK, label: 'Rock', selected: true },
+    ]);
+    expect(taxonomySuggestions(items, undefined, [])).toEqual([]);
+    expect(taxonomySuggestions(items, facets, [], null, 1).map((item) => item.id)).toEqual([CO]);
+  });
+
+  it('adds the ancestors of the genres that items carry', () => {
+    expect([...withGenreAncestors(options.genres, [CUMBIA])].sort()).toEqual([CUMBIA, LATIN].sort());
+    expect([...withGenreAncestors(options.genres, [ROCK, 'unknown'])].sort()).toEqual([ROCK, 'unknown'].sort());
+  });
+
+  it('counts a value as carried only under the other active filters', () => {
+    const station = (countryId: string | null, genreId: string | null) => ({ countryId, genreId });
+    const stations = [station(EC, CUMBIA), station(CO, ROCK), station(null, null)];
+    const carried = (selection: Partial<ReturnType<typeof emptyTaxonomySelection>>) => {
+      const result = carriedTaxonomyValues(stations, { ...emptyTaxonomySelection(), ...selection }, options);
+      return { countries: [...result.countryIds].sort(), genres: [...result.genreIds].sort() };
+    };
+    // No filter: everything carried counts, each genre with its ancestors.
+    expect(carried({})).toEqual({ countries: [EC, CO].sort(), genres: [CUMBIA, LATIN, ROCK].sort() });
+    // A genre filter narrows the countries, through the parent genre too, and leaves the genres alone.
+    expect(carried({ genreIds: [LATIN] })).toEqual({ countries: [EC], genres: [CUMBIA, LATIN, ROCK].sort() });
+    // A country filter narrows the genres and leaves the countries alone.
+    expect(carried({ countryIds: [CO] })).toEqual({ countries: [EC, CO].sort(), genres: [ROCK] });
+    // A selected region or city admits its country only.
+    expect(carried({ regionIds: [GUAYAS] })).toEqual({ countries: [EC], genres: [CUMBIA, LATIN].sort() });
+    expect(carried({ cityIds: [BOGOTA], genreIds: [CUMBIA] })).toEqual({ countries: [], genres: [ROCK] });
+    // Without the options a place selection admits nothing.
+    expect(carriedTaxonomyValues(stations, { ...emptyTaxonomySelection(), cityIds: [BOGOTA] }, null))
+      .toEqual({ countryIds: new Set(), genreIds: new Set() });
   });
 
   it('labels chips in dimension order and keeps unknown ids removable', () => {

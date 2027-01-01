@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Merch, createMerchIdempotencyKey, type MerchIssueTriageRequest } from '../api/merch';
 import MerchMerchantInvitationsPanel from '../components/merch/MerchMerchantInvitationsPanel';
 import MerchBankTransfersPanel from '../components/merch/MerchBankTransfersPanel';
-import { merchCategoryLabel, formatMerchMoney, merchLanguage, merchStatusLabel, readMerchMoneyInput } from '../utils/merch';
+import MerchProcessorFeeForm from '../components/merch/MerchProcessorFeeForm';
+import MerchRefundExecution from '../components/merch/MerchRefundExecution';
+import { merchCategoryLabel, formatMerchMoney, localDateTimeInputDefault, merchLanguage, merchStatusLabel, readMerchMoneyInput } from '../utils/merch';
 
 const optionalTrimmed = (value?: string) => {
   const trimmed = value?.trim();
@@ -21,11 +23,10 @@ const refundBalance = (total?: number | null, refunded?: number | null): number 
 };
 
 const dateInputValue = (date: Date) => date.toISOString().slice(0, 10);
-const dateTimeInputValue = (date: Date) => date.toISOString().slice(0, 16);
 
-function SettlementPaymentEvidenceForm({ settlementId, language, onRecorded }: { settlementId: string; language: 'es' | 'en'; onRecorded: () => void }) {
+function SettlementPaymentEvidenceForm({ settlementId, approvedAt, language, onRecorded }: { settlementId: string; approvedAt?: string | null; language: 'es' | 'en'; onRecorded: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [paidAt, setPaidAt] = useState(() => dateTimeInputValue(new Date()));
+  const [paidAt, setPaidAt] = useState(() => localDateTimeInputDefault(new Date(), approvedAt));
   const [externalReference, setExternalReference] = useState('');
   const [evidenceNotes, setEvidenceNotes] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(() => createMerchIdempotencyKey('settlement-payment'));
@@ -108,6 +109,15 @@ export default function MerchAdminPage() {
     enabled: Boolean(settlementStoreId),
     retry: false,
   });
+  // A completed refund changes more than the refund: its order, its case, and
+  // an unpaid settlement that contains the order, which is recalculated and
+  // put on hold. Staff must see that before paying anyone.
+  const refreshAfterRefundStep = () => {
+    void client.invalidateQueries({ queryKey: ['merch-admin-refunds'] });
+    void client.invalidateQueries({ queryKey: ['merch-admin-issues'] });
+    void client.invalidateQueries({ queryKey: ['merch-admin-settlements'] });
+    void client.invalidateQueries({ queryKey: ['merch-admin-settlement-orders'] });
+  };
   const storeReview = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: 'approve' | 'reject' | 'suspend' | 'reactivate' }) => Merch.reviewStore(id, {
       decision,
@@ -218,7 +228,7 @@ export default function MerchAdminPage() {
       <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
         <Typography component="h2" variant="h5" fontWeight={800} mb={1}>{language === 'en' ? 'Refund authorization' : 'Autorización de reembolsos'}</Typography>
         {!refundOperations ? <Alert severity="info">{language === 'en' ? 'Refund operations are disabled in this environment. Support cases remain available, but no financial state can be prepared here.' : 'Las operaciones de reembolso están deshabilitadas en este entorno. Los casos de soporte siguen disponibles, pero aquí no se puede preparar ningún estado financiero.'}</Alert> : <>
-          <Alert severity="warning" sx={{ mb: 2 }}>{language === 'en' ? 'Approval requires a different administrator. “Approved” does not contact the provider; execution stays unavailable until the merch adapter passes sandbox verification.' : 'La aprobación requiere otro administrador. «Aprobado» no contacta al proveedor; la ejecución seguirá bloqueada hasta que el adaptador de merch pase la verificación sandbox.'}</Alert>
+          <Alert severity="warning" sx={{ mb: 2 }}>{language === 'en' ? 'Approval requires a different administrator and moves no money. After approval, someone other than the requester sends a PayPal refund from here, or records the receipt of a refund made outside TDF for every other payment method.' : 'La aprobación requiere otro administrador y no mueve dinero. Después de aprobar, alguien distinto de quien solicitó envía desde aquí el reembolso de PayPal, o registra el comprobante de un reembolso hecho fuera de TDF para los demás medios de pago.'}</Alert>
           <Stack spacing={2}>{refunds.data?.map((refund) => {
             const reviewNote = refundReviewNotes[refund.id] ?? '';
             return <Paper key={refund.id} variant="outlined" sx={{ p: 2 }}>
@@ -229,7 +239,7 @@ export default function MerchAdminPage() {
                 </Stack>
                 <Typography variant="body2" color="text.secondary">{language === 'en' ? 'Requested by' : 'Solicitado por'} {refund.requestedByName}{refund.approvedByName ? ` · ${language === 'en' ? 'Approved by' : 'Aprobado por'} ${refund.approvedByName}` : ''}</Typography>
                 {refund.requestNote && <Typography>{refund.requestNote}</Typography>}
-                {!refund.executionAvailable && <Alert severity="info">{language === 'en' ? 'Provider execution is unavailable here. Check the original refund evidence to confirm its financial outcome.' : 'La ejecución con el proveedor no está disponible aquí. Consulta la evidencia original del reembolso para confirmar su estado financiero.'}</Alert>}
+                <MerchRefundExecution refund={refund} language={language} onChanged={refreshAfterRefundStep} />
                 {(refund.status === 'processing' || refund.status === 'failed') && <Alert severity="warning">{language === 'en' ? 'Funds remain reserved in the refundable balance until the original refund is reconciled. Do not cancel or submit another refund.' : 'Los fondos siguen reservados en el saldo reembolsable hasta conciliar el reembolso original. No lo canceles ni envíes otro reembolso.'}</Alert>}
                 {(refund.status === 'requested' || refund.status === 'approved') && <>
                   <TextField multiline minRows={2} required inputProps={{ minLength: 10, maxLength: 2000 }} label={language === 'en' ? 'Independent review note' : 'Nota de revisión independiente'} value={reviewNote} onChange={(event) => setRefundReviewNotes({ ...refundReviewNotes, [refund.id]: event.target.value })} />
@@ -355,9 +365,10 @@ export default function MerchAdminPage() {
               {eligibleSettlementOrders.isError && <Alert severity="error">{language === 'en' ? 'Eligible orders could not be loaded.' : 'No se pudieron cargar los pedidos elegibles.'}</Alert>}
               <Stack spacing={1}>{eligibleSettlementOrders.data?.map((order) => <Paper key={order.id} variant="outlined" sx={{ px: 1.5, py: 0.5 }}>
                 <FormControlLabel
-                  control={<Checkbox checked={settlementOrderIds.includes(order.id)} onChange={(event) => setSettlementOrderIds(event.target.checked ? [...settlementOrderIds, order.id] : settlementOrderIds.filter((id) => id !== order.id))} />}
+                  control={<Checkbox disabled={order.processorFeeStatus === 'unknown'} checked={settlementOrderIds.includes(order.id)} onChange={(event) => setSettlementOrderIds(event.target.checked ? [...settlementOrderIds, order.id] : settlementOrderIds.filter((id) => id !== order.id))} />}
                   label={`${order.orderNumber} · ${formatMerchMoney(order.sellerNetMinor - order.refundsMinor + order.adjustmentsMinor, order.currency)} ${language === 'en' ? 'net' : 'neto'} · ${merchStatusLabel(order.fulfillmentStatus, language)}`}
                 />
+                <MerchProcessorFeeForm order={order} language={language} onRecorded={() => void client.invalidateQueries({ queryKey: ['merch-admin-settlement-orders'] })} />
               </Paper>)}{settlementStoreId && eligibleSettlementOrders.data?.length === 0 && <Typography color="text.secondary">{language === 'en' ? 'No eligible orders for this store.' : 'No hay pedidos elegibles para esta tienda.'}</Typography>}</Stack>
               <TextField multiline minRows={2} inputProps={{ maxLength: 2000 }} label={language === 'en' ? 'Preparation note (optional)' : 'Nota de preparación (opcional)'} value={settlementNotes} onChange={(event) => setSettlementNotes(event.target.value)} />
               {createSettlement.isError && <Alert severity="error">{language === 'en' ? 'The settlement could not be prepared. Check dates, eligibility, and concurrent changes.' : 'No se pudo preparar la liquidación. Comprueba fechas, elegibilidad y cambios concurrentes.'}</Alert>}
@@ -386,7 +397,7 @@ export default function MerchAdminPage() {
                   {settlement.status === 'under_review' && <Button color="warning" disabled={(settlementReviewNotes[settlement.id]?.trim().length ?? 0) < 3} onClick={() => reviewSettlement.mutate({ id: settlement.id, status: 'held' })}>{language === 'en' ? 'Place on hold' : 'Poner en espera'}</Button>}
                 </Stack>
               </>}
-              {settlement.status === 'approved' && <SettlementPaymentEvidenceForm settlementId={settlement.id} language={language} onRecorded={() => void client.invalidateQueries({ queryKey: ['merch-admin-settlements'] })} />}
+              {settlement.status === 'approved' && <SettlementPaymentEvidenceForm settlementId={settlement.id} approvedAt={settlement.approvedAt} language={language} onRecorded={() => void client.invalidateQueries({ queryKey: ['merch-admin-settlements'] })} />}
               {settlement.status === 'paid' && <Alert severity="success">
                 {language === 'en' ? 'Manual payment recorded from private immutable evidence.' : 'Pago manual registrado con evidencia privada e inmutable.'}
                 {settlement.externalReference ? ` ${language === 'en' ? 'Reference' : 'Referencia'}: ${settlement.externalReference}.` : ''}

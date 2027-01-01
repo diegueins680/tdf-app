@@ -1,5 +1,5 @@
 import type { components } from './generated/types';
-import { del, get, patch, post, postForm, put } from './client';
+import { del, get, patch, post, postEmpty, postForm, put } from './client';
 import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 export type MerchCapabilities = components['schemas']['MerchCapabilities'];
@@ -26,6 +26,9 @@ export type MerchIssueTriageRequest = components['schemas']['MerchIssueTriageReq
 export type MerchRefund = components['schemas']['MerchRefund'];
 export type MerchRefundRequest = components['schemas']['MerchRefundRequest'];
 export type MerchRefundReviewRequest = components['schemas']['MerchRefundReviewRequest'];
+export type MerchProcessorFeeStatus = components['schemas']['MerchProcessorFeeStatus'];
+export type MerchProcessorFeeRequest = components['schemas']['MerchProcessorFeeRequest'];
+export type MerchOrderProcessorFee = components['schemas']['MerchOrderProcessorFee'];
 export type MerchDispute = components['schemas']['MerchDispute'];
 export type MerchSettlement = components['schemas']['MerchSettlement'];
 export type MerchSettlementRequest = components['schemas']['MerchSettlementRequest'];
@@ -231,6 +234,24 @@ export const Merch = {
     }),
   reviewAdminRefund: (refundId: string, payload: MerchRefundReviewRequest) =>
     patch<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/status`, payload),
+  executeAdminRefund: (refundId: string) =>
+    postEmpty<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/execute`),
+  reconcileAdminRefund: (refundId: string) =>
+    postEmpty<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/reconcile`),
+  recordAdminRefundProviderReference: (refundId: string, providerRefundId: string) =>
+    post<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/provider-reference`, { providerRefundId }),
+  recordAdminRefundManualEvidence: (refundId: string, file: File, refundedAt: string, externalReference: string, notes: string | null, idempotencyKey: string) => {
+    const form = new FormData();
+    form.set('file', file);
+    form.set('refundedAt', refundedAt);
+    form.set('externalReference', externalReference);
+    if (notes) form.set('notes', notes);
+    return postForm<MerchRefund>(`/merch/admin/refunds/${encodeURIComponent(refundId)}/manual-evidence`, form, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  },
+  recordOrderProcessorFee: (orderId: string, payload: MerchProcessorFeeRequest) =>
+    post<MerchOrderProcessorFee>(`/merch/admin/orders/${encodeURIComponent(orderId)}/processor-fee`, payload),
   adminDisputes: () => get<MerchDispute[]>('/merch/admin/disputes'),
   adminSettlements: (status?: string) =>
     get<MerchSettlement[]>(`/merch/admin/settlements${status ? `?status=${encodeURIComponent(status)}` : ''}`),

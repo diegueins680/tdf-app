@@ -139,8 +139,10 @@ interface BuyerErrors {
 const PLACETOPAY_LOGO_URL = 'https://static.placetopay.com/placetopay-logo.svg';
 const PLACETOPAY_INFO_URL = 'https://www.placetopay.com/web/';
 const PLACETOPAY_NETWORKS_IMAGE = '/payments/placetopay-franquicias.png';
-const TERMS_URL = '/seguridad#terminos';
-const PRIVACY_URL = '/seguridad#privacidad';
+// The documents the two acceptance checkboxes refer to (guide 7.5): the static
+// pages in tdf-hq-ui/public that the public footer links as well.
+const TERMS_URL = '/terminos-y-condiciones.html';
+const PRIVACY_URL = '/politica-de-privacidad.html';
 const FAQ_URL = '/seguridad#preguntas-frecuentes';
 
 const checkDigitValid = (digits: number[]): boolean => {

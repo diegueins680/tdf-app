@@ -15,7 +15,8 @@ import Database.Persist.Sql (ConnectionPool, SqlPersistT, rawExecute, runSqlPool
 import System.Environment (getEnv)
 import qualified TDF.Models.SocialEventsModels as Social
 import TDF.Services.EventDiscovery
-  ( DiscoverySyncStats(..), beginEventDiscoveryRun, completeEventDiscoverySourceRun
+  ( DiscoveryInventory(..), DiscoverySyncStats(..), beginEventDiscoveryRun
+  , completeEventDiscoverySourceRun
   , countEventPilotIdentitiesDb )
 
 main :: IO ()
@@ -35,7 +36,8 @@ verifyEmptySourceCompletion pool = do
   clockNow <- getCurrentTime
   let now = clockNow{utctDayTime = fromInteger (floor (utctDayTime clockNow))}
   Just handle <- beginEventDiscoveryRun pool provider now now
-  let complete = completeEventDiscoverySourceRun pool sourceKey handle now provider [] [] (DiscoverySyncStats 0 0 0 0 0)
+  let complete = completeEventDiscoverySourceRun pool sourceKey handle now provider []
+        (DiscoveryInventory [] Nothing) (DiscoverySyncStats 0 0 0 0 0)
       expectRunning = do
         Just (Entity _ run) <- runSqlPool (getBy (Social.UniqueExternalEventDiscoverySlot provider (Just now))) pool
         Just (Entity _ source) <- runSqlPool (getBy (Social.UniqueEventDiscoverySource provider)) pool

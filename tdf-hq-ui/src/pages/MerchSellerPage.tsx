@@ -15,7 +15,7 @@ import { Merch, createMerchIdempotencyKey, type MerchPermissions } from '../api/
 import { PartySelector } from '../components/party-selector/PartySelector';
 import type { PartySelectorOption } from '../api/partySelector';
 import { MAX_PRODUCT_PHOTO_BYTES, merchMemberRoleLabel, merchMemberStatusLabel, merchPermissionLabel, merchSellerErrorMessage, productPhotoProblem, productPhotoUploadErrorMessage, productStatusErrorMessage } from '../services/merchSellerMessages';
-import { buildMerchOrdersCsv, formatMerchMoney, merchLanguage, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from '../utils/merch';
+import { buildMerchOrdersCsv, formatMerchMoney, merchLanguage, merchSellerProcessorFeeLine, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from '../utils/merch';
 
 const optionalTrimmed = (value?: string) => {
   const trimmed = value?.trim();
@@ -239,7 +239,7 @@ export default function MerchSellerPage() {
               const trackingValue = tracking[order.id] ?? { carrier: '', number: '', url: '' };
               const payloadBase = { publicNote: null, privateNote: null, carrier: null, trackingNumber: null, trackingUrl: null };
               return <Paper key={order.id} variant="outlined" sx={{ p: 2 }}><Stack spacing={2}>
-                <Box><Typography fontWeight={800}>{order.orderNumber}</Typography><Typography>{formatMerchMoney(order.totalMinor, order.currency)} · {merchStatusLabel(order.paymentStatus, language)} · {merchStatusLabel(order.fulfillmentStatus, language)}</Typography></Box>
+                <Box><Typography fontWeight={800}>{order.orderNumber}</Typography><Typography>{formatMerchMoney(order.totalMinor, order.currency)} · {merchStatusLabel(order.paymentStatus, language)} · {merchStatusLabel(order.fulfillmentStatus, language)}</Typography>{selectedStore.permissions?.finance && merchSellerProcessorFeeLine(order, language) && <Typography variant="body2" color="text.secondary">{merchSellerProcessorFeeLine(order, language)}</Typography>}</Box>
                 {selectedStore.permissions?.fulfillment && order.paymentStatus === 'paid' && <Stack spacing={1}>
                   {order.fulfillmentStatus === 'pending' && <Button sx={{ alignSelf: 'flex-start' }} onClick={() => fulfillmentMutation.mutate({ orderId: order.id, payload: { ...payloadBase, status: 'preparing' } })}>{language === 'en' ? 'Start preparing' : 'Preparar'}</Button>}
                   {order.fulfillmentStatus === 'preparing' && sellerOrder.shippingMethod === 'coordinated_pickup' && <Button sx={{ alignSelf: 'flex-start' }} onClick={() => fulfillmentMutation.mutate({ orderId: order.id, payload: { ...payloadBase, status: 'ready_for_pickup' } })}>{language === 'en' ? 'Pickup ready' : 'Listo para retirar'}</Button>}

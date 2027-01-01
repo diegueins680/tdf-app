@@ -678,8 +678,8 @@ describe('Placetopay certification requirements', () => {
     expect(screen.getByText('Ingresa un correo electrónico válido.')).toBeTruthy();
     expect(screen.getByText('Acepta los términos y condiciones para pagar.')).toBeTruthy();
     expect(screen.getByText('Acepta las políticas de privacidad para pagar.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'términos y condiciones' }).getAttribute('href')).toBe('/seguridad#terminos');
-    expect(screen.getByRole('link', { name: 'políticas de privacidad' }).getAttribute('href')).toBe('/seguridad#privacidad');
+    expect(screen.getByRole('link', { name: 'términos y condiciones' }).getAttribute('href')).toBe('/terminos-y-condiciones.html');
+    expect(screen.getByRole('link', { name: 'políticas de privacidad' }).getAttribute('href')).toBe('/politica-de-privacidad.html');
     expect(screen.getByRole('link', { name: 'Preguntas frecuentes sobre pagos' }).getAttribute('href'))
       .toBe('/seguridad#preguntas-frecuentes');
   });

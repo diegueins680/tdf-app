@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
-import { fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, waitFor, within } from '@testing-library/react';
 
 import type { RadioStreamDTO } from '../api/radio';
 
@@ -19,13 +19,15 @@ const authorize = jest.fn(async (id: string) => ({ url: 'https://cdn.test/' + id
 jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic, getPublic } }));
 jest.unstable_mockModule('../player/assetAccess', () => ({ authorizePlayerAsset: authorize }));
 const clearPresence = jest.fn(async () => undefined);
+const radioFacets = jest.fn(async (): Promise<Record<string, { id: string; count: number }[]>> => ({}));
+const listItems = jest.fn(async (_catalog: string): Promise<{ items: unknown[]; total: number }> => ({ items: [], total: 0 }));
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { search, clearPresence, listAutoStopOptions: jest.fn(async () => []) } }));
 jest.unstable_mockModule('../api/taxonomy', () => ({
-  Taxonomy: { filterOptions: jest.fn(async () => ({ countries: [], regions: [], cities: [], genres: [] })), radioFacets: jest.fn(async () => ({})) },
+  Taxonomy: { filterOptions: jest.fn(async () => ({ countries: [], regions: [], cities: [], genres: [] })), radioFacets },
   appendTaxonomyParams: (params: URLSearchParams) => params,
 }));
 jest.unstable_mockModule('../api/fans', () => ({ Fans: { getProfile: jest.fn(async () => ({})) } }));
-jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: { listItems: jest.fn(async () => ({ items: [], total: 0 })) } }));
+jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: { listItems } }));
 jest.unstable_mockModule('../services/tidalAgent', () => ({ generateTidalCode: jest.fn() }));
 const { Slider } = await import('@mui/material');
 jest.unstable_mockModule('@mui/material/Slider', () => ({ default: Slider }));
@@ -244,6 +246,65 @@ it.each([320, 360, 1024])('minimizes a restored floating player at %ipx without 
   }
 });
 
+it('opens and focuses the prompt from a native button without hijacking other radio controls', async () => {
+  setViewportWidth(360);
+  window.localStorage.setItem('radio-mini-visible', '0');
+  const { bar, unmount } = await renderWidget(false);
+  try {
+    const panel = within(bar);
+    await act(async () => { fireEvent.click(panel.getByLabelText('Silenciar al cargar')); });
+    expect(panel.getByLabelText('Mostrar panel completo de radio').getAttribute('aria-expanded')).toBe('false');
+
+    const toggle = panel.getByRole('button', { name: 'Escribir prompt' });
+    expect(toggle).toBeInstanceOf(HTMLButtonElement);
+    expect(toggle.tabIndex).toBe(0);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      toggle.focus();
+      toggle.click();
+    });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const input = await panel.findByRole<HTMLInputElement>('textbox', { name: 'Nuevo prompt' });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    await act(async () => { fireEvent.change(input, { target: { value: 'Quenas' } }); });
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    await act(async () => { toggle.click(); });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input.value).toBe('Quenas');
+    expect(window.localStorage.getItem('radio-mute-on-load')).toBe('1');
+  } finally {
+    await unmount();
+  }
+});
+
+it('keeps focus on the full panel toggle even when the prompt finishes opening', async () => {
+  setViewportWidth(360);
+  window.localStorage.setItem('radio-mini-visible', '0');
+  const { bar, unmount } = await renderWidget(false);
+  try {
+    const panel = within(bar);
+    const prompt = panel.getByRole('button', { name: 'Escribir prompt' });
+    const toggle = panel.getByRole('button', { name: 'Mostrar panel completo de radio' });
+    await act(async () => { prompt.click(); });
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(toggle);
+    const prompts = document.getElementById(prompt.getAttribute('aria-controls')!);
+    await waitFor(() => expect(prompts?.classList.contains('MuiCollapse-entered')).toBe(true));
+    expect(document.activeElement).toBe(toggle);
+
+    await act(async () => { panel.getByRole('textbox', { name: 'Nuevo prompt' }).focus(); });
+    await act(async () => { toggle.click(); });
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(prompt.getAttribute('aria-expanded')).toBe('true');
+  } finally {
+    await unmount();
+  }
+});
+
 it('loads the TDF studio clip when the catalog is empty', async () => {
   const { container, unmount } = await renderWidget();
   try {
@@ -342,5 +403,100 @@ it('cannot start a late catalog grant after a different media source takes over'
     listPublic.mockResolvedValue([]);
     play.mockRestore();
     await unmount();
+  }
+});
+
+// A chip is a shortcut to stations: one that no listed station carries leads
+// to an empty catalog, whatever the country and genre catalogs contain.
+it('offers quick chips only for countries and genres that listed stations carry', async () => {
+  const [AF, EC, US, ROCK, JAZZ] = [1, 2, 3, 4, 5].map((n) => `aaaaaaaa-0000-4000-8000-00000000000${n}`) as [string, string, string, string, string];
+  const item = (id: string, name: string, sortOrder: number) => ({ id, name, sortOrder, active: true, workflowState: 'published' });
+  listItems.mockImplementation(async (catalog) => {
+    const items = catalog === 'countries'
+      ? [item(AF, 'Afganistán', 1), item(EC, 'Ecuador', 2), item(US, 'Estados Unidos', 3)]
+      : [item(ROCK, 'Rock', 1), item(JAZZ, 'Jazz', 2)];
+    return { items, total: items.length };
+  });
+  // The facets also count a station in the United States that the list withholds.
+  const counted = (...ids: string[]) => ids.map((id) => ({ id, count: 1 }));
+  radioFacets.mockResolvedValue({ countries: counted(US, EC), genres: counted(JAZZ) });
+  search.mockResolvedValue([{
+    rsId: 1, rsName: 'Radio Quito', rsStreamUrl: 'https://radio.test/quito', rsActive: true,
+    rsCountryId: EC, rsCountry: 'Ecuador', rsGenreId: JAZZ, rsGenre: 'Jazz',
+  } as RadioStreamDTO]);
+  setViewportWidth(1280);
+  const { container, unmount } = await renderWidget();
+  const chip = (label: string) => [...container.querySelectorAll<HTMLElement>('.MuiChip-root[aria-pressed]')]
+    .find((node) => node.textContent === label);
+  try {
+    await act(async () => {
+      fireEvent.click(container.querySelector('[aria-label="Expandir radio"]')!);
+    });
+    await waitFor(() => expect(chip('Ecuador')).toBeDefined());
+    expect(chip('Jazz')).toBeDefined();
+    expect(chip('Afganistán')).toBeUndefined();
+    expect(chip('Estados Unidos')).toBeUndefined();
+    expect(chip('Rock')).toBeUndefined();
+
+    await act(async () => {
+      fireEvent.click(chip('Ecuador')!);
+    });
+    await waitFor(() => expect(search).toHaveBeenCalledWith(expect.objectContaining({ countryIds: [EC] })));
+    expect(chip('Ecuador')!.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      fireEvent.click(chip('Ecuador')!);
+    });
+    expect(chip('Ecuador')!.getAttribute('aria-pressed')).toBe('false');
+
+  } finally {
+    await unmount();
+    search.mockResolvedValue([]);
+    radioFacets.mockResolvedValue({});
+    listItems.mockResolvedValue({ items: [], total: 0 });
+  }
+});
+
+// The facet counts include stations the list withholds, and the list is one
+// page of the catalog. Neither a full page nor an active filter may let a chip
+// through that no loaded station answers.
+it('keeps quick chips to loaded stations on a full page and under the other active filter', async () => {
+  const [EC, US, CO, ROCK, JAZZ] = [1, 2, 3, 4, 5].map((n) => `bbbbbbbb-0000-4000-8000-00000000000${n}`) as [string, string, string, string, string];
+  const item = (id: string, name: string, sortOrder: number) => ({ id, name, sortOrder, active: true, workflowState: 'published' });
+  listItems.mockImplementation(async (catalog) => {
+    const items = catalog === 'countries'
+      ? [item(EC, 'Ecuador', 1), item(US, 'Estados Unidos', 2), item(CO, 'Colombia', 3)]
+      : [item(ROCK, 'Rock', 1), item(JAZZ, 'Jazz', 2)];
+    return { items, total: items.length };
+  });
+  // Colombia is counted through a withheld station only; Ecuador also through a withheld jazz station.
+  const counted = (...ids: string[]) => ids.map((id) => ({ id, count: 3 }));
+  radioFacets.mockResolvedValue({ countries: counted(CO, EC, US), genres: counted(ROCK, JAZZ) });
+  const tagged = (index: number) => (index === 0 ? { rsCountryId: EC, rsGenreId: ROCK } : index === 1 ? { rsCountryId: US, rsGenreId: JAZZ } : {});
+  search.mockResolvedValue(Array.from({ length: 400 }, (_, index) => ({
+    rsId: index + 1, rsName: `Radio ${index}`, rsStreamUrl: `https://radio.test/${index}`, rsActive: true, ...tagged(index),
+  } as RadioStreamDTO)));
+  setViewportWidth(1280);
+  const { container, unmount } = await renderWidget();
+  const chip = (label: string) => [...container.querySelectorAll<HTMLElement>('.MuiChip-root[aria-pressed]')]
+    .find((node) => node.textContent === label);
+  try {
+    await act(async () => {
+      fireEvent.click(container.querySelector('[aria-label="Expandir radio"]')!);
+    });
+    await waitFor(() => expect(chip('Ecuador')).toBeDefined());
+    expect(chip('Estados Unidos')).toBeDefined();
+    expect(chip('Colombia')).toBeUndefined();
+
+    await act(async () => {
+      fireEvent.click(chip('Jazz')!);
+    });
+    await waitFor(() => expect(chip('Ecuador')).toBeUndefined());
+    expect(chip('Estados Unidos')).toBeDefined();
+    expect(chip('Rock')).toBeDefined();
+  } finally {
+    await unmount();
+    search.mockResolvedValue([]);
+    radioFacets.mockResolvedValue({});
+    listItems.mockResolvedValue({ items: [], total: 0 });
   }
 });

@@ -385,7 +385,29 @@ async function mapConcurrent(items, concurrency, worker) {
   return results;
 }
 
-async function spotifyAccessToken() {
+/**
+ * Spotify client-credentials tokens last about an hour and a run can outlast
+ * one, so the token is requested again shortly before it expires.
+ */
+export const spotifyTokenNeedsRenewal = (expiresAtMs, nowMs = Date.now(), marginMs = 120_000) =>
+  !Number.isFinite(expiresAtMs) || nowMs >= expiresAtMs - marginMs;
+
+export function spotifyTokenSource({ request, now = Date.now } = {}) {
+  let current = null;
+  let pending = null;
+  return async () => {
+    if (current && !spotifyTokenNeedsRenewal(current.expiresAtMs, now())) return current.token;
+    pending ??= Promise.resolve(request()).then((granted) => {
+      current = granted
+        ? { token: granted.token, expiresAtMs: now() + Math.max(0, Number(granted.expiresInSeconds) || 0) * 1000 }
+        : null;
+      return current?.token ?? null;
+    }).finally(() => { pending = null; });
+    return pending;
+  };
+}
+
+async function requestSpotifyToken() {
   const clientId = process.env.SPOTIFY_CLIENT_ID;
   const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
   if (!clientId || !clientSecret) return null;
@@ -398,10 +420,12 @@ async function spotifyAccessToken() {
     body: 'grant_type=client_credentials',
   });
   if (!response.ok) throw new Error(`Spotify token request failed (${response.status})`);
-  return (await response.json()).access_token;
+  const granted = await response.json();
+  return { token: granted.access_token, expiresInSeconds: granted.expires_in };
 }
 
-async function researchSpotify(name, token) {
+async function researchSpotify(name, spotifyToken) {
+  const token = spotifyToken ? await spotifyToken() : null;
   if (!token) return null;
   const response = await queuedProviderFetch('spotify', `https://api.spotify.com/v1/search?${new URLSearchParams({ q: `artist:${name}`, type: 'artist', limit: '5' })}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -414,8 +438,9 @@ async function researchSpotify(name, token) {
     : null;
 }
 
-async function spotifyAlbums(artistId, token) {
-  if (!artistId || !token) return [];
+async function spotifyAlbums(artistId, spotifyToken) {
+  const token = artistId && spotifyToken ? await spotifyToken() : null;
+  if (!token) return [];
   const response = await queuedProviderFetch('spotify', `https://api.spotify.com/v1/artists/${encodeURIComponent(artistId)}/albums?include_groups=album,single&limit=50`, {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -1471,7 +1496,10 @@ export async function runPipeline(options) {
     runDate,
     options.artistId == null && options.rotateBatches === true,
   );
-  const spotifyToken = ['research', 'media', 'full', 'profiles'].includes(options.scope) ? await spotifyAccessToken() : null;
+  const spotifyToken = ['research', 'media', 'full', 'profiles'].includes(options.scope)
+    ? spotifyTokenSource({ request: requestSpotifyToken })
+    : null;
+  if (spotifyToken) await spotifyToken();
   const artistReports = [];
   const inventoryReports = [];
   const inventoryGroups = new Map();
@@ -1528,11 +1556,13 @@ export async function runPipeline(options) {
       const normalizedName = inventoryRows[0].airNormalizedName;
       attempted += 1;
       try {
+        const startedAt = Date.now();
         const result = await researchInventoryIdentity(api, inventoryRows, profiles, spotifyToken, options);
         inventoryReports.push(result);
         completedInventory.add(normalizedName);
         log('info', 'inventory_identity_completed', {
           inventoryReferenceId: inventoryRows[0].airId,
+          elapsedMs: Date.now() - startedAt,
           reliable: result.reliable,
           action: result.action,
         });
