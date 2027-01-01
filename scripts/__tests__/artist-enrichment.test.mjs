@@ -30,6 +30,8 @@ import {
   reportableLinkUrl,
   RetriableExternalProviderError,
   retryAfterDelayMs,
+  retryAfterOutlastsRun,
+  SPOTIFY_ALBUMS_PAGE_SIZE,
   spotifyTokenNeedsRenewal,
   spotifyTokenSource,
   retryDelayMs,
@@ -721,4 +723,14 @@ test('a failed follow-up lookup is reported with its status and the wait the pro
   assert.equal(limited.failureClass, 'http_429');
   assert.equal(limited.retryAfter, '3600');
   assert.equal(secondaryLookupFailure('discogs', 'artist details', { status: 404, headers: new Headers() }).retryAfter, null);
+});
+
+test('a provider suspension is not retried and the Spotify album page stays within its limit', () => {
+  assert.equal(retryAfterOutlastsRun('85274'), true);
+  assert.equal(retryAfterOutlastsRun('12'), false);
+  assert.equal(retryAfterOutlastsRun(null), false);
+  assert.equal(retryAfterOutlastsRun('301', 0, 300_000), true);
+  assert.equal(retryAfterOutlastsRun('300', 0, 300_000), false);
+  assert.equal(retryAfterDelayMs('85274'), 30000);
+  assert.ok(SPOTIFY_ALBUMS_PAGE_SIZE <= 10);
 });
