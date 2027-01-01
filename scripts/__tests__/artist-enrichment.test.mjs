@@ -36,6 +36,7 @@ import {
   retryFetch,
   RetryFetchExhaustedError,
   runPipeline,
+  secondaryLookupFailure,
   selectRunBatch,
   transcodeWithinBudget,
   uploadDriveFile,
@@ -708,4 +709,16 @@ test('the Spotify token is requested again before it expires during a long run',
 
   const absent = spotifyTokenSource({ request: async () => null });
   assert.equal(await absent(), null);
+});
+
+test('a failed follow-up lookup is reported with its status and the wait the provider asked for', () => {
+  const limited = secondaryLookupFailure('spotify', 'artist albums', {
+    status: 429,
+    headers: new Headers({ 'retry-after': '3600' }),
+  });
+  assert.equal(limited.provider, 'spotify');
+  assert.equal(limited.operation, 'artist albums');
+  assert.equal(limited.failureClass, 'http_429');
+  assert.equal(limited.retryAfter, '3600');
+  assert.equal(secondaryLookupFailure('discogs', 'artist details', { status: 404, headers: new Headers() }).retryAfter, null);
 });

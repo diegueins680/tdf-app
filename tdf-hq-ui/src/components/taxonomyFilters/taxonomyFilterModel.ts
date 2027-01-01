@@ -222,6 +222,85 @@ export const locationOptions = (
   return { countries, regions, cities };
 };
 
+export interface TaxonomySuggestion {
+  id: string;
+  label: string;
+  selected: boolean;
+}
+
+/** The given genres plus every ancestor: an item tagged with a subgenre also answers a filter on its parent. */
+export const withGenreAncestors = (genres: readonly TaxonomyGenreOption[], ids: Iterable<string>): Set<string> => {
+  const parents = new Map(asArray(genres).map((genre) => [genre.id, genre.parentId ?? null]));
+  const result = new Set<string>();
+  for (const id of ids) {
+    let current: string | null = id;
+    while (current && !result.has(current)) {
+      result.add(current);
+      current = parents.get(current) ?? null;
+    }
+  }
+  return result;
+};
+
+/**
+ * Shortcut chips for one dimension. A value is offered only when choosing it
+ * leaves something to show: the surface's facets count items for it and, when
+ * `carriedIds` is given, a listed item carries it (facets may count items the
+ * list withholds). Values with the most items come first; a selected value
+ * stays so it can be switched off.
+ */
+/**
+ * Countries and genres that the given items carry once the other active
+ * filters apply, as the server matches them: an item answers a country chip
+ * only if it passes the genre and place selections, and a genre chip only if
+ * it passes the country and place selections. A selected region or city
+ * admits its country; until the options load, no place is admitted.
+ */
+export const carriedTaxonomyValues = (
+  items: readonly { countryId?: string | null; genreId?: string | null }[],
+  selection: TaxonomySelection,
+  options: Pick<TaxonomyFilterOptions, 'regions' | 'cities' | 'genres'> | null | undefined,
+): { countryIds: Set<string>; genreIds: Set<string> } => {
+  const genres = asArray(options?.genres);
+  const selectedCountries = new Set(selection.countryIds);
+  const selectedGenres = new Set(selection.genreIds);
+  const placeIds = new Set(selection.regionIds.concat(selection.cityIds));
+  const placeCountries = new Set(
+    asArray<{ id: string; countryId: string }>(options?.regions).concat(asArray(options?.cities))
+      .filter((place) => placeIds.has(place.id)).map((place) => place.countryId),
+  );
+  const inPlace = (countryId: string) => placeIds.size === 0 || placeCountries.has(countryId);
+  const countryIds = new Set<string>();
+  const genreIds = new Set<string>();
+  for (const { countryId, genreId } of items) {
+    const lineage = genreId ? withGenreAncestors(genres, [genreId]) : null;
+    const genreMatches = selectedGenres.size === 0
+      || (lineage !== null && selection.genreIds.some((id) => lineage.has(id)));
+    if (countryId && genreMatches && inPlace(countryId)) countryIds.add(countryId);
+    const countryMatches = selectedCountries.size === 0 || (!!countryId && selectedCountries.has(countryId));
+    const placeMatches = placeIds.size === 0 || (!!countryId && placeCountries.has(countryId));
+    if (lineage && countryMatches && placeMatches) lineage.forEach((id) => genreIds.add(id));
+  }
+  return { countryIds, genreIds };
+};
+
+export const taxonomySuggestions = (
+  items: readonly { id: string; label: string }[],
+  facetCounts: TaxonomyFacets['genres'] | null | undefined,
+  selectedIds: readonly string[],
+  carriedIds?: ReadonlySet<string> | null,
+  limit = 16,
+): TaxonomySuggestion[] => {
+  const counts = new Map(asArray(facetCounts).map((facet) => [facet.id, facet.count]));
+  const selected = new Set(selectedIds);
+  return items
+    .map((item, index) => ({ item, index, count: counts.get(item.id) ?? 0 }))
+    .filter(({ item, count }) => selected.has(item.id) || (count > 0 && (!carriedIds || carriedIds.has(item.id))))
+    .sort((a, b) => b.count - a.count || a.index - b.index)
+    .slice(0, limit)
+    .map(({ item }) => ({ id: item.id, label: item.label, selected: selected.has(item.id) }));
+};
+
 export interface TaxonomyChip {
   dimension: TaxonomyDimension;
   id: string;

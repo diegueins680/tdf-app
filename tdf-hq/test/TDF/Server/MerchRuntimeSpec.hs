@@ -773,7 +773,7 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     let settlementBody = Aeson.object
           [ "storeId" Aeson..= (T.pack storeId)
           , "periodStart" Aeson..= ("2026-01-01" :: Text)
-          , "periodEnd" Aeson..= ("2027-01-01" :: Text)
+          , "periodEnd" Aeson..= ("2100-01-01" :: Text)
           , "orderIds" Aeson..= [settlementOrderId]
           , "reviewNotes" Aeson..= ("Synthetic preparation; no funds are moved by this request." :: Text)
           ]
