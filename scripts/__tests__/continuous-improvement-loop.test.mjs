@@ -1696,7 +1696,7 @@ test('buildDefaultIdea never proposes a change inside a record directory', async
     for (const directory of ['reports/incident-1', 'evidence', 'review', 'scripts']) {
       await fs.mkdir(path.join(tempRoot, directory), { recursive: true });
     }
-    // A finding the logical audit rates as an error, and a plain TODO, inside records.
+    // Both scans must ignore archived findings. Only the live helper is eligible.
     await fs.writeFile(path.join(tempRoot, 'reports', 'incident-1', 'Main.hs'), 'main :: IO ()\nmain = error "replay failed"\n', 'utf8');
     await fs.writeFile(path.join(tempRoot, 'evidence', 'probe.mjs'), '// TODO: tidy the probe\n', 'utf8');
     await fs.writeFile(path.join(tempRoot, 'review', 'notes.mjs'), '// TODO: tidy the notes\n', 'utf8');
@@ -1705,6 +1705,7 @@ test('buildDefaultIdea never proposes a change inside a record directory', async
 
     const idea = await buildDefaultIdea(tempRoot);
     assert.match(idea.markdown, /Target: scripts\/live\.mjs:1/);
+    assert.match(idea.markdown, /Reason: TODO: tidy the live helper/);
 
     const none = await buildDefaultIdea(tempRoot, { excludedFiles: ['scripts/live.mjs'] });
     assert.doesNotMatch(none.markdown, /Target: (?:reports|evidence|review)\//);
