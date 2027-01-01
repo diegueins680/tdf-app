@@ -498,6 +498,18 @@ class FunctionContractLibraryTests(unittest.TestCase):
             'qualified splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nGenerator.makeInstances\n',
             'splice that starts with let': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nlet depth = 1 in makeInstances depth\n',
             'splice in brackets': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\n(makeInstances 1)\n',
+            'splice after an import and a semicolon': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE.replace(
+                'import Data.Int (Int64)', 'import Data.Int (Int64); $(makeInstances)'),
+            'splice after a definition and a semicolon': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                                         + '\nlast :: Int64\nlast = 1; makeInstances\n',
+            'splice after a semicolon on the next line': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                                         + '\nlast :: Int64\nlast = 1\n  ; $(makeInstances)\n',
+            'splice after closed braces': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                          + '\nlast :: Int64\nlast = one where { one = 1 }; $(makeInstances)\n',
+            'splice after case alternatives': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                              + '\nlast :: Bool -> Int64\nlast flag = case flag of\n  True -> 1; False -> 2; $(makeInstances)\n',
+            'splice with a lambda after alternatives': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                                       + '\nlast :: Bool -> Int64\nlast flag = case flag of\n  True -> 1; makeInstances $ \\x -> x\n',
             'quoted type name': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + "\nlenses :: Int\nlenses = count ''Level\n",
             'quoted name': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + "\nnamed :: Int\nnamed = count 'bonus\n",
             'quotation': '{-# LANGUAGE TemplateHaskellQuotes #-}\n' + self.SOURCE + '\nquoted :: Int\nquoted = run [| 1 |]\n',
@@ -516,7 +528,10 @@ class FunctionContractLibraryTests(unittest.TestCase):
             'embedded :: Int64\nembedded = $(lift (1 :: Int))\n\n'
             'first, second :: Int64\nfirst = 1\nsecond = 2\n\n'
             'graded :: Int64 -> Int64\ngraded points\n  | points >= 10 = 1\n  | otherwise = 0\n\n'
-            'data Pair = Pair\n  { left :: Int64\n  , right :: Int64\n  }\n\ninstance Show Pair where\n  show _ = "pair"\n'))
+            'data Pair = Pair\n  { left :: Int64\n  , right :: Int64\n  }\n\ninstance Show Pair where\n  show _ = "pair"\n\n'
+            'chosen :: Bool -> Int64\nchosen flag = case flag of\n  True -> 1; False -> 2\n\n'
+            "escaped :: Char -> Bool\nescaped c = (case c of ';' -> True; _ -> False)\n\n"
+            'entity :: Char -> String\nentity \'"\' = "&quot;"\nentity _ = ""\n'))
         self.assertEqual(spliced.call('bonus', spliced.variable('points', 'Int64')).kind, 'Int64')
         with self.assertRaises(hs.Unsupported):
             spliced.call('embedded')
