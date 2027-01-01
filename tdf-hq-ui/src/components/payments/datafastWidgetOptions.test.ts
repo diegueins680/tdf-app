@@ -1,5 +1,7 @@
 import {
+  DATAFAST_CERTIFICATION_IMAGE_URL,
   datafastWidgetOptions,
+  ensureDatafastCertificationImage,
   ensureDatafastRegularCredit,
   validateDatafastCardHolder,
 } from './datafastWidgetOptions';
@@ -93,5 +95,38 @@ describe('Datafast regular credit fields', () => {
     document.body.innerHTML = '<input class="wpwl-control-cardHolder" value="Ana Pérez" />';
     expect(ensureDatafastRegularCredit(document)).toBe(false);
     expect((datafastWidgetOptions('es').onBeforeSubmitCard as () => boolean)()).toBe(false);
+  });
+});
+
+describe('Datafast certification image', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const mountCardForm = () => {
+    document.body.innerHTML = `
+      <form class="wpwl-form wpwl-form-card">
+        <div class="wpwl-group wpwl-group-submit"><button class="wpwl-button wpwl-button-pay">Pagar</button></div>
+      </form>`;
+  };
+
+  it('shows the Datafast mark right above the pay button when the widget is ready', () => {
+    mountCardForm();
+    (datafastWidgetOptions('es').onReady as () => void)();
+    const image = document.querySelector<HTMLImageElement>('form.wpwl-form-card img');
+    expect(image?.src).toBe(DATAFAST_CERTIFICATION_IMAGE_URL);
+    expect(image?.alt).toBe('Powered by Datafast');
+    expect(image?.nextElementSibling?.classList.contains('wpwl-button')).toBe(true);
+  });
+
+  it('adds the mark only once and skips a form without a button', () => {
+    mountCardForm();
+    ensureDatafastCertificationImage(document);
+    ensureDatafastCertificationImage(document);
+    expect(document.querySelectorAll('form.wpwl-form-card img')).toHaveLength(1);
+
+    document.body.innerHTML = '<form class="wpwl-form wpwl-form-card"></form>';
+    ensureDatafastCertificationImage(document);
+    expect(document.querySelectorAll('img')).toHaveLength(0);
   });
 });
