@@ -1,5 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
-module Main where
+module Main (main) where
 import Data.Char
 import Data.Text (Text)
 import qualified Data.Text as T
