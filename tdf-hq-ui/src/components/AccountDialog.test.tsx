@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '../i18n';
 
@@ -68,6 +68,27 @@ beforeEach(() => {
 });
 
 describe('AccountDialog', () => {
+  it('keeps focus on the password field for mouse clicks and on the toggle for keyboard activation', async () => {
+    open();
+    const field = screen.getByLabelText<HTMLInputElement>(/^Contraseña nueva/);
+    const toggle = screen.getByRole('button', { name: 'Mostrar contraseñas' });
+
+    act(() => field.focus());
+    // jsdom does not move focus on mouse down, so check that the browser default is canceled.
+    await act(async () => {
+      expect(fireEvent.mouseDown(toggle)).toBe(false);
+      fireEvent.mouseUp(toggle);
+    });
+    fireEvent.click(toggle);
+    expect(document.activeElement).toBe(field);
+    expect(field.type).toBe('text');
+
+    await act(async () => toggle.focus());
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseñas' }));
+    expect(document.activeElement).toBe(toggle);
+    expect(field.type).toBe('password');
+  });
+
   it('requires the current password and a new one of at least eight characters', () => {
     open();
     expect((submit() as HTMLButtonElement).disabled).toBe(true);
