@@ -136,6 +136,7 @@ export default function AccountDialog({ open, onClose }: AccountDialogProps) {
     <InputAdornment position="end">
       <IconButton
         edge="end"
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => setShowPasswords((current) => !current)}
         aria-label={showPasswords
           ? (english ? 'Hide passwords' : 'Ocultar contraseñas')
