@@ -19,6 +19,8 @@ jest.unstable_mockModule('../api/merch', () => ({
   createMerchIdempotencyKey: () => 'synthetic-checkout-key',
   readStoredMerchCart: () => ({ id: 'cart-a', token: 'synthetic-private-token' }), storeMerchOrder: remember,
 }));
+let locations: { countries: unknown[]; regions: unknown[] } | null = null;
+jest.unstable_mockModule('../api/taxonomy', () => ({ Taxonomy: { filterOptions: async () => { if (!locations) throw new Error('synthetic outage'); return locations; } } }));
 jest.unstable_mockModule('../api/merchReputation', () => ({ MerchReputation: { store: async () => null } }));
 jest.unstable_mockModule('../components/merch/MerchReputationSummary', () => ({ MerchReputationSummary: () => null }));
 jest.unstable_mockModule('../analytics/posthog', () => ({ getAnalyticsClient: () => ({ capture }) }));
@@ -38,7 +40,7 @@ async function mount() {
   await waitFor(() => expect(button().disabled).toBe(!enabled || !available || !hasZone));
   return () => view.rerender(tree());
 }
-beforeEach(() => { enabled = true; available = true; hasZone = true; rate = 500; session = null; checkout.mockReset(); preview.mockReset(); remove.mockReset(); capture.mockReset(); remember.mockReset(); window.sessionStorage.clear(); });
+beforeEach(() => { enabled = true; available = true; hasZone = true; rate = 500; session = null; locations = null; checkout.mockReset(); preview.mockReset(); remove.mockReset(); capture.mockReset(); remember.mockReset(); window.sessionStorage.clear(); });
 afterEach(() => { cleanup(); client.clear(); });
 
 it('shows errors after blur/submit, moves focus only on submit and never sends invalid contact', async () => {
@@ -88,7 +90,7 @@ it('keeps drafts, locks pending inputs and retries the same payload/key after re
   await mount(); fillValid(); edit('Teléfono (opcional)', ' 0991234567 '); edit('Provincia', ' Pichincha '); edit('Nota de entrega (opcional)', ' Nota sintética ');
   fireEvent.click(button()); await waitFor(() => expect(field('Nombre completo').disabled).toBe(true));
   expect(screen.getByRole<HTMLInputElement>('checkbox').disabled).toBe(true);
-  expect(screen.getByRole('combobox').getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getAllByRole('combobox').map(combo => combo.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Quitar Synthetic product' }).disabled).toBe(true);
   submit(); expect(checkout).toHaveBeenCalledTimes(1);
   await act(async () => reject(new Error('Rechazo sintético')));
@@ -143,4 +145,33 @@ it.each([[0, true], [500, false]])('with delivery at %i, a code that covers ever
   } else await screen.findByText(/Código REGALO aplicado/);
   expect(button().disabled).toBe(blocked); submit();
   if (blocked) expect(checkout).not.toHaveBeenCalled(); else await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+});
+
+it('offers the delivery country and fills the province list from it, sending the chosen province by name', async () => {
+  locations = {
+    countries: [{ id: 'country-ec', code: 'EC', nameEs: 'Ecuador', nameEn: 'Ecuador' }, { id: 'country-co', code: 'CO', nameEs: 'Colombia', nameEn: 'Colombia' }],
+    regions: [
+      { id: 'region-p', countryId: 'country-ec', code: 'EC-P', nameEs: 'Pichincha', nameEn: 'Pichincha' },
+      { id: 'region-a', countryId: 'country-ec', code: 'EC-A', nameEs: 'Azuay', nameEn: 'Azuay' },
+      { id: 'region-ant', countryId: 'country-co', code: 'CO-ANT', nameEs: 'Antioquia', nameEn: 'Antioquia' },
+    ],
+  };
+  checkout.mockResolvedValue({ id: 'order-a', paymentStatus: 'awaiting_payment' } as unknown as MerchOrder);
+  await mount(); fillValid();
+  const province = await screen.findByRole('combobox', { name: 'Provincia' });
+  expect(screen.getByRole('combobox', { name: /País/ }).textContent).toBe('Ecuador');
+  expect(screen.queryByRole('textbox', { name: 'Provincia' })).toBeNull();
+  fireEvent.mouseDown(province);
+  const offered = screen.getAllByRole('option').map(option => option.textContent);
+  expect(offered).toEqual(['Sin seleccionar', 'Azuay', 'Pichincha']);
+  fireEvent.click(screen.getByRole('option', { name: 'Pichincha' }));
+  submit();
+  await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+  expect(checkout.mock.calls[0]![3].recipient).toMatchObject({ countryCode: 'EC', subdivision: 'Pichincha', city: 'Quito' });
+});
+
+it('keeps the province as free text when the location list cannot be loaded', async () => {
+  await mount();
+  expect(screen.getByRole('combobox', { name: /País/ }).textContent).toBe('Ecuador');
+  expect(field('Provincia')).toBeTruthy();
 });
