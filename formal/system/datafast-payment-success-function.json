@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/DatafastStatus.hs": "352aeb9dbd4f154d3a1554df1a4509f11540ab62642fdc317460fbbab8137e12"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "production-success",
+      "claim": "In production the test holds exactly for the code 000.000.000."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "sandbox-success",
+      "claim": "In the sandbox the test holds exactly for the two documented test approvals."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "a-test-approval-is-not-paid-in-production",
+      "claim": "A test approval is never a paid payment in production."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "the-production-code-is-not-paid-in-sandbox",
+      "claim": "The production code is not a paid payment in the sandbox."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "no-other-code-is-paid",
+      "claim": "No code other than the three is a paid payment in either environment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "a-pending-result-is-not-paid",
+      "claim": "The checkout-created and the pending code are never a paid payment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "the-exact-production-code-is-paid",
+      "claim": "In production the code 000.000.000, as answered, is a paid payment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "category": "source-derived-datafastpaymentsuccess-SMT",
+      "implementation": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as a case of the environment with one branch for production and one for the sandbox, each an equality of the trimmed code with a written code or its membership in a written list of codes; any other shape stops the suite, and so does a module where Checkout is not the checkout store or where elem or the Prelude is imported or defined otherwise. The result code ranges over the texts; trimming is the one of Data.Text.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "CheckoutEnvironment in TDF.Commerce.CheckoutStore has the two constructors CheckoutProduction and CheckoutSandbox; the compiler checks the names of the branches",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not covered.",
+      "id": "the-exact-test-approvals-are-paid-in-sandbox",
+      "claim": "In the sandbox each test approval, as answered, is a paid payment."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/DatafastStatus.hs",
+      "reviewedAgainst": "1cfaea8ae",
+      "currentSha256": "352aeb9dbd4f154d3a1554df1a4509f11540ab62642fdc317460fbbab8137e12",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

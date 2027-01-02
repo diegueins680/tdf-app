@@ -3618,6 +3618,16 @@ GENERIC_FUNCTION_SUITES = {
          'engineer-sees-the-assigned-booking', 'engineer-role-alone-is-refused'),
         ('engineer-role-opens-the-calendar', 'reception-loses-the-calendar',
          'assigned-engineer-loses-the-booking', 'customer-loses-the-booking')),
+    'datafastpaymentsuccess': ('PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001', 'datafast-payment-success',
+        ('production-success', 'sandbox-success', 'a-test-approval-is-not-paid-in-production',
+         'the-production-code-is-not-paid-in-sandbox', 'no-other-code-is-paid',
+         'a-pending-result-is-not-paid', 'the-exact-production-code-is-paid',
+         'the-exact-test-approvals-are-paid-in-sandbox'),
+        ('production-payment', 'production-payment-with-spaces-around', 'sandbox-first-approval',
+         'sandbox-second-approval', 'test-approval-refused-in-production',
+         'other-test-range-code-refused-in-sandbox'),
+        ('test-approval-paid-in-production', 'production-code-paid-in-sandbox',
+         'second-approval-refused-in-sandbox', 'pending-paid-in-sandbox', 'branches-exchanged')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():

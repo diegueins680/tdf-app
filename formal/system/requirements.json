@@ -92939,6 +92939,83 @@
         ],
         "parent": "AUTH-BOOK-001"
       }
+    },
+    {
+      "id": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "title": "Which Datafast result code counts as a paid card payment",
+      "statement": "isDatafastPaymentSuccess in TDF.Commerce.DatafastStatus reads the checkout environment and the result code Datafast answered, without the white space around it. In production it holds exactly when the code is 000.000.000. In the sandbox it holds exactly when the code is 000.100.110 or 000.100.112. So a test approval is never a paid payment in production, the production code is not one in the sandbox, and no other code, including the checkout-created code 000.200.100 and the rest of the 000.100 range, is a paid payment in either.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-DATAFAST-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Checkout environment: production or sandbox",
+        "Result code as Datafast answered it (a text)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A paid payment in production for 000.100.110, 000.100.112 or any code other than 000.000.000",
+        "A paid payment in the sandbox for 000.000.000 or any code other than 000.100.110 and 000.100.112",
+        "A paid payment for the checkout-created or a pending code"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-DATAFAST-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-DATAFAST-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-DATAFAST-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DatafastStatus.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-datafast-payment-success.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent names the store order; the same test decides the Datafast result of the other checkouts that call it.",
+        "The amount, currency, reference and payment identifier are checked by validateDatafastSuccessfulPayment (PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001), not here.",
+        "Which environment a checkout has is decided where the Datafast settings are read; here it is an input."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "isDatafastPaymentSuccess = (production and trimmed code = 000.000.000) or (sandbox and trimmed code in {000.100.110, 000.100.112})",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not part of this contract",
+        "obligations": [
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:production-success",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:sandbox-success",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:a-test-approval-is-not-paid-in-production",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:the-production-code-is-not-paid-in-sandbox",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:no-other-code-is-paid",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:a-pending-result-is-not-paid",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:the-exact-production-code-is-paid",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:the-exact-test-approvals-are-paid-in-sandbox"
+        ],
+        "parent": "MKT-MERCH-DATAFAST-001"
+      }
     }
   ]
 }
