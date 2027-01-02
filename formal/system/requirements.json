@@ -25997,6 +25997,76 @@
       "historicalStatus": null
     },
     {
+      "id": "PAY-DATAFAST-CARD-TRIAL-001",
+      "title": "Private Datafast card trial for one production ticket checkout",
+      "statement": "While DATAFAST_CARD_TRIAL_CHECKOUT_ID is set, production offers Datafast card payment only to the selected event-ticket checkout of exactly USD 1.00, using sandbox-verified or production-verified card/one_time and card/server_verification evidence on the production account. No other checkout is offered Datafast cards while the setting is present, and an empty or malformed value closes them for every checkout. Without the setting, Datafast cards need production-verified capabilities as before.",
+      "domain": "PAY",
+      "authority": "Owner instruction 2027-01-01 to build the private trial; Datafast production credentials and go-live instructions of 2026-12-30, which require a screenshot of the production payment form and a coordinated final test.",
+      "source": "docs/revenue/operaciones/cobros.md",
+      "contract": "docs/revenue/operaciones/cobros.md",
+      "property": "With the setting configured in production, Datafast card admission = (checkout is the configured canonical UUID and method is card and flow is event ticket and amount is 100 minor units and currency is USD); every other production request hides Datafast cards. The trial checkout's first create consumes the trial; exact-key replay returns the existing attempt and a new key is refused, also after a decline. PayPhone admission is unchanged. Sandbox is unaffected.",
+      "actors": [
+        "Owner as buyer",
+        "Datafast",
+        "Operator"
+      ],
+      "preconditions": [
+        "Production Datafast account enabled, ready, with approved contract, validated credentials and merchant reference equal to DATAFAST_ENTITY_ID; checkout.datafast enabled for production; card/one_time and card/server_verification recorded on the production account."
+      ],
+      "inputs": [
+        "DATAFAST_CARD_TRIAL_CHECKOUT_ID",
+        "Ticket order view and Datafast checkout creation for the selected order"
+      ],
+      "state": {
+        "admission": [
+          "normal",
+          "hidden",
+          "admitted"
+        ]
+      },
+      "allowedTransitions": [
+        "hidden -> admitted only for the configured checkout at USD 1.00",
+        "admitted -> refused after the first create attempt"
+      ],
+      "forbiddenTransitions": [
+        "Datafast card offered to any other production checkout while the setting is present",
+        "second create attempt on the trial checkout with a new idempotency key"
+      ],
+      "effects": [
+        "Datafast card route for the selected checkout",
+        "one production payment attempt"
+      ],
+      "authorization": "Ticket order lookup token; the setting is server configuration.",
+      "privacy": "The setting holds a checkout UUID only; no credential is read or logged.",
+      "concurrency": "The attempt limit is checked while holding the checkout row lock.",
+      "idempotency": "Exact-key replay precedes the limit and returns the stored attempt.",
+      "failure": "A malformed or empty setting, a different checkout, amount, currency, method or flow hides Datafast cards.",
+      "recovery": "Remove the setting after production evidence is recorded to restore normal admission.",
+      "observability": "ops/hetzner/datafast-card-trial-preflight.sql lists the database gates read-only; attempts are stored as usual.",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "ops/hetzner/datafast-card-trial-preflight.sql"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
+      ],
+      "formalModels": [],
+      "verification": "A property test shows the Datafast admission equals the PayPhone admission rule for arbitrary amounts, configured values and scopes. A full-schema PostgreSQL test checks that public discovery is closed, missing confirmation evidence refuses the create, concurrent keys yield one attempt and a new key is refused after a decline. The preflight was run against a scratch database.",
+      "evidence": "docs/revenue/operaciones/cobros.md",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "High for admission and the attempt limit; no production charge has been made.",
+      "ambiguity": [
+        "The trial amount is fixed at USD 1.00, as for PayPhone."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and tested; the production trial itself has not run."
+      },
+      "historicalStatus": null
+    },
+    {
       "id": "PAY-PAYPHONE-REVERSAL-001",
       "title": "PayPhone ticket reversals fence admission at once and are recorded once by two parties",
       "statement": "When a verified PayPhone event-ticket charge is reversed (an Anular in PayPhone Business, which sends no notification, or a same-day reverse TDF requested), TDF detects it from an authenticated status lookup. A whole-order refund that two different parties requested and approved completes through the canonical refund path exactly once, moving refund, intent, checkout totals, ledger, credit note, audit, runtime, tickets, inventory and order together and resolving the order's reversal exception. Without such a refund TDF invents none: it opens an external_reversal_detected exception that fences admission, as for an external PayPal refund.",
