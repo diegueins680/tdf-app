@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 740 requirements below are different in kind. Each
+no proof covers that much. The 790 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -754,6 +754,56 @@ completely, for every input in the declared domain.
 | MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-VALIDATE-STORED-TICKET-ORDER-STATUS-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.validateStoredTicketOrderStatus`, `TDF.Server.SocialEventsHandlers.parseTicketOrderStatus` | `no-text`, `case-1`, `case-2`, `case-3`, `case-4`, `other-texts` | MEDIA-STREAM-001 |
 | PAY-SERVER-VALIDATE-META-BACKFILL-PLATFORM-FUNCTION-001 | `TDF.Server.validateMetaBackfillPlatform`, `TDF.Server.metaBackfillBadRequest` | `no-text`, `case-1`, `case-2`, `case-3`, `other-texts` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-PAY-PAL-TOKEN-TYPE-FIELD-FUNCTION-001 | `TDF.Server.validatePayPalTokenTypeField`, `TDF.Server.normalizeOptionalInput` | `no-text`, `case-1`, `other-texts` | PAY-CHECKOUT-001 |
+| AUTH-API-TYPES-VALIDATE-META-REPLY-GRAPH-NODE-ID-FUNCTION-001 | `TDF.API.Types.validateMetaReplyGraphNodeId`, `TDF.API.Types.isMetaReplyGraphNodeIdChar`, `TDF.API.Types.isMetaReplyGraphNodeIdAtom` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | AUTH-WEBHOOK-001 |
+| AUTH-API-TYPES-VALIDATE-META-REPLY-IDENTIFIER-FUNCTION-001 | `TDF.API.Types.validateMetaReplyIdentifier`, `TDF.API.Types.maxMetaReplyIdentifierChars`, `TDF.API.Types.isAsciiMetaReplyIdentifierChar`, `TDF.API.Types.isHiddenMetaReplyTextChar` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | AUTH-WEBHOOK-001 |
+| PAY-COMMERCE-DOMO-CANCELLATION-STORE-CANCELLATION-REFUND-IDEMPOTENCY-KEY-FUNCTION-001 | `TDF.Commerce.DomoCancellationStore.cancellationRefundIdempotencyKey` | `every-text` | PAY-DOMO-CANCEL-001 |
+| PAY-SERVER-ABSOLUTE-URL-PATH-FUNCTION-001 | `TDF.Server.absoluteUrlPath` | `present-only-when`, `part-of-the-text`, `result-text` | PAY-CHECKOUT-001 |
+| ID-SERVER-ADMIN-VALIDATE-SOCIAL-UNHOLD-IDENTIFIER-FUNCTION-001 | `TDF.ServerAdmin.validateSocialUnholdIdentifier`, `TDF.ServerAdmin.isUnsupportedAdminAuditChar` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | ID-SESSION-001 |
+| ID-SERVER-AUTH-VALIDATE-APPLE-NONCE-INPUT-FUNCTION-001 | `TDF.ServerAuth.validateAppleNonceInput`, `TDF.ServerAuth.maxAppleNonceChars`, `TDF.ServerAuth.stripOuterAsciiSpaces` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | ID-ARTIST-CLAIM-001 |
+| PAY-SERVER-DRIVE-UPLOAD-FOLDER-ID-MESSAGE-FUNCTION-001 | `TDF.Server.driveUploadFolderIdMessage` | `every-text` | PAY-CHECKOUT-001 |
+| AUTH-SERVER-EVENT-WATCH-PROVIDER-FOR-FUNCTION-001 | `TDF.Server.EventWatch.providerFor` | `every-text` | AUTH-EVENT-WATCH-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-ASSET-CATEGORY-UPDATE-FUNCTION-001 | `TDF.ServerExtra.normalizeAssetCategoryUpdate`, `TDF.ServerExtra.isUnsafeAssetLabelChar`, `TDF.ServerExtra.assetCategoryMaxLength`, `TDF.ServerExtra.validateRequiredAssetTextField`, `TDF.ServerExtra.normalizeAssetCategory` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-ASSET-NAME-UPDATE-FUNCTION-001 | `TDF.ServerExtra.normalizeAssetNameUpdate`, `TDF.ServerExtra.isUnsafeAssetLabelChar`, `TDF.ServerExtra.assetNameMaxLength`, `TDF.ServerExtra.validateRequiredAssetTextField`, `TDF.ServerExtra.normalizeAssetName` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-NORMALIZE-PIPELINE-CARD-TITLE-UPDATE-FUNCTION-001 | `TDF.ServerExtra.normalizePipelineCardTitleUpdate`, `TDF.ServerExtra.isUnsafePipelineCardTitleChar`, `TDF.ServerExtra.normalizePipelineCardTitle` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001 | `TDF.ServerExtra.validateSocialReplyGraphNodeId`, `TDF.ServerExtra.isGraphNodeIdChar`, `TDF.ServerExtra.isGraphNodeIdAtom` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PRIV-WEBHOOK-001 |
+| PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-IDENTIFIER-FUNCTION-001 | `TDF.ServerExtra.validateSocialReplyIdentifier`, `TDF.ServerExtra.isHiddenSocialReplyIdentifierChar` | `present-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PRIV-WEBHOOK-001 |
+| PAY-SERVER-GATEWAY-CREDENTIAL-TOO-LONG-MESSAGE-FUNCTION-001 | `TDF.Server.gatewayCredentialTooLongMessage` | `every-text` | PAY-CHECKOUT-001 |
+| OPS-SERVER-INTERNSHIPS-VALIDATE-INTERN-PROJECT-TITLE-UPDATE-FUNCTION-001 | `TDF.ServerInternships.validateInternProjectTitleUpdate`, `TDF.ServerInternships.isUnsafeInternTitleChar`, `TDF.ServerInternships.internTitleMaxLength`, `TDF.ServerInternships.validateInternTitleField`, `TDF.ServerInternships.validateInternProjectTitle` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | OPS-INTERN-SELF-001 |
+| OPS-SERVER-INTERNSHIPS-VALIDATE-INTERN-TASK-TITLE-UPDATE-FUNCTION-001 | `TDF.ServerInternships.validateInternTaskTitleUpdate`, `TDF.ServerInternships.isUnsafeInternTitleChar`, `TDF.ServerInternships.internTitleMaxLength`, `TDF.ServerInternships.validateInternTitleField`, `TDF.ServerInternships.validateInternTaskTitle` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | OPS-INTERN-SELF-001 |
+| OPS-SERVER-INTERNSHIPS-VALIDATE-INTERN-TODO-TEXT-UPDATE-FUNCTION-001 | `TDF.ServerInternships.validateInternTodoTextUpdate`, `TDF.ServerInternships.isUnsafeInternTitleChar`, `TDF.ServerInternships.internTodoTextMaxLength`, `TDF.ServerInternships.validateInternTodoText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | OPS-INTERN-SELF-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-NORMALIZE-LIVE-BROADCAST-DESCRIPTION-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.normalizeLiveBroadcastDescription`, `TDF.Server.SocialEventsHandlers.isUnsafeMomentTextChar`, `TDF.Server.SocialEventsHandlers.cleanMaybeText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `no-result-when`, `refusals` | MEDIA-STREAM-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-NORMALIZE-LIVE-BROADCAST-TITLE-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.normalizeLiveBroadcastTitle`, `TDF.Server.SocialEventsHandlers.isUnsafeMomentTextChar`, `TDF.Server.SocialEventsHandlers.cleanMaybeText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `refusals` | MEDIA-STREAM-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-NORMALIZE-MOMENT-CAPTION-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.normalizeMomentCaption`, `TDF.Server.SocialEventsHandlers.isUnsafeMomentTextChar`, `TDF.Server.SocialEventsHandlers.cleanMaybeText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `no-result-when`, `refusals` | MEDIA-STREAM-001 |
+| SOCIAL-SERVER-SOCIAL-SYNC-VALIDATE-SOCIAL-SYNC-EXTERNAL-POST-ID-FUNCTION-001 | `TDF.Server.SocialSync.validateSocialSyncExternalPostId`, `TDF.Server.SocialSync.isHiddenSocialSyncIdentityChar` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | SOCIAL-STAFF-TOOLS-001 |
+| PAY-SERVER-VALIDATE-OPTIONAL-BOOKING-TITLE-UPDATE-FUNCTION-001 | `TDF.Server.validateOptionalBookingTitleUpdate`, `TDF.Server.isUnsafeBookingTitleChar`, `TDF.Server.bookingTitleMaxLength`, `TDF.Server.validateRequiredBookingTitle` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-OPTIONAL-LABEL-TRACK-NOTE-FUNCTION-001 | `TDF.Server.validateOptionalLabelTrackNote`, `TDF.Server.labelTrackNoteMaxLength`, `TDF.Server.normalizeOptionalInput`, `TDF.Server.validateLabelTrackNote` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `no-result-when`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-PARTY-DISPLAY-NAME-UPDATE-FUNCTION-001 | `TDF.Server.validatePartyDisplayNameUpdate`, `TDF.Server.isUnsafePartyDisplayNameChar`, `TDF.Server.validatePartyDisplayName` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `never-empty-handed`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-PARTY-SELECTOR-KIND-FUNCTION-001 | `TDF.Server.validatePartySelectorKind` | `no-text`, `case-1`, `case-2`, `case-3`, `other-texts` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-PARTY-SELECTOR-LIMIT-FUNCTION-001 | `TDF.Server.validatePartySelectorLimit` | `outcome-1`, `outcome-2`, `outcome-3` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-STORED-PAY-PAL-ORDER-ID-FUNCTION-001 | `TDF.Server.validateStoredPayPalOrderId`, `TDF.Server.isPayPalOrderIdChar`, `TDF.Server.isAsciiDecimalDigit`, `TDF.Server.isPayPalOrderIdAtom`, `TDF.Server.isValidPayPalOrderId` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-VALIDATE-FACEBOOK-PAGE-ID-FUNCTION-001 | `TDF.Services.FacebookMessaging.validateFacebookPageId`, `TDF.Services.FacebookMessaging.isGraphNodeIdChar`, `TDF.Services.FacebookMessaging.isGraphNodeIdAtom`, `TDF.Services.FacebookMessaging.maxFacebookPageIdChars`, `TDF.Services.FacebookMessaging.nonEmptyText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `refusals` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-FACEBOOK-MESSAGING-VALIDATE-FACEBOOK-RECIPIENT-ID-FUNCTION-001 | `TDF.Services.FacebookMessaging.validateFacebookRecipientId`, `TDF.Services.FacebookMessaging.isGraphNodeIdChar`, `TDF.Services.FacebookMessaging.isGraphNodeIdAtom`, `TDF.Services.FacebookMessaging.maxFacebookRecipientIdChars`, `TDF.Services.FacebookMessaging.invalidFacebookRecipientIdChar`, `TDF.Services.FacebookMessaging.nonEmptyText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-VALIDATE-INSTAGRAM-ACCOUNT-ID-FUNCTION-001 | `TDF.Services.InstagramMessaging.validateInstagramAccountId`, `TDF.Services.InstagramMessaging.isGraphNodeIdChar`, `TDF.Services.InstagramMessaging.isGraphNodeIdAtom`, `TDF.Services.InstagramMessaging.maxInstagramAccountIdChars`, `TDF.Services.InstagramMessaging.nonEmptyText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `without-a-text`, `refusals` | MSG-STAFF-OUTBOUND-001 |
+| MSG-SERVICES-INSTAGRAM-MESSAGING-VALIDATE-INSTAGRAM-RECIPIENT-ID-FUNCTION-001 | `TDF.Services.InstagramMessaging.validateInstagramRecipientId`, `TDF.Services.InstagramMessaging.isGraphNodeIdChar`, `TDF.Services.InstagramMessaging.isGraphNodeIdAtom`, `TDF.Services.InstagramMessaging.nonEmptyText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | MSG-STAFF-OUTBOUND-001 |
+| PRIV-TRIALS-SERVER-PUBLIC-TEXT-CHARACTER-MESSAGE-FUNCTION-001 | `TDF.Trials.Server.publicTextCharacterMessage` | `every-text` | PRIV-RAG-001 |
+| AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.API.Types.isValidMarketplaceEmailLocalPart`, `TDF.API.Types.isAsciiDigitChar`, `TDF.API.Types.isValidMarketplaceEmailLocalChar` | `accepted-texts`, `length-range` | AUTH-WEBHOOK-001 |
+| PRIV-API-WHATS-APP-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.API.WhatsApp.isValidEmailLocalPart`, `TDF.API.WhatsApp.isValidEmailLocalChar`, `TDF.API.WhatsApp.maxLeadCompletionEmailLocalPartChars` | `accepted-texts`, `length-range` | PRIV-WHATSAPP-001 |
+| CONTRACT-CONTRACTS-SERVER-IS-VALID-CONTRACT-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.Contracts.Server.isValidContractEmailLocalPart`, `TDF.Contracts.Server.isValidContractEmailLocalChar` | `accepted-texts`, `length-range` | CONTRACT-STORE-001 |
+| AUTH-ROUTES-ACADEMY-IS-VALID-ACADEMY-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.Routes.Academy.isValidAcademyEmailLocalPart`, `TDF.Routes.Academy.isValidAcademyEmailLocalChar`, `TDF.Routes.Academy.maxAcademyEmailLocalPartChars` | `accepted-texts`, `length-range` | AUTH-PUBLIC-001 |
+| ID-SERVER-ADMIN-IS-VALID-ADMIN-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.ServerAdmin.isValidAdminEmailLocalPart`, `TDF.ServerAdmin.isValidAdminEmailLocalChar`, `TDF.ServerAdmin.maxAdminEmailLocalPartChars` | `accepted-texts`, `length-range` | ID-SESSION-001 |
+| ID-SERVER-AUTH-IS-VALID-AUTH-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.ServerAuth.isValidAuthEmailLocalPart`, `TDF.ServerAuth.isValidAuthEmailLocalChar`, `TDF.ServerAuth.maxAuthEmailLocalPartChars` | `accepted-texts`, `length-range` | ID-ARTIST-CLAIM-001 |
+| PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.ServerExtra.isValidCheckoutHolderEmailLocalPart`, `TDF.ServerExtra.isValidCheckoutHolderEmailLocalChar`, `TDF.ServerExtra.maxCheckoutHolderEmailLocalPartChars` | `accepted-texts`, `length-range` | PRIV-WEBHOOK-001 |
+| MEDIA-SERVER-FEEDBACK-IS-VALID-FEEDBACK-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.ServerFeedback.isValidFeedbackEmailLocalPart`, `TDF.ServerFeedback.isValidFeedbackEmailLocalChar`, `TDF.ServerFeedback.maxFeedbackEmailLocalPartChars` | `accepted-texts`, `length-range` | MEDIA-PERSIST-001 |
+| PAY-SERVER-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.Server.isValidEmailLocalPart`, `TDF.Server.isValidEmailLocalChar` | `accepted-texts`, `length-range` | PAY-CHECKOUT-001 |
+| PROPOSAL-SERVER-PROPOSALS-IS-VALID-PROPOSAL-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.ServerProposals.isValidProposalEmailLocalPart`, `TDF.ServerProposals.isValidProposalEmailLocalChar`, `TDF.ServerProposals.maxProposalEmailLocalPartLength` | `accepted-texts`, `length-range` | PROPOSAL-AUTHORING-001 |
+| MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-IS-VALID-SOCIAL-EVENT-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.Server.SocialEventsHandlers.isValidSocialEventEmailLocalPart`, `TDF.Server.SocialEventsHandlers.isValidSocialEventEmailLocalChar` | `accepted-texts`, `length-range` | MEDIA-STREAM-001 |
+| PRIV-TRIALS-SERVER-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001 | `TDF.Trials.Server.isValidEmailLocalPart`, `TDF.Trials.Server.isValidEmailLocalChar`, `TDF.Trials.Server.maxPublicEmailLocalPartChars` | `accepted-texts`, `length-range` | PRIV-RAG-001 |
+| PAY-SERVER-PAYMENT-CAPABILITIES-BAD-REQUEST-FUNCTION-001 | `TDF.Server.PaymentCapabilities.badRequest` | `outcome-1` | PAY-PAYPHONE-CARD-001 |
+| PAY-SERVER-PAYMENT-CAPABILITIES-CONFIGURATION-ERROR-FUNCTION-001 | `TDF.Server.PaymentCapabilities.configurationError` | `outcome-1` | PAY-PAYPHONE-CARD-001 |
+| PAY-SERVER-EVENT-TICKET-CHECKOUT-PAYPAL-CAPTURE-FAILURE-CODE-FUNCTION-001 | `TDF.Server.EventTicketCheckout.paypalCaptureFailureCode`, `TDF.Server.EventTicketCheckout.paypalCaptureUnverifiedCode` | `no-text`, `case-1`, `other-texts` | PAY-RETRY-001 |
+| PAY-SERVER-VALIDATE-DEFAULT-WHATS-APP-CONSENT-SOURCE-FUNCTION-001 | `TDF.Server.validateDefaultWhatsAppConsentSource`, `TDF.Server.isUnsupportedWhatsAppConsentTextChar`, `TDF.Server.cleanOptional`, `TDF.Server.maxWhatsAppConsentSourceChars`, `TDF.Server.validateOptionalWhatsAppConsentText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-LABEL-PROJECT-NOTE-TEXT-FUNCTION-001 | `TDF.Server.validateLabelProjectNoteText`, `TDF.Server.labelTrackNoteMaxLength`, `TDF.Server.normalizeOptionalInput`, `TDF.Server.validateLabelTrackNote` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
+| PAY-SERVER-VALIDATE-OPERATOR-QUESTION-REQUIRED-IDENTIFIER-FUNCTION-001 | `TDF.Server.validateOperatorQuestionRequiredIdentifier`, `TDF.Server.isUnsupportedWhatsAppInboxFilterChar`, `TDF.Server.operatorQuestionIdentifierMaxChars`, `TDF.Server.validateOperatorQuestionIdentifier` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -13910,6 +13960,1070 @@ read from the same module.
 Witnesses: text 1; text 2; no text. Controls: changed literal 1; changed literal 2.
 What callers do with the outcome are outside this contract.
 
+## Types: validate meta reply graph node id — AUTH-API-TYPES-VALIDATE-META-REPLY-GRAPH-NODE-ID-FUNCTION-001
+
+Contract [api-types-validate-meta-reply-graph-node-id-function.json](api-types-validate-meta-reply-graph-node-id-function.json), producer
+`scripts/verify-api-types-validate-meta-reply-graph-node-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is a text, its
+message; the translator writes -1 where an error would have its status.
+isMetaReplyGraphNodeIdChar, isMetaReplyGraphNodeIdAtom are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | validateMetaReplyGraphNodeId(t) is present iff this holds of the text: every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; nothing is dropped before it; nothing is dropped after it |
+| result-text | for the result: every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| refusals | a refusal has the message "senderId must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number" |
+
+Witnesses: a result; no result; refusal 1. Controls: changed test f7d8; changed
+message 476d. What callers do with the result are outside this contract.
+
+## Types: validate meta reply identifier — AUTH-API-TYPES-VALIDATE-META-REPLY-IDENTIFIER-FUNCTION-001
+
+Contract [api-types-validate-meta-reply-identifier-function.json](api-types-validate-meta-reply-identifier-function.json), producer
+`scripts/verify-api-types-validate-meta-reply-identifier.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The first parameter is the
+name of the field: any text. The claims hold for every such name. A refusal is a
+text, its message; the translator writes -1 where an error would have its status.
+maxMetaReplyIdentifierChars, isAsciiMetaReplyIdentifierChar,
+isHiddenMetaReplyTextChar are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | validateMetaReplyIdentifier(t) is present iff this holds of the text: it has at most 256 characters; and every character is one of: ! to ~ |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; nothing is dropped before it; nothing is dropped after it |
+| result-text | for the result: it has at most 256 characters; and every character is one of: ! to ~ |
+| refusals | a refusal has one of: the message made of the field name followed by " must be 256 characters or fewer"; the message made of the field name followed by " must contain only ASCII characters"; the message made of the field name followed by " must not contain control characters"; the message made of the field name followed by " must not contain hidden formatting characters"; the message made of the field name followed by " must not contain whitespace" |
+
+Witnesses: a result; no result; refusal 1; refusal 2; refusal 3. Controls: changed
+test f7d8; 1 length for length. What callers do with the result are outside this
+contract.
+
+## DomoCancellationStore: cancellation refund idempotency key — PAY-COMMERCE-DOMO-CANCELLATION-STORE-CANCELLATION-REFUND-IDEMPOTENCY-KEY-FUNCTION-001
+
+Contract [commerce-domo-cancellation-store-cancellation-refund-idempotency-key-function.json](commerce-domo-cancellation-store-cancellation-refund-idempotency-key-function.json), producer
+`scripts/verify-commerce-domo-cancellation-store-cancellation-refund-idempotency-key.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, cancellationRefundIdempotencyKey(t) is "domo-cancel:" followed by the text |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## Server: absolute url path — PAY-SERVER-ABSOLUTE-URL-PATH-FUNCTION-001
+
+Contract [server-absolute-url-path-function.json](server-absolute-url-path-function.json), producer
+`scripts/verify-server-absolute-url-path.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | absoluteUrlPath(t) is present implies this holds of the text: it has at least 8 characters; at least one character is one of: /; and its first character is one of: any character except #, / and ? |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| result-text | for the result: it has at least 1 character; every character is one of: any character except # and ?; and its first character is one of: / |
+
+Witnesses: a result; another result; no result. Controls: take while for drop while;
+take for drop. What callers do with the result are outside this contract.
+
+## ServerAdmin: validate social unhold identifier — ID-SERVER-ADMIN-VALIDATE-SOCIAL-UNHOLD-IDENTIFIER-FUNCTION-001
+
+Contract [server-admin-validate-social-unhold-identifier-function.json](server-admin-validate-social-unhold-identifier-function.json), producer
+`scripts/verify-server-admin-validate-social-unhold-identifier.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The first parameter is the
+name of the field: any text. The claims hold for every such name. A refusal is an
+error of Servant: its status is the number in the name of the error, and its message
+is the body, read as text (a literal body is ASCII, so its bytes are its
+characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsupportedAdminAuditChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | validateSocialUnholdIdentifier(t) is present iff this holds of the text: it has between 1 and 256 characters; every character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and at least one character is one of: every character for which Data.Char.isAlphaNum holds |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; nothing is dropped before it; nothing is dropped after it |
+| result-text | for the result: it has between 1 and 256 characters; every character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and at least one character is one of: every character for which Data.Char.isAlphaNum holds |
+| refusals | a refusal has one of: status 400 and the message made of the field name followed by " must be 256 characters or fewer"; status 400 and the message made of the field name followed by " must include letters or numbers"; status 400 and the message made of the field name followed by " must not contain control characters"; status 400 and the message made of the field name followed by " must not contain hidden format characters"; status 400 and the message made of the field name followed by " must not contain whitespace" |
+
+Witnesses: a result; no result; refusal 1; refusal 2; refusal 3. Controls: 1 length
+for length; err422 for err400. What callers do with the result are outside this
+contract.
+
+## ServerAuth: validate apple nonce input — ID-SERVER-AUTH-VALIDATE-APPLE-NONCE-INPUT-FUNCTION-001
+
+Contract [server-auth-validate-apple-nonce-input-function.json](server-auth-validate-apple-nonce-input-function.json), producer
+`scripts/verify-server-auth-validate-apple-nonce-input.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+maxAppleNonceChars, stripOuterAsciiSpaces are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateAppleNonceInput(t) is present implies this holds of the text: every character is one of: space to ~; and at least one character is one of: ! to ~ |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: space; only these are dropped after it: space |
+| result-text | for the result: it has between 1 and 256 characters; and every character is one of: ! to ~ |
+| refusals | a refusal has one of: status 400 and the message "Apple nonce must be 256 characters or fewer"; status 400 and the message "Apple nonce must be printable ASCII without whitespace"; status 400 and the message "Apple nonce must not be blank" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: any x for null; changed test f7d8. What callers do with the result are
+outside this contract.
+
+## Server: drive upload folder id message — PAY-SERVER-DRIVE-UPLOAD-FOLDER-ID-MESSAGE-FUNCTION-001
+
+Contract [server-drive-upload-folder-id-message-function.json](server-drive-upload-folder-id-message-function.json), producer
+`scripts/verify-server-drive-upload-folder-id-message.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, driveUploadFolderIdMessage(t) is the text followed by " must be a Google Drive folder id (1-256 ASCII letters, digits, '-' or '_')" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## EventWatch: provider for — AUTH-SERVER-EVENT-WATCH-PROVIDER-FOR-FUNCTION-001
+
+Contract [server-event-watch-provider-for-function.json](server-event-watch-provider-for-function.json), producer
+`scripts/verify-server-event-watch-provider-for.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, providerFor(t) is "event-watch:" followed by the text |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## ServerExtra: normalize asset category update — PRIV-SERVER-EXTRA-NORMALIZE-ASSET-CATEGORY-UPDATE-FUNCTION-001
+
+Contract [server-extra-normalize-asset-category-update-function.json](server-extra-normalize-asset-category-update-function.json), producer
+`scripts/verify-server-extra-normalize-asset-category-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeAssetLabelChar, assetCategoryMaxLength, validateRequiredAssetTextField,
+normalizeAssetCategory are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeAssetCategoryUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 120 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, normalizeAssetCategoryUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "Asset category is required"; status 400 and the message "Asset category must be 120 characters or fewer"; status 400 and the message "Asset category must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw category for raw category; right just empty for right nothing.
+What callers do with the result are outside this contract.
+
+## ServerExtra: normalize asset name update — PRIV-SERVER-EXTRA-NORMALIZE-ASSET-NAME-UPDATE-FUNCTION-001
+
+Contract [server-extra-normalize-asset-name-update-function.json](server-extra-normalize-asset-name-update-function.json), producer
+`scripts/verify-server-extra-normalize-asset-name-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeAssetLabelChar, assetNameMaxLength, validateRequiredAssetTextField,
+normalizeAssetName are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeAssetNameUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 160 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, normalizeAssetNameUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "Asset name is required"; status 400 and the message "Asset name must be 160 characters or fewer"; status 400 and the message "Asset name must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw name for raw name; right just empty for right nothing. What
+callers do with the result are outside this contract.
+
+## ServerExtra: normalize pipeline card title update — PRIV-SERVER-EXTRA-NORMALIZE-PIPELINE-CARD-TITLE-UPDATE-FUNCTION-001
+
+Contract [server-extra-normalize-pipeline-card-title-update-function.json](server-extra-normalize-pipeline-card-title-update-function.json), producer
+`scripts/verify-server-extra-normalize-pipeline-card-title-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafePipelineCardTitleChar, normalizePipelineCardTitle are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizePipelineCardTitleUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, normalizePipelineCardTitleUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "Pipeline card title is required"; status 400 and the message "Pipeline card title must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: drop
+1 raw title for raw title; right just empty for right nothing. What callers do with
+the result are outside this contract.
+
+## ServerExtra: validate social reply graph node id — PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001
+
+Contract [server-extra-validate-social-reply-graph-node-id-function.json](server-extra-validate-social-reply-graph-node-id-function.json), producer
+`scripts/verify-server-extra-validate-social-reply-graph-node-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+isGraphNodeIdChar, isGraphNodeIdAtom are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | validateSocialReplyGraphNodeId(t) is present iff this holds of the text: every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; nothing is dropped before it; nothing is dropped after it |
+| result-text | for the result: every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| refusals | a refusal has status 400 and the message "senderId must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number" |
+
+Witnesses: a result; no result; refusal 1. Controls: changed test f7d8; err422 for
+err400. What callers do with the result are outside this contract.
+
+## ServerExtra: validate social reply identifier — PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-IDENTIFIER-FUNCTION-001
+
+Contract [server-extra-validate-social-reply-identifier-function.json](server-extra-validate-social-reply-identifier-function.json), producer
+`scripts/verify-server-extra-validate-social-reply-identifier.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The first parameter is the
+name of the field: any text. The claims hold for every such name. A refusal is an
+error of Servant: its status is the number in the name of the error, and its message
+is the body, read as text (a literal body is ASCII, so its bytes are its
+characters). isHiddenSocialReplyIdentifierChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-when | validateSocialReplyIdentifier(t) is present iff this holds of the text: it has at most 256 characters; and every character is one of: ! to ~ |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; nothing is dropped before it; nothing is dropped after it |
+| result-text | for the result: it has at most 256 characters; and every character is one of: ! to ~ |
+| refusals | a refusal has one of: status 400 and the message made of the field name followed by " must be 256 characters or fewer"; status 400 and the message made of the field name followed by " must contain only ASCII characters"; status 400 and the message made of the field name followed by " must not contain control characters"; status 400 and the message made of the field name followed by " must not contain hidden formatting characters"; status 400 and the message made of the field name followed by " must not contain whitespace" |
+
+Witnesses: a result; no result; refusal 1; refusal 2; refusal 3. Controls: changed
+test f7d8; 1 length for length. What callers do with the result are outside this
+contract.
+
+## Server: gateway credential too long message — PAY-SERVER-GATEWAY-CREDENTIAL-TOO-LONG-MESSAGE-FUNCTION-001
+
+Contract [server-gateway-credential-too-long-message-function.json](server-gateway-credential-too-long-message-function.json), producer
+`scripts/verify-server-gateway-credential-too-long-message.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, gatewayCredentialTooLongMessage(t) is the text followed by " must be 4096 characters or fewer" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## ServerInternships: validate intern project title update — OPS-SERVER-INTERNSHIPS-VALIDATE-INTERN-PROJECT-TITLE-UPDATE-FUNCTION-001
+
+Contract [server-internships-validate-intern-project-title-update-function.json](server-internships-validate-intern-project-title-update-function.json), producer
+`scripts/verify-server-internships-validate-intern-project-title-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeInternTitleChar, internTitleMaxLength, validateInternTitleField,
+validateInternProjectTitle are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateInternProjectTitleUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 160 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, validateInternProjectTitleUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "project title is required"; status 400 and the message "project title must be 160 characters or fewer"; status 400 and the message "project title must not contain control or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw title for raw title; right just empty for right nothing. What
+callers do with the result are outside this contract.
+
+## ServerInternships: validate intern task title update — OPS-SERVER-INTERNSHIPS-VALIDATE-INTERN-TASK-TITLE-UPDATE-FUNCTION-001
+
+Contract [server-internships-validate-intern-task-title-update-function.json](server-internships-validate-intern-task-title-update-function.json), producer
+`scripts/verify-server-internships-validate-intern-task-title-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeInternTitleChar, internTitleMaxLength, validateInternTitleField,
+validateInternTaskTitle are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateInternTaskTitleUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 160 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, validateInternTaskTitleUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "task title is required"; status 400 and the message "task title must be 160 characters or fewer"; status 400 and the message "task title must not contain control or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw title for raw title; right just empty for right nothing. What
+callers do with the result are outside this contract.
+
+## ServerInternships: validate intern todo text update — OPS-SERVER-INTERNSHIPS-VALIDATE-INTERN-TODO-TEXT-UPDATE-FUNCTION-001
+
+Contract [server-internships-validate-intern-todo-text-update-function.json](server-internships-validate-intern-todo-text-update-function.json), producer
+`scripts/verify-server-internships-validate-intern-todo-text-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeInternTitleChar, internTodoTextMaxLength, validateInternTodoText are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateInternTodoTextUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 500 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, validateInternTodoTextUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "todo text is required"; status 400 and the message "todo text must be 500 characters or fewer"; status 400 and the message "todo text must not contain control or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw text for raw text; right just empty for right nothing. What
+callers do with the result are outside this contract.
+
+## SocialEventsHandlers: normalize live broadcast description — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-NORMALIZE-LIVE-BROADCAST-DESCRIPTION-FUNCTION-001
+
+Contract [server-social-events-handlers-normalize-live-broadcast-description-function.json](server-social-events-handlers-normalize-live-broadcast-description-function.json), producer
+`scripts/verify-server-social-events-handlers-normalize-live-broadcast-description.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeMomentTextChar, cleanMaybeText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeLiveBroadcastDescription(t) is present implies a text is given and this holds of the given text: every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character of general category Space; only these are dropped after it: every character of general category Space |
+| result-text | for the result: it has between 1 and 280 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, normalizeLiveBroadcastDescription accepts with no result |
+| no-result-when | a given text is accepted with no result iff: every character is one of: every character for which Data.Char.isSpace holds |
+| refusals | a refusal has one of: status 400 and the message "Live broadcast description must be 280 characters or less"; status 400 and the message "Live broadcast description must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: 1
+length for length; err422 for err400. What callers do with the result are outside
+this contract.
+
+## SocialEventsHandlers: normalize live broadcast title — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-NORMALIZE-LIVE-BROADCAST-TITLE-FUNCTION-001
+
+Contract [server-social-events-handlers-normalize-live-broadcast-title-function.json](server-social-events-handlers-normalize-live-broadcast-title-function.json), producer
+`scripts/verify-server-social-events-handlers-normalize-live-broadcast-title.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeMomentTextChar, cleanMaybeText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeLiveBroadcastTitle(t) is present implies a text is given and this holds of the given text: every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character of general category Space; only these are dropped after it: every character of general category Space |
+| result-text | for the result: it has between 1 and 120 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, normalizeLiveBroadcastTitle refuses |
+| refusals | a refusal has one of: status 400 and the message "Live broadcast title is required"; status 400 and the message "Live broadcast title must be 120 characters or less"; status 400 and the message "Live broadcast title must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: 1 length for length; err422 for err400. What callers do with the result
+are outside this contract.
+
+## SocialEventsHandlers: normalize moment caption — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-NORMALIZE-MOMENT-CAPTION-FUNCTION-001
+
+Contract [server-social-events-handlers-normalize-moment-caption-function.json](server-social-events-handlers-normalize-moment-caption-function.json), producer
+`scripts/verify-server-social-events-handlers-normalize-moment-caption.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeMomentTextChar, cleanMaybeText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | normalizeMomentCaption(t) is present implies a text is given and this holds of the given text: every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character of general category Space; only these are dropped after it: every character of general category Space |
+| result-text | for the result: it has between 1 and 280 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, normalizeMomentCaption accepts with no result |
+| no-result-when | a given text is accepted with no result iff: every character is one of: every character for which Data.Char.isSpace holds |
+| refusals | a refusal has one of: status 400 and the message "Moment caption must be 280 characters or less"; status 400 and the message "Moment caption must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: 1
+length for length; err422 for err400. What callers do with the result are outside
+this contract.
+
+## SocialSync: validate social sync external post id — SOCIAL-SERVER-SOCIAL-SYNC-VALIDATE-SOCIAL-SYNC-EXTERNAL-POST-ID-FUNCTION-001
+
+Contract [server-social-sync-validate-social-sync-external-post-id-function.json](server-social-sync-validate-social-sync-external-post-id-function.json), producer
+`scripts/verify-server-social-sync-validate-social-sync-external-post-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters). The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+isHiddenSocialSyncIdentityChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateSocialSyncExternalPostId(t) is present implies this holds of the text: every character is one of: any character except U+2028 to U+2029; every character of general category Format; at least one character is one of: any character except every character of general category Format; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is one of: U+0000 to U+007F |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 256 characters; and every character is one of: ! to ~ |
+| refusals | a refusal has one of: status 400 and the message "externalPostId is required"; status 400 and the message "externalPostId must be 256 characters or fewer"; status 400 and the message "externalPostId must contain visible ASCII characters only"; status 400 and the message "externalPostId must not contain control characters"; status 400 and the message "externalPostId must not contain hidden formatting characters"; status 400 and the message "externalPostId must not contain whitespace" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: take 1 for strip; drop 1 for strip. What callers do with the result are
+outside this contract.
+
+## Server: validate optional booking title update — PAY-SERVER-VALIDATE-OPTIONAL-BOOKING-TITLE-UPDATE-FUNCTION-001
+
+Contract [server-validate-optional-booking-title-update-function.json](server-validate-optional-booking-title-update-function.json), producer
+`scripts/verify-server-validate-optional-booking-title-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafeBookingTitleChar, bookingTitleMaxLength, validateRequiredBookingTitle are
+read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateOptionalBookingTitleUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 160 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, validateOptionalBookingTitleUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "title is required"; status 400 and the message "title must be 160 characters or fewer"; status 400 and the message "title must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw title for raw title; right just empty for right nothing. What
+callers do with the result are outside this contract.
+
+## Server: validate optional label track note — PAY-SERVER-VALIDATE-OPTIONAL-LABEL-TRACK-NOTE-FUNCTION-001
+
+Contract [server-validate-optional-label-track-note-function.json](server-validate-optional-label-track-note-function.json), producer
+`scripts/verify-server-validate-optional-label-track-note.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+labelTrackNoteMaxLength, normalizeOptionalInput, validateLabelTrackNote are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateOptionalLabelTrackNote(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 1000 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, validateOptionalLabelTrackNote accepts with no result |
+| no-result-when | a given text is accepted with no result iff: every character is one of: every character for which Data.Char.isSpace holds |
+| refusals | a refusal has one of: status 400 and the message "note must be 1000 characters or fewer"; status 400 and the message "note must not contain unsafe control or Unicode separator/format characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: drop
+1 raw note for raw note; take 1 raw note for raw note. What callers do with the
+result are outside this contract.
+
+## Server: validate party display name update — PAY-SERVER-VALIDATE-PARTY-DISPLAY-NAME-UPDATE-FUNCTION-001
+
+Contract [server-validate-party-display-name-update-function.json](server-validate-party-display-name-update-function.json), producer
+`scripts/verify-server-validate-party-display-name-update.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is an error of Servant: its status is the number in the name of the error,
+and its message is the body, read as text (a literal body is ASCII, so its bytes are
+its characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsafePartyDisplayNameChar, validatePartyDisplayName are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validatePartyDisplayNameUpdate(t) is present implies a text is given and this holds of the given text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has at least 1 character; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| without-a-text | without a text, validatePartyDisplayNameUpdate accepts with no result |
+| never-empty-handed | a given text is never accepted with no result |
+| refusals | a refusal has one of: status 400 and the message "displayName must not be blank"; status 400 and the message "displayName must not contain control characters or hidden formatting characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: drop
+1 raw display name for raw display name; right just empty for right nothing. What
+callers do with the result are outside this contract.
+
+## Server: validate party selector kind — PAY-SERVER-VALIDATE-PARTY-SELECTOR-KIND-FUNCTION-001
+
+Contract [server-validate-party-selector-kind-function.json](server-validate-party-selector-kind-function.json), producer
+`scripts/verify-server-validate-party-selector-kind.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The case conversions
+are read from the tables of text-2.1.3. A refusal is an error of Servant: its status
+is the number in the name of the error, and its message is the body, read as text (a
+literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, validatePartySelectorKind is accepted with "any" |
+| case-1 | when the text without surrounding white space, converted by T.toLower is "any", validatePartySelectorKind(t) is accepted with "any" |
+| case-2 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "person", validatePartySelectorKind(t) is accepted with "person" |
+| case-3 | when no earlier case applies and the text without surrounding white space, converted by T.toLower is "organization", validatePartySelectorKind(t) is accepted with "organization" |
+| other-texts | when no case applies, validatePartySelectorKind(t) is a refusal with status 400 and the message "kind must be any, person, or organization" |
+
+Witnesses: text 1; text 2; text 3; no text. Controls: changed literal 1; changed
+literal 2. What callers do with the outcome are outside this contract.
+
+## Server: validate party selector limit — PAY-SERVER-VALIDATE-PARTY-SELECTOR-LIMIT-FUNCTION-001
+
+Contract [server-validate-party-selector-limit-function.json](server-validate-party-selector-limit-function.json), producer
+`scripts/verify-server-validate-party-selector-limit.py`. The input is an optional number, a 64-bit integer. The second parameter is the name
+of the field: any text. The claims hold for every such name. A refusal is an error
+of Servant: its status is the number in the name of the error, and its message is
+the body, read as text (a literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | without a number: validatePartySelectorLimit accepts with the result 15 |
+| outcome-2 | for a number at most 0 or at least 21: validatePartySelectorLimit refuses with status 400 and the message "limit must be between 1 and 20" |
+| outcome-3 | for a number from 1 to 20: validatePartySelectorLimit accepts it |
+
+Witnesses: outcome 1; outcome 2; outcome 3. Controls: 16 for 15; 2 for 1. What
+callers do with the outcome are outside this contract.
+
+## Server: validate stored pay pal order id — PAY-SERVER-VALIDATE-STORED-PAY-PAL-ORDER-ID-FUNCTION-001
+
+Contract [server-validate-stored-pay-pal-order-id-function.json](server-validate-stored-pay-pal-order-id-function.json), producer
+`scripts/verify-server-validate-stored-pay-pal-order-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters). The
+tests of Data.Char are read from the tables of base-4.20.2.0. isPayPalOrderIdChar,
+isAsciiDecimalDigit, isPayPalOrderIdAtom, isValidPayPalOrderId are read from the
+same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateStoredPayPalOrderId(t) is present implies this holds of the text: at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 128 characters; every character is one of: -, 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| refusals | a refusal has one of: status 409 and the message "Order does not have a PayPal order to capture"; status 500 and the message "Stored PayPal order id is invalid" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: take
+1 for strip; err422 for err409. What callers do with the result are outside this
+contract.
+
+## FacebookMessaging: validate facebook page id — MSG-SERVICES-FACEBOOK-MESSAGING-VALIDATE-FACEBOOK-PAGE-ID-FUNCTION-001
+
+Contract [services-facebook-messaging-validate-facebook-page-id-function.json](services-facebook-messaging-validate-facebook-page-id-function.json), producer
+`scripts/verify-services-facebook-messaging-validate-facebook-page-id.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. A
+refusal is a text, its message; the translator writes -1 where an error would have
+its status. The tests of Data.Char are read from the tables of base-4.20.2.0.
+isGraphNodeIdChar, isGraphNodeIdAtom, maxFacebookPageIdChars, nonEmptyText are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateFacebookPageId(t) is present implies a text is given and this holds of the given text: at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 128 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| without-a-text | without a text, validateFacebookPageId refuses |
+| refusals | a refusal has one of: the message "FACEBOOK_MESSAGING_PAGE_ID must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number (128 chars max)"; the message "FACEBOOK_MESSAGING_PAGE_ID no configurado" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: 1
+length for length; changed message 3658. What callers do with the result are outside
+this contract.
+
+## FacebookMessaging: validate facebook recipient id — MSG-SERVICES-FACEBOOK-MESSAGING-VALIDATE-FACEBOOK-RECIPIENT-ID-FUNCTION-001
+
+Contract [services-facebook-messaging-validate-facebook-recipient-id-function.json](services-facebook-messaging-validate-facebook-recipient-id-function.json), producer
+`scripts/verify-services-facebook-messaging-validate-facebook-recipient-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is a text, its
+message; the translator writes -1 where an error would have its status. The tests of
+Data.Char are read from the tables of base-4.20.2.0. isGraphNodeIdChar,
+isGraphNodeIdAtom, maxFacebookRecipientIdChars, invalidFacebookRecipientIdChar,
+nonEmptyText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateFacebookRecipientId(t) is present implies this holds of the text: at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 256 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| refusals | a refusal has one of: the message "Facebook recipient id must be 256 characters or fewer"; the message "Facebook recipient id must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number (256 chars max)"; the message "Facebook recipient id must not contain whitespace or control characters"; the message "Facebook recipient id requerido" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: 1 length for length; changed message 53ac. What callers do with the result
+are outside this contract.
+
+## InstagramMessaging: validate instagram account id — MSG-SERVICES-INSTAGRAM-MESSAGING-VALIDATE-INSTAGRAM-ACCOUNT-ID-FUNCTION-001
+
+Contract [services-instagram-messaging-validate-instagram-account-id-function.json](services-instagram-messaging-validate-instagram-account-id-function.json), producer
+`scripts/verify-services-instagram-messaging-validate-instagram-account-id.py`. The text ranges over every finite sequence of Unicode code points, of any length,
+and may be absent. The functions of Data.Text the body uses are read as the text
+package defines them on such a sequence, and characters are compared by code point.
+The result is read as a part of the input: where it starts and how long it is. The
+first parameter is the name of the field: any text. The claims hold for every such
+name. A refusal is a text, its message; the translator writes -1 where an error
+would have its status. The tests of Data.Char are read from the tables of
+base-4.20.2.0. isGraphNodeIdChar, isGraphNodeIdAtom, maxInstagramAccountIdChars,
+nonEmptyText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateInstagramAccountId(t) is present implies a text is given and this holds of the given text: at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the given text, unchanged and in their places |
+| dropped-characters | the result is a part of the given text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 128 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| without-a-text | without a text, validateInstagramAccountId refuses |
+| refusals | a refusal has one of: the message made of the field name followed by " must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number (128 chars max)"; the message made of the field name followed by " no configurado" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2. Controls: 1
+length for length; changed message cd2d. What callers do with the result are outside
+this contract.
+
+## InstagramMessaging: validate instagram recipient id — MSG-SERVICES-INSTAGRAM-MESSAGING-VALIDATE-INSTAGRAM-RECIPIENT-ID-FUNCTION-001
+
+Contract [services-instagram-messaging-validate-instagram-recipient-id-function.json](services-instagram-messaging-validate-instagram-recipient-id-function.json), producer
+`scripts/verify-services-instagram-messaging-validate-instagram-recipient-id.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is a text, its
+message; the translator writes -1 where an error would have its status. The tests of
+Data.Char are read from the tables of base-4.20.2.0. isGraphNodeIdChar,
+isGraphNodeIdAtom, nonEmptyText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateInstagramRecipientId(t) is present implies this holds of the text: at least one character is one of: 0 to 9, A to Z and a to z |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 256 characters; every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z |
+| refusals | a refusal has one of: the message "Instagram recipient id must be 256 characters or fewer"; the message "Instagram recipient id must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number (256 chars max)"; the message "Instagram recipient id must not contain control characters"; the message "Instagram recipient id must not contain whitespace"; the message "Instagram recipient id requerido" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: 1 length for length; changed message d257. What callers do with the result
+are outside this contract.
+
+## Server: public text character message — PRIV-TRIALS-SERVER-PUBLIC-TEXT-CHARACTER-MESSAGE-FUNCTION-001
+
+Contract [trials-server-public-text-character-message-function.json](trials-server-public-text-character-message-function.json), producer
+`scripts/verify-trials-server-public-text-character-message.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-text | for every text, publicTextCharacterMessage(t) is the text followed by " must not contain control characters, hidden formatting characters, or Unicode space lookalikes" |
+
+Witnesses: text 1; text 2. Controls: changed literal 1; changed literal 2. What
+callers do with the outcome are outside this contract.
+
+## Types: is valid marketplace email local part — AUTH-API-TYPES-IS-VALID-MARKETPLACE-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [api-types-is-valid-marketplace-email-local-part-function.json](api-types-is-valid-marketplace-email-local-part-function.json), producer
+`scripts/verify-api-types-is-valid-marketplace-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. isAsciiDigitChar,
+isValidMarketplaceEmailLocalChar are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidMarketplaceEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidMarketplaceEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## WhatsApp: is valid email local part — PRIV-API-WHATS-APP-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [api-whats-app-is-valid-email-local-part-function.json](api-whats-app-is-valid-email-local-part-function.json), producer
+`scripts/verify-api-whats-app-is-valid-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidEmailLocalChar, maxLeadCompletionEmailLocalPartChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Server: is valid contract email local part — CONTRACT-CONTRACTS-SERVER-IS-VALID-CONTRACT-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [contracts-server-is-valid-contract-email-local-part-function.json](contracts-server-is-valid-contract-email-local-part-function.json), producer
+`scripts/verify-contracts-server-is-valid-contract-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidContractEmailLocalChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidContractEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidContractEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Academy: is valid academy email local part — AUTH-ROUTES-ACADEMY-IS-VALID-ACADEMY-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [routes-academy-is-valid-academy-email-local-part-function.json](routes-academy-is-valid-academy-email-local-part-function.json), producer
+`scripts/verify-routes-academy-is-valid-academy-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidAcademyEmailLocalChar, maxAcademyEmailLocalPartChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAcademyEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidAcademyEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerAdmin: is valid admin email local part — ID-SERVER-ADMIN-IS-VALID-ADMIN-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-admin-is-valid-admin-email-local-part-function.json](server-admin-is-valid-admin-email-local-part-function.json), producer
+`scripts/verify-server-admin-is-valid-admin-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidAdminEmailLocalChar, maxAdminEmailLocalPartChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAdminEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidAdminEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerAuth: is valid auth email local part — ID-SERVER-AUTH-IS-VALID-AUTH-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-auth-is-valid-auth-email-local-part-function.json](server-auth-is-valid-auth-email-local-part-function.json), producer
+`scripts/verify-server-auth-is-valid-auth-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidAuthEmailLocalChar, maxAuthEmailLocalPartChars are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidAuthEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidAuthEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerExtra: is valid checkout holder email local part — PRIV-SERVER-EXTRA-IS-VALID-CHECKOUT-HOLDER-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-extra-is-valid-checkout-holder-email-local-part-function.json](server-extra-is-valid-checkout-holder-email-local-part-function.json), producer
+`scripts/verify-server-extra-is-valid-checkout-holder-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidCheckoutHolderEmailLocalChar, maxCheckoutHolderEmailLocalPartChars are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidCheckoutHolderEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidCheckoutHolderEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerFeedback: is valid feedback email local part — MEDIA-SERVER-FEEDBACK-IS-VALID-FEEDBACK-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-feedback-is-valid-feedback-email-local-part-function.json](server-feedback-is-valid-feedback-email-local-part-function.json), producer
+`scripts/verify-server-feedback-is-valid-feedback-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidFeedbackEmailLocalChar, maxFeedbackEmailLocalPartChars are read from the same
+module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidFeedbackEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidFeedbackEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Server: is valid email local part — PAY-SERVER-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-is-valid-email-local-part-function.json](server-is-valid-email-local-part-function.json), producer
+`scripts/verify-server-is-valid-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. isValidEmailLocalChar
+is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## ServerProposals: is valid proposal email local part — PROPOSAL-SERVER-PROPOSALS-IS-VALID-PROPOSAL-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-proposals-is-valid-proposal-email-local-part-function.json](server-proposals-is-valid-proposal-email-local-part-function.json), producer
+`scripts/verify-server-proposals-is-valid-proposal-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidProposalEmailLocalChar, maxProposalEmailLocalPartLength are read from the
+same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidProposalEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidProposalEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## SocialEventsHandlers: is valid social event email local part — MEDIA-SERVER-SOCIAL-EVENTS-HANDLERS-IS-VALID-SOCIAL-EVENT-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [server-social-events-handlers-is-valid-social-event-email-local-part-function.json](server-social-events-handlers-is-valid-social-event-email-local-part-function.json), producer
+`scripts/verify-server-social-events-handlers-is-valid-social-event-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The tests of
+Data.Char are read from the tables of base-4.20.2.0.
+isValidSocialEventEmailLocalChar is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidSocialEventEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ?, A to Z and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidSocialEventEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## Server: is valid email local part — PRIV-TRIALS-SERVER-IS-VALID-EMAIL-LOCAL-PART-FUNCTION-001
+
+Contract [trials-server-is-valid-email-local-part-function.json](trials-server-is-valid-email-local-part-function.json), producer
+`scripts/verify-trials-server-is-valid-email-local-part.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+isValidEmailLocalChar, maxPublicEmailLocalPartChars are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| accepted-texts | isValidEmailLocalPart(t) iff it has between 1 and 64 characters; every character is one of: !, # to apostrophe, * to +, - to 9, =, ? and ^ to ~; it does not start with "."; it does not end with "."; and it does not contain ".." |
+| length-range | isValidEmailLocalPart(t) implies it has between 1 and 64 characters |
+
+Witnesses: accepted text; rejected text. Controls: accepted text rejected; other
+text accepted. What callers do with the verdict and any normalization before the
+call are outside this contract.
+
+## PaymentCapabilities: bad request — PAY-SERVER-PAYMENT-CAPABILITIES-BAD-REQUEST-FUNCTION-001
+
+Contract [server-payment-capabilities-bad-request-function.json](server-payment-capabilities-bad-request-function.json), producer
+`scripts/verify-server-payment-capabilities-bad-request.py`. The input is any text. The claims hold for every text. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | always: badRequest is the error with status 400 and the given text as its message |
+
+Witnesses: outcome 1; a given text. Controls: err422 for err400; err404 for err400.
+When callers raise the error are outside this contract.
+
+## PaymentCapabilities: configuration error — PAY-SERVER-PAYMENT-CAPABILITIES-CONFIGURATION-ERROR-FUNCTION-001
+
+Contract [server-payment-capabilities-configuration-error-function.json](server-payment-capabilities-configuration-error-function.json), producer
+`scripts/verify-server-payment-capabilities-configuration-error.py`. The input is any text. The claims hold for every text. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters).
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| outcome-1 | always: configurationError is the error with status 503 and the given text as its message |
+
+Witnesses: outcome 1; a given text. Controls: err422 for err503; err400 for err503.
+When callers raise the error are outside this contract.
+
+## EventTicketCheckout: paypal capture failure code — PAY-SERVER-EVENT-TICKET-CHECKOUT-PAYPAL-CAPTURE-FAILURE-CODE-FUNCTION-001
+
+Contract [server-event-ticket-checkout-paypal-capture-failure-code-function.json](server-event-ticket-checkout-paypal-capture-failure-code-function.json), producer
+`scripts/verify-server-event-ticket-checkout-paypal-capture-failure-code.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point.
+paypalCaptureUnverifiedCode is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| no-text | without a text, paypalCaptureFailureCode is "paypal_capture_unverified" |
+| case-1 | when the text is one of "DECLINED", "FAILED", paypalCaptureFailureCode(t) is "paypal_capture_request" |
+| other-texts | when no case applies, paypalCaptureFailureCode(t) is "paypal_capture_unverified" |
+
+Witnesses: text 1; text 2; no text. Controls: changed literal 1; changed literal 2.
+What callers do with the outcome are outside this contract.
+
+## Server: validate default whats app consent source — PAY-SERVER-VALIDATE-DEFAULT-WHATS-APP-CONSENT-SOURCE-FUNCTION-001
+
+Contract [server-validate-default-whats-app-consent-source-function.json](server-validate-default-whats-app-consent-source-function.json), producer
+`scripts/verify-server-validate-default-whats-app-consent-source.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters). The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsupportedWhatsAppConsentTextChar, cleanOptional, maxWhatsAppConsentSourceChars,
+validateOptionalWhatsAppConsentText are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateDefaultWhatsAppConsentSource(t) is present implies this holds of the text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 80 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| refusals | a refusal has status 500 and the message "Invalid WhatsApp consent default source" |
+
+Witnesses: a result; another result; no result; refusal 1. Controls: err422 for
+err500; one more than max whats app consent source chars. What callers do with the
+result are outside this contract.
+
+## Server: validate label project note text — PAY-SERVER-VALIDATE-LABEL-PROJECT-NOTE-TEXT-FUNCTION-001
+
+Contract [server-validate-label-project-note-text-function.json](server-validate-label-project-note-text-function.json), producer
+`scripts/verify-server-validate-label-project-note-text.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. A refusal is an error of
+Servant: its status is the number in the name of the error, and its message is the
+body, read as text (a literal body is ASCII, so its bytes are its characters). The
+tests of Data.Char are read from the tables of base-4.20.2.0.
+labelTrackNoteMaxLength, normalizeOptionalInput, validateLabelTrackNote are read
+from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateLabelProjectNoteText(t) is present implies this holds of the text: at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; and at least one character is a character for which Data.Char.isSpace does not hold |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 1000 characters; every character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control except U+0009, U+000A and U+000D; its first character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds; and its last character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| refusals | a refusal has one of: status 400 and the message "Project note text is required"; status 400 and the message "note must be 1000 characters or fewer"; status 400 and the message "note must not contain unsafe control or Unicode separator/format characters" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: err422 for err400; drop 1 raw text for raw text. What callers do with the
+result are outside this contract.
+
+## Server: validate operator question required identifier — PAY-SERVER-VALIDATE-OPERATOR-QUESTION-REQUIRED-IDENTIFIER-FUNCTION-001
+
+Contract [server-validate-operator-question-required-identifier-function.json](server-validate-operator-question-required-identifier-function.json), producer
+`scripts/verify-server-validate-operator-question-required-identifier.py`. The text ranges over every finite sequence of Unicode code points, of any length.
+The functions of Data.Text the body uses are read as the text package defines them
+on such a sequence, and characters are compared by code point. The result is read as
+a part of the input: where it starts and how long it is. The first parameter is the
+name of the field: any text. The claims hold for every such name. A refusal is an
+error of Servant: its status is the number in the name of the error, and its message
+is the body, read as text (a literal body is ASCII, so its bytes are its
+characters). The tests of Data.Char are read from the tables of base-4.20.2.0.
+isUnsupportedWhatsAppInboxFilterChar, operatorQuestionIdentifierMaxChars,
+validateOperatorQuestionIdentifier are read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| present-only-when | validateOperatorQuestionRequiredIdentifier(t) is present implies this holds of the text: at least one character is a character for which Data.Char.isSpace does not hold; and at least one character is one of: any character except U+2028 to U+2029; every character of general category Format; every character of general category Control |
+| part-of-the-text | the result is consecutive characters of the text, unchanged and in their places |
+| dropped-characters | the result is a part of the text; only these are dropped before it: every character for which Data.Char.isSpace holds; only these are dropped after it: every character for which Data.Char.isSpace holds |
+| result-text | for the result: it has between 1 and 256 characters; and every character is one of: any character except every character of general category Format; every character of general category Control; every character for which Data.Char.isSpace holds; every character for which Data.Char.isSeparator holds |
+| refusals | a refusal has one of: status 400 and the message made of the field name followed by " contiene caracteres no soportados"; status 400 and the message made of the field name followed by " demasiado largo"; status 400 and the message made of the field name followed by " no debe contener espacios"; status 400 and the message made of the field name followed by " requerido" |
+
+Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
+Controls: drop 1 raw identifier for raw identifier; take 1 raw identifier for raw
+identifier. What callers do with the result are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -13933,7 +15047,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2184 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2389 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -13958,7 +15072,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 740 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 790 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
