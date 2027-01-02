@@ -189,7 +189,7 @@ ALTER FUNCTION social_v2_mutate(bigint,bigint,text,bigint,text) SET plpgsql.vari
 -- a public profile has nobody left to approve them.
 CREATE OR REPLACE FUNCTION social_v2_preferences(actor bigint, discover boolean,
   personalize boolean, make_private boolean, expected bigint) RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE rev bigint; was_private boolean; now_private boolean;
+DECLARE rev bigint; was_private boolean; now_private boolean; waiting bigint[] := '{}';
 BEGIN
   IF NOT EXISTS(SELECT 1 FROM social_v2_runtime WHERE enabled) THEN
     RETURN '{"error":"disabled"}'::jsonb;
@@ -197,7 +197,16 @@ BEGIN
   IF discover IS NULL OR personalize IS NULL OR expected IS NULL OR expected<0 THEN
     RETURN '{"error":"invalid"}'::jsonb;
   END IF;
-  PERFORM id FROM party WHERE id=actor FOR UPDATE;
+  -- Going public approves whoever is waiting and tells them, and that notice
+  -- needs each requester's account row. Relationship commands lock accounts in
+  -- ascending order, so take the requesters' rows together with the owner's in
+  -- that same order instead of after it.
+  IF make_private IS NOT DISTINCT FROM false THEN
+    SELECT coalesce(array_agg(requester),'{}') INTO waiting FROM (
+      SELECT party_a requester FROM social_v2_pair WHERE party_b=actor AND follow_request_a
+      UNION SELECT party_b FROM social_v2_pair WHERE party_a=actor AND follow_request_b) asked;
+  END IF;
+  PERFORM id FROM party WHERE id=actor OR id=ANY(waiting) ORDER BY id FOR UPDATE;
   PERFORM id FROM user_credential WHERE party_id=actor ORDER BY id FOR UPDATE;
   IF NOT social_v2_live(actor) THEN RETURN '{"error":"unavailable"}'::jsonb; END IF;
   INSERT INTO social_v2_preference(party_id) VALUES(actor) ON CONFLICT DO NOTHING;
@@ -215,10 +224,20 @@ BEGIN
   IF was_private AND NOT now_private THEN
     UPDATE social_v2_pair SET follow_a=true,follow_request_a=false,
       revision=revision+1,updated_at=clock_timestamp()
+      WHERE party_b=actor AND follow_request_a AND NOT (block_a OR block_b) AND party_a=ANY(waiting);
+    UPDATE social_v2_pair SET follow_b=true,follow_request_b=false,
+      revision=revision+1,updated_at=clock_timestamp()
+      WHERE party_a=actor AND follow_request_b AND NOT (block_a OR block_b) AND party_b=ANY(waiting);
+    -- A request that arrived after the rows above were locked is approved too,
+    -- but without the notice: its requester's row is not held here.
+    PERFORM set_config('tdf.social_follow_quiet','on',true);
+    UPDATE social_v2_pair SET follow_a=true,follow_request_a=false,
+      revision=revision+1,updated_at=clock_timestamp()
       WHERE party_b=actor AND follow_request_a AND NOT (block_a OR block_b);
     UPDATE social_v2_pair SET follow_b=true,follow_request_b=false,
       revision=revision+1,updated_at=clock_timestamp()
       WHERE party_a=actor AND follow_request_b AND NOT (block_a OR block_b);
+    PERFORM set_config('tdf.social_follow_quiet','off',true);
   END IF;
   RETURN jsonb_build_object('revision',rev+1,'discoverable',discover,'personalized',personalize,
     'private',social_v2_private(actor));
@@ -410,7 +429,8 @@ BEGIN
         VALUES(side.owner,'social.follow.request','Nueva solicitud para seguirte',
           'Una persona quiere seguirte en TDF. Aprueba o rechaza la solicitud en Comunidad.',
           'social_follow_request',side.follower,false,clock_timestamp());
-    ELSIF side.waited AND side.follows AND NOT side.followed THEN
+    ELSIF side.waited AND side.follows AND NOT side.followed
+      AND coalesce(current_setting('tdf.social_follow_quiet',true),'off')<>'on' THEN
       INSERT INTO notification(recipient_party_id,notif_type,title,body,target_type,target_id,is_read,created_at)
         VALUES(side.follower,'social.follow.approved','Solicitud aprobada',
           'Aprobaron tu solicitud para seguir un perfil en TDF.',
@@ -422,6 +442,76 @@ END $$;
 DROP TRIGGER IF EXISTS social_v2_pair_follow_notices ON social_v2_pair;
 CREATE TRIGGER social_v2_pair_follow_notices AFTER INSERT OR UPDATE ON social_v2_pair
   FOR EACH ROW EXECUTE FUNCTION social_v2_pair_follow_notices();
+
+-- A directory block severs follows without setting the pair's block flags, so
+-- it has to clear a waiting request itself. The request notice goes with it.
+CREATE OR REPLACE FUNCTION interaction_sever_follows(actor bigint,peer bigint) RETURNS void
+LANGUAGE sql AS $$
+ UPDATE social_v2_pair SET consent_a=false,consent_b=false,follow_a=false,follow_b=false,
+   follow_request_a=false,follow_request_b=false
+ WHERE party_a=least(actor,peer) AND party_b=greatest(actor,peer);
+ DELETE FROM fan_follow WHERE (fan_party_id=actor AND artist_party_id=peer)
+   OR (fan_party_id=peer AND artist_party_id=actor);
+ DELETE FROM party_follow WHERE (follower_party_id=actor AND following_party_id=peer)
+   OR (follower_party_id=peer AND following_party_id=actor)
+$$;
+
+-- The photo wall of 2026-12-04_profile_photo_wall with the privacy rule added:
+-- a private profile's wall, and a private author's photos on any wall, are
+-- read only by a viewer that profile admits, and only such a viewer posts on it.
+DO $$ BEGIN
+  IF to_regclass('profile_photo_post') IS NOT NULL THEN
+    EXECUTE $wall$
+CREATE OR REPLACE FUNCTION profile_photo_wall(viewer bigint,target bigint,before_id bigint,asset_base text)
+RETURNS SETOF jsonb LANGUAGE sql STABLE AS $f$
+  SELECT jsonb_build_object('id',p.id,'authorId',p.author_id,'authorName',coalesce(nullif(f.display_name,''),a.display_name),
+    'caption',p.caption,'createdAt',p.created_at,'photos',media.urls)
+  FROM profile_photo_post p JOIN party a ON a.id=p.author_id
+  LEFT JOIN fan_profile f ON f.fan_party_id=a.id
+  CROSS JOIN LATERAL (
+    SELECT jsonb_agg(asset_base || '/content/' || u.id::text ||
+      CASE u.media_type WHEN 'image/jpeg' THEN '.jpg' WHEN 'image/png' THEN '.png'
+        WHEN 'image/webp' THEN '.webp' WHEN 'image/gif' THEN '.gif' END ORDER BY item.ord) urls
+    FROM unnest(p.file_ids) WITH ORDINALITY item(id,ord)
+    JOIN content_storage_upload u ON u.id=item.id AND u.owner_party_id=p.author_id
+      AND u.destination='tdf' AND u.visibility='public' AND u.status='completed'
+  ) media
+  WHERE p.profile_id=target AND NOT p.removed AND (before_id IS NULL OR p.id<before_id)
+    AND social_v2_allowed(viewer,target) AND social_v2_allowed(viewer,p.author_id)
+    AND social_v2_allowed(target,p.author_id) AND media.urls IS NOT NULL
+    AND social_v2_profile_open(viewer,target) AND social_v2_profile_open(viewer,p.author_id)
+  ORDER BY p.id DESC LIMIT 20
+$f$
+    $wall$;
+    EXECUTE $post$
+CREATE OR REPLACE FUNCTION profile_photo_post_create(actor bigint, target bigint, request uuid, body text, photos uuid[])
+RETURNS bigint LANGUAGE plpgsql AS $f$
+DECLARE existing profile_photo_post; accepted int; new_id bigint;
+BEGIN
+  IF NOT social_v2_allowed(actor,target) OR NOT social_v2_profile_open(actor,target) THEN RETURN -1; END IF;
+  IF request IS NULL OR body IS NULL OR length(body)>1000 OR photos IS NULL OR
+     cardinality(photos) NOT BETWEEN 1 AND 12 OR
+     (SELECT count(DISTINCT f) FROM unnest(photos) f) <> cardinality(photos) THEN RETURN -2; END IF;
+  -- The handler holds the actor and target locks inside the authenticated write.
+  SELECT * INTO existing FROM profile_photo_post WHERE author_id=actor AND request_id=request;
+  IF FOUND THEN
+    IF existing.profile_id=target AND existing.caption=body AND existing.file_ids=photos AND NOT existing.removed
+      THEN RETURN existing.id; END IF;
+    RETURN -3;
+  END IF;
+  SELECT count(*) INTO accepted FROM (
+    SELECT id FROM content_storage_upload WHERE id=ANY(photos) AND owner_party_id=actor AND
+      destination='tdf' AND visibility='public' AND status='completed' AND
+      media_type IN ('image/jpeg','image/png','image/webp','image/gif') ORDER BY id FOR SHARE
+  ) ready;
+  IF accepted<>cardinality(photos) THEN RETURN -2; END IF;
+  INSERT INTO profile_photo_post(profile_id,author_id,request_id,caption,file_ids)
+    VALUES(target,actor,request,body,photos) RETURNING id INTO new_id;
+  RETURN new_id;
+END $f$
+    $post$;
+  END IF;
+END $$;
 
 -- The text of 2026-12-02_music_neighborhood with two changes: a follow that
 -- starts or ends at a private profile is drawn only for a viewer that profile

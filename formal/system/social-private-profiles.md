@@ -65,7 +65,14 @@ of them run under the locks, revision check, replay rule and rate limit that
 is kept and the statement is the one released before this change. `true` is refused
 (`invalid`, 400) for an account with an artist profile. Changing from private to
 public sets `follow := true` for every waiting request of a pair without a block.
-Changing from public to private changes no pair row.
+Changing from public to private changes no pair row. Going public locks the waiting
+requesters' account rows together with the owner's, in ascending order, as the
+relationship commands do, so the two cannot wait on each other. A request that
+arrives after those rows are locked is approved as well, without the notice.
+
+A directory block (`interaction_sever_follows`) clears follows without setting the
+pair's block flags; it now clears a waiting request too, so going public later does
+not turn it into a follow.
 
 Closing social participation clears follows and requests in both directions.
 
@@ -90,6 +97,9 @@ Closing social participation clears follows and requests in both directions.
   the chart of a public owner only. The server reads another person's chart only
   through the signed-out endpoint (`GET /music/listeners/{partyId}/top-songs`), so
   today a private owner's chart is shown to the owner alone.
+- **Photo wall** (`GET /social/profiles/{partyId}/photos`): the previous rule, and
+  additionally `open(viewer, wall owner)` and `open(viewer, author)` for each post.
+  Posting on a wall (`POST` on the same path) needs `open(actor, wall owner)`.
 - **Own state** (`GET /social/v2/me`): `private`, `privateAllowed` and up to 50
   `followRequests`, oldest first. Every relationship state, including those in
   `GET /social/v2/discover`, carries `followRequested`, `followRequestIncoming`,
@@ -160,5 +170,7 @@ contract.
 `scripts/test-social-private-profiles-sql.py` applies the real foundation,
 read-model, profile-read and block-revocation migrations and this migration (twice)
 on PostgreSQL 16, with the other tables reduced to the columns read, and checks
-each rule above, the notices, the chart, the map, and a follow that overlaps a
-change of privacy in two sessions. Tested, not proved: there is no model of these transitions.
+each rule above, the notices, the chart, the map, the photo wall, a directory
+block, a follow that overlaps a change of privacy in two sessions, and the order
+in which going public takes account rows. The notification table keeps its
+reference to the account, as in production. Tested, not proved: there is no model of these transitions.

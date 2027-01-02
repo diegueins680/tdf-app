@@ -22,7 +22,7 @@ SQL = ROOT / 'tdf-hq/sql'
 MIGRATION = SQL / '2026-12-31_social_private_profiles.sql'
 
 ANA, BETO, CARO, DANI, ARTIST, ORG, EVA = 1, 2, 3, 4, 5, 6, 7
-GABI, HUGO, INES, JUAN = 8, 9, 10, 11
+GABI, HUGO, INES, JUAN, KIKO = 8, 9, 10, 11, 12
 KEYS = itertools.count(1)
 
 SCHEMA = """
@@ -40,11 +40,14 @@ CREATE TABLE party_follow(follower_party_id bigint, following_party_id bigint);
 CREATE TABLE fan_club_officer(club_id bigint, fan_party_id bigint);
 CREATE TABLE fan_profile_genre_membership(fan_party_id bigint, genre_id text);
 CREATE TABLE artist_profile_genre_membership(artist_party_id bigint, genre_id text);
-CREATE TABLE notification(id bigserial PRIMARY KEY, recipient_party_id bigint NOT NULL, notif_type text NOT NULL,
+CREATE TABLE notification(id bigserial PRIMARY KEY, recipient_party_id bigint NOT NULL REFERENCES party(id), notif_type text NOT NULL,
   title text NOT NULL, body text NOT NULL, target_type text, target_id bigint, target_key text,
   is_read boolean NOT NULL, created_at timestamptz NOT NULL,
   -- Some installations keep an allowlist of types; the migration has to extend it.
   CONSTRAINT notification_notif_type_check CHECK (notif_type IN ('chat.message')));
+-- What the photo wall reads of an upload, reduced.
+CREATE TABLE content_storage_upload(id uuid PRIMARY KEY, owner_party_id bigint, destination text, visibility text,
+  status text, media_type text);
 -- What the listener chart and the neighbourhood map read, reduced.
 CREATE TABLE music_shared_listener_chart(party_id bigint PRIMARY KEY);
 CREATE TABLE music_playback_event(party_id bigint, recording_id bigint, eligible_play boolean, occurred_at timestamptz);
@@ -140,6 +143,11 @@ class World:
     def chart(self, owner, viewer):
         return self.value(f"SELECT coalesce(music_listener_chart({owner},{viewer},'EC')->'published','null')")
 
+    def wall(self, viewer, target):
+        """The captions a viewer reads on a profile's photo wall."""
+        return self.value("SELECT coalesce(jsonb_agg(item->'caption' ORDER BY item->'id'),'[]') FROM "
+                          f"profile_photo_wall({viewer},{target},NULL,'https://files.example') item")
+
     def neighbours(self, actor, focus):
         graph = self.value(f"music_neighborhood({actor},{focus},'collaborator')")
         return {item['partyId']: item for item in graph['items']}
@@ -180,6 +188,7 @@ def main():
     psql(url, (SQL / '2026-09-15_social_v2_profile_reads.sql').read_text())
     psql(url, sever_function())
     psql(url, (SQL / '2026-12-10_social_block_follow_revocation.sql').read_text())
+    psql(url, (SQL / '2026-12-04_profile_photo_wall.sql').read_text())
     psql(url, PEOPLE)
     w = World(url)
 
@@ -367,6 +376,66 @@ def main():
                      f"social_v2_preferences({GABI},true,true,true,{me['revision']})")
     expect('the change to private that meets a follow goes through', after['private'], True)
     expect('and the follow made while public stays', w.state(JUAN, GABI)['following'], True)
+
+    # The photo wall: a private profile's wall, and a private author's photos on
+    # any wall, are for the viewers that profile admits.
+    photo = '00000000-0000-4000-8000-00000000000{}'
+    psql(url, f"INSERT INTO party VALUES ({KIKO},'Kiko',false);"
+              f'INSERT INTO user_credential VALUES ({KIKO},{KIKO},true);'
+              "INSERT INTO content_storage_upload VALUES "
+              f"('{photo.format(1)}',{GABI},'tdf','public','completed','image/jpeg'),"
+              f"('{photo.format(2)}',{GABI},'tdf','public','completed','image/jpeg'),"
+              f"('{photo.format(3)}',{INES},'tdf','public','completed','image/png'),"
+              f"('{photo.format(4)}',{KIKO},'tdf','public','completed','image/png');"
+              "INSERT INTO profile_photo_post(profile_id,author_id,request_id,caption,file_ids) VALUES "
+              f"({GABI},{GABI},'{photo.format(5)}','own wall',ARRAY['{photo.format(1)}']::uuid[]),"
+              f"({JUAN},{GABI},'{photo.format(6)}','on a public wall',ARRAY['{photo.format(2)}']::uuid[]);")
+    expect('the owner reads the own photo wall', w.wall(GABI, GABI), ['own wall'])
+    expect('an approved follower reads it', w.wall(INES, GABI), ['own wall'])
+    expect('a stranger reads nothing on a private wall', w.wall(KIKO, GABI), [])
+    expect('a private author is absent from a public wall for a stranger', w.wall(KIKO, JUAN), [])
+    expect('and present for a follower', w.wall(INES, JUAN), ['on a public wall'])
+
+    def post(actor, target, key, upload):
+        return w.value(f"SELECT to_jsonb(profile_photo_post_create({actor},{target},'{photo.format(key)}',"
+                       f"'hola',ARRAY['{photo.format(upload)}']::uuid[]))")
+    expect('a stranger does not post on a private wall', post(KIKO, GABI, 7, 4), -1)
+    expect('an approved follower does', post(INES, GABI, 8, 3) > 0, True)
+
+    # A directory block severs follows without the pair's block flags: the
+    # waiting request and its notice go too, and going public does not revive it.
+    psql(url, 'DELETE FROM notification;')
+    w.command(KIKO, GABI, 'follow')
+    expect('the request waits with its notice', (w.pair(GABI, KIKO)['follow_request_b'], w.notices(GABI)),
+           (True, [request + (KIKO,)]))
+    psql(url, f'SELECT interaction_sever_follows({GABI},{KIKO});')
+    expect('a directory block clears the request and its notice',
+           (w.pair(GABI, KIKO)['follow_request_b'], w.notices(GABI)), (False, []))
+    w.privacy(GABI, 'false')
+    expect('going public does not turn it into a follow', w.state(KIKO, GABI)['following'], False)
+
+    # Going public takes the waiting requesters' account rows in ascending order
+    # with the owner's, as relationship commands do: while a requester with a
+    # lower id is held by another session, the owner's row is still free.
+    w.privacy(KIKO, 'true')
+    w.command(JUAN, KIKO, 'follow')
+    me = w.me(KIKO)
+    done = {}
+    holder = threading.Thread(target=lambda: psql(
+        url, f'BEGIN; SELECT id FROM party WHERE id={JUAN} FOR UPDATE; SELECT pg_sleep(2); COMMIT;'))
+    public = threading.Thread(target=lambda: done.update(result=json.loads(psql(
+        url, f"SELECT (social_v2_preferences({KIKO},true,true,false,{me['revision']}))::jsonb::text;"))))
+    holder.start()
+    time.sleep(0.5)
+    public.start()
+    time.sleep(0.7)
+    free = psql(url, f'SELECT count(*) FROM (SELECT id FROM party WHERE id={KIKO} FOR UPDATE SKIP LOCKED) row;')
+    holder.join()
+    public.join()
+    expect('going public waits for a lower requester before taking the owner row', free, '1')
+    expect('then it goes through', done['result']['private'], False)
+    expect('and approves and tells the requester', (w.state(JUAN, KIKO)['following'], w.notices(JUAN)),
+           (True, [approval + (KIKO,)]))
     print('private profiles: all checks passed')
 
 
