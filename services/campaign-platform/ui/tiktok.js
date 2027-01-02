@@ -39,12 +39,19 @@ async function refreshTikTok(){
  }catch(error){if(serial===tiktokRequest)note.textContent=error.message;}
 }
 function ttPreview(){const root=$('#tt-preview');if(!root)return;root.replaceChildren();const f=$('#piece-form'),ids=f.elements.format.value==='photo'?ttOptions().images:[f.elements.asset.value];for(const id of ids){const asset=current.assets.find(a=>a.id===id);if(!asset)continue;const media=el(f.elements.format.value==='photo'?'img':'video',undefined,{src:BASE+'/assets/'+asset.id});if(media.tagName==='VIDEO'){media.controls=true;media.preload='metadata';}else media.alt=asset.name;root.append(el('p',asset.name),media);}}
-async function consentTikTok(data){
- if(!$('#tt-authorize')?.checked){data.settings={...data.settings,tiktok:ttOptions()};return data;}
+function ttOptionsForConsent(){
  if(!tiktokContext||!tiktokInfo)throw Error('Consulta las opciones actuales de TikTok antes de autorizar.');
- const value=ttOptions();if(!value.privacy)throw Error('Selecciona quién podrá ver esta pieza en TikTok.');
+ const value=ttOptions();
+ if(!value.privacy)throw Error('Selecciona quién podrá ver esta pieza en TikTok.');
  if(value.commercial&&!value.brand_own&&!value.brand_paid)throw Error('Indica qué marca se promociona.');
+ return value;
+}
+async function consentTikTok(data){
+ const authorize=$('#tt-authorize')?.checked;
+ const value=authorize?ttOptionsForConsent():ttOptions();
+ // Drafts replace any previous review token with fresh options and never request consent.
  data.settings={...data.settings,tiktok:value};
+ if(!authorize)return data;
  const response=await post('/campaigns/'+current.id+'/tiktok-consent',{...data,context:tiktokContext,music_agreed:$('#tt-music').checked,preview_confirmed:$('#tt-preview-confirmed').checked,original_content_confirmed:$('#tt-original').checked,brand_policy_agreed:$('#tt-brand-policy').checked});
  data.settings.tiktok.review_token=response.review_token;return data;
 }
