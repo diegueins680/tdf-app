@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-02T15:26:01.172Z",
+  "generatedAt": "2027-01-02T16:36:29.250Z",
   "repositoryRoot": ".",
   "filesScanned": 4214,
   "candidateCount": 1679,
@@ -9268,7 +9268,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 931,
+      "consumerCount": 932,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -21381,7 +21381,7 @@
       "lines": [
         928
       ],
-      "consumerCount": 966,
+      "consumerCount": 967,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -108722,7 +108722,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 940,
+      "consumerCount": 941,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
