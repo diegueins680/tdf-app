@@ -80,3 +80,40 @@ it('lets staff shortlist the exact version on screen and leaves opening to the d
   fill(/^Bases del concurso/, terms + ' Cambio sin guardar.');
   expect(screen.getByRole<HTMLButtonElement>('button', { name: /abrir convocatoria/ }).disabled).toBe(true);
 });
+
+const paidCall: Contest = { ...contest, feeMinor: 1000, eventId: 90, tierId: 900 };
+const unpaid: Application = { ...application, paid: false, orderId: null, payment: null, paymentFinal: false };
+
+it('states the fee per band and sends an unpaid application to the registration checkout', () => {
+  show({ contest: paidCall, desk: { ...own, applications: [unpaid] } });
+  expect(screen.getByText(/La inscripción cuesta USD 10 por banda/)).toBeTruthy();
+  expect(screen.queryByText(/Postula gratis/)).toBeNull();
+  expect(screen.getByText(/Falta pagar la inscripción/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Pagar inscripción · USD 10' }).getAttribute('href'))
+    .toBe('/eventos/90/entradas?concurso=batalla-de-bandas-2027&candidatura=4');
+});
+
+it('keeps the receipt of a live order and offers no new payment for it', () => {
+  show({ contest: paidCall, desk: { ...own, applications: [{ ...unpaid, orderId: 55, payment: 'awaiting_payment' }] } });
+  expect(screen.getByRole('link', { name: 'Ver comprobante #55' }).getAttribute('href')).toBe('/eventos/90/orden/55');
+  expect(screen.queryByRole('button', { name: 'Intentar otro pago' })).toBeNull();
+});
+
+it('offers a new payment only after a final failure and binds an order from another device', async () => {
+  show({ contest: paidCall, desk: { ...own, applications: [{ ...unpaid, orderId: 55, payment: 'failed', paymentFinal: true }] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Intentar otro pago' }));
+  await waitFor(() => expect(post).toHaveBeenLastCalledWith('/contests/batalla-de-bandas-2027/open-renew', {}));
+  fill(/^Número de orden/, '56'); fill(/^Clave de consulta/, 'clave');
+  fireEvent.submit(screen.getByRole('button', { name: 'Vincular comprobante' }).closest('form')!);
+  await waitFor(() => expect(post).toHaveBeenLastCalledWith('/contests/batalla-de-bandas-2027/open-receipt', { orderId: 56, token: 'clave' }));
+});
+
+it('shows a paid application as complete and lets staff shortlist only paid ones', () => {
+  const other = { ...unpaid, id: 5, mine: false, name: 'Los Volcanes', updatedAt: '2026-12-21T12:00:00Z' };
+  show({ contest: paidCall, desk: { ...own, staff: true, applications: [{ ...unpaid, paid: true, orderId: 55, payment: 'paid' }, other] } });
+  expect(screen.getByText(/Inscripción pagada/)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /Pagar inscripción/ })).toBeNull();
+  expect(screen.getByText(/2 postulaciones · 1 con pago/)).toBeTruthy();
+  const buttons = screen.getAllByRole<HTMLButtonElement>('button', { name: 'Preseleccionar' });
+  expect(buttons.map(b => b.disabled)).toEqual([false, true]);
+});
