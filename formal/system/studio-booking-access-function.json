@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Server.hs": "1c424119853f9fd449f12f4b1f24ada4726b3c22622d29b71b012d6da5ee6b24"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001",
+      "category": "source-derived-studiobookingaccess-SMT",
+      "implementation": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The two definitions are read whole from the source: the first as a test that any role of a written list is among the roles of the user, the second as alternatives of that test and of the two comparisons of a stored identity with the party of the user; any other shape stops the suite, and so does a module that defines or imports otherwise any, elem or the fields read, or that imports the Prelude explicitly. Membership of each role in the list is an independent Boolean; the party of the user and the stored customer and engineer range over the signed 64-bit integers, the last two optional.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "auRoles and auPartyId are the fields of AuthedUser in TDF.Auth, and bookingPartyId and bookingEngineerPartyId the optional party fields of Booking in TDF.Models",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not covered.",
+      "id": "studio-booking-access",
+      "claim": "hasStudioBookingAccess holds exactly for a user with one of the four roles."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001",
+      "category": "source-derived-studiobookingaccess-SMT",
+      "implementation": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The two definitions are read whole from the source: the first as a test that any role of a written list is among the roles of the user, the second as alternatives of that test and of the two comparisons of a stored identity with the party of the user; any other shape stops the suite, and so does a module that defines or imports otherwise any, elem or the fields read, or that imports the Prelude explicitly. Membership of each role in the list is an independent Boolean; the party of the user and the stored customer and engineer range over the signed 64-bit integers, the last two optional.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "auRoles and auPartyId are the fields of AuthedUser in TDF.Auth, and bookingPartyId and bookingEngineerPartyId the optional party fields of Booking in TDF.Models",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not covered.",
+      "id": "booking-access",
+      "claim": "canAccessBooking holds exactly for a user with one of the four roles or who is the stored customer or the stored engineer."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001",
+      "category": "source-derived-studiobookingaccess-SMT",
+      "implementation": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The two definitions are read whole from the source: the first as a test that any role of a written list is among the roles of the user, the second as alternatives of that test and of the two comparisons of a stored identity with the party of the user; any other shape stops the suite, and so does a module that defines or imports otherwise any, elem or the fields read, or that imports the Prelude explicitly. Membership of each role in the list is an independent Boolean; the party of the user and the stored customer and engineer range over the signed 64-bit integers, the last two optional.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "auRoles and auPartyId are the fields of AuthedUser in TDF.Auth, and bookingPartyId and bookingEngineerPartyId the optional party fields of Booking in TDF.Models",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not covered.",
+      "id": "other-roles-do-not-open-the-calendar",
+      "claim": "Engineer, Customer, Artist, Teacher, Producer or Webmaster never opens the studio calendar without one of the four roles."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001",
+      "category": "source-derived-studiobookingaccess-SMT",
+      "implementation": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The two definitions are read whole from the source: the first as a test that any role of a written list is among the roles of the user, the second as alternatives of that test and of the two comparisons of a stored identity with the party of the user; any other shape stops the suite, and so does a module that defines or imports otherwise any, elem or the fields read, or that imports the Prelude explicitly. Membership of each role in the list is an independent Boolean; the party of the user and the stored customer and engineer range over the signed 64-bit integers, the last two optional.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "auRoles and auPartyId are the fields of AuthedUser in TDF.Auth, and bookingPartyId and bookingEngineerPartyId the optional party fields of Booking in TDF.Models",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not covered.",
+      "id": "no-access-to-the-booking-of-another-party",
+      "claim": "Without one of the four roles, a booking is reached only by its stored customer or its stored engineer."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001",
+      "category": "source-derived-studiobookingaccess-SMT",
+      "implementation": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The two definitions are read whole from the source: the first as a test that any role of a written list is among the roles of the user, the second as alternatives of that test and of the two comparisons of a stored identity with the party of the user; any other shape stops the suite, and so does a module that defines or imports otherwise any, elem or the fields read, or that imports the Prelude explicitly. Membership of each role in the list is an independent Boolean; the party of the user and the stored customer and engineer range over the signed 64-bit integers, the last two optional.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "auRoles and auPartyId are the fields of AuthedUser in TDF.Auth, and bookingPartyId and bookingEngineerPartyId the optional party fields of Booking in TDF.Models",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not covered.",
+      "id": "no-access-to-an-unassigned-booking-without-a-staff-role",
+      "claim": "A booking without a stored customer and engineer is reached only with one of the four roles."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Server.hs",
+      "reviewedAgainst": "a925759a6",
+      "currentSha256": "1c424119853f9fd449f12f4b1f24ada4726b3c22622d29b71b012d6da5ee6b24",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

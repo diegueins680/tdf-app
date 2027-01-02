@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 811 requirements below are different in kind. Each
+no proof covers that much. The 813 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -825,6 +825,8 @@ completely, for every input in the declared domain.
 | PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding` | `decision`, `never-an-unparsed-amount`, `never-an-incomplete-capture`, `never-another-paypal-order`, `never-another-merchant`, `never-another-amount`, `never-without-the-currency-check` | MKT-MERCH-PAYPAL-001 |
 | PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001 | `TDF.Server.ServiceStorefront.validatePaypalSuccessfulCapture` | `decision`, `never-without-a-capture-identifier`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-another-merchant` | MKT-MERCH-PAYPAL-001 |
 | PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001 | `TDF.Commerce.DatafastStatus.validateDatafastSuccessfulPayment` | `decision`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-without-a-payment-identifier` | MKT-MERCH-DATAFAST-001 |
+| AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001 | `TDF.Server.hasStudioBookingAccess`, `TDF.Server.canAccessBooking` | `studio-booking-access`, `booking-access`, `other-roles-do-not-open-the-calendar`, `no-access-to-the-booking-of-another-party`, `no-access-to-an-unassigned-booking-without-a-staff-role` | AUTH-BOOK-001 |
+| PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001 | `TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess` | `production-success`, `sandbox-success`, `a-test-approval-is-not-paid-in-production`, `the-production-code-is-not-paid-in-sandbox`, `no-other-code-is-paid`, `a-pending-result-is-not-paid`, `the-exact-production-code-is-paid`, `the-exact-test-approvals-are-paid-in-sandbox` | MKT-MERCH-DATAFAST-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -15582,6 +15584,61 @@ record, the test of the result code, the amount parser, the case conversion of t
 currencies, and the recording of the payment or of a reconciliation case are outside
 this contract.
 
+## Access: the studio calendar and a single booking — AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001
+
+Contract [studio-booking-access-function.json](studio-booking-access-function.json), producer
+`scripts/verify-studio-booking-access.py`. The two definitions are read whole from the source: the first as a test that any
+role of a written list is among the roles of the user, the second as alternatives of
+that test and of the two comparisons of a stored identity with the party of the
+user; any other shape stops the suite, and so does a module that defines or imports
+otherwise any, elem or the fields read, or that imports the Prelude explicitly.
+Membership of each role in the list is an independent Boolean; the party of the user
+and the stored customer and engineer range over the signed 64-bit integers, the last
+two optional.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| studio-booking-access | hasStudioBookingAccess iff Admin, Manager, StudioManager or Reception is among the roles |
+| booking-access | canAccessBooking iff one of the four roles, or stored customer = party, or stored engineer = party |
+| other-roles-do-not-open-the-calendar | hasStudioBookingAccess with another role implies one of the four roles |
+| no-access-to-the-booking-of-another-party | canAccessBooking without one of the four roles implies a stored identity equal to the party |
+| no-access-to-an-unassigned-booking-without-a-staff-role | canAccessBooking of a booking without customer and engineer implies one of the four roles |
+
+Witnesses: reception sees any booking; customer sees the own booking; engineer sees
+the assigned booking; engineer role alone is refused. Controls: engineer role opens
+the calendar; reception loses the calendar; assigned engineer loses the booking;
+customer loses the booking. How a user is loaded, admission to the Scheduling
+module, the database filters built by bookingScopeFilters, and the routes that call
+the predicates are outside this contract.
+
+## Datafast: the result code of a paid payment — PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001
+
+Contract [datafast-payment-success-function.json](datafast-payment-success-function.json), producer
+`scripts/verify-datafast-payment-success.py`. The definition is read whole from the source as a case of the environment with one
+branch for production and one for the sandbox, each an equality of the trimmed code
+with a written code or its membership in a written list of codes; any other shape
+stops the suite, and so does a module where Checkout is not the checkout store or
+where elem or the Prelude is imported or defined otherwise. The result code ranges
+over the texts; trimming is the one of Data.Text.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| production-success | in production: success iff trimmed code = 000.000.000 |
+| sandbox-success | in the sandbox: success iff trimmed code is 000.100.110 or 000.100.112 |
+| a-test-approval-is-not-paid-in-production | in production: success implies the code is not a test approval |
+| the-production-code-is-not-paid-in-sandbox | in the sandbox: success implies the code is not 000.000.000 |
+| no-other-code-is-paid | success implies the trimmed code is one of the three codes |
+| a-pending-result-is-not-paid | success implies the code is neither 000.200.100 nor 000.200.000 |
+| the-exact-production-code-is-paid | in production: code = 000.000.000 as answered implies success |
+| the-exact-test-approvals-are-paid-in-sandbox | in the sandbox: code = 000.100.110 or 000.100.112 as answered implies success |
+
+Witnesses: production payment; production payment with spaces around; sandbox first
+approval; sandbox second approval; test approval refused in production; other test
+range code refused in sandbox. Controls: test approval paid in production;
+production code paid in sandbox; second approval refused in sandbox; pending paid in
+sandbox; branches exchanged. The request that reads the result from Datafast, the
+environment setting, and the routes that call the test are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15605,7 +15662,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2530 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2543 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15630,7 +15687,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 811 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 813 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

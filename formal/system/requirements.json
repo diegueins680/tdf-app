@@ -92934,6 +92934,158 @@
         ],
         "parent": "MKT-MERCH-DATAFAST-001"
       }
+    },
+    {
+      "id": "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001",
+      "title": "Who may see the whole studio calendar and who may see one booking",
+      "statement": "hasStudioBookingAccess holds exactly when at least one of Admin, Manager, StudioManager or Reception is among the roles of the user. canAccessBooking holds exactly when hasStudioBookingAccess holds, or the stored customer of the booking is the party of the user, or its stored assigned engineer is the party of the user. So no other role opens the calendar, a user without one of the four roles never reaches a booking whose stored customer and engineer are both another party or absent, and a booking with neither is reachable only with one of the four roles.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-BOOK-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "For each role: whether it is in the role list of the user",
+        "Party identifier of the user (a 64-bit key)",
+        "Stored customer of the booking: absent or a party identifier",
+        "Stored assigned engineer of the booking: absent or a party identifier"
+      ],
+      "state": {
+        "boundary": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Studio calendar access with none of Admin, Manager, StudioManager and Reception",
+        "Access to a booking by a user without one of the four roles who is neither its stored customer nor its stored engineer",
+        "Access to a booking without a stored customer and engineer by a user without one of the four roles"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-BOOK-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-BOOK-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; AUTH-BOOK-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Server.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-studio-booking-access.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Admission to the Scheduling module, which AUTH-BOOK-001 also requires, is decided by the route and not by these predicates.",
+        "The predicates do not test that the party identifier of the user is positive; a stored identity is compared with it as it is."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "hasStudioBookingAccess = Admin or Manager or StudioManager or Reception among the roles; canAccessBooking = hasStudioBookingAccess or stored customer = party of the user or stored engineer = party of the user",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Server.hasStudioBookingAccess, TDF.Server.canAccessBooking; how a user is loaded, admission to the Scheduling module, the database filters built by bookingScopeFilters, and the routes that call the predicates are not part of this contract",
+        "obligations": [
+          "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001:studio-booking-access",
+          "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001:booking-access",
+          "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001:other-roles-do-not-open-the-calendar",
+          "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001:no-access-to-the-booking-of-another-party",
+          "AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001:no-access-to-an-unassigned-booking-without-a-staff-role"
+        ],
+        "parent": "AUTH-BOOK-001"
+      }
+    },
+    {
+      "id": "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001",
+      "title": "Which Datafast result code counts as a paid card payment",
+      "statement": "isDatafastPaymentSuccess in TDF.Commerce.DatafastStatus reads the checkout environment and the result code Datafast answered, without the white space around it. In production it holds exactly when the code is 000.000.000. In the sandbox it holds exactly when the code is 000.100.110 or 000.100.112. So a test approval is never a paid payment in production, the production code is not one in the sandbox, and no other code, including the checkout-created code 000.200.100 and the rest of the 000.100 range, is a paid payment in either.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-DATAFAST-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Checkout environment: production or sandbox",
+        "Result code as Datafast answered it (a text)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "A paid payment in production for 000.100.110, 000.100.112 or any code other than 000.000.000",
+        "A paid payment in the sandbox for 000.000.000 or any code other than 000.100.110 and 000.100.112",
+        "A paid payment for the checkout-created or a pending code"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-DATAFAST-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-DATAFAST-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-DATAFAST-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DatafastStatus.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-datafast-payment-success.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent names the store order; the same test decides the Datafast result of the other checkouts that call it.",
+        "The amount, currency, reference and payment identifier are checked by validateDatafastSuccessfulPayment (PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001), not here.",
+        "Which environment a checkout has is decided where the Datafast settings are read; here it is an input."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "isDatafastPaymentSuccess = (production and trimmed code = 000.000.000) or (sandbox and trimmed code in {000.100.110, 000.100.112})",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess; the request that reads the result from Datafast, the environment setting, and the routes that call the test are not part of this contract",
+        "obligations": [
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:production-success",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:sandbox-success",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:a-test-approval-is-not-paid-in-production",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:the-production-code-is-not-paid-in-sandbox",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:no-other-code-is-paid",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:a-pending-result-is-not-paid",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:the-exact-production-code-is-paid",
+          "PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001:the-exact-test-approvals-are-paid-in-sandbox"
+        ],
+        "parent": "MKT-MERCH-DATAFAST-001"
+      }
     }
   ]
 }
