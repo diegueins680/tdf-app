@@ -48,9 +48,12 @@ chatSpec env = before_ reset $ describe "legacy chat adapter with actual bearer 
   it "keeps existing DTOs and returns only a participant's eligible thread and preview" $ withApp Nothing $ \call -> do
     r <- call "synthetic-1" "GET" "/chat/threads" ""
     status r `shouldBe` 200
-    length (items r) `shouldBe` 1
-    field "ctThreadId" (head (items r)) `shouldBe` Just (Number 1)
-    field "ctLastMessage" (head (items r)) `shouldBe` Just (String "local cursor")
+    case items r of
+      [thread] -> do
+        field "ctThreadId" thread `shouldBe` Just (Number 1)
+        field "ctLastMessage" thread `shouldBe` Just (String "local cursor")
+      threads -> expectationFailure $
+        "Expected exactly one eligible thread, got " <> show (length threads)
     BS.isInfixOf "foreign secret" (BL.toStrict (HTTP.responseBody r)) `shouldBe` False
   it "filters blocked previews and history while the process and database feature flags are paused" $ do
     sql "UPDATE social_v2_pair SET consent_a=false,consent_b=false,block_b=true WHERE party_a=1 AND party_b=2"
