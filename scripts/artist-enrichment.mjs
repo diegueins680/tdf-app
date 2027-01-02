@@ -76,6 +76,13 @@ export const retryAfterDelayMs = (rawValue, nowMs = Date.now(), maxDelayMs = 30_
   return Math.min(maxDelayMs, Math.round(delayMs));
 };
 
+// A provider that asks for a wait far beyond the retry window has suspended
+// the caller; waiting a capped 30 seconds and asking again cannot succeed.
+export const retryAfterOutlastsRun = (rawValue, nowMs = Date.now(), giveUpAfterMs = 300_000) => {
+  const delayMs = retryAfterDelayMs(rawValue, nowMs, Number.POSITIVE_INFINITY);
+  return delayMs != null && delayMs > giveUpAfterMs;
+};
+
 export class RetryFetchExhaustedError extends Error {
   constructor(cause) {
     super('HTTP request exhausted its bounded retry policy', { cause });
@@ -266,6 +273,11 @@ export async function retryFetch(url, options = {}, policy = {}) {
       const response = await fetch(url, { ...options, signal: controller.signal });
       if (response.ok || (response.status < 500 && response.status !== 429)) return response;
       if (attempt === attempts - 1) return response;
+      if (retryAfterOutlastsRun(
+        response.headers.get('retry-after'),
+        policy.nowMs?.() ?? Date.now(),
+        policy.giveUpAfterMs,
+      )) return response;
       const retryAfter = retryAfterDelayMs(
         response.headers.get('retry-after'),
         policy.nowMs?.() ?? Date.now(),
@@ -445,13 +457,20 @@ async function researchSpotify(name, spotifyToken) {
     : null;
 }
 
+export const SPOTIFY_ALBUMS_PAGE_SIZE = 10;
+let spotifyAlbumsSuspended = false;
+
 async function spotifyAlbums(artistId, spotifyToken) {
+  if (spotifyAlbumsSuspended) return [];
   const token = artistId && spotifyToken ? await spotifyToken() : null;
   if (!token) return [];
-  const response = await queuedProviderFetch('spotify', `https://api.spotify.com/v1/artists/${encodeURIComponent(artistId)}/albums?include_groups=album,single&limit=50`, {
+  // Spotify rejects a page size above 10 on this endpoint with a 400.
+  const response = await queuedProviderFetch('spotify', `https://api.spotify.com/v1/artists/${encodeURIComponent(artistId)}/albums?include_groups=album,single&limit=${SPOTIFY_ALBUMS_PAGE_SIZE}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
+    // Asking again while rate-limited only prolongs the suspension.
+    if (response.status === 429) spotifyAlbumsSuspended = true;
     log('warn', 'external_provider_secondary_lookup_failed', secondaryLookupFailure('spotify', 'artist albums', response));
     return [];
   }
