@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs": "4632ba5c390ffb6711af14186ac736bb4077e548ad6610c971ad54a286dc42ac"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalrefundquerybinding-SMT",
+      "implementation": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as one unless over a conjunction of five tests: validProviderIdentifier of each of the three identifiers, the amount greater than zero, and the currency equal to USD; any other shape stops the suite, and so does a module that defines or imports otherwise unless, validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit integers and the currency over the texts; the validity of each identifier is a Boolean the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "validProviderIdentifier is the function of TDF.Commerce.ProviderAdapter, which the module imports whole; the compiler rejects a second definition in scope",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not covered.",
+      "id": "decision",
+      "claim": "The binding is accepted exactly when the three identifiers are valid, the amount is positive and the currency is USD."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalrefundquerybinding-SMT",
+      "implementation": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as one unless over a conjunction of five tests: validProviderIdentifier of each of the three identifiers, the amount greater than zero, and the currency equal to USD; any other shape stops the suite, and so does a module that defines or imports otherwise unless, validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit integers and the currency over the texts; the validity of each identifier is a Boolean the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "validProviderIdentifier is the function of TDF.Commerce.ProviderAdapter, which the module imports whole; the compiler rejects a second definition in scope",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not covered.",
+      "id": "no-lookup-without-a-valid-refund-identifier",
+      "claim": "A binding with an invalid refund identifier is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalrefundquerybinding-SMT",
+      "implementation": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as one unless over a conjunction of five tests: validProviderIdentifier of each of the three identifiers, the amount greater than zero, and the currency equal to USD; any other shape stops the suite, and so does a module that defines or imports otherwise unless, validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit integers and the currency over the texts; the validity of each identifier is a Boolean the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "validProviderIdentifier is the function of TDF.Commerce.ProviderAdapter, which the module imports whole; the compiler rejects a second definition in scope",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not covered.",
+      "id": "no-lookup-without-a-valid-capture-identifier",
+      "claim": "A binding with an invalid capture identifier is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalrefundquerybinding-SMT",
+      "implementation": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as one unless over a conjunction of five tests: validProviderIdentifier of each of the three identifiers, the amount greater than zero, and the currency equal to USD; any other shape stops the suite, and so does a module that defines or imports otherwise unless, validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit integers and the currency over the texts; the validity of each identifier is a Boolean the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "validProviderIdentifier is the function of TDF.Commerce.ProviderAdapter, which the module imports whole; the compiler rejects a second definition in scope",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not covered.",
+      "id": "no-lookup-without-a-valid-merchant-identifier",
+      "claim": "A binding with an invalid merchant identifier is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalrefundquerybinding-SMT",
+      "implementation": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as one unless over a conjunction of five tests: validProviderIdentifier of each of the three identifiers, the amount greater than zero, and the currency equal to USD; any other shape stops the suite, and so does a module that defines or imports otherwise unless, validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit integers and the currency over the texts; the validity of each identifier is a Boolean the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "validProviderIdentifier is the function of TDF.Commerce.ProviderAdapter, which the module imports whole; the compiler rejects a second definition in scope",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not covered.",
+      "id": "no-lookup-for-an-amount-of-zero-or-less",
+      "claim": "A binding with an amount of zero or less is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalrefundquerybinding-SMT",
+      "implementation": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definition is read whole from the source as one unless over a conjunction of five tests: validProviderIdentifier of each of the three identifiers, the amount greater than zero, and the currency equal to USD; any other shape stops the suite, and so does a module that defines or imports otherwise unless, validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit integers and the currency over the texts; the validity of each identifier is a Boolean the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "validProviderIdentifier is the function of TDF.Commerce.ProviderAdapter, which the module imports whole; the compiler rejects a second definition in scope",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not covered.",
+      "id": "no-lookup-in-another-currency",
+      "claim": "A binding whose currency is not exactly USD is never accepted."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs",
+      "reviewedAgainst": "08ee34a37",
+      "currentSha256": "4632ba5c390ffb6711af14186ac736bb4077e548ad6610c971ad54a286dc42ac",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

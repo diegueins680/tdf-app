@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 813 requirements below are different in kind. Each
+no proof covers that much. The 814 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -827,6 +827,7 @@ completely, for every input in the declared domain.
 | PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001 | `TDF.Commerce.DatafastStatus.validateDatafastSuccessfulPayment` | `decision`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-without-a-payment-identifier` | MKT-MERCH-DATAFAST-001 |
 | AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001 | `TDF.Server.hasStudioBookingAccess`, `TDF.Server.canAccessBooking` | `studio-booking-access`, `booking-access`, `other-roles-do-not-open-the-calendar`, `no-access-to-the-booking-of-another-party`, `no-access-to-an-unassigned-booking-without-a-staff-role` | AUTH-BOOK-001 |
 | PAY-DATAFAST-PAYMENT-SUCCESS-CODE-FUNCTION-001 | `TDF.Commerce.DatafastStatus.isDatafastPaymentSuccess` | `production-success`, `sandbox-success`, `a-test-approval-is-not-paid-in-production`, `the-production-code-is-not-paid-in-sandbox`, `no-other-code-is-paid`, `a-pending-result-is-not-paid`, `the-exact-production-code-is-paid`, `the-exact-test-approvals-are-paid-in-sandbox` | MKT-MERCH-DATAFAST-001 |
+| PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001 | `TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding` | `decision`, `no-lookup-without-a-valid-refund-identifier`, `no-lookup-without-a-valid-capture-identifier`, `no-lookup-without-a-valid-merchant-identifier`, `no-lookup-for-an-amount-of-zero-or-less`, `no-lookup-in-another-currency` | MKT-MERCH-REFUND-EXEC-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -15639,6 +15640,32 @@ production code paid in sandbox; second approval refused in sandbox; pending pai
 sandbox; branches exchanged. The request that reads the result from Datafast, the
 environment setting, and the routes that call the test are outside this contract.
 
+## PayPal refund lookup: the binding gate — PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001
+
+Contract [paypal-refund-query-binding-function.json](paypal-refund-query-binding-function.json), producer
+`scripts/verify-paypal-refund-query-binding.py`. The definition is read whole from the source as one unless over a conjunction of
+five tests: validProviderIdentifier of each of the three identifiers, the amount
+greater than zero, and the currency equal to USD; any other shape stops the suite,
+and so does a module that defines or imports otherwise unless,
+validProviderIdentifier or the refusal. The amount ranges over the signed 64-bit
+integers and the currency over the texts; the validity of each identifier is a
+Boolean the claims hold for either way.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | accepted iff the three identifiers are valid, amount > 0 and currency = USD |
+| no-lookup-without-a-valid-refund-identifier | accepted implies a valid refund identifier |
+| no-lookup-without-a-valid-capture-identifier | accepted implies a valid capture identifier |
+| no-lookup-without-a-valid-merchant-identifier | accepted implies a valid merchant identifier |
+| no-lookup-for-an-amount-of-zero-or-less | accepted implies amount > 0 |
+| no-lookup-in-another-currency | accepted implies currency = USD |
+
+Witnesses: a bound refund is looked up; lower case currency is refused; another
+currency is refused; a zero amount is refused. Controls: merchant not checked;
+capture not checked; amount not checked; currency not checked.
+ValidProviderIdentifier, how a binding is built from stored rows, the request sent
+to PayPal and the reading of its answer are outside this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15662,7 +15689,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2543 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2549 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15687,7 +15714,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 813 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 814 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

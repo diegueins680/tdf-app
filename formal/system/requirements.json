@@ -93086,6 +93086,82 @@
         ],
         "parent": "MKT-MERCH-DATAFAST-001"
       }
+    },
+    {
+      "id": "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001",
+      "title": "When a stored PayPal refund may be looked up",
+      "statement": "validateRefundQueryBinding in TDF.Commerce.ProviderAdapter.PayPalRefund accepts the stored binding of a PayPal refund exactly when its refund identifier, its capture identifier and its merchant identifier are each a valid provider identifier, its amount in minor units is greater than zero and its currency is exactly USD. Otherwise it answers the one refusal of the module. So no refund is looked up, and no answer of PayPal is read, for a binding with an invalid identifier, an amount of zero or less, or a currency other than USD as written.",
+      "domain": "MKT",
+      "actors": [
+        "Caller of the named function; see MKT-MERCH-REFUND-EXEC-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "For each of the refund, capture and merchant identifiers: whether it is a valid provider identifier (left open)",
+        "Amount in minor units (a 64-bit integer)",
+        "Currency (a text)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not part of this contract",
+        "stateless": "A pure function; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Acceptance of a binding whose refund, capture or merchant identifier is not a valid provider identifier",
+        "Acceptance of a binding with an amount of zero or less",
+        "Acceptance of a binding whose currency is not exactly USD, also usd in lower case or with white space"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; MKT-MERCH-REFUND-EXEC-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to MKT-MERCH-REFUND-EXEC-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; MKT-MERCH-REFUND-EXEC-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py"
+      ],
+      "formalModels": [
+        "scripts/verify-paypal-refund-query-binding.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "The parent names the refund of a store order; the same gate guards the PayPal refund lookups of the other flows that call it.",
+        "validProviderIdentifier is imported and not read here; it has its own contract (MKT-COMMERCE-PROVIDER-ADAPTER-VALID-PROVIDER-IDENTIFIER-FUNCTION-001). The three answers are open facts.",
+        "The currency is compared as written, without trimming or case conversion; the stores that build the binding normalize it before."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-26 to keep proving function contracts. Restates, at function level, behaviour the implementation already has under its parent requirement; adds no business rule.",
+      "property": "validateRefundQueryBinding = Right () iff the three identifiers are valid provider identifiers, amount > 0 and currency = \"USD\"; else Left invalidQuery",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ProviderAdapter.PayPalRefund.validateRefundQueryBinding; validProviderIdentifier, how a binding is built from stored rows, the request sent to PayPal and the reading of its answer are not part of this contract",
+        "obligations": [
+          "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001:decision",
+          "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001:no-lookup-without-a-valid-refund-identifier",
+          "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001:no-lookup-without-a-valid-capture-identifier",
+          "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001:no-lookup-without-a-valid-merchant-identifier",
+          "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001:no-lookup-for-an-amount-of-zero-or-less",
+          "PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001:no-lookup-in-another-currency"
+        ],
+        "parent": "MKT-MERCH-REFUND-EXEC-001"
+      }
     }
   ]
 }

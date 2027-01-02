@@ -3628,6 +3628,13 @@ GENERIC_FUNCTION_SUITES = {
          'other-test-range-code-refused-in-sandbox'),
         ('test-approval-paid-in-production', 'production-code-paid-in-sandbox',
          'second-approval-refused-in-sandbox', 'pending-paid-in-sandbox', 'branches-exchanged')),
+    'paypalrefundquerybinding': ('PAY-PAYPAL-REFUND-QUERY-BINDING-FUNCTION-001', 'paypal-refund-query-binding',
+        ('decision', 'no-lookup-without-a-valid-refund-identifier',
+         'no-lookup-without-a-valid-capture-identifier', 'no-lookup-without-a-valid-merchant-identifier',
+         'no-lookup-for-an-amount-of-zero-or-less', 'no-lookup-in-another-currency'),
+        ('a-bound-refund-is-looked-up', 'lower-case-currency-is-refused', 'another-currency-is-refused',
+         'a-zero-amount-is-refused'),
+        ('merchant-not-checked', 'capture-not-checked', 'amount-not-checked', 'currency-not-checked')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():
