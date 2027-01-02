@@ -554,7 +554,7 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
     }
   }
 
-  // 5. TODO scan
+  // 5. Scan tracked files for task markers
   const todoMatches = withoutExcludedFiles(repoRoot, await scanTodoMatches(repoRoot), excludedFiles);
   const todoLanes = new Set();
   for (const match of todoMatches) {
@@ -563,8 +563,8 @@ async function collectDiscoveryCandidates(repoRoot, options = {}) {
       candidates,
       createCandidate(lane, DISCOVERY_PRIORITY_REAL, withRule(buildTodoIdea(match, lane), RULE_TODO), 0, policy?.value(lane, RULE_TODO)),
     );
-    // Every TODO of a lane is the same kind of idea, so the scan ends once each of the
-    // two TODO lanes has had one considered, not once each lane merely has a candidate.
+    // All task markers in a lane share one score. Consider one per lane
+    // even when an audit has already supplied a candidate.
     todoLanes.add(lane);
     if (todoLanes.size === 2) break;
   }
