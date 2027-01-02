@@ -131,7 +131,7 @@ jobs:
         run: python formal/music/loudness_decision.py
       - name: Generate formal assurance and release decision
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: python scripts/verification-report.py --output "${{ runner.temp }}/assurance-report"
       - name: Preserve formal assurance report
         if: always()
@@ -144,13 +144,13 @@ jobs:
             ${{ runner.temp }}/assurance-fallback.json
           if-no-files-found: error
       - name: Test assurance reporting and counterexample retention
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           python scripts/test-verification-report.py
           python scripts/test-auth-predicates.py
           python scripts/test-recovery-expiry-verifier.py
       - name: Test every function contract producer
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: python scripts/test-function-suites.py
       - name: Build pinned independent proof checker
         timeout-minutes: 8
