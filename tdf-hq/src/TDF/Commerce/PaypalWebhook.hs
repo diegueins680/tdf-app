@@ -31,7 +31,7 @@ module TDF.Commerce.PaypalWebhook
   , isProviderReference
   ) where
 
-import           Control.Monad (when, unless)
+import           Control.Monad (forM_, void, when, unless)
 import           Control.Exception.Safe (tryAny)
 import           Data.Aeson (Result(..), eitherDecode, Value(..))
 import qualified Data.Aeson as Aeson
@@ -45,10 +45,11 @@ import qualified Data.Text as T
 import           Data.UUID (fromText, toText)
 import           Data.Time (UTCTime)
 import           Database.Persist (PersistValue(..), toPersistValue)
-import           Database.Persist.Sql (Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool)
+import           Database.Persist.Sql (ConnectionPool, Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool)
 import           Web.PathPieces (fromPathPiece)
 
 import qualified TDF.Commerce.CheckoutStore as Checkout
+import           TDF.Commerce.MerchProcessorFee (providerReportedFee, recordProviderReportedFee)
 import qualified TDF.Commerce.ProviderAdapter.PayPalRefund as RefundQuery
 import qualified TDF.Commerce.RefundStore as Refund
 import           TDF.DB (Env(..))
@@ -89,6 +90,11 @@ processPaypalWebhookEventIO Env{envPool = pool} environment merchantRef envelope
                 recordPaypalWebhookMismatch environment (pweCreatedAt envelope) bound capture message
                 pure (PaypalEventPermanentFailure message
                   (Just (bpcCheckoutId bound)) (Just (bpcAttemptId bound)) Nothing, Nothing)
+              -- A store order follows its own rule: it is paid only while it
+              -- still holds its items ('settleMerchOrderCapture').
+              Right () | bpcDomainType bound == merchOrderDomain -> do
+                outcome <- settleMerchOrderCapture environment merchantRef envelope now bound capture
+                pure (outcome, Nothing)
               Right () -> do
                 reconciled <- reconcileLatePaypalCapture environment merchantRef now bound capture
                 if reconciled
@@ -187,7 +193,11 @@ processPaypalWebhookEventIO Env{envPool = pool} environment merchantRef envelope
           Left _ -> pure (PaypalEventRetry "PayPal capture event database processing failed")
           -- finalizePaidTicketOrder records a durable confirmation in the same
           -- transaction. A webhook retry must not invoke SMTP a second time.
-          Right (outcome, _mConfirmation) -> pure outcome
+          Right (outcome, _mConfirmation) -> do
+            case outcome of
+              PaypalEventProcessed{} -> recordMerchCaptureFee pool environment merchantRef envelope capture
+              _ -> pure ()
+            pure outcome
 
     processExternalCaptureChange exceptionType =
       case parsePaypalExternalCaptureChange environment envelope of
@@ -195,15 +205,33 @@ processPaypalWebhookEventIO Env{envPool = pool} environment merchantRef envelope
         Right (captureId, actualAmount, currency) -> do
           result <- tryAny $ flip runSqlPool pool $ do
             mBound <- loadBoundPaypalCapture environment merchantRef captureId
-            case mBound of
+            -- A refund of a store order that staff executed from TDF is
+            -- already in the refund ledger: it is not an external change.
+            merchRefund <- case mBound of
+              Just bound
+                | bpcDomainType bound == merchOrderDomain
+                    && pweEventType envelope == "PAYMENT.CAPTURE.REFUNDED"
+                    && currency == bpcCurrency bound && actualAmount <= bpcExpectedAmount bound ->
+                    loadMerchRefundForEvent environment merchantRef bound
+                      (paypalWebhookResourceId envelope) actualAmount
+              _ -> pure MerchRefundUnknown
+            case (merchRefund, mBound) of
+              (MerchRefundRecorded ref, Just bound) -> pure (PaypalEventProcessed
+                (Just (bpcCheckoutId bound)) (Just (bpcAttemptId bound)) (Just ref))
+              (MerchRefundRecorded _, Nothing) ->
+                pure (PaypalEventRetry "PayPal capture binding is not available yet")
+              -- The request was sent and its answer is not recorded yet. The
+              -- event is read again later instead of opening a second case.
+              (MerchRefundAwaitingReference, _) ->
+                pure (PaypalEventRetry "The store refund for this capture is still being recorded")
               -- Retry exhaustion must not discard the admission fence. Persist
               -- verified capture-scoped evidence before requesting another retry;
               -- future binding/admission will join it without another webhook.
-              Nothing -> do
+              (MerchRefundUnknown, Nothing) -> do
                 Checkout.recordUnmatchedCaptureException Checkout.ProviderPayPal
                   environment merchantRef exceptionType captureId actualAmount currency now
                 pure (PaypalEventRetry "PayPal capture binding is not available yet")
-              Just bound
+              (MerchRefundUnknown, Just bound)
                 | currency /= bpcCurrency bound || actualAmount > bpcExpectedAmount bound ->
                     pure (PaypalEventPermanentFailure
                       "PayPal external change does not match the bound capture"
@@ -265,6 +293,168 @@ processPaypalWebhookEventIO Env{envPool = pool} environment merchantRef envelope
             Left _ -> PaypalEventRetry "PayPal refund or reversal event database processing failed"
             Right outcome -> outcome
 
+merchOrderDomain :: Text
+merchOrderDomain = "merch_order"
+
+-- | MKT-MERCH-PAYPAL-001. PayPal's signed notice of a completed capture for a
+-- store order, for when the buyer's browser never asked the server to confirm
+-- it. The rule is the one the browser path follows
+-- (@MerchProviderPayments.settleVerifiedPayment@): under the checkout's lock,
+-- an order that still waits for its payment and still holds its items is paid;
+-- one that is already paid is left as it is; any other has released its stock,
+-- so the money becomes an open reconciliation case and the order stays unpaid.
+settleMerchOrderCapture
+  :: Checkout.CheckoutEnvironment
+  -> Text
+  -> PaypalWebhookEnvelope
+  -> UTCTime
+  -> BoundPaypalCapture
+  -> PaypalWebhookCapture
+  -> SqlPersistT IO PaypalEventProcessResult
+settleMerchOrderCapture environment merchantRef envelope now bound capture = do
+  states <- (rawSql
+    "SELECT checkout.status,placed.commercial_status,placed.payment_status,\
+    \ NOT EXISTS (SELECT 1 FROM merch_inventory_reservation reservation\
+    \   WHERE reservation.checkout_id=checkout.id AND reservation.status<>'active')\
+    \ FROM commerce_checkout_session checkout\
+    \ JOIN merch_order placed ON placed.checkout_id=checkout.id AND placed.id::text=checkout.domain_order_id\
+    \ WHERE checkout.id=?::uuid AND checkout.domain_type='merch_order' FOR UPDATE OF checkout"
+    [PersistText (bpcCheckoutId bound)]
+    :: SqlPersistT IO [(Single Text, Single Text, Single Text, Single Bool)])
+  case states of
+    [(Single "paid", _, _, _)] -> pure processed
+    [(Single status, Single "created", Single "pending", Single True)]
+      | status `elem` ["awaiting_payment", "processing"] -> do
+          binding <- Checkout.bindProviderResource Checkout.ProviderBindingCreation
+            { Checkout.pbcAttempt = attempt
+            , Checkout.pbcCheckout = checkout
+            , Checkout.pbcProvider = Checkout.ProviderPayPal
+            , Checkout.pbcEnvironment = environment
+            , Checkout.pbcMerchantRef = merchantRef
+            , Checkout.pbcResourceType = "capture"
+            , Checkout.pbcProviderResource = pwcCaptureId capture
+            , Checkout.pbcResourcePath = Just capturePath
+            , Checkout.pbcOrderReference = bpcDomainOrderId bound
+            , Checkout.pbcAmountMinor = bpcExpectedAmount bound
+            , Checkout.pbcCurrency = bpcCurrency bound
+            , Checkout.pbcStage = Checkout.AttemptProcessing
+            , Checkout.pbcOccurredAt = pweCreatedAt envelope
+            , Checkout.pbcCorrelationId = correlationId
+            }
+          case binding of
+            Left message -> refused message
+            Right () -> do
+              verified <- Checkout.recordVerifiedPayment Checkout.VerifiedPayment
+                { Checkout.vpAttempt = attempt
+                , Checkout.vpCheckout = checkout
+                , Checkout.vpProvider = Checkout.ProviderPayPal
+                , Checkout.vpEnvironment = environment
+                , Checkout.vpMerchantRef = merchantRef
+                , Checkout.vpResourceType = "capture"
+                , Checkout.vpProviderResource = pwcCaptureId capture
+                , Checkout.vpProviderResourcePath = Just capturePath
+                , Checkout.vpOrderReference = bpcDomainOrderId bound
+                , Checkout.vpProviderReference = bpcDomainOrderId bound
+                , Checkout.vpAmountMinor = bpcExpectedAmount bound
+                , Checkout.vpCurrency = bpcCurrency bound
+                , Checkout.vpEvidence = "signature_verified_webhook"
+                , Checkout.vpOccurredAt = pweCreatedAt envelope
+                , Checkout.vpCorrelationId = correlationId
+                }
+              case verified of
+                Left message -> refused message
+                Right newlyPaid -> do
+                  when newlyPaid $ rawExecute
+                    "INSERT INTO merch_fulfillment_event(order_id,event_type,public_note)\
+                    \ VALUES(?::uuid,'payment_confirmed','PayPal payment confirmed')"
+                    [PersistText (bpcDomainOrderId bound)]
+                  pure processed
+    _ -> do
+      Checkout.recordReconciliationException Checkout.ProviderPayPal environment merchantRef
+        "payment_after_merch_hold_expiry" (bpcDomainOrderId bound) (pwcCaptureId capture)
+        (bpcExpectedAmount bound) (Just (bpcExpectedAmount bound)) (bpcCurrency bound) now
+      pure processed
+  where
+    checkout = Checkout.CheckoutReference (bpcCheckoutId bound)
+    attempt = Checkout.PaymentAttemptReference (bpcAttemptId bound)
+    correlationId = "paypal-webhook:" <> pweEventId envelope
+    capturePath = "/v2/checkout/orders/" <> pwcPaypalOrderId capture <> "/capture"
+    processed = PaypalEventProcessed (Just (bpcCheckoutId bound)) (Just (bpcAttemptId bound)) Nothing
+    refused message = do
+      recordPaypalWebhookMismatch environment (pweCreatedAt envelope) bound capture message
+      pure (PaypalEventPermanentFailure message
+        (Just (bpcCheckoutId bound)) (Just (bpcAttemptId bound)) Nothing)
+
+-- | PayPal's fee for a capture, as its notice states it
+-- (@seller_receivable_breakdown.paypal_fee@): the amount and its currency.
+paypalWebhookCaptureFee :: PaypalWebhookEnvelope -> Maybe (Text, Text)
+paypalWebhookCaptureFee PaypalWebhookEnvelope{pweResource = Object resource} = do
+  breakdown <- lookupObject "seller_receivable_breakdown" resource
+  fee <- lookupObject "paypal_fee" breakdown
+  (,) <$> lookupObjectText "value" fee <*> lookupObjectText "currency_code" fee
+paypalWebhookCaptureFee _ = Nothing
+
+-- | MKT-MERCH-FEE-001. The processor's cost of a store order's capture, when
+-- PayPal's notice states it. It runs after the payment is committed and on
+-- its own: the recorder adds only a row the database admits (a paid order
+-- whose cost is still unknown), and a failure here never undoes the payment.
+recordMerchCaptureFee
+  :: ConnectionPool
+  -> Checkout.CheckoutEnvironment
+  -> Text
+  -> PaypalWebhookEnvelope
+  -> PaypalWebhookCapture
+  -> IO ()
+recordMerchCaptureFee pool environment merchantRef envelope capture =
+  void $ tryAny $ flip runSqlPool pool $ do
+    mBound <- loadBoundPaypalCapture environment merchantRef (pwcCaptureId capture)
+    case mBound of
+      Just bound | bpcDomainType bound == merchOrderDomain ->
+        forM_ (providerReportedFee (bpcCurrency bound) (bpcExpectedAmount bound)
+            (paypalWebhookCaptureFee envelope)) $ \fee ->
+          recordProviderReportedFee (bpcDomainOrderId bound) "paypal" (pwcCaptureId capture)
+            fee (bpcCurrency bound)
+      _ -> pure ()
+
+-- | What the refund ledger knows about a PayPal refund notice for a store
+-- order's capture.
+data MerchRefundForEvent
+  = MerchRefundRecorded Text
+  -- ^ The ledger holds this PayPal refund: staff executed it from TDF.
+  | MerchRefundAwaitingReference
+  -- ^ A refund of this amount was sent to PayPal and its PayPal reference is
+  -- not recorded yet.
+  | MerchRefundUnknown
+  -- ^ Nothing in the ledger matches: the refund was made outside TDF.
+
+loadMerchRefundForEvent
+  :: Checkout.CheckoutEnvironment
+  -> Text
+  -> BoundPaypalCapture
+  -> Maybe Text
+  -> Int64
+  -> SqlPersistT IO MerchRefundForEvent
+loadMerchRefundForEvent _ _ _ Nothing _ = pure MerchRefundUnknown
+loadMerchRefundForEvent environment merchantRef bound (Just providerRefundId) refundMinor = do
+  rows <- (rawSql
+    "SELECT refund.id::text, refund.provider_refund_id FROM commerce_refund refund\
+    \ WHERE refund.checkout_id=?::uuid AND refund.provider='paypal'\
+    \ AND refund.environment=? AND refund.merchant_account_ref=? AND refund.currency=?\
+    \ AND refund.status IN ('processing','succeeded')\
+    \ AND (refund.provider_refund_id=?\
+    \   OR (refund.provider_refund_id IS NULL AND refund.status='processing' AND refund.amount_minor=?))"
+    [ PersistText (bpcCheckoutId bound)
+    , PersistText (Checkout.checkoutEnvironmentText environment)
+    , PersistText merchantRef
+    , PersistText (bpcCurrency bound)
+    , PersistText providerRefundId
+    , PersistInt64 refundMinor
+    ] :: SqlPersistT IO [(Single Text, Single (Maybe Text))])
+  pure $ case [ref | (Single ref, Single (Just _)) <- rows] of
+    ref : _ -> MerchRefundRecorded ref
+    [] | null rows -> MerchRefundUnknown
+       | otherwise -> MerchRefundAwaitingReference
+
 paypalWebhookDomainTypes :: [Text]
 paypalWebhookDomainTypes =
   [ "mixing_mastering"
@@ -273,6 +463,7 @@ paypalWebhookDomainTypes =
   , "service_booking"
   , "course_registration"
   , "event_ticket_order"
+  , "merch_order"
   ]
 
 paypalWebhookDomainSupported :: Text -> Bool

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518"
+    "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs": "5d2577f876d4c67d36747cc96d9748f571d1437b1716f7cd094e997e37061e81"
   },
   "obligations": [
     {
@@ -47,7 +47,7 @@
     {
       "source": "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
       "reviewedAgainst": "bd8ee87f4",
-      "currentSha256": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518",
+      "currentSha256": "5d2577f876d4c67d36747cc96d9748f571d1437b1716f7cd094e997e37061e81",
       "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
       "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
     }

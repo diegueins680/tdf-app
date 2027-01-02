@@ -43,6 +43,7 @@ import           TDF.Config (loadConfig)
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.Commerce.MerchReservationWorker (merchReservationWorkerTick)
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
+import qualified TDF.Commerce.PaypalWebhook as PaypalWebhook
 import           TDF.DB (Env(..), makePool)
 import           TDF.Models (RoleEnum(..))
 import           TDF.Server (mkApp)
@@ -650,6 +651,68 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     let withoutCases rows = [(a,b,c,d,e,f) | (a,b,c,d,e,f,_) <- rows]
     assert (lateReplayed == MerchProviderPayments.HoldEnded && withoutCases lateReplayedState == withoutCases lateState)
       "Confirming a late PayPal capture again changed the unpaid order"
+    -- PayPal's signed notice of a completed capture pays a store order whose
+    -- buyer never came back to confirm it, once, with the fee PayPal states.
+    -- After the order released its items the same notice pays nothing.
+    let paypalMerchant = merchantOf Checkout.ProviderPayPal
+        minorText minor = T.pack (show (minor `div` 100)) <> "." <> T.justifyRight 2 '0' (T.pack (show (minor `mod` 100)))
+        captureNotice paid eventId paypalOrder captureId occurredAt = PaypalWebhook.PaypalWebhookEnvelope
+          { PaypalWebhook.pweEventId = eventId
+          , PaypalWebhook.pweEventType = "PAYMENT.CAPTURE.COMPLETED"
+          , PaypalWebhook.pweCreatedAt = occurredAt
+          , PaypalWebhook.pweResource = Aeson.object
+              [ "id" Aeson..= (captureId :: Text)
+              , "status" Aeson..= ("COMPLETED" :: Text)
+              , "amount" Aeson..= Aeson.object
+                  [ "value" Aeson..= minorText (MerchProviderPayments.opAmountMinor paid)
+                  , "currency_code" Aeson..= MerchProviderPayments.opCurrency paid ]
+              , "payee" Aeson..= Aeson.object ["merchant_id" Aeson..= paypalMerchant]
+              , "supplementary_data" Aeson..= Aeson.object
+                  ["related_ids" Aeson..= Aeson.object ["order_id" Aeson..= (paypalOrder :: Text)]]
+              , "seller_receivable_breakdown" Aeson..= Aeson.object
+                  [ "paypal_fee" Aeson..= Aeson.object
+                      [ "value" Aeson..= ("0.01" :: Text)
+                      , "currency_code" Aeson..= MerchProviderPayments.opCurrency paid ] ]
+              ]
+          }
+        notifyCapture paid eventId paypalOrder captureId = do
+          now <- getCurrentTime
+          PaypalWebhook.processPaypalWebhookEventIO runtimeEnv Checkout.CheckoutSandbox paypalMerchant
+            (captureNotice paid eventId paypalOrder captureId now) now
+        noticeProcessed outcome = case outcome of
+          PaypalWebhook.PaypalEventProcessed (Just _) (Just _) Nothing -> True
+          _ -> False
+        reportedFees paid = runSqlPool (rawSql
+          "SELECT amount_minor FROM merch_order_processor_fee WHERE order_id=?::uuid AND source='provider_reported'\
+          \ AND provider='paypal' ORDER BY seq"
+          [PersistText (providerPaidOrderId paid)] :: SqlPersistT IO [Single Int64]) pool
+    noticePaid <- placeSettlementOrder "runtime-settlement-notice-001"
+    noticeCreate <- beginSettlementAttempt noticePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource noticePaid noticeCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-3" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-3"
+    noticeOutcome <- notifyCapture noticePaid "WH-RUNTIME-NOTICE-1" "RUNTIME-PAYPAL-ORDER-3" "RUNTIME-PAYPAL-CAPTURE-3"
+    noticeState <- providerPaidState noticePaid
+    noticeFees <- reportedFees noticePaid
+    assert (noticeProcessed noticeOutcome && noticeState == paidState && noticeFees == [Single 1])
+      ("PayPal's notice of a completed capture did not pay the store order once with its fee: "
+        <> show (noticeOutcome, noticeState, noticeFees))
+    noticeReplayed <- notifyCapture noticePaid "WH-RUNTIME-NOTICE-2" "RUNTIME-PAYPAL-ORDER-3" "RUNTIME-PAYPAL-CAPTURE-3"
+    noticeReplayedState <- providerPaidState noticePaid
+    noticeReplayedFees <- reportedFees noticePaid
+    assert (noticeProcessed noticeReplayed && noticeReplayedState == paidState && noticeReplayedFees == [Single 1])
+      "A repeated PayPal notice changed a paid store order or its recorded fee"
+    lateNoticePaid <- placeSettlementOrder "runtime-settlement-notice-late-001"
+    lateNoticeCreate <- beginSettlementAttempt lateNoticePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource lateNoticePaid lateNoticeCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-4" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-4"
+    runSqlPool (rawExecute
+      "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id=?::uuid"
+      [PersistText (Checkout.checkoutReferenceId (MerchProviderPayments.opCheckout lateNoticePaid))]) pool
+    lateNoticeExpired <- merchReservationWorkerTick runtimeEnv
+    lateNoticeOutcome <- notifyCapture lateNoticePaid "WH-RUNTIME-NOTICE-3" "RUNTIME-PAYPAL-ORDER-4" "RUNTIME-PAYPAL-CAPTURE-4"
+    lateNoticeState <- providerPaidState lateNoticePaid
+    lateNoticeFees <- reportedFees lateNoticePaid
+    assert (lateNoticeExpired == 1 && noticeProcessed lateNoticeOutcome && lateNoticeState == lateState && null lateNoticeFees)
+      ("PayPal's notice after the hold ended was not left unpaid for reconciliation: "
+        <> show (lateNoticeExpired, lateNoticeOutcome, lateNoticeState, lateNoticeFees))
     -- A provider that could not create the payment leaves nothing to pay
     -- with. Its attempt is released without touching the order, so the buyer
     -- can pay another way; an attempt that holds a provider payment is kept.
