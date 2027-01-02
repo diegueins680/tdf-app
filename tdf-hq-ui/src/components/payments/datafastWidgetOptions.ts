@@ -81,12 +81,33 @@ export const ensureDatafastRegularCredit = (root: ParentNode): boolean => {
   return forms.length > 0;
 };
 
+/** Datafast's certification mark; its go-live checklist requires it above the pay button. */
+export const DATAFAST_CERTIFICATION_IMAGE_URL = 'https://www.datafast.com.ec/images/verified.png';
+
+const CERTIFICATION_IMAGE_CLASS = 'tdf-datafast-certification';
+
+/** Shows the Datafast certification mark above the pay button of every mounted card form, once. */
+export const ensureDatafastCertificationImage = (root: ParentNode): void => {
+  root.querySelectorAll<HTMLFormElement>('form.wpwl-form-card').forEach((form) => {
+    if (form.querySelector(`.${CERTIFICATION_IMAGE_CLASS}`)) return;
+    const button = form.querySelector('.wpwl-button');
+    if (!button) return;
+    const image = form.ownerDocument.createElement('img');
+    image.className = CERTIFICATION_IMAGE_CLASS;
+    image.src = DATAFAST_CERTIFICATION_IMAGE_URL;
+    image.alt = 'Powered by Datafast';
+    image.style.cssText = 'display:block;margin:16px auto;width:100%;';
+    button.insertAdjacentElement('beforebegin', image);
+  });
+};
+
 export const datafastWidgetOptions = (locale: DatafastWidgetLocale): Record<string, unknown> => ({
   locale,
   style: 'card',
   labels: { cardHolder: holderCopy(locale).label },
   onReady: () => {
     ensureDatafastRegularCredit(document);
+    ensureDatafastCertificationImage(document);
   },
   onBeforeSubmitCard: () =>
     ensureDatafastRegularCredit(document) && validateDatafastCardHolder(document, locale),

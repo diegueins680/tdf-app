@@ -48,6 +48,14 @@ test('identity reconciliation database commands stop before any tool or output f
   }
 });
 
+test('PayPhone card preflight selects only the account columns its gates use', () => {
+  const sql = readFileSync(path.join(root, 'ops/hetzner/payphone-card-trial-preflight.sql'), 'utf8');
+  const account = sql.match(/\bWITH\s+account\s+AS\s*\(\s*SELECT\s+([\s\S]*?)\s+FROM\s+public\.commerce_provider_account\b/i);
+  assert.ok(account, 'expected the provider account query');
+  const required = 'id contract_status credential_status merchant_account_ref settlement_currency status enabled feature_flag_key';
+  assert.deepEqual(new Set(account[1].split(/\s*,\s*/)), new Set(required.split(' ')));
+});
+
 test('inspector pins SSH target and suppresses raw failed-command output', t => {
   const dir = mkdtempSync(path.join(tmpdir(), 'tdf-hetzner-inspect-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
