@@ -25185,6 +25185,69 @@
       "historicalStatus": null
     },
     {
+      "id": "CRM-PARTY-SOCIAL-METRIC-001",
+      "title": "Dated follower figures per CRM contact",
+      "statement": "Staff record, for a contact, how many followers its public profile showed on a given day, per network; the latest figure per contact and network can be read for sorting and filtering.",
+      "domain": "CRM",
+      "actors": [
+        "CRM operator with database access"
+      ],
+      "preconditions": [
+        "The contact exists"
+      ],
+      "inputs": [
+        "party_social_metric_record(contact, network, day, followers, following, posts, category, verified)"
+      ],
+      "state": {
+        "figure": "one row per contact, network and day"
+      },
+      "allowedTransitions": [
+        "Record a figure for a contact, network and day",
+        "Record the same contact, network and day again, replacing that day's figures"
+      ],
+      "forbiddenTransitions": [
+        "Record a negative count",
+        "Record a network name that is not a lowercase identifier",
+        "Record a figure for a contact that does not exist"
+      ],
+      "effects": [
+        "party_social_metric row; party_social_metric_latest shows the newest row per contact and network"
+      ],
+      "authorization": "No application route exposes the table; only database operators can write or read it.",
+      "privacy": "Only counts and the category a public profile displays are stored; nothing about individual followers.",
+      "concurrency": "The primary key on contact, network and day serializes concurrent records of the same day.",
+      "idempotency": "Recording the same contact, network and day again updates the existing row.",
+      "failure": "A refused record raises a constraint violation and writes nothing.",
+      "recovery": "A wrong figure is corrected by recording the same day again.",
+      "observability": "recorded_at on each row.",
+      "authority": "Owner request of 2027-01-02: every new CRM contact stores things like its number of followers.",
+      "source": "formal/system/party-social-metrics.md",
+      "contract": "formal/system/party-social-metrics.md",
+      "property": "At most one figure exists per contact, network and day, and the latest view returns the newest day.",
+      "implementation": [
+        "tdf-hq/sql/2027-01-02_party_social_metrics.sql",
+        "scripts/production-migrations.json",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/party_social_metrics.sql",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Run tdf-hq/test/integration/party_social_metrics.sql on PostgreSQL.",
+      "evidence": "formal/system/party-social-metrics.md; tdf-hq/test/integration/party_social_metrics.sql",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "The PostgreSQL fixture exercises the table, the view and the record function with synthetic contacts. Not deployed.",
+      "ambiguity": [
+        "Whether contact creation in the application should require a figure, and which screen shows it, is not decided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Storage only: no route or screen, and figures are typed by an operator. Not deployed."
+      }
+    },
+    {
       "id": "CRM-PARTY-INTAKE-001",
       "title": "Referral claims, CRM contact creation and bands",
       "statement": "A signed-in party claims a referral code for its own email; CRM staff create contacts under an idempotency key and bands with members. Routes: POST /referrals/claim; POST /parties; POST /bands.",

@@ -1616,6 +1616,11 @@
       "id": "2027-01-01_music_contest_open_call_fee",
       "path": "tdf-hq/sql/2027-01-01_music_contest_open_call_fee.sql",
       "introducedBy": "0f245b8a9e29eec88e72d6ff565b968ba1454ed5"
+    },
+    {
+      "id": "2027-01-02_party_social_metrics",
+      "path": "tdf-hq/sql/2027-01-02_party_social_metrics.sql",
+      "introducedBy": "80bb2202be35c9c98b35efdf2929d9bcc66e85b7"
     }
   ]
 }

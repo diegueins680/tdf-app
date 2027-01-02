@@ -33989,20 +33989,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "7d71b1a79a1f0a41d806",
+      "id": "e4042ce79a69e8778043",
       "reviewed": true,
-      "justification": "Preserve the 317 reviewed migrations of protected main 83afeb4da in order and every applied SQL byte; append, in date order, the original SQL of the open-call registration fee branch: 2027-01-01_music_contest_open_call_fee (open-call fee). The earlier review is kept unchanged as previousDecision.",
+      "justification": "Preserve the 318 reviewed migrations of protected main 426f26114 in order and every applied SQL byte; append, in date order, the original SQL of the contact follower figures branch: 2027-01-02_party_social_metrics (dated follower figures per CRM contact). The earlier review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "open-call-fee-20270101",
+      "reviewBatch": "party-social-metrics-20270102",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 318
+        "valueCount": 319
       },
       "previousDecision": {
-        "$historyRef": "sha256:555823f5bd6a57ea0b9d616880035919ea3ca960eeb86aac43d91aad43cef7e5"
+        "$historyRef": "sha256:8a5724084475fbdc37c2201662e50e85c915eda693472698dba10757eb6c9fdb"
       }
     },
     {
