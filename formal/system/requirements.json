@@ -25972,6 +25972,7 @@
         "ops/hetzner/payphone-card-public-evidence.sql"
       ],
       "tests": [
+        "scripts/__tests__/hetzner-inspection.test.mjs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq-ui/src/api/providerPaymentSessions.test.ts",
         "tdf-hq-ui/src/api/paymentCapabilities.test.ts",
