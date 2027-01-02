@@ -8,6 +8,7 @@ import { parse as parseYaml } from 'yaml';
 import { promisify } from 'node:util';
 
 import {
+  albumLookupCanMatch,
   apiRequestTimeoutMs,
   explicitImageRequested,
   authorizedArtistImageSource,
@@ -95,6 +96,13 @@ test('a provider suspension is not retried and the Spotify album page stays with
   assert.equal(retryAfterOutlastsRun('300', 0, 300_000), false);
   assert.equal(retryAfterDelayMs('85274'), 30000);
   assert.ok(SPOTIFY_ALBUMS_PAGE_SIZE <= 10);
+});
+
+test('Spotify albums are only requested when MusicBrainz has releases to compare them with', () => {
+  assert.equal(albumLookupCanMatch('spotify-id', new Array(1).fill({ title: 'Debut' })), true);
+  assert.equal(albumLookupCanMatch('spotify-id', new Array(0)), false);
+  assert.equal(albumLookupCanMatch('spotify-id', undefined), false);
+  assert.equal(albumLookupCanMatch(undefined, new Array(1).fill({ title: 'Debut' })), false);
 });
 
 test('reinicia el contador de errores al reanudar y conserva el historial', () => {

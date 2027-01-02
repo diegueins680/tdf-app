@@ -468,6 +468,11 @@ async function researchSpotify(name, spotifyToken) {
     : null;
 }
 
+// The album list is only compared with MusicBrainz releases. Without any,
+// the lookup cannot add evidence and only spends Spotify's request allowance.
+export const albumLookupCanMatch = (spotifyArtistId, musicBrainzReleases) =>
+  Boolean(spotifyArtistId) && Array.isArray(musicBrainzReleases) && musicBrainzReleases.length > 0;
+
 export const SPOTIFY_ALBUMS_PAGE_SIZE = 10;
 let spotifyAlbumsSuspended = false;
 
@@ -1094,8 +1099,10 @@ async function researchInventoryIdentity(api, inventoryRows, profiles, spotifyTo
   if (youtube) sources.push({ url: `https://www.youtube.com/channel/${youtube.id.channelId}`, type: 'youtube_channel_candidate', fields: ['youtubeChannelId', 'youtubeUrl', 'featuredVideoUrl'], attribution: 'YouTube channel candidate' });
   if (discogs?.id) sources.push({ url: `https://www.discogs.com/artist/${discogs.id}`, type: 'discogs', fields: ['officialName', 'websiteUrl', 'socialLinks'], attribution: 'Discogs artist record' });
   sources.push(...publicProviderSearchSources(artistName, musicBrainz, discogs, providerOutages));
-  const spotifyReleases = await spotifyAlbums(spotify?.id, spotifyToken);
   const mbReleases = musicBrainz?.['release-groups'] ?? [];
+  const spotifyReleases = albumLookupCanMatch(spotify?.id, mbReleases)
+    ? await spotifyAlbums(spotify.id, spotifyToken)
+    : [];
   const overlappingReleases = discographyOverlap(spotifyReleases, mbReleases);
   const website = relationUrl(musicBrainz, ['official homepage']);
   const instagram = musicBrainz?.relations?.find((relation) =>
@@ -1255,8 +1262,10 @@ async function researchArtist(api, profile, enrichment, spotifyToken, options) {
   if (profile.apYoutubeChannelId && youtube?.id?.channelId === profile.apYoutubeChannelId) signals.push('existing_youtube_channel_id');
   const mbCountry = musicBrainz?.country ?? musicBrainz?.area?.['iso-3166-1-codes']?.[0] ?? null;
   if (enrichment?.apeCountry && mbCountry && normalizeName(enrichment.apeCountry) === normalizeName(mbCountry)) signals.push('country');
-  const spotifyReleases = await spotifyAlbums(spotify?.id, spotifyToken);
   const mbReleases = musicBrainz?.['release-groups'] ?? [];
+  const spotifyReleases = albumLookupCanMatch(spotify?.id, mbReleases)
+    ? await spotifyAlbums(spotify.id, spotifyToken)
+    : [];
   const overlappingReleases = discographyOverlap(spotifyReleases, mbReleases);
   if (overlappingReleases.length > 0) signals.push('discography_cross_provider');
   const website = relationUrl(musicBrainz, ['official homepage']);
