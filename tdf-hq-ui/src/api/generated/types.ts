@@ -18831,6 +18831,10 @@ export interface components {
             following: boolean;
             /** Format: int64 */
             revision: number;
+            /** @description A follow of this account waits for its owner's approval */
+            private?: boolean;
+            /** @description The viewer's request to follow this account is waiting */
+            followRequested?: boolean;
         };
         SocialV2Me: {
             discoverable: boolean;
@@ -18849,6 +18853,41 @@ export interface components {
                 blocked: boolean;
                 muted: boolean;
                 dismissed: boolean;
+                /** @description Present once private profiles are installed. The viewer asked to follow this private profile and its owner has not answered. */
+                followRequested?: boolean;
+                /** @description Present once private profiles are installed. This account asked to follow the viewer's private profile. */
+                followRequestIncoming?: boolean;
+                /** @description Present once private profiles are installed. This account follows the viewer. */
+                followedBy?: boolean;
+                /** @description Present once private profiles are installed. Following this profile needs its owner's approval. */
+                private?: boolean;
+                displayName: string;
+            }[];
+            /** @description Present once private profiles are installed. The viewer's own profile is private. */
+            private?: boolean;
+            /** @description False for an account with an artist profile, which is always public. */
+            privateAllowed?: boolean;
+            /** @description Accounts waiting for the viewer's approval, oldest first. */
+            followRequests?: {
+                /** Format: int64 */
+                partyId: number;
+                /** Format: int64 */
+                revision: number;
+                following?: boolean;
+                requested?: boolean;
+                incoming?: boolean;
+                connected?: boolean;
+                blocked?: boolean;
+                muted?: boolean;
+                dismissed?: boolean;
+                /** @description Present once private profiles are installed. The viewer asked to follow this private profile and its owner has not answered. */
+                followRequested?: boolean;
+                /** @description Present once private profiles are installed. This account asked to follow the viewer's private profile. */
+                followRequestIncoming?: boolean;
+                /** @description Present once private profiles are installed. This account follows the viewer. */
+                followedBy?: boolean;
+                /** @description Present once private profiles are installed. Following this profile needs its owner's approval. */
+                private?: boolean;
                 displayName: string;
             }[];
         };
@@ -18864,10 +18903,18 @@ export interface components {
             blocked: boolean;
             muted: boolean;
             dismissed: boolean;
+            /** @description Present once private profiles are installed. The viewer asked to follow this private profile and its owner has not answered. */
+            followRequested?: boolean;
+            /** @description Present once private profiles are installed. This account asked to follow the viewer's private profile. */
+            followRequestIncoming?: boolean;
+            /** @description Present once private profiles are installed. This account follows the viewer. */
+            followedBy?: boolean;
+            /** @description Present once private profiles are installed. Following this profile needs its owner's approval. */
+            private?: boolean;
         };
         SocialV2Command: {
             /** @enum {string} */
-            operation: "request" | "accept" | "disconnect" | "follow" | "unfollow" | "block" | "unblock" | "mute" | "unmute" | "dismiss" | "undismiss";
+            operation: "request" | "accept" | "disconnect" | "follow" | "unfollow" | "block" | "unblock" | "mute" | "unmute" | "dismiss" | "undismiss" | "approve" | "reject" | "remove";
             /** Format: int64 */
             expectedRevision: number;
             requestKey: string;
@@ -18877,12 +18924,16 @@ export interface components {
             personalized: boolean;
             /** Format: int64 */
             expectedRevision: number;
+            /** @description Optional. true makes the profile private, false public; omitted keeps the stored choice. */
+            private?: boolean;
         };
         SocialV2Preferences: {
             discoverable: boolean;
             personalized: boolean;
             /** Format: int64 */
             revision: number;
+            /** @description Present once private profiles are installed. Following this profile needs its owner's approval. */
+            private?: boolean;
         };
         SocialV2Feed: {
             nextCursor: string | null;

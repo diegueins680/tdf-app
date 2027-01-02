@@ -18,6 +18,13 @@ describe('notification destination identities', () => {
     expect(notificationTargetPath(notification({ nType: 'artist_liked', nTargetType: 'party_profile', nTargetId: 7, nBody: 'Galo' }))).toBe('/perfil/7');
     expect(notificationTargetPath(notification({ nType: 'artist_liked', nTargetType: 'artist', nTargetId: 5, nBody: 'Galo' }))).toBeNull();
   });
+  it('sends a request to follow a private profile to the list where it is answered', () => {
+    const request = { nType: 'social.follow.request', nTargetType: 'social_follow_request' };
+    expect(notificationTargetPath(notification({ ...request, nTargetId: 9 }))).toBe('/social');
+    expect(notificationTargetPath(notification({ ...request, nTargetId: 0 }))).toBeNull();
+    expect(notificationFallbackPath(notification(request))).toBe('/social');
+    expect(notificationTargetPath(notification({ nType: 'social.follow.approved', nTargetType: 'party_profile', nTargetId: 7 }))).toBe('/perfil/7');
+  });
   it.each(['access_request_review', 'access_request_submitted', 'access_request_decided'])('preserves the specific request for %s', (nType) => {
     expect(notificationTargetPath(notification({ nType, nTargetType: 'feature_access_request', nTargetId: 17 }))).toBe('/solicitudes-acceso?request=17');
   });

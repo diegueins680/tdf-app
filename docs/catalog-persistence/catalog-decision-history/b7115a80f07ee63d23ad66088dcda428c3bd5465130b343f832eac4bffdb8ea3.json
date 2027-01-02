@@ -1,0 +1,27 @@
+{
+  "id": "b340caaf41a8c8517e6b",
+  "classification": "security-system-registry",
+  "disposition": "canonical-contract",
+  "specializedModel": "notification_destination_registry",
+  "priority": "P1-integrity",
+  "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
+  "justification": "Adds only the event_agreement destination reviewed in #700 to the registry that already includes course_registration: a positive event ID opens /social/eventos/{id}/acuerdos, with an agreement key only when it is a UUID. Every earlier destination is unchanged, and the page keeps its own authorization.",
+  "reviewed": true,
+  "evidence": {
+    "file": "tdf-hq-ui/src/components/notificationTarget.ts",
+    "line": 14,
+    "kind": "switch-cases",
+    "name": "notification.nTargetType",
+    "valueCount": 18
+  },
+  "reviewBatch": "combined-workspaces-20261215",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "previousDecision": {
+    "$historyRef": "sha256:bfc21ca5171b88a088883e4d4173a5f2a9ca093ba15775b0c51c6c6e06d2480c"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:6c47589b3d1466800fd3aa5210622b124a37c2ff0c9b5dd882248da77741cc97"
+    }
+  ]
+}

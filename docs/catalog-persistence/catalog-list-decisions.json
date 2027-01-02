@@ -12889,14 +12889,23 @@
       "reviewed": true
     },
     {
-      "id": "7b92aacf2fc26768a779",
+      "id": "9303ea763a5995b27e53",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing wire keys or dispatch codes without versioned server compatibility breaks authorization and clients.",
-      "justification": "Versioned social mutation operation codes select modeled permission transitions. Administrative catalog editing must not invent new commands or authorization paths; changes require a reviewed server/model/client contract change.",
-      "reviewed": true
+      "justification": "Adds approve, reject and remove, the owner's answers to a follow of a private profile, to the versioned social mutation operation codes. The server function social_v2_mutate of tdf-hq/sql/2026-12-31_social_private_profiles.sql, the OpenAPI contract and this client change together (SOCIAL-PRIVATE-PROFILE-001, formal/system/social-private-profiles.md); the transitions are tested on PostgreSQL, not modeled. Administrative catalog editing must still not invent commands or authorization paths.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/socialV2.ts",
+        "line": 39
+      },
+      "reviewBatch": "private-profiles-20261231",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "previousDecision": {
+        "$historyRef": "sha256:a992abad8ff26273dc9572ac5b012ec678fef7e7a9fb86d06b1fa85573215daa"
+      }
     },
     {
       "id": "b6543b76090287ae642d",
@@ -33989,20 +33998,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "7d71b1a79a1f0a41d806",
+      "id": "30fd1a709ac240c20f87",
       "reviewed": true,
-      "justification": "Preserve the 317 reviewed migrations of protected main 83afeb4da in order and every applied SQL byte; append, in date order, the original SQL of the open-call registration fee branch: 2027-01-01_music_contest_open_call_fee (open-call fee). The earlier review is kept unchanged as previousDecision.",
+      "justification": "Preserve the 318 reviewed migrations of protected main 8c4fddb43 (open-call registration fee merged) in order and every applied SQL byte; append the original SQL of the private profiles branch: 2026-12-31_social_private_profiles (private profiles and follow approval, SOCIAL-PRIVATE-PROFILE-001). The earlier review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "open-call-fee-20270101",
+      "reviewBatch": "private-profiles-20261231",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 318
+        "valueCount": 319
       },
       "previousDecision": {
-        "$historyRef": "sha256:555823f5bd6a57ea0b9d616880035919ea3ca960eeb86aac43d91aad43cef7e5"
+        "$historyRef": "sha256:8a5724084475fbdc37c2201662e50e85c915eda693472698dba10757eb6c9fdb"
       }
     },
     {
@@ -34070,31 +34079,26 @@
       }
     },
     {
-      "id": "b340caaf41a8c8517e6b",
+      "id": "d9540267796c73c84b73",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Adds only the event_agreement destination reviewed in #700 to the registry that already includes course_registration: a positive event ID opens /social/eventos/{id}/acuerdos, with an agreement key only when it is a UUID. Every earlier destination is unchanged, and the page keeps its own authorization.",
+      "justification": "Adds only the social_follow_request destination: the notice the owner of a private profile receives when someone asks to follow it (SOCIAL-PRIVATE-PROFILE-001, formal/system/social-private-profiles.md, written by the trigger of tdf-hq/sql/2026-12-31_social_private_profiles.sql). With a positive requester ID it opens /social, the community page where the request is approved or rejected; the ID never forms part of the path and no name does. Every earlier destination is unchanged, and the page keeps its own authorization.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/components/notificationTarget.ts",
         "line": 14,
         "kind": "switch-cases",
         "name": "notification.nTargetType",
-        "valueCount": 18
+        "valueCount": 19
       },
-      "reviewBatch": "combined-workspaces-20261215",
-      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "private-profiles-20261231",
+      "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:bfc21ca5171b88a088883e4d4173a5f2a9ca093ba15775b0c51c6c6e06d2480c"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:6c47589b3d1466800fd3aa5210622b124a37c2ff0c9b5dd882248da77741cc97"
-        }
-      ]
+        "$historyRef": "sha256:b7115a80f07ee63d23ad66088dcda428c3bd5465130b343f832eac4bffdb8ea3"
+      }
     },
     {
       "id": "b9edbd241f2d53063e0c",
@@ -34270,34 +34274,26 @@
       }
     },
     {
-      "id": "dbc4c82928e194bd4a13",
+      "id": "bba643985ee33eb4a8aa",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated copy of the web destinations: adds only event_agreement, reviewed in #700, to the registry that already includes course_registration. A positive event ID opens the agreements page, with an agreement key only when it is a UUID. Every earlier destination is unchanged.",
+      "justification": "Generated copy of the web destinations: adds only social_follow_request, the notice of a request to follow a private profile (SOCIAL-PRIVATE-PROFILE-001). With a positive requester ID it resolves to /social; the mobile notification screen opens the community tab for it. Every earlier destination is unchanged.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-mobile/src/navigation/notificationTarget.ts",
         "line": 15,
         "kind": "switch-cases",
         "name": "notification.nTargetType",
-        "valueCount": 18
+        "valueCount": 19
       },
-      "reviewBatch": "combined-workspaces-20261215",
-      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "private-profiles-20261231",
+      "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:9aaca5933d178c6ecfd349cf8a40f9325aa00fd6b7649e585111ea03837ee55b"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:6c3488a647faa27716b8bb21417e1ccb1220edaabf8e694b8ca4e4c7d16185a5"
-        },
-        {
-          "$historyRef": "sha256:ac6e23757a88afce4cf62cfe2c5abf119edf7f1f3792c81ef9c708688c7ef5a0"
-        }
-      ]
+        "$historyRef": "sha256:14fd8843d8b740b5541c2b6e7cfa98910082bf15b3d3cfe7fc0da0790259fed7"
+      }
     },
     {
       "id": "a5d14038ea0bfaf220b8",

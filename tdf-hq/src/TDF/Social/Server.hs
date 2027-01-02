@@ -73,9 +73,14 @@ socialV2Server user = me :<|> relationship :<|> mutate :<|> preferences :<|> fol
       validateTarget target
       queryWith (WriteSession (Just (toSqlKey target))) "SELECT social_v2_mutate(?,?,?,?,?)::text"
         [actor,PersistInt64 target,PersistText op,PersistInt64 revision,PersistText key]
-    preferences (Preferences visible personalized revision) =
+    -- Without a privacy choice the statement is the one released before
+    -- SOCIAL-PRIVATE-PROFILE-001, so it runs on a database without that migration.
+    preferences (Preferences visible personalized revision Nothing) =
       queryWith (WriteSession Nothing) "SELECT social_v2_preferences(?,?,?,?)::text"
         [actor,PersistBool visible,PersistBool personalized,PersistInt64 revision]
+    preferences (Preferences visible personalized revision (Just private)) =
+      queryWith (WriteSession Nothing) "SELECT social_v2_preferences(?,?,?,?,?)::text"
+        [actor,PersistBool visible,PersistBool personalized,PersistBool private,PersistInt64 revision]
     following cursor limit = do
       gate
       size <- limitValue limit

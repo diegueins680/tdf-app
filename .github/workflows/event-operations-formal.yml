@@ -282,6 +282,9 @@ jobs:
       - name: Check Discover affinity SQL on isolated PostgreSQL
         run: sh scripts/test-social-discover-affinity-postgres.sh
 
+      - name: Check private profile and follow approval SQL on isolated PostgreSQL
+        run: sh scripts/test-social-private-profiles-postgres.sh
+
       - name: Check fan recommendation SQL on isolated PostgreSQL
         run: sh scripts/test-fan-recommendations-postgres.sh
 

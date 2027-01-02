@@ -16,7 +16,7 @@ infer missing authority from graph proximity.
 
 | Edge | Direction/cardinality | Owner and lifecycle | Rights |
 |---|---|---|---|
-| follows | directed unique source/target, no self; reciprocal allowed | source; active/removed, immutable creation time, versioned removal | subscription only |
+| follows | directed unique source/target, no self; reciprocal allowed | source; active/removed, immutable creation time, versioned removal. A follow of a private profile waits as a request until the target approves it; the target can reject it or remove a follower ([private profiles](../../formal/system/social-private-profiles.md)) | subscription only; for a private target also bio, city, posts in the feed and event activity |
 | connection consent | two independent intents per unordered pair, no self | each principal owns its intent; pending -> both accepted -> disconnected; block clears both | communication only when both valid |
 | block | directed unique, reciprocal allowed | blocking principal; block/unblock never restores consent | deny interactions in either direction |
 | mute/dismiss | directed unique | viewer; reversible private preference | presentation exclusion, never changes another user's rights |
@@ -36,7 +36,7 @@ legacy reciprocal PartyFollow edges can have been manufactured by a single actor
 |---|---|---|
 | Anonymous protected read or mutation | none | authenticate first; generic denied result |
 | Self preferences | authenticated principal owns record and is active | no impersonated party input |
-| Follow | active source/target, no block, source intent | no access to private fields merely from follow |
+| Follow | active source/target, no block, source intent; target approval when the target profile is private | a waiting request grants nothing; no access to other private fields merely from follow |
 | Connect/accept | each party acts for itself; accept requires other intent | block/deletion/suspension beats existing consent |
 | Disconnect/block | active owner, target relation valid | revocation serialized with acceptance/send; unblock needs new consent |
 | Protected club content | existing club officer/fan authority and live visibility | hidden/deleted excluded; social connection cannot substitute membership |

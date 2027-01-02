@@ -7972,7 +7972,16 @@ canViewRsvpProfileFeed viewerPartyId targetPartyId = do
         , PersistText viewerPartyId
         , PersistText viewerPartyId
         ]
-    pure $ rows == [Single True]
+    -- SOCIAL-PRIVATE-PROFILE-001: the event activity of a private profile is for
+    -- its approved followers. A database without that migration has no private
+    -- profiles, so the rule above stands alone there.
+    if rows /= [Single True] then pure False else do
+        installed <- rawSql "SELECT to_regprocedure('social_v2_profile_open(bigint,bigint)') IS NOT NULL" []
+        if installed /= [Single True] then pure True else do
+            admitted <- rawSql
+                "SELECT social_v2_profile_open(?::bigint,?::bigint)"
+                [PersistText viewerPartyId, PersistText targetPartyId]
+            pure $ admitted == [Single True]
 
 loadRsvpFeedPage :: T.Text -> T.Text -> Bool -> Maybe RsvpCursor -> Int -> SqlPersistT IO [RsvpFeedItemDTO]
 loadRsvpFeedPage targetPartyId _viewerPartyId self mCursor limit = do

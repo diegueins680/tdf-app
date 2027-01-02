@@ -4749,6 +4749,7 @@
       "path": "/social/v2/preferences",
       "basis": "named",
       "requirements": [
+        "SOCIAL-PRIVATE-PROFILE-001",
         "SOCIAL-RELATIONSHIP-WRITES-001"
       ]
     },
@@ -4757,6 +4758,7 @@
       "path": "/social/v2/relationships/{partyId}",
       "basis": "named",
       "requirements": [
+        "SOCIAL-PRIVATE-PROFILE-001",
         "SOCIAL-RELATIONSHIP-WRITES-001"
       ]
     },
