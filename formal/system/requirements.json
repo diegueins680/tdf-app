@@ -34889,7 +34889,7 @@
     {
       "id": "EVENT-OPEN-CALL-001",
       "title": "Free open-call contest applications and shortlist",
-      "statement": "Artists apply once and free of charge to an open call with original music, and staff shortlist at most the edition's limit from the versions they reviewed.",
+      "statement": "Artists apply once, free of charge or for the edition's registration fee (EVENT-OPEN-CALL-FEE-001), to an open call with original music, and staff shortlist at most the edition's limit from the versions they reviewed.",
       "domain": "EVENT",
       "authority": "approved",
       "actors": [
@@ -34968,6 +34968,83 @@
       "property": "Only the director opens; no application is accepted after the deadline; the shortlist stays within its limit and holds only active applications in the version reviewed.",
       "verification": "Run scripts/verify-event-operations-formal.sh for the bounded model and its five controls, and the transactional fixture on PostgreSQL.",
       "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_open_call.sql",
+      "critical": true
+    },
+    {
+      "id": "EVENT-OPEN-CALL-FEE-001",
+      "title": "Open-call registration fee per application",
+      "statement": "An open call may charge one registration fee per application, whatever the lineup size; only applications whose registration is reconciled in full and not refunded can be shortlisted.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Artist account",
+        "Strict administrator",
+        "Event director"
+      ],
+      "preconditions": [
+        "Staff chose a dedicated contest-registration tier before the director opened the edition"
+      ],
+      "inputs": [
+        "POST /contests/{edition}/{action} with open-fee, open-receipt or open-renew",
+        "Storefront reservation of the contest-registration tier with the application's checkout key"
+      ],
+      "state": {
+        "edition": "free or charged; the fee is fixed once open",
+        "registration": "none, reserved, paid, failed, expired, cancelled or refunded"
+      },
+      "allowedTransitions": [
+        "Staff set or clear the fee before opening",
+        "The storefront binds one registration to the live application while applications are open",
+        "The applicant binds an order from another device with its lookup key",
+        "The applicant starts a new order after a final failure"
+      ],
+      "forbiddenTransitions": [
+        "Change the fee after opening, or open with a tier whose price changed",
+        "Bind more than one registration, a discounted one, or one after the deadline",
+        "Replace a live order",
+        "Shortlist an application without a reconciled payment"
+      ],
+      "effects": [
+        "Edition fee and tier, application order link and a review log without lookup keys"
+      ],
+      "authorization": "Fee changes need strict administrator authority or the configured director; payment actions are limited to the applicant's own live application.",
+      "privacy": "Lookup keys are checked by hash and never logged. The public response shows the fee; the tier is named only once the call is open.",
+      "concurrency": "The binding trigger locks the application row; fee changes lock the edition row; shortlisting rechecks payment in a trigger on the same update.",
+      "idempotency": "The storefront idempotency key is the application's checkout key, so a repeated reservation cannot bind a second order.",
+      "failure": "A refused action rolls back completely and explains what to correct.",
+      "recovery": "A failed, expired, cancelled or refunded order can be replaced. Withdrawing keeps the paid order and applying again reuses it. The fee is not refunded for withdrawing or not being shortlisted.",
+      "observability": "Review log entries open-fee, open-receipt and open-renew; payment status on the staff and applicant views.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2027-01-01_music_contest_open_call_fee.sql",
+        "scripts/production-migrations.json",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest_open_call_fee.sql",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/OpenCall.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises binding, reconciliation, refunds, renewal and the deadline with fixture orders. A real PayPhone payment on the deployed storefront needs separate qualification.",
+      "ambiguity": [
+        "Invoicing of the fee and its consumer-law treatment require legal review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. A real settlement requires the live edition."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "Only applications with a reconciled, unrefunded registration at the stored fee are shortlisted; the fee is fixed once the call opens.",
+      "verification": "Run scripts/verify-event-operations-formal.sh (OpenCall model and the OpenCallUnpaidReview control) and tdf-hq/test/integration/music_contest_open_call_fee.sql on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_open_call_fee.sql",
       "critical": true
     },
     {
