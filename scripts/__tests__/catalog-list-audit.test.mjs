@@ -6806,7 +6806,7 @@ function combinedContestsDecision(decisions) {
 
 // SOCIAL-PRIVATE-PROFILE-001: the private profiles migration appends after the open-call registration fee migration.
 const PRIVATE_PROFILE_ENTRIES = [
-  ['2026-12-31_social_private_profiles', 'a6630c4399396d92cd80c41d274f5758f597f805'],
+  ['2026-12-31_social_private_profiles', 'a09b70db3610082b9477ced9e176b5079d8ac84b'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforePrivateProfiles(manifest) {
   assert.deepEqual(manifest.migrations.slice(-PRIVATE_PROFILE_ENTRIES.length), PRIVATE_PROFILE_ENTRIES);

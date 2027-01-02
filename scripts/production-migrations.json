@@ -1620,7 +1620,7 @@
     {
       "id": "2026-12-31_social_private_profiles",
       "path": "tdf-hq/sql/2026-12-31_social_private_profiles.sql",
-      "introducedBy": "a6630c4399396d92cd80c41d274f5758f597f805"
+      "introducedBy": "a09b70db3610082b9477ced9e176b5079d8ac84b"
     }
   ]
 }
