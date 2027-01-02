@@ -460,7 +460,13 @@ checkoutCart cartId rawToken rawIdempotency request@MerchCheckoutRequest{..} = d
   when (maybe False (`notElem` ["es","en"]) mcoLocale) $
     throwError (badRequest "locale must be es or en")
   now <- liftIO getCurrentTime
-  environment <- liftIO featureEnvironment
+  -- The payment session takes the checkout environment (sandbox or
+  -- production), like every other checkout. The app environment used for
+  -- feature flags can also be "staging", which a payment session cannot hold.
+  rawCheckoutEnvironment <- liftIO (lookupEnv "COMMERCE_CHECKOUT_ENV")
+  environment <- case Checkout.resolveCheckoutEnvironment rawCheckoutEnvironment of
+    Right resolved -> pure (Checkout.checkoutEnvironmentText resolved)
+    Left _ -> throwError err503 { errBody = "Checkout is not configured in this environment" }
   orderId <- liftIO nextRandom
   checkoutId <- liftIO nextRandom
   let expiresAt = addUTCTime (20 * 60) now
