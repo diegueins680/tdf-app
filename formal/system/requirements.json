@@ -35079,7 +35079,7 @@
     {
       "id": "EVENT-OPEN-CALL-FEE-001",
       "title": "Open-call registration fee per application",
-      "statement": "An open call may charge one registration fee per application, whatever the lineup size; only applications whose registration is reconciled in full and not refunded can be shortlisted.",
+      "statement": "An open call may charge one registration fee per application, whatever the lineup size; a call that opened free may start charging once before applications close, keeping earlier applications free; only applications whose registration is reconciled in full and not refunded, or that arrived before charging started, can be shortlisted.",
       "domain": "EVENT",
       "authority": "approved",
       "actors": [
@@ -35088,41 +35088,43 @@
         "Event director"
       ],
       "preconditions": [
-        "Staff chose a dedicated contest-registration tier before the director opened the edition"
+        "Staff chose a dedicated contest-registration tier before the director opened the edition, or the director repriced an open free edition"
       ],
       "inputs": [
-        "POST /contests/{edition}/{action} with open-fee, open-receipt or open-renew",
+        "POST /contests/{edition}/{action} with open-fee, open-reprice, open-receipt or open-renew",
         "Storefront reservation of the contest-registration tier with the application's checkout key"
       ],
       "state": {
-        "edition": "free or charged; the fee is fixed once open",
+        "edition": "free or charged; a free open edition may become charged once, then the fee is fixed",
         "registration": "none, reserved, paid, failed, expired, cancelled or refunded"
       },
       "allowedTransitions": [
         "Staff set or clear the fee before opening",
+        "The director repriced an open free edition once, with new terms, before applications close; earlier applications become exempt",
         "The storefront binds one registration to the live application while applications are open",
         "The applicant binds an order from another device with its lookup key",
         "The applicant starts a new order after a final failure"
       ],
       "forbiddenTransitions": [
-        "Change the fee after opening, or open with a tier whose price changed",
+        "Change the fee of an open charged edition, reprice without new terms or after the deadline, or open with a tier whose price changed",
         "Bind more than one registration, a discounted one, or one after the deadline",
         "Replace a live order",
         "Shortlist an application without a reconciled payment"
       ],
       "effects": [
-        "Edition fee and tier, application order link and a review log without lookup keys"
+        "Edition fee, tier and terms, exemptions of earlier applications, application order link and a review log without lookup keys"
       ],
-      "authorization": "Fee changes need strict administrator authority or the configured director; payment actions are limited to the applicant's own live application.",
+      "authorization": "Fee changes before opening need strict administrator authority or the configured director; repricing an open edition is reserved to the director; payment actions are limited to the applicant's own live application.",
       "privacy": "Lookup keys are checked by hash and never logged. The public response shows the fee; the tier is named only once the call is open.",
-      "concurrency": "The binding trigger locks the application row; fee changes lock the edition row; shortlisting rechecks payment in a trigger on the same update.",
+      "concurrency": "The binding trigger locks the application row; fee changes and repricing lock the edition row, which applications share, so no application lands halfway through; shortlisting rechecks payment in a trigger on the same update.",
       "idempotency": "The storefront idempotency key is the application's checkout key, so a repeated reservation cannot bind a second order.",
       "failure": "A refused action rolls back completely and explains what to correct.",
       "recovery": "A failed, expired, cancelled or refunded order can be replaced. Withdrawing keeps the paid order and applying again reuses it. The fee is not refunded for withdrawing or not being shortlisted.",
-      "observability": "Review log entries open-fee, open-receipt and open-renew; payment status on the staff and applicant views.",
+      "observability": "Review log entries open-fee, open-reprice (with the exempted count), open-receipt and open-renew; payment and exemption status on the staff and applicant views.",
       "source": "formal/contests/README.md",
       "implementation": [
         "tdf-hq/sql/2027-01-01_music_contest_open_call_fee.sql",
+        "tdf-hq/sql/2027-01-02_music_contest_open_call_reprice.sql",
         "scripts/production-migrations.json",
         "scripts/verify-event-operations-formal.sh",
         ".github/workflows/ci.yml",
@@ -35133,7 +35135,8 @@
       "tests": [
         "tdf-hq/test/integration/music_contest_open_call_fee.sql",
         "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
-        "scripts/__tests__/catalog-list-audit.test.mjs"
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        "tdf-hq/test/integration/music_contest_open_call_reprice.sql"
       ],
       "formalModels": [
         "formal/contests/OpenCall.tla"

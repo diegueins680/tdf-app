@@ -24,7 +24,7 @@ export interface Entry extends Recording {
 export interface Application extends Recording {
   mine: boolean; name: string; credits: string; withdrawn: boolean; contactName: string; contactPhone: string; city: string;
   links: string[]; lineup: string[]; hasMinors: boolean; updatedAt: string; shortlisted?: boolean; reviewNote?: string;
-  paid?: boolean; orderId?: number | null; payment?: string | null; paymentFinal?: boolean;
+  paid?: boolean; orderId?: number | null; payment?: string | null; paymentFinal?: boolean; feeExempt?: boolean;
 }
 export interface OpenCallDesk { staff: boolean; director: boolean; draftTerms: string | null; applications: Application[] }
 export interface FanBoardRow { entry: number; artist: number; name: string; points: number; supporters: number; members: number; fanScore: number }

@@ -62,7 +62,7 @@ export default function OpenCall({ edition, contest, desk, identity, fans, jury,
     {signedIn && <section>
       {deskError && <p role="alert">No se pudo cargar tu postulación. <button onClick={() => void refresh()}>Reintentar</button></p>}
       {active && <><h2>Tu postulación</h2>
-        <p><strong>{active.song}</strong> · Recibida. Folio #{active.id}{paid(active) ? (fee > 0 ? ' · Inscripción pagada' : '') : ' · Falta pagar la inscripción'}</p>
+        <p><strong>{active.song}</strong> · Recibida. Folio #{active.id}{paid(active) ? (fee > 0 ? (active.feeExempt ? ' · Postulaste con las bases gratuitas, sin pago' : ' · Inscripción pagada') : '') : ' · Falta pagar la inscripción'}</p>
         <Player entry={active} />
         {fee > 0 && !paid(active) && contest.phase === 'registration' && contest.eventId &&
           <Payment edition={edition} eventId={contest.eventId} fee={fee} application={active} busy={busy} act={act} />}</>}
@@ -177,8 +177,9 @@ function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: Op
       {desk.director
         ? <button type="button" disabled={busy || !saved || terms.trim().length < 40} onClick={() => void act('open-publish', { terms: desk.draftTerms }, 'La convocatoria quedó abierta.')}>Aprobar bases y abrir convocatoria</button>
         : <p>Dirección aprueba las bases y abre la convocatoria.</p>}
-      <p className="contest-note">Al abrir, las bases ya no se pueden cambiar.</p>
+      <p className="contest-note">Al abrir, las bases solo cambian una vez, para activar la inscripción pagada.</p>
     </form>}
+    {contest.phase === 'registration' && contest.feeMinor === 0 && desk.director && <Reprice desk={desk} busy={busy} act={act} />}
     {contest.phase === 'draft' && <form onSubmit={e => { e.preventDefault(); void act('open-fee', { tierId: tier ? Number(tier) : null }, tier ? 'Inscripción guardada.' : 'La convocatoria queda gratuita.'); }}>
       <p>Inscripción: {contest.feeMinor > 0 ? usd(contest.feeMinor) + ' por postulación' : 'gratuita'}</p>
       <label>ID de la tarifa de inscripción (código contest-registration, vacío para gratuita)<input value={tier} onChange={e => setTier(e.target.value)} inputMode="numeric" pattern="[0-9]*" /></label>
@@ -187,7 +188,7 @@ function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: Op
     </form>}
     {contest.phase !== 'draft' && <><p>{active.length} postulaciones{contest.feeMinor > 0 ? ` · ${active.filter(a => paid(a)).length} con pago` : ''} · {active.filter(a => a.shortlisted).length} de {contest.openCall?.finalistLimit} preseleccionadas</p>
       {active.map(a => <article className="contest-entry" key={a.id}><h3>{a.name} · {a.song}</h3>
-        <p>{a.genre} · {a.city}{a.hasMinors ? ' · Con menores de edad' : ''}{a.shortlisted ? ' · Preseleccionada' : ''}{contest.feeMinor > 0 ? (paid(a) ? ' · Pago conciliado' : ' · Sin pago conciliado') : ''}</p>
+        <p>{a.genre} · {a.city}{a.hasMinors ? ' · Con menores de edad' : ''}{a.shortlisted ? ' · Preseleccionada' : ''}{contest.feeMinor > 0 ? (a.feeExempt ? ' · Postuló con bases gratuitas' : paid(a) ? ' · Pago conciliado' : ' · Sin pago conciliado') : ''}</p>
         <Player entry={a} />
         <details><summary>Ver detalles</summary><p>{a.credits}</p><p>{a.lineup.join(' · ')}</p><p>{a.contactName} · {a.contactPhone}</p>
           {a.links.map(link => <p key={link}><a href={link} target="_blank" rel="noreferrer nofollow">{link}</a></p>)}</details>
@@ -197,4 +198,19 @@ function Review({ contest, desk, paid, busy, act }: { contest: Contest; desk: Op
           <button disabled={busy || (!a.shortlisted && !paid(a))}>{a.shortlisted ? 'Quitar de la preselección' : 'Preseleccionar'}</button></form>}
       </article>)}</>}
   </section>;
+}
+
+// Direction may start charging an open free call once, with new terms; earlier applications stay free.
+function Reprice({ desk, busy, act }: { desk: OpenCallDesk; busy: boolean;
+  act: (action: string, body: Record<string, unknown>, success: string) => Promise<void> }) {
+  const [terms, setTerms] = useState(desk.draftTerms ?? '');
+  const [tier, setTier] = useState('');
+  const changed = terms.trim().length >= 40 && terms.trim() !== desk.draftTerms;
+  return <form onSubmit={e => { e.preventDefault(); void act('open-reprice', { tierId: Number(tier), terms }, 'La inscripción pagada quedó activa.'); }}>
+    <h3>Activar inscripción pagada</h3>
+    <label>Bases nuevas<textarea value={terms} onChange={e => setTerms(e.target.value)} rows={14} minLength={40} required /></label>
+    <label>ID de la tarifa de inscripción (código contest-registration)<input value={tier} onChange={e => setTier(e.target.value)} inputMode="numeric" pattern="[0-9]+" required /></label>
+    <button disabled={busy || !changed || !tier}>Aprobar bases y activar el cobro</button>
+    <p className="contest-note">Se hace una sola vez. Las postulaciones recibidas hasta ahora quedan gratis; las nuevas aceptan estas bases y pagan la inscripción.</p>
+  </form>;
 }
