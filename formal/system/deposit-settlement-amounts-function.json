@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs": "b1aca48c2ade99b5ab27e4b5242465a7a9aabaec0fa99c801c1657922a987d52"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-depositsettlementamounts-SMT",
+      "implementation": "TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The method ranges over its four constructors and the amounts over the signed 64-bit integers; the expected sum is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the collected deposit, the evidence of the settlement, its independent review and the money movement are not covered.",
+      "id": "settlement",
+      "claim": "validateMarketplaceDepositSettlement accepts or gives one of five refusals, by the listed cases in order."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-depositsettlementamounts-SMT",
+      "implementation": "TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The method ranges over its four constructors and the amounts over the signed 64-bit integers; the expected sum is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the collected deposit, the evidence of the settlement, its independent review and the money movement are not covered.",
+      "id": "refund-and-deduction-are-the-deposit",
+      "claim": "In an accepted settlement the refund and the deduction add up to the deposit exactly."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-depositsettlementamounts-SMT",
+      "implementation": "TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The method ranges over its four constructors and the amounts over the signed 64-bit integers; the expected sum is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the collected deposit, the evidence of the settlement, its independent review and the money movement are not covered.",
+      "id": "never-outside-the-deposit",
+      "claim": "In an accepted settlement neither the refund nor the deduction is negative or above the deposit."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-depositsettlementamounts-SMT",
+      "implementation": "TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The method ranges over its four constructors and the amounts over the signed 64-bit integers; the expected sum is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the collected deposit, the evidence of the settlement, its independent review and the money movement are not covered.",
+      "id": "forfeiture-returns-nothing",
+      "claim": "An accepted forfeiture returns nothing and keeps the whole deposit."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001",
+      "category": "source-derived-depositsettlementamounts-SMT",
+      "implementation": "TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The method ranges over its four constructors and the amounts over the signed 64-bit integers; the expected sum is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the collected deposit, the evidence of the settlement, its independent review and the money movement are not covered.",
+      "id": "refund-method-returns-money",
+      "claim": "An accepted settlement by any other method returns a positive amount."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
+      "reviewedAgainst": "583c91e82",
+      "currentSha256": "b1aca48c2ade99b5ab27e4b5242465a7a9aabaec0fa99c801c1657922a987d52",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

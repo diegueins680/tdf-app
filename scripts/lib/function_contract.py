@@ -196,7 +196,8 @@ class Module:
         self.source = source
         self.text = hs.strip_comments(source)
         check_context(self.text, source)
-        self.names, self.constraints, self.types = {}, [], {}
+        self.names, self.constraints, self.types, self.records = {}, [], {}, {}
+        self.reading = set()  # records whose fields are being read
         # The character tests the translator knows are available only as Data.Char's, imported by
         # name or with the whole module, and not when the module defines the name itself.
         # The tests that depend on the Unicode tables, and the general category, are available
@@ -270,17 +271,52 @@ class Module:
             payload = refusable.group(2).strip()
             if re.fullmatch(r"[a-z][A-Za-z0-9_']*", payload):
                 return 'Left'  # a refusal at any type
-            return 'Either ' + ('Unit' if payload == '()' else self.kind(payload))
+            accepted = 'Unit' if payload == '()' else self.kind(payload)
+            if accepted.startswith('record '):
+                raise hs.Unsupported('A record is read only as an input, not as a result')
+            return 'Either ' + accepted
         inner = re.fullmatch(r"Maybe ((?:T\.)?[A-Z][A-Za-z0-9_']*)", written)
         if inner:
             kind = self.kind(inner.group(1))
             if kind == 'Bool':
                 raise hs.Unsupported('Maybe Bool is not supported')
+            if kind.startswith('record '):
+                raise hs.Unsupported('A record is read only as an input, not as an optional value')
             return hs.optional(kind)
         if not re.fullmatch(r"[A-Z][A-Za-z0-9_']*", written):
             raise hs.Unsupported('Unsupported type: ' + written)
+        if written in self.records:
+            return hs.record(written)
         if written not in self.types:
-            self.types[written] = hs.constructors(self.source, written)
+            try:
+                names = hs.constructors(self.source, written)
+            except hs.Unsupported as refused:
+                try:
+                    fields = hs.record_fields(self.source, written)
+                except hs.Unsupported:
+                    raise refused
+                # Every field is of a type an input can have; the field names become the selectors.
+                if written in self.reading:
+                    raise hs.Unsupported('A record that holds itself: ' + written)
+                # A field of a type no input can have stays in the record without a value: its selector refuses.
+                readable = []
+                self.reading.add(written)
+                try:
+                    for field, of in fields:
+                        try:
+                            kind = self.kind(of)
+                        except hs.Unsupported:
+                            continue
+                        if not (kind.startswith(('Set ', 'Either ', 'record ')) or kind in ('Left', 'Error', 'Bytes')):
+                            readable.append((field, of))
+                finally:
+                    self.reading.discard(written)
+                if any(field in self.names or field in hs.builtins() or hs.taken(field) for field, _ in fields):
+                    raise hs.Unsupported('Unsupported field in ' + written)
+                self.records[written] = readable
+                self.names.update({field: hs.selector(written, field) for field, _ in fields})
+                return hs.record(written)
+            self.types[written] = names
             values = hs.enumeration(written, self.types[written])
             if set(values) & set(self.names):
                 raise hs.Unsupported('Constructor name used twice: ' + written)
@@ -328,6 +364,15 @@ class Module:
         """A named input of the given written type, ranging over the whole type."""
         import z3
         kind = self.kind(written)
+        if kind.startswith('record '):
+            # One input for every field. A text field is read as characters, like text_input.
+            fields = {}
+            for field, of in self.records[kind[len('record '):]]:
+                inner = self.kind(of)
+                fields[field] = (self.text_input(name + '_' + field) if inner == 'Text'
+                                 else self.optional_text_input(name + '_' + field) if inner == 'Maybe Text'
+                                 else self.variable(name + '_' + field, of))
+            return hs.Value(hs.Fields(fields), kind)
         if kind == 'Bool':
             return hs.Value(z3.Bool(name), kind)
         if kind == 'Text':
@@ -407,6 +452,8 @@ class Module:
             # Every constructor the body can name belongs to a type read so far.
             for written in self.types:
                 hs.ordered(self.source, written)
+        if result.startswith('record '):
+            raise hs.Unsupported('A record is read only as an input, not as a result')
         value = hs.function(self.source, name, list(arguments), self.names, result, self.domain())
         if result == 'Left' or result.startswith('Either '):
             # The refusals are of the declared type: texts for Either Text, errors of Servant otherwise.

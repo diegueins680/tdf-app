@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": "d1d9caf43d0b39eb1555e91d8645b1de73971452c1aa9d8fd85849e0bd10a07f"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "decision",
+      "claim": "merchRailDecision allows the rail or gives one of the listed refusals, by the listed cases in order."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-with-a-switch-off",
+      "claim": "No rail is allowed unless exactly three switches are on."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-outside-the-pilot",
+      "claim": "No rail is allowed for a store whose payout pilot is not open."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-for-a-failed-order",
+      "claim": "No rail is allowed for an order whose checkout or payment failed."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "only-an-order-awaiting-payment",
+      "claim": "A rail is allowed only for an order that still waits for its payment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-without-held-stock",
+      "claim": "No rail is allowed for an order whose stock is no longer held."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "only-the-transfer-after-a-transfer-choice",
+      "claim": "Once a bank transfer was chosen, no other rail is allowed."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-beside-another-payment",
+      "claim": "No rail is allowed while a payment on another rail has no final answer."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-a-capture-after-its-window",
+      "claim": "The PayPal capture is not allowed once the capture window closed."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-RAIL-DECISION-FUNCTION-001",
+      "category": "source-derived-merchraildecision-SMT",
+      "implementation": "TDF.Commerce.ProviderExecutionStore.merchRailDecision",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The rail ranges over its five values and the facts over every value of MerchRailFacts: any three status texts, any signed 64-bit count of switches and all values of the six Booleans. The record pattern of the definition names each field by its field name.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the query that reads the facts under the checkout lock, the switches and the pilot themselves, the payment runtime that acts on the answer and the expiry of orders are not covered.",
+      "id": "never-a-new-payment-after-the-hold",
+      "claim": "The bank transfer, the PayPal order and the Datafast form are not allowed once the hold ended."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+      "reviewedAgainst": "6425b1738",
+      "currentSha256": "d1d9caf43d0b39eb1555e91d8645b1de73971452c1aa9d8fd85849e0bd10a07f",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

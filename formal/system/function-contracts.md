@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The 790 requirements below are different in kind. Each
+no proof covers that much. The 811 requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -804,6 +804,27 @@ completely, for every input in the declared domain.
 | PAY-SERVER-VALIDATE-DEFAULT-WHATS-APP-CONSENT-SOURCE-FUNCTION-001 | `TDF.Server.validateDefaultWhatsAppConsentSource`, `TDF.Server.isUnsupportedWhatsAppConsentTextChar`, `TDF.Server.cleanOptional`, `TDF.Server.maxWhatsAppConsentSourceChars`, `TDF.Server.validateOptionalWhatsAppConsentText` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-LABEL-PROJECT-NOTE-TEXT-FUNCTION-001 | `TDF.Server.validateLabelProjectNoteText`, `TDF.Server.labelTrackNoteMaxLength`, `TDF.Server.normalizeOptionalInput`, `TDF.Server.validateLabelTrackNote` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
 | PAY-SERVER-VALIDATE-OPERATOR-QUESTION-REQUIRED-IDENTIFIER-FUNCTION-001 | `TDF.Server.validateOperatorQuestionRequiredIdentifier`, `TDF.Server.isUnsupportedWhatsAppInboxFilterChar`, `TDF.Server.operatorQuestionIdentifierMaxChars`, `TDF.Server.validateOperatorQuestionIdentifier` | `present-only-when`, `part-of-the-text`, `dropped-characters`, `result-text`, `refusals` | PAY-CHECKOUT-001 |
+| MKT-MERCH-REFUND-INDEPENDENT-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.independent` | `independence`, `requester-is-never-independent`, `needs-approval-by-another-person` | MKT-MERCH-REFUND-EXEC-001 |
+| MKT-MERCH-REFUND-DECIDE-EXECUTION-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.decideExecution`, `TDF.Commerce.MerchRefundExecution.independent` | `decision`, `never-by-the-requester`, `never-before-independent-approval`, `provider-asked-once`, `only-paypal-is-executed` | MKT-MERCH-REFUND-EXEC-001 |
+| MKT-MERCH-REFUND-DECIDE-MANUAL-RECEIPT-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.decideManualReceipt`, `TDF.Commerce.MerchRefundExecution.independent` | `decision`, `no-receipt-for-a-paypal-refund`, `never-by-the-requester`, `never-before-independent-approval`, `not-after-completion` | MKT-MERCH-REFUND-EXEC-001 |
+| MKT-MERCH-SELLER-NET-AFTER-FEE-FUNCTION-001 | `TDF.Commerce.MerchProcessorFee.sellerNetAfterFee` | `net`, `cost-never-above-what-is-owed`, `net-is-never-negative` | MKT-MERCH-FEE-001 |
+| MKT-MERCH-DISCOUNT-LEAVES-AMOUNT-FUNCTION-001 | `TDF.Commerce.Merch.discountLeavesAmountToPay` | `amount-to-pay`, `discounted-order-has-an-amount-to-pay`, `no-discount-is-not-refused` | MKT-MERCH-DISCOUNT-001 |
+| MKT-MERCH-UNPAID-ORDER-CANCELLABLE-FUNCTION-001 | `TDF.Commerce.Merch.isUnpaidOrderCancellable` | `cancellable`, `paid-order-is-not-cancellable`, `only-before-fulfillment` | MKT-MERCH-BUYER-001 |
+| MKT-DEPOSIT-INDEPENDENT-REVIEWER-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.validateIndependentDepositReviewer` | `reviewer`, `self-review-is-refused` | MKT-OPS-REVIEWS-001 |
+| MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001 | `TDF.Commerce.MarketplaceOperations.validateMarketplaceDepositSettlement` | `settlement`, `refund-and-deduction-are-the-deposit`, `never-outside-the-deposit`, `forfeiture-returns-nothing`, `refund-method-returns-money` | MKT-OPS-REVIEWS-001 |
+| PAY-HOSTED-SESSION-CAN-RETRY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.hostedSessionCanRetry`, `TDF.Commerce.ProviderCapabilities.safeToFallback` | `retry`, `no-retry-while-the-outcome-is-ambiguous`, `no-retry-after-success` | PAY-RETRY-001 |
+| MKT-MERCH-REFUND-DECIDE-PROVIDER-REFERENCE-FUNCTION-001 | `TDF.Commerce.MerchRefundExecution.decideProviderReference`, `TDF.Commerce.MerchRefundExecution.independent` | `decision`, `recorded-identifier-is-not-replaced`, `never-by-the-requester`, `never-before-independent-approval`, `only-for-paypal`, `only-while-the-outcome-is-open` | MKT-MERCH-REFUND-EXEC-001 |
+| PAY-PAYMENT-EVENT-TABLE-FUNCTION-001 | `TDF.Commerce.StateMachine.applyPaymentEvent` | `event-table`, `final-states-take-no-event`, `refund-only-of-captured-money`, `capture-only-before-completion`, `void-only-of-an-authorization`, `authorization-only-before-money-moved`, `amounts-change-only-in-the-amount-functions`, `chargeback-only-after-a-dispute` | SYS-MONEY-001 |
+| AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001 | `TDF.Auth.hasOperationsAccess`, `TDF.Auth.hasAiToolingAccess`, `TDF.Auth.hasSocialSyncAccess`, `TDF.Auth.hasSocialInboxAccess` | `operations-access`, `ai-tooling-access`, `social-sync-access`, `social-inbox-access`, `no-access-without-a-valid-party`, `no-access-with-repeated-roles`, `inbox-needs-a-staff-role`, `inbox-needs-the-crm-module`, `sync-needs-the-admin-role-and-module` | AUTH-REGISTRY-001 |
+| PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001 | `TDF.Commerce.ProviderCapabilities.activationReady` | `ready`, `never-ready-with-the-feature-off`, `never-ready-without-validated-credentials`, `never-ready-without-an-approved-contract` | MKT-AGREEMENT-PAYMENT-001 |
+| EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001 | `TDF.Commerce.EventTickets.calculateTicketPriceWithTaxMode` | `division-is-defined`, `never-priced-outside-the-limits`, `face-value`, `platform-fee-is-both-fees`, `total-is-conserved`, `tax-inclusive-total-is-the-advertised-price`, `tax-exclusive-total-adds-the-tax`, `buyer-fee-is-the-rounded-rate`, `organizer-fee-is-the-rounded-rate`, `added-tax-is-the-rounded-rate`, `included-tax-is-the-rounded-share`, `face-value-is-not-negative`, `discount-is-not-negative`, `net-face-value-is-not-negative`, `buyer-fee-is-not-negative`, `organizer-fee-is-not-negative`, `tax-is-not-negative`, `checkout-total-is-not-negative`, `organizer-payable-is-not-negative`, `platform-fee-is-not-negative`, `organizer-fee-within-the-net-face-value`, `organizer-fee-and-included-tax-within-the-net-face-value`, `face-value-fits-64-bits`, `discount-fits-64-bits`, `net-face-value-fits-64-bits`, `buyer-fee-fits-64-bits`, `organizer-fee-fits-64-bits`, `tax-fits-64-bits`, `checkout-total-fits-64-bits`, `organizer-payable-fits-64-bits`, `platform-fee-fits-64-bits` | EVT-TICKET-001 |
+| MKT-MERCH-ORDER-MONEY-FUNCTION-001 | `TDF.Commerce.Merch.calculateMerchMoney` | `every-amount-fits-64-bits`, `never-priced-outside-the-limits`, `inputs-are-kept`, `total-is-the-sum`, `total-is-positive`, `commission-is-the-floor-of-the-rate`, `commission-within-the-discounted-products`, `total-is-conserved`, `seller-net-is-not-negative` | PAY-CHECKOUT-003 |
+| PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001 | `TDF.Commerce.CourseCheckout.calculateCoursePriceWith` | `every-amount-fits-64-bits`, `never-priced-outside-the-limits`, `total-is-price-plus-rounded-tax`, `due-now-plus-balance-is-the-total`, `full-payment-charges-the-total`, `due-now-within-the-total`, `a-deposit-leaves-a-balance` | PAY-COURSE-PRICE-001 |
+| MKT-MERCH-RAIL-DECISION-FUNCTION-001 | `TDF.Commerce.ProviderExecutionStore.merchRailDecision` | `decision`, `never-with-a-switch-off`, `never-outside-the-pilot`, `never-for-a-failed-order`, `only-an-order-awaiting-payment`, `never-without-held-stock`, `only-the-transfer-after-a-transfer-choice`, `never-beside-another-payment`, `never-a-capture-after-its-window`, `never-a-new-payment-after-the-hold` | MKT-MERCH-PAY-001 |
+| PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001 | `TDF.Commerce.CheckoutStore.validateApprovedManualPayment` | `decision`, `never-without-staff-verification`, `never-for-an-online-provider`, `never-with-another-binding-type`, `never-a-non-positive-amount` | MKT-MERCH-TRANSFER-001 |
+| PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001 | `TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding` | `decision`, `never-an-unparsed-amount`, `never-an-incomplete-capture`, `never-another-paypal-order`, `never-another-merchant`, `never-another-amount`, `never-without-the-currency-check` | MKT-MERCH-PAYPAL-001 |
+| PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001 | `TDF.Server.ServiceStorefront.validatePaypalSuccessfulCapture` | `decision`, `never-without-a-capture-identifier`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-another-merchant` | MKT-MERCH-PAYPAL-001 |
+| PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001 | `TDF.Commerce.DatafastStatus.validateDatafastSuccessfulPayment` | `decision`, `never-an-unparsed-amount`, `never-another-amount`, `never-without-the-currency-check`, `never-another-order`, `never-without-a-payment-identifier` | MKT-MERCH-DATAFAST-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -885,6 +906,21 @@ constructor. A text is a string: a literal whose only escapes are `\\`, `\"`, `\
 literals for it. A `Maybe` of a number, a text or such a constructor is a presence
 flag with a payload, built by `Just` and `Nothing`; a function may return one.
 
+A record is accepted as an input only. Its type is declared once as
+`data T = T { field :: Type, ... }`: one constructor of the type's own name, written
+with named fields; a strictness mark on a field is dropped. An input of the type is
+one independent input for every field of a type an input can have (a number, `Bool`,
+a character, a text, a constructor type, or a `Maybe` of one of them), each over its
+whole type, and the name of such a field applied to the record is that field. A field
+of any other type is not read: a body that applies its name is refused. Nothing else is
+read of a record, except the pattern `T{..}` in the place of a parameter, which names
+every such field by its field name: comparing two records, updating one, matching one
+against any other pattern, returning one, and a record inside `Maybe`, `Either` or a set are refused. So is a
+field name that the module declares or defines a second time, or that names a function
+the translator supplies, a record that holds a record, and a module that enables
+`DuplicateRecordFields`, `OverloadedRecordDot` or `NoFieldSelectors`, under which a
+field name is not the plain selector.
+
 A character is its code point, from 0 to 1114111. Character literals (plain, the
 escapes above, and `\xNN`) are compared with `==`, `/=`, `<`, `<=`, `>` and `>=`,
 and `elem` and `notElem` accept a written-out list of characters or a string literal
@@ -914,7 +950,10 @@ solver checks before anything is claimed. A clause may end in one `case` express
 on a value or on a tuple of values, with one alternative per line; alternatives are
 read in order, a tuple pattern must have the size of the tuple, an alternative may
 carry guards, and the alternatives must cover every case of their clause. The case
-may be the whole body or the last operand of the body (`a && case ... of`). A
+may be the whole body or the last operand of the body (`a && case ... of`). When the
+guards of a clause are written one per line, the result of a guard may be a `case`, or
+`Just $` a `case` in a function that returns a `Maybe`, with its alternatives on the
+deeper lines that follow; each such case must cover every value by itself. A
 clause may close with a `where` block of bindings, the first of which may stand on
 the line of `where`; a binding that reuses a name already visible, or that is
 defined twice, is refused. A binding is `name = expression`, or `name` followed by
@@ -15024,6 +15063,525 @@ Witnesses: a result; another result; no result; refusal 1; refusal 2; refusal 3.
 Controls: drop 1 raw identifier for raw identifier; take 1 raw identifier for raw
 identifier. What callers do with the result are outside this contract.
 
+## Store refunds: independent actor — MKT-MERCH-REFUND-INDEPENDENT-FUNCTION-001
+
+Contract [merch-refund-independent-function.json](merch-refund-independent-function.json), producer
+`scripts/verify-merch-refund-independent.py`. The actor ranges over the signed 64-bit integers and the facts over every value of
+RefundFacts: any status text, any requester, an absent or present approver, both
+rails, an absent execution or any of its four states, and an absent or present
+provider refund identifier. The field names are read as the selectors of the record
+declaration.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| independence | independent(actor, facts) iff actor > 0, actor /= requester, approver present, approver > 0, approver /= requester |
+| requester-is-never-independent | independent(actor, facts) implies actor /= requester |
+| needs-approval-by-another-person | independent(actor, facts) implies approver present and approver /= requester |
+
+Witnesses: third person after approval; approver acts; requester refused. Controls:
+requester counts; self approval counts. The stored refund the facts are read from,
+the administrator check on the actor, the transaction that takes the refund permit,
+the provider transport and the receipt evidence are outside this contract.
+
+## Store refunds: next execution step — MKT-MERCH-REFUND-DECIDE-EXECUTION-FUNCTION-001
+
+Contract [merch-refund-decide-execution-function.json](merch-refund-decide-execution-function.json), producer
+`scripts/verify-merch-refund-decide-execution.py`. The actor ranges over the signed 64-bit integers and the facts over every value of
+RefundFacts: any status text, any requester, an absent or present approver, both
+rails, an absent execution or any of its four states, and an absent or present
+provider refund identifier. The field names are read as the selectors of the record
+declaration.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | decideExecution(actor, facts) is the result of the first listed case that applies |
+| never-by-the-requester | a step other than NothingLeft implies actor /= requester |
+| never-before-independent-approval | a step other than NothingLeft implies approver present and approver /= requester |
+| provider-asked-once | AskProvider implies status approved and no execution |
+| only-paypal-is-executed | a step other than NothingLeft implies the PayPal rail |
+
+Witnesses: approved refund asks provider; named refund is read back; requester
+refused; manual rail refused. Controls: requester may execute; provider asked again;
+manual rail executed. The stored refund the facts are read from, the administrator
+check on the actor, the transaction that takes the refund permit, the provider
+transport and the receipt evidence are outside this contract.
+
+## Store refunds: receipt of a refund made outside TDF — MKT-MERCH-REFUND-DECIDE-MANUAL-RECEIPT-FUNCTION-001
+
+Contract [merch-refund-decide-manual-receipt-function.json](merch-refund-decide-manual-receipt-function.json), producer
+`scripts/verify-merch-refund-decide-manual-receipt.py`. The actor ranges over the signed 64-bit integers and the facts over every value of
+RefundFacts: any status text, any requester, an absent or present approver, both
+rails, an absent execution or any of its four states, and an absent or present
+provider refund identifier. The field names are read as the selectors of the record
+declaration.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | decideManualReceipt(actor, facts) is the result of the first listed case that applies |
+| no-receipt-for-a-paypal-refund | acceptance implies the manual rail |
+| never-by-the-requester | acceptance implies actor /= requester |
+| never-before-independent-approval | acceptance implies approver present and approver /= requester |
+| not-after-completion | acceptance implies status /= succeeded |
+
+Witnesses: approved manual refund takes a receipt; paypal refund refused; requester
+refused. Controls: receipt for paypal; receipt by requester. The stored refund the
+facts are read from, the administrator check on the actor, the transaction that
+takes the refund permit, the provider transport and the receipt evidence are outside
+this contract.
+
+## Store orders: seller net after the processor cost — MKT-MERCH-SELLER-NET-AFTER-FEE-FUNCTION-001
+
+Contract [merch-seller-net-after-fee-function.json](merch-seller-net-after-fee-function.json), producer
+`scripts/verify-merch-seller-net-after-fee.py`. Both amounts range over the signed 64-bit integers; the expected difference is
+computed over the unbounded integers.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| net | the first listed case that applies; accepted payload = net - fee over the integers |
+| cost-never-above-what-is-owed | acceptance implies fee <= net |
+| net-is-never-negative | acceptance implies result >= 0 |
+
+Witnesses: cost deducted; whole amount as cost; cost above owed refused. Controls:
+cost above owed accepted; negative cost accepted. The order total, the commission,
+the ledger of processor costs and the settlement that uses the result are outside
+this contract.
+
+## Store discounts: an order keeps an amount to pay — MKT-MERCH-DISCOUNT-LEAVES-AMOUNT-FUNCTION-001
+
+Contract [merch-discount-leaves-amount-function.json](merch-discount-leaves-amount-function.json), producer
+`scripts/verify-merch-discount-leaves-amount.py`. The three amounts range over the signed 64-bit integers; the sum is compared over
+the unbounded integers, as the source computes it with toInteger.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| amount-to-pay | refusal iff d > 0 and s - d + h <= 0 over the integers |
+| discounted-order-has-an-amount-to-pay | acceptance with d > 0 implies s - d + h > 0 |
+| no-discount-is-not-refused | d <= 0 implies acceptance |
+
+Witnesses: discount below subtotal; shipping leaves an amount; whole purchase
+covered. Controls: free order accepted; sum wraps. The discount terms, the
+redemption record, tax and the payable total of the order are outside this contract.
+
+## Store orders: which unpaid order its holder may cancel — MKT-MERCH-UNPAID-ORDER-CANCELLABLE-FUNCTION-001
+
+Contract [merch-unpaid-order-cancellable-function.json](merch-unpaid-order-cancellable-function.json), producer
+`scripts/verify-merch-unpaid-order-cancellable.py`. The four states range over all texts and are compared as strings with the written
+literals.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| cancellable | the equivalence above |
+| paid-order-is-not-cancellable | isUnpaidOrderCancellable implies payment = "pending" |
+| only-before-fulfillment | isUnpaidOrderCancellable implies fulfillment = "pending" |
+
+Witnesses: holding order; awaiting payment order; processing checkout. Controls:
+paid order cancellable; processing checkout cancellable. The order token that
+authorizes the holder, the transaction that cancels and the release of the stock
+hold are outside this contract.
+
+## Rental deposits: independent reviewer — MKT-DEPOSIT-INDEPENDENT-REVIEWER-FUNCTION-001
+
+Contract [deposit-independent-reviewer-function.json](deposit-independent-reviewer-function.json), producer
+`scripts/verify-deposit-independent-reviewer.py`. Both identifiers range over the signed 64-bit integers.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| reviewer | refusal iff submitted = reviewed |
+| self-review-is-refused | acceptance implies submitted /= reviewed |
+
+Witnesses: another reviewer; same party. Controls: self review accepted; other
+reviewer refused. The authorization of the reviewer, the settlement row and the
+transaction that records the review are outside this contract.
+
+## Rental deposits: settlement amounts — MKT-DEPOSIT-SETTLEMENT-AMOUNTS-FUNCTION-001
+
+Contract [deposit-settlement-amounts-function.json](deposit-settlement-amounts-function.json), producer
+`scripts/verify-deposit-settlement-amounts.py`. The method ranges over its four constructors and the amounts over the signed 64-bit
+integers; the expected sum is computed over the unbounded integers.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| settlement | the first listed case that applies |
+| refund-and-deduction-are-the-deposit | acceptance implies refund + deduction = deposit over the integers |
+| never-outside-the-deposit | acceptance implies 0 <= refund <= deposit and 0 <= deduction <= deposit |
+| forfeiture-returns-nothing | accepted forfeiture implies refund = 0 and deduction = deposit |
+| refund-method-returns-money | accepted other method implies refund > 0 |
+
+Witnesses: partial deduction; forfeiture; refund above remainder. Controls: refund
+not matched; negative deduction. The collected deposit, the evidence of the
+settlement, its independent review and the money movement are outside this contract.
+
+## Payment retry: when a hosted session may be retried — PAY-HOSTED-SESSION-CAN-RETRY-FUNCTION-001
+
+Contract [hosted-session-can-retry-function.json](hosted-session-can-retry-function.json), producer
+`scripts/verify-hosted-session-can-retry.py`. The state ranges over all texts, compared as strings with the written literals, and
+the certainty over the five constructors of ProviderOutcomeCertainty; safeToFallback
+is read from the same module.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| retry | the equivalence above |
+| no-retry-while-the-outcome-is-ambiguous | hostedSessionCanRetry implies c /= ProviderAmbiguous |
+| no-retry-after-success | hostedSessionCanRetry implies c /= ProviderSucceeded |
+
+Witnesses: failed session not charged; ambiguous outcome; pending session. Controls:
+ambiguous retried; succeeded retried. How the certainty of an earlier attempt is
+established, the checkout lock and the creation of the fresh intent are outside this
+contract.
+
+## Store refunds: attaching a provider refund identifier — MKT-MERCH-REFUND-DECIDE-PROVIDER-REFERENCE-FUNCTION-001
+
+Contract [merch-refund-decide-provider-reference-function.json](merch-refund-decide-provider-reference-function.json), producer
+`scripts/verify-merch-refund-decide-provider-reference.py`. The actor ranges over the signed 64-bit integers and the facts over every value of
+RefundFacts: any status text, any requester, an absent or present approver, both
+rails, an absent execution or any of its four states, and an absent or present
+provider refund identifier. The field names are read as the selectors of the record
+declaration.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | decideProviderReference(actor, facts) is the result of the first listed case that applies |
+| recorded-identifier-is-not-replaced | acceptance implies no provider refund identifier is recorded |
+| never-by-the-requester | acceptance implies actor /= requester |
+| never-before-independent-approval | acceptance implies approver present and approver /= requester |
+| only-for-paypal | acceptance implies the PayPal rail |
+| only-while-the-outcome-is-open | acceptance implies status processing and execution executing or unknown |
+
+Witnesses: unknown outcome takes a reference; named refund refused; awaiting
+readback refused. Controls: identifier replaced; reference by requester. The stored
+refund the facts are read from, the administrator check on the actor, the
+transaction that takes the refund permit, the provider transport and the receipt
+evidence are outside this contract.
+
+## Payment state machine: which event is taken in which state — PAY-PAYMENT-EVENT-TABLE-FUNCTION-001
+
+Contract [payment-event-table-function.json](payment-event-table-function.json), producer
+`scripts/verify-payment-event-table.py`. The state ranges over the 13 constructors of PaymentState and the event over the 10
+constructors of PaymentEvent, both read from the source. The case expression of
+applyPaymentEvent is read alternative by alternative, the first that matches
+deciding as in Haskell: an alternative names one state and one event, or one event
+and a written list of states, and gives either the same lifecycle with only its
+state replaced or one of the four amount functions applied to the lifecycle and the
+amount of the event. Any other shape stops the suite, as does a table that does not
+end in the refusing fallback or that anything but transitionPayment calls.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| event-table | outcome(s, e) = the listed outcome, or a refusal for an unlisted pair |
+| final-states-take-no-event | s in {voided, cancelled, refunded, chargeback} implies refusal |
+| refund-only-of-captured-money | refund is called only for s in {captured, partially-refunded} |
+| capture-only-before-completion | capture is called only for the three early states, authorized and partially-captured |
+| void-only-of-an-authorization | voidAuthorization is called only for s in {authorized, partially-captured} |
+| authorization-only-before-money-moved | authorize is called only for the three early states |
+| amounts-change-only-in-the-amount-functions | an amount function is called iff an event that carries an amount is taken |
+| chargeback-only-after-a-dispute | chargeback is entered only from disputed |
+
+Witnesses: capture of an authorization; refund of a captured payment; refund of a
+voided payment refused; failed payment cancelled. Controls: refund of a voided
+payment; refunded payment disputed; capture after failure; chargeback without
+dispute. The amount functions themselves (proved by their own contracts), the guards
+of transitionPayment, the stored payment intent, its history rows and the
+verification of the provider event that leads to a call are outside this contract.
+
+## Access: operations, AI tooling, social sync and social inbox — AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001
+
+Contract [auth-composed-access-function.json](auth-composed-access-function.json), producer
+`scripts/verify-auth-composed-access.py`. The definitions of the four predicates and of the three they are built from
+(hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess)
+are read whole from the source as conjunctions and disjunctions of named tests; any
+other shape stops the suite. The party identifier ranges over the signed 64-bit
+integers; membership of each role in the list and of each module in the set are
+independent Booleans; whether the roles are unique and whether all are in the strict
+scope are Booleans the claims hold for either way.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| operations-access | hasOperationsAccess iff party > 0, roles unique, Ops or Admin module granted |
+| ai-tooling-access | hasAiToolingAccess iff party > 0, roles unique, Ops or Admin module granted |
+| social-sync-access | hasSocialSyncAccess iff party > 0, roles unique, Admin role, strict scope, Admin module granted |
+| social-inbox-access | hasSocialInboxAccess iff party > 0, roles unique, CRM module granted, one of the eight staff roles |
+| no-access-without-a-valid-party | any of the four implies party > 0 |
+| no-access-with-repeated-roles | any of the four implies the roles are unique |
+| inbox-needs-a-staff-role | hasSocialInboxAccess implies one of the eight staff roles |
+| inbox-needs-the-crm-module | hasSocialInboxAccess implies the CRM module |
+| sync-needs-the-admin-role-and-module | hasSocialSyncAccess implies the Admin role and the Admin module |
+
+Witnesses: operator; reception reads the inbox; crm module alone is refused;
+administrator syncs. Controls: inbox without the crm module; customer reads the
+inbox; sync without strict administrator; operations for crm. How a user and its
+modules are loaded, the role list type and rolesAreUnique (covered by AUTH-
+PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are outside
+this contract.
+
+## Payment providers: when an activation is ready — PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001
+
+Contract [provider-activation-ready-function.json](provider-activation-ready-function.json), producer
+`scripts/verify-provider-activation-ready.py`. The activation ranges over every value of its three Boolean gates. Its provider,
+merchant reference, environment and the lists of verified methods and capabilities
+are fields the function does not read; a body that read one of the lists would be
+refused.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| ready | activationReady(a) iff the three gates hold |
+| never-ready-with-the-feature-off | activationReady(a) implies feature enabled |
+| never-ready-without-validated-credentials | activationReady(a) implies credentials validated |
+| never-ready-without-an-approved-contract | activationReady(a) implies contract approved |
+
+Witnesses: all three gates; contract pending. Controls: contract not required;
+credentials not required. The environment match, the verified methods and
+capabilities, the stored activation rows and the routing that uses the verdict are
+outside this contract.
+
+## Tickets: price, fees, tax and organizer payable of an order — EVT-TICKET-PRICE-BREAKDOWN-FUNCTION-001
+
+Contract [ticket-price-breakdown-function.json](ticket-price-breakdown-function.json), producer
+`scripts/verify-ticket-price-breakdown.py`. The guards, the local definitions and the fields of the returned breakdown are read
+from the source by a reader that accepts only the shapes present: refusing guards
+with a written message, `any` of a local test or of a bound over a written list,
+local Integer definitions in any order, and a breakdown that gives every declared
+field once. roundBasisPoints is read from its own definition. All seven arguments
+range over their whole types; intermediate amounts are unbounded integers, as in the
+source, and each field is fromInteger of such an amount (or the discount as given);
+one claim per amount shows that it is not negative and another that it is not above
+the largest 64-bit value (each claim after the first is proven with the claims
+before it as lemmas, which is sound because those are proven here in the same
+order), so the stored value is the computed amount, and the other claims are stated
+on the computed amounts. The included tax divides by a computed amount, which the
+general translator does not read: the proof program reads that one expression and
+proves the divisor positive where the lazy evaluation first reads it.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| division-is-defined | past the guards that precede the first reading of the tax, the divisor 10000 + tax rate is positive |
+| never-priced-outside-the-limits | accepted implies unit > 0, 1 <= quantity <= 100, 0 <= discount <= unit * quantity, rates in 0..10000 |
+| face-value | gross = unit * quantity, discount as given, net = gross - discount |
+| platform-fee-is-both-fees | platform fee = buyer fee + organizer fee |
+| total-is-conserved | total = organizer payable + platform fee + tax |
+| tax-inclusive-total-is-the-advertised-price | tax included implies total = net + buyer fee |
+| tax-exclusive-total-adds-the-tax | tax added implies total = net + buyer fee + tax |
+| buyer-fee-is-the-rounded-rate | buyer fee is net * rate / 10000 rounded, half up |
+| organizer-fee-is-the-rounded-rate | organizer fee is net * rate / 10000 rounded, half up |
+| added-tax-is-the-rounded-rate | tax added implies tax is (net + buyer fee) * rate / 10000 rounded, half up |
+| included-tax-is-the-rounded-share | tax included implies tax is (net + buyer fee) * rate / (10000 + rate) rounded, half up |
+| face-value-is-not-negative | the face value is >= 0 |
+| discount-is-not-negative | the discount is >= 0 |
+| net-face-value-is-not-negative | the net face value is >= 0 |
+| buyer-fee-is-not-negative | the buyer fee is >= 0 |
+| organizer-fee-is-not-negative | the organizer fee is >= 0 |
+| tax-is-not-negative | the tax is >= 0 |
+| checkout-total-is-not-negative | the checkout total is >= 0 |
+| organizer-payable-is-not-negative | the organizer payable is >= 0 |
+| platform-fee-is-not-negative | the platform fee is >= 0 |
+| organizer-fee-within-the-net-face-value | organizer fee <= net face value |
+| organizer-fee-and-included-tax-within-the-net-face-value | organizer fee + included tax <= net face value |
+| face-value-fits-64-bits | the face value is at most 2^63 - 1 |
+| discount-fits-64-bits | the discount is at most 2^63 - 1 |
+| net-face-value-fits-64-bits | the net face value is at most 2^63 - 1 |
+| buyer-fee-fits-64-bits | the buyer fee is at most 2^63 - 1 |
+| organizer-fee-fits-64-bits | the organizer fee is at most 2^63 - 1 |
+| tax-fits-64-bits | the tax is at most 2^63 - 1 |
+| checkout-total-fits-64-bits | the checkout total is at most 2^63 - 1 |
+| organizer-payable-fits-64-bits | the organizer payable is at most 2^63 - 1 |
+| platform-fee-fits-64-bits | the platform fee is at most 2^63 - 1 |
+
+Witnesses: tax inside the price; tax added to the price; organizer fee and included
+tax above the net; hundred tickets fully discounted. Controls: face value above 64
+bits; rates not checked; thousand tickets. Which rates and tax mode an approved
+policy stores, the per-order limit of the policy, the ledger entries and the
+checkout that calls the function are outside this contract.
+
+## Store orders: total, commission and seller net — MKT-MERCH-ORDER-MONEY-FUNCTION-001
+
+Contract [merch-order-money-function.json](merch-order-money-function.json), producer
+`scripts/verify-merch-order-money.py`. The guards, the local definitions and the fields of the returned record are read
+from the source by a reader that accepts only the shapes present: refusing guards
+with a written message, local Integer definitions in any order, and a record that
+gives every declared field once, each an argument as given or fromInteger of a
+computed amount. All six arguments range over their whole types; computed amounts
+are unbounded integers, as in the source. One claim shows that every amount fits 64
+bits, so the stored value is the computed amount; the other claims are stated on the
+computed amounts.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-amount-fits-64-bits | each amount of the result is between -2^63 and 2^63 - 1 |
+| never-priced-outside-the-limits | accepted implies subtotal > 0, 0 <= discount <= subtotal, tax, shipping, processor fee >= 0, rate in 0..10000 |
+| inputs-are-kept | the six inputs are stored as given |
+| total-is-the-sum | total = subtotal - discount + tax + shipping |
+| total-is-positive | total > 0 |
+| commission-is-the-floor-of-the-rate | commission = floor((subtotal - discount) * rate / 10000) |
+| commission-within-the-discounted-products | 0 <= commission <= subtotal - discount |
+| total-is-conserved | total = seller net + commission + processor fee |
+| seller-net-is-not-negative | seller net >= 0 |
+
+Witnesses: order with commission and cost; commission rounded down; cost above what
+is left; full discount with shipping. Controls: commission on the whole total;
+processor fee not taken; negative seller net; discount above the subtotal; rate
+above the whole; total above 64 bits. The prices and quantities the subtotal comes
+from, the discount terms, the shipping rules, the processor cost recorded later
+(MKT-MERCH-FEE-001) and the rows the checkout stores are outside this contract.
+
+## Courses: price, tax, amount due now and balance — PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001
+
+Contract [course-price-breakdown-function.json](course-price-breakdown-function.json), producer
+`scripts/verify-course-price-breakdown.py`. The guards, the local definitions and the fields of the returned breakdown are read
+from the source by a reader that accepts only the shapes present. The amount due now
+is read from one exact expression: the total for a full-payment course, and for a
+deposit course the answer of applyDepositPolicy, imported from
+TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment,
+where a deposit is assumed to be at least 1 and below the total the function was
+given, as its own proven contract states; nothing is assumed when the total does not
+fit 64 bits. The other arguments range over their whole types and computed amounts
+are unbounded integers.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| every-amount-fits-64-bits | each amount of the breakdown is between -2^63 and 2^63 - 1 |
+| never-priced-outside-the-limits | accepted implies price > 0, tax rate in 0..10000, deposit rate in 1..9999 for a deposit course and 10000 for full payment |
+| total-is-price-plus-rounded-tax | subtotal = price, total = price + tax, tax = price * rate / 10000 rounded, half up |
+| due-now-plus-balance-is-the-total | due now + balance = total |
+| full-payment-charges-the-total | full payment implies due now = total and balance = 0 |
+| due-now-within-the-total | 1 <= due now <= total and balance >= 0 |
+| a-deposit-leaves-a-balance | deposit course and the policy gives a deposit imply balance >= 1 |
+
+Witnesses: full payment; deposit; deposit turned into full payment; full payment at
+a deposit rate. Controls: balance not reduced; tax not added; deposit of nothing;
+full payment at any rate; total above 64 bits. The deposit policy and its values
+(PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and
+rates, and the checkout that stores the breakdown are outside this contract.
+
+## Store orders: whether a payment rail may be used — MKT-MERCH-RAIL-DECISION-FUNCTION-001
+
+Contract [merch-rail-decision-function.json](merch-rail-decision-function.json), producer
+`scripts/verify-merch-rail-decision.py`. The rail ranges over its five values and the facts over every value of
+MerchRailFacts: any three status texts, any signed 64-bit count of switches and all
+values of the six Booleans. The record pattern of the definition names each field by
+its field name.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | merchRailDecision(rail, facts) is the answer of the first listed case that applies |
+| never-with-a-switch-off | Nothing implies exactly three switches on |
+| never-outside-the-pilot | Nothing implies the pilot is open |
+| never-for-a-failed-order | Nothing implies neither the checkout nor the payment failed |
+| only-an-order-awaiting-payment | Nothing implies checkout awaiting payment or processing, commercial status created, payment pending |
+| never-without-held-stock | Nothing implies the stock is held |
+| only-the-transfer-after-a-transfer-choice | Nothing and a transfer chosen imply the bank transfer rail |
+| never-beside-another-payment | Nothing implies no other rail in flight |
+| never-a-capture-after-its-window | Nothing on the PayPal capture implies the capture window is open |
+| never-a-new-payment-after-the-hold | Nothing on the bank transfer, the PayPal order or Datafast implies the hold has not ended |
+
+Witnesses: hosted payment allowed; transfer allowed after its choice; hosted refused
+after a transfer choice; two switches refuse paypal. Controls: pilot not checked;
+transfer choice ignored; released stock ignored. The query that reads the facts
+under the checkout lock, the switches and the pilot themselves, the payment runtime
+that acts on the answer and the expiry of orders are outside this contract.
+
+## Manual payments: what may be finalized — PAY-MANUAL-PAYMENT-APPROVAL-FUNCTION-001
+
+Contract [manual-payment-approval-function.json](manual-payment-approval-function.json), producer
+`scripts/verify-manual-payment-approval.py`. The payment ranges over every value of the fields the function reads: the nine
+providers, any evidence text, any binding type text and the signed 64-bit amounts.
+The record pattern names each readable field; the fields of types that are not read
+(references, environment, time) get no name, and a body that used one would be
+refused.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | validateApprovedManualPayment(p) is Right () or the refusal of the first failing condition |
+| never-without-staff-verification | acceptance implies evidence = "staff_verified_manual" |
+| never-for-an-online-provider | acceptance implies provider is the bank transfer, cash or the point of sale |
+| never-with-another-binding-type | acceptance implies binding type = "manual_evidence" |
+| never-a-non-positive-amount | acceptance implies amount > 0 |
+
+Witnesses: verified transfer accepted; verified cash accepted; paypal refused; zero
+amount refused. Controls: evidence not checked; zero amount accepted; any provider
+accepted. The stored evidence row and its independent review, the provider binding,
+the checkout totals and the transaction that records the payment are outside this
+contract.
+
+## PayPal webhook: when a capture matches its stored payment — PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001
+
+Contract [paypal-webhook-capture-binding-function.json](paypal-webhook-capture-binding-function.json), producer
+`scripts/verify-paypal-webhook-capture-binding.py`. Every text ranges over all texts and the expected amount over the signed 64-bit
+integers. The definition is a do block, which the translator does not read: the
+proof program reads it with a reader of its own that accepts only the shape present,
+one parsed amount followed by `unless (condition) $ Left "message"` statements, and
+stops on anything else. Each condition except the currency check is read by the
+translator.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | the result is Right () or the first refusal, by the parser and the five checks in order |
+| never-an-unparsed-amount | acceptance implies the amount parsed |
+| never-an-incomplete-capture | acceptance implies status = "COMPLETED" |
+| never-another-paypal-order | acceptance implies equal PayPal order identifiers |
+| never-another-merchant | acceptance implies merchant = configured merchant = stored merchant |
+| never-another-amount | acceptance implies parsed amount = expected amount |
+| never-without-the-currency-check | acceptance implies the currency check |
+
+Witnesses: matching capture accepted; other amount refused; pending capture refused.
+Controls: amount not compared; stored merchant not compared; status not checked. The
+authentication of the webhook, the lookup of the stored payment, the amount parser,
+the case conversion of the currency, and the recording of the payment or of a
+reconciliation case are outside this contract.
+
+## PayPal capture: when a capture read from PayPal matches its order — PAY-PAYPAL-CAPTURE-VALIDATION-FUNCTION-001
+
+Contract [paypal-capture-validation-function.json](paypal-capture-validation-function.json), producer
+`scripts/verify-paypal-capture-validation.py`. Every text ranges over all texts, every optional field is absent or any text, and
+the expected amount ranges over the machine integers. The definition is a do block,
+which the translator does not read: the proof program reads it with a reader of its
+own that accepts only the shape present, bindings `name <- maybe (Left "message")
+reader (field outcome)` followed by `unless (condition) (Left "message")`
+statements, and stops on anything else. Each condition except the currency check is
+read by the translator, with each bound name standing for the trimmed field.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | the result is Right () or the first refusal, by the eleven steps in order |
+| never-without-a-capture-identifier | acceptance implies a capture identifier of 1 to 128 characters after trimming |
+| never-an-unparsed-amount | acceptance implies an amount that the parser accepted |
+| never-another-amount | acceptance implies parsed amount = expected amount |
+| never-without-the-currency-check | acceptance implies a currency and the currency check |
+| never-another-order | acceptance implies trimmed custom_id = expected order |
+| never-another-merchant | acceptance implies trimmed payee merchant = trimmed expected merchant |
+
+Witnesses: matching capture accepted; other amount refused; missing capture
+identifier refused; other order refused. Controls: amount not compared; order not
+compared; merchant not compared. The call to PayPal, the reading of its answer into
+the record, the test of the capture status, the amount parser, the case conversion
+of the currencies, and the recording of the payment or of a reconciliation case are
+outside this contract.
+
+## Datafast payment: when a payment read from Datafast matches its order — PAY-DATAFAST-PAYMENT-VALIDATION-FUNCTION-001
+
+Contract [datafast-payment-validation-function.json](datafast-payment-validation-function.json), producer
+`scripts/verify-datafast-payment-validation.py`. Every text ranges over all texts, every optional field is absent or any text, and
+the expected amount ranges over the machine integers. The definition is a do block,
+which the translator does not read: the proof program reads it with a reader of its
+own that accepts only the shape present, bindings `name <- maybe (Left "message")
+reader (field status)` followed by `unless (condition) (Left "message")` statements,
+and stops on anything else. Each condition except the currency check is read by the
+translator, with each bound name standing for the trimmed field.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| decision | the result is Right () or the first refusal, by the nine steps in order |
+| never-an-unparsed-amount | acceptance implies an amount that the parser accepted |
+| never-another-amount | acceptance implies parsed amount = expected amount |
+| never-without-the-currency-check | acceptance implies a currency and the currency check |
+| never-another-order | acceptance implies trimmed merchant transaction identifier = expected order |
+| never-without-a-payment-identifier | acceptance implies a payment identifier of 1 to 256 characters after trimming |
+
+Witnesses: matching payment accepted; other amount refused; missing amount refused;
+other order refused. Controls: amount not compared; order not compared; payment
+identifier not checked. The call to Datafast, the reading of its answer into the
+record, the test of the result code, the amount parser, the case conversion of the
+currencies, and the recording of the payment or of a reconciliation case are outside
+this contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -15047,7 +15605,7 @@ there is no initialization or step, and the returned value is the only observati
 
 PROVEN is conditional on the same trusted base as the underlying obligations: the
 hand-written restricted source translator and its reviewed pins, Z3 (cross-checked
-by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2389 obligations of the newer suites have no independent certificate yet), Python, GHC and
+by CVC5 on every input, with Ethos-checked certificates for sixteen obligations of the first three suites; the 2530 obligations of the newer suites have no independent certificate yet), Python, GHC and
 PostgreSQL semantics for the recognized expressions. The translation itself has no
 machine-checked proof.
 
@@ -15072,7 +15630,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the 790 requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the 811 requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

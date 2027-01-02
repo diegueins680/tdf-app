@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/Merch.hs": "ddbb5df6aee5051a76db6e7af06aa22b3c15a21064d6069c20779f9feb7660b6"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "every-amount-fits-64-bits",
+      "claim": "Every amount of an accepted order fits the 64-bit field it is stored in, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "never-priced-outside-the-limits",
+      "claim": "No order money is given for a subtotal of zero or less, a discount outside zero to the subtotal, a negative tax, shipping or processor fee, or a rate outside 0 to 10000."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "inputs-are-kept",
+      "claim": "Subtotal, discount, tax, shipping, processor fee and rate are kept as given."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "total-is-the-sum",
+      "claim": "The total is the subtotal less the discount plus tax plus shipping."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "total-is-positive",
+      "claim": "The total of an accepted order is positive."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "commission-is-the-floor-of-the-rate",
+      "claim": "The commission is the rate of the discounted products, rounded down."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "commission-within-the-discounted-products",
+      "claim": "The commission is never negative nor above the discounted products."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "total-is-conserved",
+      "claim": "The total always equals seller net plus commission plus processor fee."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-ORDER-MONEY-FUNCTION-001",
+      "category": "source-derived-merchordermoney-SMT",
+      "implementation": "TDF.Commerce.Merch.calculateMerchMoney",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned record are read from the source by a reader that accepts only the shapes present: refusing guards with a written message, local Integer definitions in any order, and a record that gives every declared field once, each an argument as given or fromInteger of a computed amount. All six arguments range over their whole types; computed amounts are unbounded integers, as in the source. One claim shows that every amount fits 64 bits, so the stored value is the computed amount; the other claims are stated on the computed amounts.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the prices and quantities the subtotal comes from, the discount terms, the shipping rules, the processor cost recorded later (MKT-MERCH-FEE-001) and the rows the checkout stores are not covered.",
+      "id": "seller-net-is-not-negative",
+      "claim": "The seller net of an accepted order is never negative."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/Merch.hs",
+      "reviewedAgainst": "bdbebd76f",
+      "currentSha256": "ddbb5df6aee5051a76db6e7af06aa22b3c15a21064d6069c20779f9feb7660b6",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/CourseCheckout.hs": "89f7c69cf5cf176c890e0cd09f1a0e561ab0fe3e45e9f14fc738b9479a5df917"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "every-amount-fits-64-bits",
+      "claim": "Every amount of a priced course fits the 64-bit field it is stored in, so fromInteger stores it unchanged."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "never-priced-outside-the-limits",
+      "claim": "No course is priced with a price of zero or less, a tax rate outside 0 to 10000, or a deposit rate that does not fit its payment mode."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "total-is-price-plus-rounded-tax",
+      "claim": "The total is the price plus the tax, and the tax is its rate of the price rounded to the nearest unit."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "due-now-plus-balance-is-the-total",
+      "claim": "The amount due now plus the balance always equals the total."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "full-payment-charges-the-total",
+      "claim": "A full-payment course is charged its whole total now."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "due-now-within-the-total",
+      "claim": "The amount due now is at least 1 and never above the total, so the balance is never negative."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COURSE-PRICE-BREAKDOWN-FUNCTION-001",
+      "category": "source-derived-coursepricebreakdown-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.calculateCoursePriceWith",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The guards, the local definitions and the fields of the returned breakdown are read from the source by a reader that accepts only the shapes present. The amount due now is read from one exact expression: the total for a full-payment course, and for a deposit course the answer of applyDepositPolicy, imported from TDF.Commerce.DepositPolicy. That answer is an input: a deposit or full payment, where a deposit is assumed to be at least 1 and below the total the function was given, as its own proven contract states; nothing is assumed when the total does not fit 64 bits. The other arguments range over their whole types and computed amounts are unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Int has 64 bits, as on the supported platforms",
+        "applyDepositPolicy returns a deposit only for a positive total, and that deposit is at least 1 and below the total (PAY-DEPOSIT-POLICY-FUNCTION-001, proven on its own source)",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the deposit policy and its values (PAY-DEPOSIT-POLICY-FUNCTION-001), the approved course policy that supplies mode and rates, and the checkout that stores the breakdown are not covered.",
+      "id": "a-deposit-leaves-a-balance",
+      "claim": "When the policy gives a deposit, a balance of at least 1 is left to pay."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/CourseCheckout.hs",
+      "reviewedAgainst": "81a5a6e26",
+      "currentSha256": "89f7c69cf5cf176c890e0cd09f1a0e561ab0fe3e45e9f14fc738b9479a5df917",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

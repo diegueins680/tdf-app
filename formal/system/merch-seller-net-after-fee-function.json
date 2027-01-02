@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs": "92020bddb22b4214251dfd981cfb0bcd7b5cc4b80d2c6fb88178df8c5f47da8a"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-SELLER-NET-AFTER-FEE-FUNCTION-001",
+      "category": "source-derived-merchsellernetafterfee-SMT",
+      "implementation": "TDF.Commerce.MerchProcessorFee.sellerNetAfterFee",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Both amounts range over the signed 64-bit integers; the expected difference is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the order total, the commission, the ledger of processor costs and the settlement that uses the result are not covered.",
+      "id": "net",
+      "claim": "sellerNetAfterFee refuses a negative cost, a negative amount and a cost above the amount, and otherwise gives the exact difference."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-SELLER-NET-AFTER-FEE-FUNCTION-001",
+      "category": "source-derived-merchsellernetafterfee-SMT",
+      "implementation": "TDF.Commerce.MerchProcessorFee.sellerNetAfterFee",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Both amounts range over the signed 64-bit integers; the expected difference is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the order total, the commission, the ledger of processor costs and the settlement that uses the result are not covered.",
+      "id": "cost-never-above-what-is-owed",
+      "claim": "A cost above what the seller is owed is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-SELLER-NET-AFTER-FEE-FUNCTION-001",
+      "category": "source-derived-merchsellernetafterfee-SMT",
+      "implementation": "TDF.Commerce.MerchProcessorFee.sellerNetAfterFee",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Both amounts range over the signed 64-bit integers; the expected difference is computed over the unbounded integers.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the order total, the commission, the ledger of processor costs and the settlement that uses the result are not covered.",
+      "id": "net-is-never-negative",
+      "claim": "The seller net is never negative."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/MerchProcessorFee.hs",
+      "reviewedAgainst": "77a54d286",
+      "currentSha256": "92020bddb22b4214251dfd981cfb0bcd7b5cc4b80d2c6fb88178df8c5f47da8a",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

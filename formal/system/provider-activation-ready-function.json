@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs": "eafb32778abc9e483394275a25a7c042e69600acfb4532fed2722578ab870d11"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001",
+      "category": "source-derived-provideractivationready-SMT",
+      "implementation": "TDF.Commerce.ProviderCapabilities.activationReady",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The activation ranges over every value of its three Boolean gates. Its provider, merchant reference, environment and the lists of verified methods and capabilities are fields the function does not read; a body that read one of the lists would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the environment match, the verified methods and capabilities, the stored activation rows and the routing that uses the verdict are not covered.",
+      "id": "ready",
+      "claim": "activationReady holds exactly when the feature is enabled, the credentials are validated and the contract is approved."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001",
+      "category": "source-derived-provideractivationready-SMT",
+      "implementation": "TDF.Commerce.ProviderCapabilities.activationReady",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The activation ranges over every value of its three Boolean gates. Its provider, merchant reference, environment and the lists of verified methods and capabilities are fields the function does not read; a body that read one of the lists would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the environment match, the verified methods and capabilities, the stored activation rows and the routing that uses the verdict are not covered.",
+      "id": "never-ready-with-the-feature-off",
+      "claim": "An activation whose feature is off is never ready."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001",
+      "category": "source-derived-provideractivationready-SMT",
+      "implementation": "TDF.Commerce.ProviderCapabilities.activationReady",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The activation ranges over every value of its three Boolean gates. Its provider, merchant reference, environment and the lists of verified methods and capabilities are fields the function does not read; a body that read one of the lists would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the environment match, the verified methods and capabilities, the stored activation rows and the routing that uses the verdict are not covered.",
+      "id": "never-ready-without-validated-credentials",
+      "claim": "An activation without validated credentials is never ready."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PROVIDER-ACTIVATION-READY-FUNCTION-001",
+      "category": "source-derived-provideractivationready-SMT",
+      "implementation": "TDF.Commerce.ProviderCapabilities.activationReady",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The activation ranges over every value of its three Boolean gates. Its provider, merchant reference, environment and the lists of verified methods and capabilities are fields the function does not read; a body that read one of the lists would be refused.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the environment match, the verified methods and capabilities, the stored activation rows and the routing that uses the verdict are not covered.",
+      "id": "never-ready-without-an-approved-contract",
+      "claim": "An activation without an approved contract is never ready."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs",
+      "reviewedAgainst": "afd5e941b",
+      "currentSha256": "eafb32778abc9e483394275a25a7c042e69600acfb4532fed2722578ab870d11",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
