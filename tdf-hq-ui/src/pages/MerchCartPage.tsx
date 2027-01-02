@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Box, Button, Checkbox, CircularProgress, Divider, FormControl, FormControlLabel, InputLabel, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, CircularProgress, Divider, FormControl, FormControlLabel, FormHelperText, InputLabel, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Merch, createMerchIdempotencyKey, readStoredMerchCart, storeMerchOrder, type MerchCheckoutRequest } from '../api/merch';
 import { MerchReputation } from '../api/merchReputation';
+import { Taxonomy } from '../api/taxonomy';
 import { MerchReputationSummary } from '../components/merch/MerchReputationSummary';
 import { getAnalyticsClient } from '../analytics/posthog';
 import { formatMerchMoney, merchLanguage } from '../utils/merch';
@@ -21,6 +22,14 @@ function recipientTextError(raw: string, limit: number, required: boolean, en: b
   if (/\p{Cc}/u.test(text)) return en ? 'Remove line breaks and unsupported characters.' : 'Quita los saltos de línea y los caracteres no admitidos.';
   return null;
 }
+
+// The server delivers store orders within Ecuador only during the pilot; the
+// country list grows here when it accepts more.
+const DELIVERY_COUNTRY_CODES = ['EC'] as const;
+
+const countryFallbackName = (code: string, language: string) => {
+  try { return new Intl.DisplayNames([language], { type: 'region' }).of(code) ?? code; } catch { return code; }
+};
 
 interface CartLine {
   variantId: string;
@@ -51,6 +60,7 @@ export default function MerchCartPage() {
   const stored = useMemo(() => readStoredMerchCart(storeSlug), [storeSlug]);
   const [zoneId, setZoneId] = useState('');
   const { session } = useSession();
+  const [countryCode, setCountryCode] = useState<string>(DELIVERY_COUNTRY_CODES[0]);
   const [form, setForm] = useState(() => ({ ...sessionContactDefaults(session), phone: '', subdivision: '', city: '', addressLine1: '', addressLine2: '', postalCode: '', deliveryNote: '' }));
   type Field = keyof typeof form;
   const fields = useRef<Partial<Record<Field, HTMLInputElement>>>({});
@@ -87,6 +97,20 @@ export default function MerchCartPage() {
   const storefront = useQuery({ queryKey: ['merch-storefront', storeSlug], queryFn: () => Merch.storefront(storeSlug), enabled: Boolean(storeSlug && capabilities.data?.features.publicCatalog), retry: false });
   const storeReputation = useQuery({ queryKey: ['merch-store-reputation', storefront.data?.id], queryFn: () => MerchReputation.store(storefront.data!.id), enabled: Boolean(storefront.data?.id), retry: false });
   const cart = useQuery({ queryKey: ['merch-cart', stored?.id], queryFn: () => Merch.cart(stored!.id, stored!.token), enabled: Boolean(stored), retry: false });
+  // Same cache entry as the location filters (TAX-FILTER-001). Without the
+  // list the province stays a free-text field, so checkout never depends on it.
+  const locations = useQuery({ queryKey: ['taxonomy', 'filter-options'], queryFn: ({ signal }) => Taxonomy.filterOptions(signal), staleTime: 10 * 60_000, retry: false });
+  const countryOptions = DELIVERY_COUNTRY_CODES.map((code) => {
+    const known = (locations.data?.countries ?? []).find(country => country.code === code);
+    return { code, id: known?.id, label: known ? (en ? known.nameEn : known.nameEs) : countryFallbackName(code, language) };
+  });
+  const selectedCountry = countryOptions.find(country => country.code === countryCode) ?? countryOptions[0];
+  // The order keeps the province by its Spanish name, as the free-text field did.
+  const provinceOptions = (locations.data?.regions ?? [])
+    .filter(region => Boolean(selectedCountry?.id) && region.countryId === selectedCountry?.id)
+    .map(region => ({ value: region.nameEs, label: en ? region.nameEn : region.nameEs }))
+    .sort((a, b) => a.label.localeCompare(b.label, language));
+  const provinceValue = provinceOptions.some(option => option.value === form.subdivision) ? form.subdivision : '';
   const lines = (cart.data?.items ?? []) as unknown as CartLine[];
   const zones = storefront.data?.shippingZones ?? [];
   const selectedZone = zones.find((zone) => zone.id === zoneId) ?? zones[0];
@@ -137,7 +161,7 @@ export default function MerchCartPage() {
     checkoutMutation.mutate({
       recipient: {
         name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() || null,
-        countryCode: 'EC', subdivision: form.subdivision.trim() || null, city: form.city.trim(),
+        countryCode: selectedCountry?.code ?? DELIVERY_COUNTRY_CODES[0], subdivision: (provinceOptions.length > 0 ? provinceValue : form.subdivision.trim()) || null, city: form.city.trim(),
         addressLine1: form.addressLine1.trim(), addressLine2: form.addressLine2.trim() || null,
         postalCode: form.postalCode.trim() || null, deliveryNote: form.deliveryNote.trim() || null,
       },
@@ -169,7 +193,25 @@ export default function MerchCartPage() {
             <TextField required autoComplete="name" label={language === 'en' ? 'Full name' : 'Nombre completo'} {...fieldProps('name')} />
             <TextField required type="email" autoComplete="email" label="Email" {...fieldProps('email')} />
             <TextField type="tel" autoComplete="tel" label={language === 'en' ? 'Phone (optional)' : 'Teléfono (opcional)'} {...fieldProps('phone')} />
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><TextField required fullWidth autoComplete="address-level2" label={language === 'en' ? 'City' : 'Ciudad'} {...fieldProps('city')} /><TextField fullWidth autoComplete="address-level1" label={language === 'en' ? 'Province' : 'Provincia'} {...fieldProps('subdivision')} /></Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <FormControl fullWidth required disabled={checkoutMutation.isPending}>
+                <InputLabel id="delivery-country-label">{en ? 'Country' : 'País'}</InputLabel>
+                <Select labelId="delivery-country-label" label={en ? 'Country' : 'País'} value={selectedCountry?.code ?? ''} onChange={(event) => { setCountryCode(event.target.value); setForm(current => ({ ...current, subdivision: '' })); }}>
+                  {countryOptions.map(country => <MenuItem key={country.code} value={country.code}>{country.label}</MenuItem>)}
+                </Select>
+                <FormHelperText>{en ? 'For now, stores deliver within Ecuador only.' : 'Por ahora las tiendas entregan solo dentro de Ecuador.'}</FormHelperText>
+              </FormControl>
+              {provinceOptions.length > 0
+                ? <FormControl fullWidth disabled={checkoutMutation.isPending}>
+                  <InputLabel id="delivery-province-label">{en ? 'Province' : 'Provincia'}</InputLabel>
+                  <Select labelId="delivery-province-label" label={en ? 'Province' : 'Provincia'} value={provinceValue} onChange={(event) => { const value = event.target.value; setForm(current => ({ ...current, subdivision: value })); }}>
+                    <MenuItem value=""><em>{en ? 'Not selected' : 'Sin seleccionar'}</em></MenuItem>
+                    {provinceOptions.map(province => <MenuItem key={province.value} value={province.value}>{province.label}</MenuItem>)}
+                  </Select>
+                </FormControl>
+                : <TextField fullWidth autoComplete="address-level1" label={en ? 'Province' : 'Provincia'} {...fieldProps('subdivision')} />}
+            </Stack>
+            <TextField required autoComplete="address-level2" label={language === 'en' ? 'City' : 'Ciudad'} {...fieldProps('city')} />
             <TextField required autoComplete="address-line1" label={language === 'en' ? 'Address' : 'Dirección'} {...fieldProps('addressLine1')} />
             <TextField autoComplete="address-line2" label={language === 'en' ? 'Address details (optional)' : 'Referencia (opcional)'} {...fieldProps('addressLine2')} />
             <TextField multiline minRows={2} label={language === 'en' ? 'Delivery note (optional)' : 'Nota de entrega (opcional)'} {...fieldProps('deliveryNote')} />
