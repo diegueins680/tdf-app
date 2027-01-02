@@ -30,6 +30,8 @@ import {
   reportableLinkUrl,
   RetriableExternalProviderError,
   retryAfterDelayMs,
+  retryAfterOutlastsRun,
+  SPOTIFY_ALBUMS_PAGE_SIZE,
   spotifyTokenNeedsRenewal,
   spotifyTokenSource,
   retryDelayMs,
@@ -80,6 +82,16 @@ test('aplica jitter determinista y respeta Retry-After con un límite estricto',
     retryAfterDelayMs('Sat, 12 Sep 2026 10:00:12 GMT', Date.parse('Sat, 12 Sep 2026 10:00:00 GMT')),
     12000,
   );
+});
+
+test('a provider suspension is not retried and the Spotify album page stays within its limit', () => {
+  assert.equal(retryAfterOutlastsRun('85274'), true);
+  assert.equal(retryAfterOutlastsRun('12'), false);
+  assert.equal(retryAfterOutlastsRun(null), false);
+  assert.equal(retryAfterOutlastsRun('301', 0, 300_000), true);
+  assert.equal(retryAfterOutlastsRun('300', 0, 300_000), false);
+  assert.equal(retryAfterDelayMs('85274'), 30000);
+  assert.ok(SPOTIFY_ALBUMS_PAGE_SIZE <= 10);
 });
 
 test('reinicia el contador de errores al reanudar y conserva el historial', () => {
