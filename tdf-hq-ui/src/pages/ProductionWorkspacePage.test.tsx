@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { fireEvent, within, waitFor } from '@testing-library/react';
+import { fireEvent, render, within, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Action, Project } from '../api/productions';
 
@@ -28,6 +28,19 @@ const deferred = <T,>() => {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 };
+
+it('explains an empty guest board only in the project board view', async () => {
+  const guestProject: Project = { ...project, role: 'guest' };
+  list.mockResolvedValueOnce([guestProject]);
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
+  const ui = render(<QueryClientProvider client={client}><ProductionWorkspacePage /></QueryClientProvider>);
+  const hint = /Aún no hay tareas visibles para ti/;
+  expect(await ui.findByText(hint)).toBeTruthy();
+  expect(ui.queryByText('Nueva tarea de proyecto o de canciones')).toBeNull();
+  fireEvent.click(ui.getByRole('button', { name: 'Mis tareas' }));
+  expect(ui.queryByText(hint)).toBeNull();
+  expect(ui.getByText('No tienes acciones pendientes.')).toBeTruthy();
+});
 
 it('keeps the next invitation disabled until the confirmed write and its fresh projection finish', async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
