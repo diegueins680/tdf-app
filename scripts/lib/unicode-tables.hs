@@ -16,10 +16,12 @@ import System.Info (compilerVersion)
 ranges :: (Char -> Bool) -> [(Int, Int)]
 ranges p = go [minBound .. maxBound]
   where
-    go [] = []
     go cs = case dropWhile (not . p) cs of
       [] -> []
-      rest -> let (run, more) = span p rest in (ord (head run), ord (last run)) : go more
+      first : rest -> extend first first rest
+
+    extend first _ (c : cs) | p c = extend first c cs
+    extend first end more = (ord first, ord end) : go more
 
 showRanges :: [(Int, Int)] -> String
 showRanges rs = "[" ++ intercalate "," ["[" ++ show a ++ "," ++ show b ++ "]" | (a, b) <- rs] ++ "]"
