@@ -22125,6 +22125,34 @@ GENERIC_CASES = {
                                         '    Checkout.CheckoutProduction -> code `elem` ["000.100.110", "000.100.112"]\n'),
          'the whole test range': ('    Checkout.CheckoutSandbox -> code `elem` ["000.100.110", "000.100.112"]\n',
                                   '    Checkout.CheckoutSandbox -> "000.100." `T.isPrefixOf` code\n')}),
+    'paypalrefundquerybinding': (
+        {},
+        {'Prelude imported in part': ('import Control.Monad (unless)\n', 'import Control.Monad (unless)\nimport Prelude hiding ((&&))\n'),
+         'a negated test': ('    && validProviderIdentifier (rqbCaptureId binding)\n', '    && not (validProviderIdentifier (rqbCaptureId binding))\n'),
+         'a where clause': ('    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n',
+                            '    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n  where validProviderIdentifier _ = True\n'),
+         'an alternative': ('    && validProviderIdentifier (rqbMerchantId binding)\n', '    || validProviderIdentifier (rqbMerchantId binding)\n'),
+         'another currency': ('    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n',
+                              '    && rqbAmountMinor binding > 0 && rqbCurrency binding == "EUR") (Left invalidQuery)\n'),
+         'another refusal': ('    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n',
+                             '    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Right ())\n'),
+         'continuation after a blank line': ('    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n',
+                                             '    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n'
+                                             '\n'
+                                             '  where validProviderIdentifier _ = True\n'),
+         'currency not compared for equality': ('    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n',
+                                                '    && rqbAmountMinor binding > 0 && rqbCurrency binding /= "USD") (Left invalidQuery)\n'),
+         'local unless': ('\nvalidateRefundQueryBinding ::', '\nunless :: Bool -> a -> Either AdapterError ()\nunless _ _ = Right ()\n\nvalidateRefundQueryBinding ::'),
+         'local validProviderIdentifier': ('\nvalidateRefundQueryBinding ::',
+                                           '\nvalidProviderIdentifier :: Text -> Bool\nvalidProviderIdentifier _ = True\n\nvalidateRefundQueryBinding ::'),
+         'the adapter module not imported whole': ('import TDF.Commerce.ProviderAdapter\n\n', 'import TDF.Commerce.ProviderAdapter (AdapterError(..))\n\n'),
+         'the same identifier twice': ('    && validProviderIdentifier (rqbCaptureId binding)\n', '    && validProviderIdentifier (rqbRefundId binding)\n'),
+         'unless from another module': ('import Control.Monad (unless)\n', 'import TDF.Other (unless)\n'),
+         'validProviderIdentifier from another module': ('import TDF.Commerce.ProviderAdapter\n\n',
+                                                         'import TDF.Commerce.ProviderAdapter\nimport TDF.Other (validProviderIdentifier)\n\n'),
+         'when in place of unless': ('  unless (validProviderIdentifier (rqbRefundId binding)\n', '  when (validProviderIdentifier (rqbRefundId binding)\n'),
+         'zero amount accepted': ('    && rqbAmountMinor binding > 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n',
+                                  '    && rqbAmountMinor binding >= 0 && rqbCurrency binding == "USD") (Left invalidQuery)\n')}),
     # GENERIC-CASE-ROWS
 }
 
