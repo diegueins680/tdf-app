@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "decision",
+      "claim": "The function accepts exactly when the amount parses and the five checks hold, and otherwise refuses with the first that fails, in the stated order."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "never-an-unparsed-amount",
+      "claim": "A capture whose amount the parser refuses is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "never-an-incomplete-capture",
+      "claim": "A capture that is not completed is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "never-another-paypal-order",
+      "claim": "A capture of another PayPal order is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "never-another-merchant",
+      "claim": "A capture paid to another merchant is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "never-another-amount",
+      "claim": "A capture of another amount is never accepted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYPAL-WEBHOOK-CAPTURE-BINDING-FUNCTION-001",
+      "category": "source-derived-paypalwebhookcapturebinding-SMT",
+      "implementation": "TDF.Commerce.PaypalWebhook.validatePaypalWebhookCaptureBinding",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. Every text ranges over all texts and the expected amount over the signed 64-bit integers. The definition is a do block, which the translator does not read: the proof program reads it with a reader of its own that accepts only the shape present, one parsed amount followed by `unless (condition) $ Left \"message\"` statements, and stops on anything else. Each condition except the currency check is read by the translator.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the authentication of the webhook, the lookup of the stored payment, the amount parser, the case conversion of the currency, and the recording of the payment or of a reconciliation case are not covered.",
+      "id": "never-without-the-currency-check",
+      "claim": "A capture is never accepted unless the currency check holds."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
+      "reviewedAgainst": "bd8ee87f4",
+      "currentSha256": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

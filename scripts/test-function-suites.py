@@ -468,6 +468,132 @@ class FunctionContractLibraryTests(unittest.TestCase):
         laid_out = self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64\n  -> Int64')
         self.assertEqual(self.level(laid_out, True, 98, True), self.level(self.SOURCE, True, 98, True))
 
+    RECORD = ('{-# LANGUAGE OverloadedStrings #-}\nmodule Sample where\n\nimport Data.Int (Int64)\nimport Data.Text (Text)\n\n'
+              'data Rail = Card | Transfer\n  deriving (Eq, Show)\n\n'
+              'data Facts = Facts\n  { fStatus :: Text\n  , fOwner  :: !Int64\n  , fSecond :: Maybe Int64\n'
+              '  , fRail   :: Rail\n  } deriving (Eq, Show)\n\n'
+              'second :: Int64 -> Facts -> Bool\n'
+              'second actor facts =\n  actor /= fOwner facts && maybe False (\\other -> other /= fOwner facts) (fSecond facts)\n\n'
+              'allowed :: Int64 -> Facts -> Either Text Int64\n'
+              'allowed actor facts\n'
+              '  | fStatus facts == "done" = Left "Nothing is left"\n'
+              '  | not (second actor facts) = Left "A second person is needed"\n'
+              '  | fRail facts == Transfer = Right 0\n'
+              '  | otherwise = Right (fOwner facts)\n')
+
+    def test_a_record_input_is_its_fields_and_field_names_are_its_selectors(self):
+        import z3
+        module = fc.Module(self.RECORD)
+        module.use('second')
+        actor, facts = module.variable('actor', 'Int64'), module.variable('facts', 'Facts')
+        self.assertEqual(module.signature('allowed'), (['Int64', 'record Facts'], 'Either Int64'))
+        self.assertEqual(list(facts.term), ['fStatus', 'fOwner', 'fSecond', 'fRail'])
+        accepted, payload, status, _ = module.call('allowed', actor, facts).term
+        fields = facts.term
+        done = hs.identical(fields['fStatus'], hs.text_literal('done'))
+        present, other = fields['fSecond'].term
+
+        def decided(*given):
+            solver = z3.Solver()
+            solver.add(module.domain(), *given)
+            return str(solver.check())
+        # GHC gives these values for the written inputs; each is the only one the reading allows.
+        for given, wanted in (
+                ((done,), z3.And(z3.Not(accepted), status == -1)),
+                ((z3.Not(done), actor.term == 1, fields['fOwner'].term == 1), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, z3.Not(present)), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, present, other == 1), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, present, other == 3,
+                  fields['fRail'].term == module.constructor('Transfer')), z3.And(accepted, payload == 0)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 1, present, other == 3,
+                  fields['fRail'].term == module.constructor('Card')), z3.And(accepted, payload == 1))):
+            with self.subTest(given=str(given)):
+                self.assertEqual(decided(*given, wanted), 'sat')
+                self.assertEqual(decided(*given, z3.Not(wanted)), 'unsat')
+        # The owner ranges over the whole 64-bit type and the rail over its two constructors.
+        self.assertEqual(decided(z3.Or(fields['fOwner'].term > 2**63 - 1, fields['fRail'].term > 1)), 'unsat')
+        for name, changed in {
+            'second constructor': self.RECORD.replace('  } deriving (Eq, Show)', '  } | NoFacts deriving (Eq, Show)'),
+            'constructor of another name': self.RECORD.replace('data Facts = Facts\n', 'data Facts = Known\n'),
+            'newtype': self.RECORD.replace('data Facts = Facts\n', 'newtype Facts = Facts\n'),
+            'type parameter': self.RECORD.replace('data Facts = Facts\n', 'data Facts a = Facts\n'),
+            'positional fields': self.RECORD.replace(
+                '  { fStatus :: Text\n  , fOwner  :: !Int64\n  , fSecond :: Maybe Int64\n  , fRail   :: Rail\n  }', '  Text Int64 (Maybe Int64) Rail\n '),
+            'field of an unread type': self.RECORD.replace('fOwner  :: !Int64', 'fOwner  :: Double'),
+            'field that is a list': self.RECORD.replace('fOwner  :: !Int64', 'fOwner  :: [Int64]'),
+            'field that is a function': self.RECORD.replace('fOwner  :: !Int64', 'fOwner  :: Int64 -> Int64'),
+            'field that is a record': self.RECORD.replace('fRail   :: Rail', 'fRail   :: Facts'),
+            'field name defined again': self.RECORD + '\nfOwner :: Int64\nfOwner = 1\n',
+            'field name in two records': self.RECORD + '\ndata Other = Other\n  { fOwner :: Int64\n  } deriving (Eq)\n',
+            'field named like a function of the translator': self.RECORD.replace('fOwner', 'max'),
+            'duplicate record fields': self.RECORD.replace('OverloadedStrings', 'OverloadedStrings, DuplicateRecordFields'),
+            'record dot syntax': self.RECORD.replace('OverloadedStrings', 'OverloadedStrings, OverloadedRecordDot'),
+            'no field selectors': self.RECORD.replace('OverloadedStrings', 'OverloadedStrings, NoFieldSelectors'),
+            'records compared': self.RECORD.replace('fRail facts == Transfer', 'facts == facts'),
+            'selector of a number': self.RECORD.replace('fRail facts == Transfer', 'fOwner actor == 0'),
+            'record as a result': self.RECORD.replace('second :: Int64 -> Facts -> Bool', 'second :: Int64 -> Facts -> Facts'),
+            'record update': self.RECORD.replace('Right (fOwner facts)', 'Right (fOwner facts { fOwner = 0 })'),
+            'record pattern': self.RECORD.replace('second actor facts =', 'second actor facts@(Facts _ _ _ _) ='),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                changed_module = fc.Module(changed)
+                changed_module.use('second')
+                changed_module.call('allowed', changed_module.variable('actor', 'Int64'),
+                                    changed_module.variable('facts', 'Facts'))
+        # A field of a type no input can have stays unread: the record is read as long as the body leaves it alone.
+        unread = self.RECORD.replace('  , fRail   :: Rail\n', '  , fRail   :: Rail\n  , fNotes  :: [(Text, Maybe Int64)]\n')
+        module = fc.Module(unread)
+        module.use('second')
+        facts = module.variable('facts', 'Facts')
+        self.assertEqual(list(facts.term), ['fStatus', 'fOwner', 'fSecond', 'fRail'])
+        self.assertEqual(module.call('allowed', module.variable('actor', 'Int64'), facts).kind, 'Either Int64')
+        with self.assertRaises(hs.Unsupported):
+            facts.term['fNotes']
+        with self.assertRaises(hs.Unsupported):
+            reading = fc.Module(unread.replace('fStatus facts == "done"', 'null (fNotes facts)'))
+            reading.use('second')
+            reading.call('allowed', reading.variable('actor', 'Int64'), reading.variable('facts', 'Facts'))
+        # `Facts{..}` names every readable field; GHC gives these values for the written inputs.
+        wild = self.RECORD.replace('{-# LANGUAGE OverloadedStrings #-}', '{-# LANGUAGE OverloadedStrings #-}\n{-# LANGUAGE RecordWildCards #-}')
+        self.assertEqual(self.RECORD.count('allowed actor facts\n'), 1)
+        wild = wild[:wild.index('allowed actor facts\n')] + (
+            'allowed actor Facts{..}\n'
+            '  | fStatus == "done" = Left "Nothing is left"\n'
+            '  | actor == fOwner = Left "A second person is needed"\n'
+            '  | fRail == Transfer = Right 0\n'
+            '  | otherwise = Right fOwner\n')
+        module = fc.Module(wild)
+        actor, facts = module.variable('actor', 'Int64'), module.variable('facts', 'Facts')
+        accepted, payload, status, _ = module.call('allowed', actor, facts).term
+        fields = facts.term
+        done = hs.identical(fields['fStatus'], hs.text_literal('done'))
+        for given, wanted in (
+                ((done,), z3.And(z3.Not(accepted), status == -1)),
+                ((z3.Not(done), actor.term == 4, fields['fOwner'].term == 4), z3.Not(accepted)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 4,
+                  fields['fRail'].term == module.constructor('Transfer')), z3.And(accepted, payload == 0)),
+                ((z3.Not(done), actor.term == 2, fields['fOwner'].term == 4,
+                  fields['fRail'].term == module.constructor('Card')), z3.And(accepted, payload == 4))):
+            with self.subTest(wildcard=str(given)):
+                self.assertEqual(decided(*given, wanted), 'sat')
+                self.assertEqual(decided(*given, z3.Not(wanted)), 'unsat')
+        for name, changed in {
+            'wildcard against a number': wild.replace('allowed actor Facts{..}', 'allowed Facts{..} facts'),
+            'wildcard of another record': wild.replace('allowed actor Facts{..}', 'allowed actor Rail{..}'),
+            'wildcard with a field list': wild.replace('allowed actor Facts{..}', 'allowed actor Facts{fOwner, ..}'),
+            'wildcard that repeats a parameter': wild.replace('allowed actor Facts{..}', 'allowed fOwner Facts{..}'),
+            'field of an unread type named by a wildcard': wild.replace(
+                '  , fRail   :: Rail\n', '  , fRail   :: Rail\n  , fNotes  :: [(Text, Maybe Int64)]\n').replace(
+                'fStatus == "done"', 'null fNotes'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                changed_module = fc.Module(changed)
+                changed_module.call('allowed', changed_module.variable('actor', 'Int64'),
+                                    changed_module.variable('facts', 'Facts'))
+        for written in ('Maybe Facts', 'Either Text Facts', 'Set Facts'):
+            with self.subTest(type=written), self.assertRaises(hs.Unsupported):
+                fc.Module(self.RECORD).kind(written)
+
     def test_module_context_is_refused_when_it_could_change_meanings(self):
         for name, changed in {
             'redefined max': self.SOURCE + '\nmax :: Int64 -> Int64 -> Int64\nmax a _ = a\n',
@@ -614,7 +740,21 @@ class ExtendedShapeTests(unittest.TestCase):
               'named raw\n'
               '  | raw == "open" = Just Open\n'
               '  | raw `elem` ["closed", "done"] = Just Closed\n'
-              '  | otherwise = Nothing\n')
+              '  | otherwise = Nothing\n\n'
+              'verdict :: Bool -> Bool -> State -> Maybe Text\n'
+              'verdict admin late state\n'
+              '  | not admin = Just $ case state of\n'
+              '      Draft -> "drafts are for administrators"\n'
+              '      Open -> "open items are for administrators"\n'
+              '      Closed -> "it is closed"\n'
+              '  | state == Draft && late =\n'
+              '      Just "a draft cannot be late"\n'
+              '  | otherwise = case state of\n'
+              '      Draft -> Nothing\n'
+              '      Open\n'
+              '        | late -> Just "too late"\n'
+              '        | otherwise -> Nothing\n'
+              '      _ -> Just "closed"\n')
     STATES, EVENTS = ('Draft', 'Open', 'Closed'), ('Send', 'Close', 'Reopen')
 
     def value(self, source, name, written, given, uses=()):
@@ -670,6 +810,16 @@ class ExtendedShapeTests(unittest.TestCase):
                             self.value(self.SOURCE, 'mayMove', ['Bool', 'State', 'State'], [admin, state, target],
                                        uses=['allowed']),
                             state != target and expected and (admin or target != 'Closed'))
+        # Guards written one per line, some ending in a case: the values GHC gives.
+        refusal = {'Draft': 'drafts are for administrators', 'Open': 'open items are for administrators', 'Closed': 'it is closed'}
+        for state in self.STATES:
+            for late in (False, True):
+                with self.subTest(state=state, late=late):
+                    self.assertEqual(self.value(self.SOURCE, 'verdict', ['Bool', 'Bool', 'State'], [False, late, state]),
+                                     refusal[state])
+                    self.assertEqual(self.value(self.SOURCE, 'verdict', ['Bool', 'Bool', 'State'], [True, late, state]),
+                                     {('Draft', False): None, ('Draft', True): 'a draft cannot be late', ('Open', False): None,
+                                      ('Open', True): 'too late', ('Closed', False): 'closed', ('Closed', True): 'closed'}[state, late])
         for budget, expected in ((None, None), (0, 0), (7, 7), (-1, None)):
             self.assertEqual(self.value(self.SOURCE, 'kept', ['Maybe Int'], [budget]), expected)
         for raw, expected in (('draft', 'Draft'), ('open', 'Open'), ('closed', 'Closed'), ('done', 'Closed'),
@@ -692,6 +842,18 @@ class ExtendedShapeTests(unittest.TestCase):
                                                    'allowed from to && (case (admin, to) of')),
             'case under a guard': ('kept', ['Maybe Int'], [], ('kept budget =\n  case budget of',
                                                                'kept budget\n  | True = case budget of')),
+            'guarded case that misses a state': ('verdict', ['Bool', 'Bool', 'State'], [], ('      Closed -> "it is closed"\n', '')),
+            'guarded case that is not the whole result': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                                          ('  | otherwise = case state of', '  | otherwise = id $ case state of')),
+            'guarded case of another type': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                             ('  | not admin = Just $ case state of', '  | not admin = case state of')),
+            'case in a guard condition': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                          ('  | state == Draft && late =\n      Just "a draft cannot be late"\n',
+                                           '  | case state of\n      Draft -> late\n      _ -> False\n    = Just "a draft cannot be late"\n')),
+            'guard line that steps back': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                           ('  | otherwise = case state of', ' | otherwise = case state of')),
+            'guards after a case without otherwise': ('verdict', ['Bool', 'Bool', 'State'], [],
+                                                      ('  | otherwise = case state of', '  | admin = case state of')),
             'tuple pattern of the wrong size': ('step', ['State', 'Event'], [], ('(Closed, _) -> Nothing',
                                                                                  '(Closed, _, _) -> Nothing')),
             'variable for a whole tuple': ('step', ['State', 'Event'], [], ('Just Closed\n  _ -> Nothing', 'Just Closed\n  other -> Nothing')),
@@ -21644,6 +21806,266 @@ GENERIC_CASES = {
                                       '    Right Nothing ->\n'
                                       '      Left err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido")) }\n'
                                       '    Left serverErr -> Left serverErr')}),
+    'merchrefundindependent': (
+        {'unapproved refund counts': ('maybe False (\\approver', 'maybe True (\\approver', 'needs-approval-by-another-person')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'merchrefunddecideexecution': (
+        {'failed refund executed': ('["requested", "cancelled", "failed"]', '["requested", "cancelled"]', 'decision')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'guards without otherwise': ('  | otherwise = Left "This refund cannot be executed in its current state"\n', ''),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'merchrefunddecidemanualreceipt': (
+        {'awaiting readback takes a receipt': ('[Just Executing, Just OutcomeUnknown] = Right ()',
+                                               '[Just Executing, Just OutcomeUnknown, Just AwaitingReadback] = Right ()',
+                                               'decision')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'guards without otherwise': ('  | otherwise = Left "This refund is not waiting for a receipt"\n', ''),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'merchsellernetafterfee': (
+        {'cost added': ('Right (netBeforeFee - fee)', 'Right (netBeforeFee + fee)', 'net')},
+        {'guards without otherwise': ('  | otherwise = Right (netBeforeFee - fee)\n', '')}),
+    'merchdiscountleavesamount': (
+        {'shipping ignored': ('toInteger subtotal - toInteger discount + toInteger shipping <= 0', 'toInteger subtotal - toInteger discount <= 0', 'amount-to-pay')},
+        {'guards without otherwise': ('an order needs an amount to pay"\n  | otherwise = Right ()\n', 'an order needs an amount to pay"\n')}),
+    'merchunpaidordercancellable': (
+        {'fulfillment ignored': ('    && fulfillment == "pending"\n', '', 'only-before-fulfillment')},
+        {'computed state': ('commercial == "created"', 'T.toLower commercial == "created"')}),
+    'depositindependentreviewer': (
+        {'compared with a constant': ('submittedBy == reviewedBy = Left', 'submittedBy == 0 = Left', 'reviewer')},
+        {'guards without otherwise': ('an independent reviewer"\n  | otherwise = Right ()', 'an independent reviewer"')}),
+    'depositsettlementamounts': (
+        {'forfeiture with a refund': ('method == DepositForfeiture && refundAmount /= 0',
+                                      'method == DepositForfeiture && refundAmount < 0',
+                                      'forfeiture-returns-nothing')},
+        {'guards without otherwise': ('a positive refund amount"\n  | otherwise = Right ()', 'a positive refund amount"')}),
+    'hostedsessioncanretry': (
+        {'pending session retried': ('state `elem` ["failed", "confirmed_no_charge"]', 'state `elem` ["failed", "confirmed_no_charge", "pending"]', 'retry')},
+        {'missing case': ('  ProviderSucceeded -> False\n', '')}),
+    'merchrefunddecideproviderreference': (
+        {'manual refund takes a reference': ('rfRail facts /= RailPayPal = Left "Only', 'rfRail facts == RailPayPal = Left "Only', 'only-for-paypal')},
+        {'field of an unread type': ('  , rfRequestedBy      :: Int64\n', '  , rfRequestedBy      :: Double\n'),
+         'guards without otherwise': ('names its provider refund"\n  | otherwise = Right ()', 'names its provider refund"'),
+         'second constructor': ('  , rfProviderRefundId :: Maybe Text\n  } deriving (Eq, Show)',
+                                '  , rfProviderRefundId :: Maybe Text\n  } | NoFacts deriving (Eq, Show)')}),
+    'paymenteventtable': (
+        {'failure after authorization': ('| state `elem` [PaymentRequiresMethod, PaymentRequiresCustomerAction, PaymentProcessing] ->',
+                                         '| state `elem` [PaymentRequiresMethod, PaymentRequiresCustomerAction, PaymentProcessing, PaymentAuthorized] ->',
+                                         'event-table'),
+         'void of a captured payment': ('  (PaymentPartiallyCaptured, PaymentVoidVerified amount) ->',
+                                        '  (PaymentCaptured, PaymentVoidVerified amount) ->',
+                                        'void-only-of-an-authorization')},
+        {'amount handed to another function': ('  (PaymentCaptured, PaymentRefundVerified amount) -> refund lifecycle amount',
+                                               '  (PaymentCaptured, PaymentRefundVerified amount) -> settle lifecycle amount'),
+         'amount replaced': ('  (PaymentCaptured, PaymentRefundVerified amount) -> refund lifecycle amount',
+                             '  (PaymentCaptured, PaymentRefundVerified amount) -> refund lifecycle (amount + 1)'),
+         'event with two fields': ('  | PaymentRefundVerified Int64\n', '  | PaymentRefundVerified Int64 Int64\n'),
+         'fallback that accepts': ('invalidPaymentTransition lifecycle event =\n  Left\n', 'invalidPaymentTransition lifecycle event =\n  Right lifecycle <* Left\n'),
+         'fallback that accepts after its refusal': ('        <> T.pack (show event)\n    )\n\nverifyPaymentBinding ::',
+                                                     '        <> T.pack (show event)\n    )\n    `seq` Right lifecycle\n\nverifyPaymentBinding ::'),
+         'state change that also sets an amount': ('    Right lifecycle { paymentState = PaymentChargeback }',
+                                                   '    Right lifecycle { paymentState = PaymentChargeback, paymentRefundedMinor = 0 }'),
+         'table called from elsewhere': ('eventName :: CheckoutEvent -> Text',
+                                         'again :: PaymentLifecycle -> PaymentEvent -> Either Text PaymentLifecycle\n'
+                                         'again = applyPaymentEvent\n'
+                                         '\n'
+                                         'eventName :: CheckoutEvent -> Text'),
+         'table continued after a blank line': ('  _ -> invalidPaymentTransition lifecycle event\n',
+                                                '  _ -> invalidPaymentTransition lifecycle event\n\n    `seq` Right lifecycle\n'),
+         'table without its fallback': ('  _ -> invalidPaymentTransition lifecycle event\n', '')}),
+    'authcomposedaccess': (
+        {'module access without coherent grants': ('  hasCoherentRoleGrants user && moduleTag `Set.member` auModules',
+                                                   '  moduleTag `Set.member` auModules',
+                                                   'no-access-with-repeated-roles')},
+        {'ai tooling defined apart': ('hasAiToolingAccess = hasOperationsAccess', 'hasAiToolingAccess user = hasOperationsAccess user || True'),
+         'an alternative before the role test': ('    && hasModuleAccess ModuleCRM user\n    && any (`elem` auRoles)',
+                                                 '    && hasModuleAccess ModuleCRM user || hasModuleAccess ModuleCRM user\n    && any (`elem` auRoles)'),
+         'another module named Set': ('import qualified Data.Set                   as Set\n', 'import qualified TDF.Other                  as Set\n'),
+         'continuation after a blank line': ('  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user\n',
+                                             '  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user\n\n  || True\n'),
+         'every listed role required': ('    && any (`elem` auRoles)', '    && all (`elem` auRoles)'),
+         'fromSqlKey from another module': ('import           Database.Persist.Sql       (Single (..), SqlPersistT, fromSqlKey, rawSql, rawExecute, runSqlPool)\n',
+                                            'import           Database.Persist.Sql       (Single (..), SqlPersistT, rawSql, rawExecute, runSqlPool)\n'
+                                            'import           TDF.Other                  (fromSqlKey)\n'),
+         'identity test changed': ('  fromSqlKey auPartyId > 0', '  fromSqlKey auPartyId >= 0'),
+         'local any': ('\nhasSocialInboxAccess :: AuthedUser -> Bool',
+                       '\nany :: (a -> Bool) -> [a] -> Bool\nany _ _ = True\n\nhasSocialInboxAccess :: AuthedUser -> Bool'),
+         'local fromSqlKey': ('import           Database.Persist.Sql       (Single (..), SqlPersistT, fromSqlKey, rawSql, rawExecute, runSqlPool)\n',
+                              'import           Database.Persist.Sql       (Single (..), SqlPersistT, rawSql, rawExecute, runSqlPool)\n'
+                              'fromSqlKey :: a -> Int64\n'
+                              'fromSqlKey _ = 1\n'),
+         'negated test': ('  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user',
+                          '  not (hasModuleAccess ModuleOps user) || hasModuleAccess ModuleAdmin user')}),
+    'provideractivationready': (
+        {'feature gate replaced': ('  paFeatureEnabled activation\n', '  paContractApproved activation\n', 'never-ready-with-the-feature-off')},
+        {'reads a list field': ('  paFeatureEnabled activation\n', '  null (paVerifiedMethods activation)\n'),
+         'second constructor': ('  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } deriving (Eq, Show)',
+                                '  , paVerifiedMethodCapabilities :: [(PaymentMethod, PaymentCapability)]\n  } | NoActivation deriving (Eq, Show)')}),
+    'ticketpricebreakdown': (
+        {'buyer fee left out of the platform fee': ('    platformFee = buyerFee + organizerFee', '    platformFee = organizerFee', 'platform-fee-is-both-fees'),
+         'discount above the face value': ('  | toInteger discount > gross = Left "Ticket discount exceeds face value"\n', '', 'never-priced-outside-the-limits'),
+         'fees rounded down': ('(amount * toInteger basisPoints + 5000) `div` 10000', '(amount * toInteger basisPoints) `div` 10000', 'buyer-fee-is-the-rounded-rate'),
+         'included tax as a plain rate': ('    divisor = 10000 + toInteger taxBps', '    divisor = 10000 + toInteger buyerFeeBps', 'included-tax-is-the-rounded-share'),
+         'included tax charged on top': ('    checkoutTotal = netFace + buyerFee + tax - includedTax',
+                                         '    checkoutTotal = netFace + buyerFee + tax',
+                                         'total-is-conserved'),
+         'included tax not taken from the organizer': ('fromInteger (netFace - organizerFee - includedTax)',
+                                                       'fromInteger (netFace - organizerFee)',
+                                                       'total-is-conserved'),
+         'tax modes swapped in the total': ('    includedTax = if taxIncluded then tax else 0',
+                                            '    includedTax = if taxIncluded then 0 else tax',
+                                            'tax-inclusive-total-is-the-advertised-price'),
+         'tax on the net alone': ('      else roundBasisPoints (netFace + buyerFee) taxBps',
+                                  '      else roundBasisPoints netFace taxBps',
+                                  'added-tax-is-the-rounded-rate')},
+        {'a field under another name': ('tpbCheckoutTotalMinor', 'tpbPaidTotalMinor'),
+         'any of the module': ('\ncalculateTicketPriceWithTaxMode\n  ::',
+                               '\nany :: (a -> Bool) -> [a] -> Bool\nany _ _ = False\n\ncalculateTicketPriceWithTaxMode\n  ::'),
+         'field given twice': ('      , tpbPlatformFeeMinor = fromInteger platformFee\n',
+                               '      , tpbPlatformFeeMinor = fromInteger platformFee\n      , tpbTaxMinor = 0\n'),
+         'guard that prices early': ('  | discount < 0 = Left "Ticket discount must not be negative"',
+                                     '  | discount < 0 = calculateTicketPrice unitPrice quantity 0 0 0 0'),
+         'local any': ('    invalidBasisPoints value = value < 0 || value > 10000',
+                       '    invalidBasisPoints value = value < 0 || value > 10000\n    any predicate = const False'),
+         'local definition with two parameters': ('    invalidBasisPoints value = value < 0 || value > 10000',
+                                                  '    invalidBasisPoints value limit = value < 0 || value > limit'),
+         'local definitions that name each other': ('    divisor = 10000 + toInteger taxBps', '    divisor = 10000 + tax'),
+         'other test over the list': ('  | any (> maxInt64) [buyerFee', '  | any (>= maxInt64) [buyerFee'),
+         'parameter named any': ('    invalidBasisPoints value = value < 0 || value > 10000', '    invalidBasisPoints any = any < 0 || any > 10000')}),
+    'merchordermoney': (
+        {'shipping left out of the total': ('    total = commissionBase + toInteger tax + toInteger shipping',
+                                            '    total = commissionBase + toInteger tax',
+                                            'total-is-the-sum'),
+         'tax stored as shipping': ('      , merchTaxMinor = tax\n', '      , merchTaxMinor = shipping\n', 'inputs-are-kept')},
+        {'a field under another name': ('merchSellerNetMinor', 'merchSellerGrossMinor'),
+         'field given twice': ('      , merchTotalMinor = fromInteger total\n', '      , merchTotalMinor = fromInteger total\n      , merchTaxMinor = 0\n'),
+         'guard that accepts early': ('  | tax < 0 = Left "Tax cannot be negative"',
+                                      '  | tax < 0 = calculateMerchMoney subtotal discount 0 shipping processorFee commissionBps'),
+         'local any': ('    commissionBase = toInteger subtotal - toInteger discount',
+                       '    commissionBase = toInteger subtotal - toInteger discount\n    any predicate = const False'),
+         'local definition with a parameter pair': ('    commissionBase = toInteger subtotal - toInteger discount',
+                                                    '    commissionBase extra more = toInteger subtotal - toInteger discount'),
+         'local definitions that name each other': ('    commissionBase = toInteger subtotal - toInteger discount',
+                                                    '    commissionBase = toInteger subtotal - sellerNet')}),
+    'coursepricebreakdown': (
+        {'tax rate above the whole': ('  | taxBps < 0 || taxBps > 10000 =', '  | taxBps < 0 || taxBps > 20000 =', 'never-priced-outside-the-limits'),
+         'total stored as due now': ('      , cpbDueNowMinor = fromInteger dueNow\n',
+                                     '      , cpbDueNowMinor = fromInteger total\n',
+                                     'due-now-plus-balance-is-the-total')},
+        {'a field under another name': ('cpbDueNowMinor', 'cpbLaterMinor'),
+         'deposit taken as computed': ('          DepositOf raised -> toInteger raised', '          DepositOf raised -> toInteger raised + 1'),
+         'field given twice': ('      , cpbBalanceMinor = fromInteger (total - dueNow)\n',
+                               '      , cpbBalanceMinor = fromInteger (total - dueNow)\n      , cpbTaxMinor = 0\n'),
+         'guard that accepts early': ('  | priceMinor <= 0 = Left "Course price must be greater than zero"',
+                                      '  | priceMinor <= 0 = calculateCoursePrice 1 taxBps paymentMode depositBps'),
+         'local any': ('    total = subtotal + tax\n', '    total = subtotal + tax\n    any predicate = const False\n'),
+         'policy answer read differently': ('          FullPaymentNow -> total', '          FullPaymentNow -> 0')}),
+    'merchraildecision': (
+        {'failed payment reported as closed': (' || mrfPaymentStatus == "failed" =', ' =', 'decision'),
+         'four switches accepted': ('mrfSwitchesOn /= 3', 'mrfSwitchesOn < 3', 'never-with-a-switch-off'),
+         'hosted payment beside another': ('  | rail == MerchRailHosted && mrfOtherRailInFlight =\n'
+                                           '      Just "Another payment for this order is in progress. Finish it or wait for its result"\n',
+                                           '',
+                                           'never-beside-another-payment')},
+        {'field of an unread type': ('  , mrfStockHeld         :: Bool\n', '  , mrfStockHeld         :: Double\n'),
+         'second constructor': ('  } deriving (Eq, Show)\n\nmerchRailSwitch', '  } | NoFacts deriving (Eq, Show)\n\nmerchRailSwitch')}),
+    'manualpaymentapproval': (
+        {'binding type not checked': ('  | vpResourceType /= "manual_evidence" =\n      Left "Manual payment binding type is invalid"\n',
+                                      '',
+                                      'never-with-another-binding-type'),
+         'point of sale refused': ('[ProviderBankTransfer, ProviderCash, ProviderPos]', '[ProviderBankTransfer, ProviderCash]', 'decision')},
+        {'reads a field of an unread type': ('  | vpAmountMinor <= 0 = Left', '  | vpOccurredAt /= vpOccurredAt = Left'),
+         'second constructor': ('  , vpCorrelationId    :: Text\n  }\n', '  , vpCorrelationId    :: Text\n  } | NoPayment\n')}),
+    'paypalwebhookcapturebinding': (
+        {'checks in another order': ('  unless (pwcStatus capture == "COMPLETED") $\n'
+                                     '    Left "PayPal webhook capture is not completed"\n'
+                                     '  unless (pwcPaypalOrderId capture == bpcPaypalOrderId bound) $\n'
+                                     '    Left "PayPal webhook order ID does not match the immutable provider binding"\n',
+                                     '  unless (pwcPaypalOrderId capture == bpcPaypalOrderId bound) $\n'
+                                     '    Left "PayPal webhook order ID does not match the immutable provider binding"\n'
+                                     '  unless (pwcStatus capture == "COMPLETED") $\n'
+                                     '    Left "PayPal webhook capture is not completed"\n',
+                                     'decision'),
+         'currency not compared': ('  unless (pwcCurrency capture == T.toUpper (T.strip (bpcCurrency bound))) $\n'
+                                   '    Left "PayPal webhook currency does not match the immutable checkout"\n',
+                                   '',
+                                   'never-without-the-currency-check'),
+         'order identifier not compared': ('  unless (pwcPaypalOrderId capture == bpcPaypalOrderId bound) $\n'
+                                           '    Left "PayPal webhook order ID does not match the immutable provider binding"\n',
+                                           '',
+                                           'never-another-paypal-order')},
+        {'a statement that returns': ('    Left "PayPal webhook currency does not match the immutable checkout"\n',
+                                      '    Left "PayPal webhook currency does not match the immutable checkout"\n  pure ()\n'),
+         'amount parsed later': ('  capturedMinor <- fromIntegral <$> parseDatafastCents (pwcAmount capture)\n'
+                                 '  unless (pwcStatus capture == "COMPLETED") $\n'
+                                 '    Left "PayPal webhook capture is not completed"\n',
+                                 '  unless (pwcStatus capture == "COMPLETED") $\n'
+                                 '    Left "PayPal webhook capture is not completed"\n'
+                                 '  capturedMinor <- fromIntegral <$> parseDatafastCents (pwcAmount capture)\n'),
+         'local unless': ('\nparseDatafastCents :: Text -> Either Text Int\n',
+                          '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nparseDatafastCents :: Text -> Either Text Int\n'),
+         'parser of another type': ('parseDatafastCents :: Text -> Either Text Int\n', 'parseDatafastCents :: Text -> Either Text Integer\n'),
+         'when in the place of unless': ('  unless (pwcStatus capture == "COMPLETED") $', '  when (pwcStatus capture == "COMPLETED") $')}),
+    'paypalcapturevalidation': (
+        {'capture identifier not checked': ('  unless (not (T.null captureId) && T.length captureId <= 128) (Left "PayPal capture ID is invalid")\n',
+                                            '',
+                                            'never-without-a-capture-identifier'),
+         'checks in another order': ('  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n'
+                                     '  unless (capturedCurrency == T.toUpper (T.strip expectedCurrency)) (Left "PayPal captured currency does not match the immutable '
+                                     'order currency")\n',
+                                     '  unless (capturedCurrency == T.toUpper (T.strip expectedCurrency)) (Left "PayPal captured currency does not match the immutable '
+                                     'order currency")\n'
+                                     '  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n',
+                                     'decision'),
+         'currency not compared': ('  unless (capturedCurrency == T.toUpper (T.strip expectedCurrency)) (Left "PayPal captured currency does not match the immutable '
+                                   'order currency")\n',
+                                   '',
+                                   'never-without-the-currency-check'),
+         'order compared with the merchant': ('(customId == expectedOrderId)', '(customId == expectedMerchant)', 'never-another-order'),
+         'overlong capture identifier allowed': ('T.length captureId <= 128', 'T.length captureId <= 1280', 'never-without-a-capture-identifier')},
+        {'a check before a binding': ('  unless (not (T.null captureId) && T.length captureId <= 128) (Left "PayPal capture ID is invalid")\n'
+                                      '  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n',
+                                      '  unless (capturedCents == expectedCents) (Left "PayPal captured amount does not match the immutable order total")\n'
+                                      '  merchantAgain <- maybe (Left "again") (Right . T.strip) (spcoMerchantId outcome)\n'
+                                      '  unless (not (T.null captureId) && T.length captureId <= 128) (Left "PayPal capture ID is invalid")\n'),
+         'a default in the place of a refusal': ('maybe (Left "PayPal response did not include the internal order binding") (Right . T.strip) (spcoInternalOrderId '
+                                                 'outcome)',
+                                                 'maybe (Right expectedOrderId) (Right . T.strip) (spcoInternalOrderId outcome)'),
+         'a field of another record': ('(spcoMerchantId outcome)\n  unless', '(spcoMerchantId other)\n  unless'),
+         'a statement that returns': ('  unless (merchantId == T.strip expectedMerchant) (Left "PayPal payee merchant ID does not match the configured merchant")\n',
+                                      '  unless (merchantId == T.strip expectedMerchant) (Left "PayPal payee merchant ID does not match the configured merchant")\n'
+                                      '  pure ()\n'),
+         'local unless': ('\nvalidatePaypalSuccessfulCapture\n  :: Text',
+                          '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nvalidatePaypalSuccessfulCapture\n  :: Text'),
+         'when in the place of unless': ('  unless (customId == expectedOrderId)', '  when (customId == expectedOrderId)')}),
+    'datafastpaymentvalidation': (
+        {'checks in another order': ('  unless (paidCents == expectedCents) (Left "Datafast amount does not match the immutable order total")\n'
+                                     '  unless (paidCurrency == T.toUpper (T.strip expectedCurrency)) (Left "Datafast currency does not match the immutable order '
+                                     'currency")\n',
+                                     '  unless (paidCurrency == T.toUpper (T.strip expectedCurrency)) (Left "Datafast currency does not match the immutable order '
+                                     'currency")\n'
+                                     '  unless (paidCents == expectedCents) (Left "Datafast amount does not match the immutable order total")\n',
+                                     'decision'),
+         'currency not compared': ('  unless (paidCurrency == T.toUpper (T.strip expectedCurrency)) (Left "Datafast currency does not match the immutable order '
+                                   'currency")\n',
+                                   '',
+                                   'never-without-the-currency-check'),
+         'empty payment identifier allowed': ('(not (T.null paymentId) && T.length paymentId <= 256)',
+                                              '(T.length paymentId <= 256)',
+                                              'never-without-a-payment-identifier')},
+        {'a default in the place of a refusal': ('maybe (Left "Datafast response did not include the merchant transaction ID") (Right . T.strip) '
+                                                 '(sdfpsMerchantTransactionId status)',
+                                                 'maybe (Right expectedOrderId) (Right . T.strip) (sdfpsMerchantTransactionId status)'),
+         'a statement that returns': ('  unless (not (T.null paymentId) && T.length paymentId <= 256) (Left "Datafast payment ID is invalid")\n',
+                                      '  unless (not (T.null paymentId) && T.length paymentId <= 256) (Left "Datafast payment ID is invalid")\n  pure ()\n'),
+         'local unless': ('\nvalidateDatafastSuccessfulPayment\n  :: Text',
+                          '\nunless :: Bool -> Either Text () -> Either Text ()\nunless _ _ = Right ()\n\nvalidateDatafastSuccessfulPayment\n  :: Text'),
+         'parser from another module': ('import TDF.Commerce.PaypalWebhook (isProviderReference, parseDatafastCents)',
+                                        'import TDF.Commerce.Other (isProviderReference, parseDatafastCents)'),
+         'when in the place of unless': ('  unless (paidCents == expectedCents)', '  when (paidCents == expectedCents)')}),
     # GENERIC-CASE-ROWS
 }
 

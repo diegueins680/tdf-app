@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Auth.hs": "982ef66e9567951e8f3ff8d9ec22e8115bafea7db969990d7eeed2809a729a8e"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "operations-access",
+      "claim": "hasOperationsAccess holds exactly for a valid party with unique roles and the Ops or Admin module."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "ai-tooling-access",
+      "claim": "hasAiToolingAccess holds exactly for a valid party with unique roles and the Ops or Admin module."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "social-sync-access",
+      "claim": "hasSocialSyncAccess holds exactly for a strict administrator with the Admin module."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "social-inbox-access",
+      "claim": "hasSocialInboxAccess holds exactly for a valid party with unique roles, the CRM module and one of the eight listed staff roles."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "no-access-without-a-valid-party",
+      "claim": "None of the four predicates admits a party identifier of zero or less."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "no-access-with-repeated-roles",
+      "claim": "None of the four predicates admits a role list with a repeated role."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "inbox-needs-a-staff-role",
+      "claim": "The social inbox is never opened without one of the eight listed staff roles."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "inbox-needs-the-crm-module",
+      "claim": "The social inbox is never opened without the CRM module."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "AUTH-COMPOSED-ACCESS-PREDICATES-FUNCTION-001",
+      "category": "source-derived-authcomposedaccess-SMT",
+      "implementation": "TDF.Auth.hasOperationsAccess, TDF.Auth.hasAiToolingAccess, TDF.Auth.hasSocialSyncAccess, TDF.Auth.hasSocialInboxAccess",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The definitions of the four predicates and of the three they are built from (hasValidAuthPartyId, hasCoherentRoleGrants, hasStrictAdminAccess, hasModuleAccess) are read whole from the source as conjunctions and disjunctions of named tests; any other shape stops the suite. The party identifier ranges over the signed 64-bit integers; membership of each role in the list and of each module in the set are independent Booleans; whether the roles are unique and whether all are in the strict scope are Booleans the claims hold for either way.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Membership of distinct constructors in a list or a set are independent facts; the role names are constructors of the list element type, which the compiler checks",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; how a user and its modules are loaded, the role list type and rolesAreUnique (covered by AUTH-PREDICATE-STRICT-ADMIN-001), and the routes that call the predicates are not covered.",
+      "id": "sync-needs-the-admin-role-and-module",
+      "claim": "Social sync is never allowed without the Admin role and the Admin module."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Auth.hs",
+      "reviewedAgainst": "092741f53",
+      "currentSha256": "982ef66e9567951e8f3ff8d9ec22e8115bafea7db969990d7eeed2809a729a8e",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

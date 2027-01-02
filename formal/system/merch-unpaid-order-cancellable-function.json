@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/Merch.hs": "ddbb5df6aee5051a76db6e7af06aa22b3c15a21064d6069c20779f9feb7660b6"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-UNPAID-ORDER-CANCELLABLE-FUNCTION-001",
+      "category": "source-derived-merchunpaidordercancellable-SMT",
+      "implementation": "TDF.Commerce.Merch.isUnpaidOrderCancellable",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The four states range over all texts and are compared as strings with the written literals.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the order token that authorizes the holder, the transaction that cancels and the release of the stock hold are not covered.",
+      "id": "cancellable",
+      "claim": "isUnpaidOrderCancellable holds exactly for a created order with pending payment and fulfillment whose checkout is holding or awaiting payment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-UNPAID-ORDER-CANCELLABLE-FUNCTION-001",
+      "category": "source-derived-merchunpaidordercancellable-SMT",
+      "implementation": "TDF.Commerce.Merch.isUnpaidOrderCancellable",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The four states range over all texts and are compared as strings with the written literals.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the order token that authorizes the holder, the transaction that cancels and the release of the stock hold are not covered.",
+      "id": "paid-order-is-not-cancellable",
+      "claim": "An order whose payment is not pending is never cancellable."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "MKT-MERCH-UNPAID-ORDER-CANCELLABLE-FUNCTION-001",
+      "category": "source-derived-merchunpaidordercancellable-SMT",
+      "implementation": "TDF.Commerce.Merch.isUnpaidOrderCancellable",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The four states range over all texts and are compared as strings with the written literals.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the order token that authorizes the holder, the transaction that cancels and the release of the stock hold are not covered.",
+      "id": "only-before-fulfillment",
+      "claim": "An order whose fulfillment is not pending is never cancellable."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/Merch.hs",
+      "reviewedAgainst": "bdbebd76f",
+      "currentSha256": "ddbb5df6aee5051a76db6e7af06aa22b3c15a21064d6069c20779f9feb7660b6",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

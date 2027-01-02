@@ -1276,6 +1276,8 @@ def from_integer(kind):
 def equality(left, right):
     """Equality of two constructors or two Maybe values as a term; None for other kinds."""
     import z3
+    if left.kind.startswith('record ') or right.kind.startswith('record '):
+        raise Unsupported('A record is read only through its fields')
     if left.kind == right.kind and (left.kind.startswith('data ') or left.kind in ('Text', 'Char')):
         return identical(left, right)
     if left.kind == 'Nothing' and right.kind.startswith('Maybe '):
@@ -1687,6 +1689,62 @@ def constructors(source, name):
     return names
 
 
+def record_fields(source, name):
+    """Fields of `data name = name { field :: Type, ... } deriving (...)`, in declaration order.
+
+    The type has that one constructor, written with record syntax, so a value of it is exactly
+    its fields and each field name is the function that gives that field. A strictness mark on a
+    field changes nothing for defined values and is dropped.
+    """
+    text = strip_comments(source)
+    found = re.findall(r'(?m)^(?:data|newtype|type) ' + re.escape(name) + r'\b([^\n]*(?:\n(?:[ \t]+[^\n]*)?)*)', text)
+    if len(found) != 1:
+        raise Unsupported('Expected one declaration of ' + name)
+    match = re.fullmatch(r"= " + re.escape(name) + r" \{ ([^{}]*) \}(?: deriving(?: stock)? \(([A-Za-z, ]*)\))?",
+                         ' '.join(found[0].split()))
+    if not match or not re.search(r'(?m)^data ' + re.escape(name) + r'\b', text):
+        raise Unsupported('Expected one constructor with named fields in ' + name)
+    fields = []
+    for item in match.group(1).split(' , '):
+        field = re.fullmatch(r"([a-z][A-Za-z0-9_']*) :: !?([^!{}=|].*)", item.strip())
+        if not field:
+            raise Unsupported('Unsupported field in ' + name + ': ' + item.strip())
+        fields.append((field.group(1), field.group(2)))
+    names = [field for field, _ in fields]
+    if len(set(names)) != len(names) or any(
+            len(re.findall(r'\b' + re.escape(field) + r'\s*::', text)) != 1
+            or re.search(r'(?m)^' + re.escape(field) + r"\b(?!')", text) for field in names):
+        raise Unsupported('A field name of ' + name + ' is declared or defined more than once')
+    if re.search(r'\{-#\s*LANGUAGE\b[^#]*\b(?:DuplicateRecordFields|OverloadedRecordDot|NoFieldSelectors)\b[^#]*#-\}', source):
+        raise Unsupported('Field selectors must be the plain ones of the language')
+    return fields
+
+
+def record(name):
+    """Kind of a data type of one constructor with named fields; its term maps each field to its Value."""
+    return 'record ' + name
+
+
+class Fields(dict):
+    """The readable fields of a record input, by name. Asking for any other field is refused."""
+    def __missing__(self, field):
+        raise Unsupported('The field ' + str(field) + ' is of a type that is not read')
+
+
+def selector(name, field):
+    """The function a field name is: the field of a value of its record type.
+
+    A field of a type that no input can have is not among the fields of the value: reading it is refused.
+    """
+    def apply(value):
+        if value.kind != record(name) or not isinstance(value.term, dict):
+            raise Unsupported('The field ' + field + ' is read only of a ' + name)
+        if field not in value.term:
+            raise Unsupported('The field ' + field + ' of ' + name + ' is of a type that is not read')
+        return value.term[field]
+    return Function(1, apply)
+
+
 def ordered(source, name):
     """Require `data name` to derive Ord in its declaration.
 
@@ -1757,14 +1815,48 @@ def case_items(lines, name):
     return items
 
 
+def guarded_cases(lines, first, name):
+    """(lines, cases) of a clause whose guards start one per line at `first`, some ending in a case.
+
+    A guard line starts with `| ` at the indentation of the first one; deeper lines continue it. A
+    guard may end in `case scrutinee of` with the alternatives on its deeper lines: a numbered
+    stand-in takes the place of that case and `cases` is [(stand-in, (scrutinee, alternatives))].
+    """
+    base = len(lines[first]) - len(lines[first].lstrip())
+    groups = []
+    for line in lines[first:]:
+        indent = len(line) - len(line.lstrip())
+        if indent == base and line.lstrip().startswith('| '):
+            groups.append([line])
+        elif indent > base:
+            groups[-1].append(line)
+        else:
+            raise Unsupported('Unexpected indentation in ' + name)
+    kept, cases = list(lines[:first]), []
+    for group in groups:
+        heads = [number for number, line in enumerate(group) if re.search(r'\bcase\b', line)]
+        if not heads:
+            kept.extend(group)
+            continue
+        found = re.fullmatch(r'(.*)\bcase (.+) of', group[heads[0]])
+        if not found or re.search(r'\bcase\b', found.group(1) + found.group(2)) or heads[0] + 1 == len(group):
+            raise Unsupported('Unsupported case expression in ' + name)
+        stand_in = CASE + str(len(cases))
+        cases.append((stand_in, (found.group(2).strip(), case_items(group[heads[0] + 1:], name))))
+        kept.extend(group[:heads[0]] + [found.group(1) + stand_in])
+    return kept, cases
+
+
 def structured(source, name):
     """[(patterns, body, case, bindings)] of every clause of the top-level function `name`, in source order.
 
     The clauses must follow one another directly after the type signature. Each
     body is `= expression` or guards, joined to one line. A clause may end in one
     `case scrutinee of` with its alternatives on the following lines: the body
-    then holds CASE in its place and `case` is (scrutinee, [alternative]); an
-    alternative may itself end in a case (see case_items). A
+    then holds CASE in its place; an
+    alternative may itself end in a case (see case_items). `case` is a list of
+    (stand-in, (scrutinee, [alternative])): one entry for a clause that ends in a case, and one
+    for each guard that ends in a case when the guards are written one per line (see guarded_cases). A
     clause may close with `where` alone on a line followed by `name = expression`
     bindings: `bindings` is [(name, expression)]. A binding `name parameter = expression`
     is a test of one character and gives (name, expression, parameter).
@@ -1802,11 +1894,14 @@ def structured(source, name):
                 bindings.append((found.group(1), found.group(3), tuple(found.group(2).split())))
             lines = lines[:marks[0]]
         heads = [number for number, line in enumerate(lines) if re.search(r'\bcase\b', line)]
-        if heads:
+        guarded = [number for number, line in enumerate(lines) if number and line.lstrip().startswith('| ')]
+        if heads and guarded and guarded[0] <= heads[0]:
+            lines, case = guarded_cases(lines, guarded[0], name)
+        elif heads:
             found = re.fullmatch(r'(.*)\bcase (.+) of', lines[heads[0]])
             if not found or re.search(r'\bcase\b', found.group(1) + found.group(2)) or heads[0] + 1 == len(lines):
                 raise Unsupported('Unsupported case expression in ' + name)
-            case = (found.group(2).strip(), case_items(lines[heads[0] + 1:], name))
+            case = [(CASE, (found.group(2).strip(), case_items(lines[heads[0] + 1:], name)))]
             lines = lines[:heads[0]] + [found.group(1) + CASE]
         rest = ' '.join(' '.join(lines).split())[len(name):]
         cuts = [position for position in (rest.find(' = '), rest.find(' | ')) if position >= 0]
@@ -1827,7 +1922,7 @@ def clauses(source, name):
 PATTERN = re.compile(r"\s*(?:\(Just (?P<inside>[a-z_][A-Za-z0-9_']*)\)|\(Just \"(?P<justliteral>[^\"\\\n]*)\"\)"
                      r"|\(Right \(Just (?P<rightjust>[a-z_][A-Za-z0-9_']*)\)\)|(?P<rightnothing>\(Right Nothing\))"
                      r"|\(Right (?P<right>[a-z_][A-Za-z0-9_']*)\)|(?P<left>\(Left _\))|\(Left (?P<lefterror>[a-z_][A-Za-z0-9_']*)\)"
-                     r"|\"(?P<literal>[^\"\\\n]*)\"|(?P<plain>[A-Za-z_][A-Za-z0-9_']*))")
+                     r"|\"(?P<literal>[^\"\\\n]*)\"|(?P<wild>[A-Z][A-Za-z0-9_']*)\{\.\.\}|(?P<plain>[A-Za-z_][A-Za-z0-9_']*))")
 
 
 def match(patterns, arguments, environment):
@@ -1836,7 +1931,8 @@ def match(patterns, arguments, environment):
     A pattern is `_`, a variable, a constructor named in the environment,
     `True`, `False`, a string literal, `Nothing`, `(Just variable)`, `(Just "literal")`,
     `(Right variable)`, `(Right (Just variable))`, `(Right Nothing)`, `(Left _)` or
-    `(Left variable)`; the last names an error of Servant.
+    `(Left variable)`; the last names an error of Servant. `Name{..}` against a record input
+    names every field that is read by its field name; a field of an unread type stays unnamed.
     """
     import z3
     found, position = [], 0
@@ -1858,7 +1954,12 @@ def match(patterns, arguments, environment):
 
     for token, argument in zip(found, arguments):
         inside, right, left, literal, plain = (token[key] for key in ('inside', 'right', 'left', 'literal', 'plain'))
-        if token['rightjust'] is not None or token['rightnothing'] is not None:
+        if token['wild'] is not None:
+            if argument.kind != record(token['wild']) or not isinstance(argument.term, dict):
+                raise Unsupported('Record pattern against another type: ' + patterns)
+            for field, value in argument.term.items():
+                bind(field, value)
+        elif token['rightjust'] is not None or token['rightnothing'] is not None:
             # An accepted optional value: present with its payload, or absent.
             if not argument.kind.startswith('Either Maybe '):
                 raise Unsupported('Right (Just ...) or Right Nothing against another type: ' + patterns)
@@ -2153,11 +2254,24 @@ def function(source, name, arguments, environment, kind, domain):
             if len(waiting) == len(values_left):
                 raise Unsupported('where bindings that need each other in ' + name)
             values_left = waiting
-        if case is not None:
-            if not body.startswith('= '):
-                raise Unsupported('case under guards is not supported in ' + name)
-            scope[CASE] = alternatives(case, scope, kind if body == '= ' + CASE else 'Bool',
+        if case is not None and body.startswith('= '):
+            (_, expression), = case
+            scope[CASE] = alternatives(expression, scope, kind if body == '= ' + CASE else 'Bool',
                                        z3.And(domain, condition), name)
+        elif case is not None:
+            # A guard whose result is a case, or `Just $` a case: the case has the type of that result.
+            # Each case must cover every value by itself, not only the ones its guard lets through.
+            results = [result for _, result in guards(body)]
+            for stand_in, expression in case:
+                if results.count(stand_in) == 1:
+                    of = kind
+                elif results.count('Just $ ' + stand_in) == 1 and kind.startswith('Maybe '):
+                    of = kind[len('Maybe '):]
+                else:
+                    raise Unsupported('Unsupported case under a guard in ' + name)
+                if sum(result.count(stand_in) for result in results) != 1 or stand_in in ' '.join(g for g, _ in guards(body)):
+                    raise Unsupported('Unsupported case under a guard in ' + name)
+                scope[stand_in] = alternatives(expression, scope, of, z3.And(domain, condition), name)
         # An unguarded clause is unconditional: `otherwise` is not looked up, a pattern may bind that name.
         for guard, result in ([(None, body[2:])] if body.startswith('= ') else guards(body)):
             accepted = Value(z3.BoolVal(True), 'Bool') if guard is None else lower(guard, scope)

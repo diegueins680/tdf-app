@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/StateMachine.hs": "08d0d3c259949639d6509e0d708cd05a60c7fecd73ff7379f83206287d2dce77"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "event-table",
+      "claim": "applyPaymentEvent takes exactly the 25 listed pairs of state and event, with the listed outcome, and refuses every other pair."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "final-states-take-no-event",
+      "claim": "A voided, cancelled, refunded or charged-back payment takes no event."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "refund-only-of-captured-money",
+      "claim": "The refund function is reached only from a captured or partially refunded payment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "capture-only-before-completion",
+      "claim": "The capture function is reached only before the payment is captured in full, voided, failed, cancelled, refunded or disputed."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "void-only-of-an-authorization",
+      "claim": "The void function is reached only from an authorized or partially captured payment."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "authorization-only-before-money-moved",
+      "claim": "The authorize function is reached only before any authorization or capture."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "amounts-change-only-in-the-amount-functions",
+      "claim": "An event that carries an amount is either refused or handed to an amount function, and no other event reaches one."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-PAYMENT-EVENT-TABLE-FUNCTION-001",
+      "category": "source-derived-paymenteventtable-SMT",
+      "implementation": "TDF.Commerce.StateMachine.applyPaymentEvent",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The state ranges over the 13 constructors of PaymentState and the event over the 10 constructors of PaymentEvent, both read from the source. The case expression of applyPaymentEvent is read alternative by alternative, the first that matches deciding as in Haskell: an alternative names one state and one event, or one event and a written list of states, and gives either the same lifecycle with only its state replaced or one of the four amount functions applied to the lifecycle and the amount of the event. Any other shape stops the suite, as does a table that does not end in the refusing fallback or that anything but transitionPayment calls.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The four amount functions and invalidPaymentTransition are the definitions of this module; the contract reads which is called, not what they compute",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the amount functions themselves (proved by their own contracts), the guards of transitionPayment, the stored payment intent, its history rows and the verification of the provider event that leads to a call are not covered.",
+      "id": "chargeback-only-after-a-dispute",
+      "claim": "A payment becomes a chargeback only from the disputed state."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/StateMachine.hs",
+      "reviewedAgainst": "06173bce1",
+      "currentSha256": "08d0d3c259949639d6509e0d708cd05a60c7fecd73ff7379f83206287d2dce77",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
