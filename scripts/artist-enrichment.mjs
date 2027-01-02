@@ -1491,6 +1491,9 @@ export async function runPipeline(options) {
     uploadTdfDriveFile(apiBase, adminToken, fileName, mimeType, bytes, idempotencyKey);
   const runDate = nowIso().slice(0, 10);
   const runKey = `operator:${options.mode}:${options.scope}:${options.artistId ?? 'full'}:${runDate}`;
+  // Read before the backend run is claimed: a bad value must not leave a run
+  // marked as running.
+  const timeBudgetMs = runTimeBudgetMs();
   const backendRun = await api('POST', '/admin/artists/enrichment/runs', {
     aerrMode: options.mode,
     aerrArtistId: options.artistId,
@@ -1567,7 +1570,6 @@ export async function runPipeline(options) {
   let attempted = 0;
   let halted = false;
   const runStartedAtMs = Date.now();
-  const timeBudgetMs = runTimeBudgetMs();
   let timeBudgetError = null;
   // The hosted job is killed at its own time limit without a chance to close
   // the backend run, and a run left "running" blocks every later run. Stop
