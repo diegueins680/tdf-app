@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/ServerExtra.hs": "8d687b85c57102a16614ec245ba96c2d1d53f8a9ac2e63ac61d3a5ad1d5cd892"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001",
+      "category": "source-derived-serverextravalidatesocialreplygraphnodeid-SMT",
+      "implementation": "TDF.ServerExtra.validateSocialReplyGraphNodeId, TDF.ServerExtra.isGraphNodeIdChar, TDF.ServerExtra.isGraphNodeIdAtom",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). isGraphNodeIdChar, isGraphNodeIdAtom are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "present-when",
+      "claim": "validateSocialReplyGraphNodeId gives a result exactly when this holds of the text: every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001",
+      "category": "source-derived-serverextravalidatesocialreplygraphnodeid-SMT",
+      "implementation": "TDF.ServerExtra.validateSocialReplyGraphNodeId, TDF.ServerExtra.isGraphNodeIdChar, TDF.ServerExtra.isGraphNodeIdAtom",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). isGraphNodeIdChar, isGraphNodeIdAtom are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "part-of-the-text",
+      "claim": "The result of validateSocialReplyGraphNodeId is made of consecutive characters of the text, unchanged and in their places."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001",
+      "category": "source-derived-serverextravalidatesocialreplygraphnodeid-SMT",
+      "implementation": "TDF.ServerExtra.validateSocialReplyGraphNodeId, TDF.ServerExtra.isGraphNodeIdChar, TDF.ServerExtra.isGraphNodeIdAtom",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). isGraphNodeIdChar, isGraphNodeIdAtom are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "dropped-characters",
+      "claim": "The result of validateSocialReplyGraphNodeId is a part of the text: nothing is dropped before it; nothing is dropped after it."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001",
+      "category": "source-derived-serverextravalidatesocialreplygraphnodeid-SMT",
+      "implementation": "TDF.ServerExtra.validateSocialReplyGraphNodeId, TDF.ServerExtra.isGraphNodeIdChar, TDF.ServerExtra.isGraphNodeIdAtom",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). isGraphNodeIdChar, isGraphNodeIdAtom are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "result-text",
+      "claim": "For the result of validateSocialReplyGraphNodeId: every character is one of: - to ., 0 to 9, A to Z, _ and a to z; and at least one character is one of: 0 to 9, A to Z and a to z."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PRIV-SERVER-EXTRA-VALIDATE-SOCIAL-REPLY-GRAPH-NODE-ID-FUNCTION-001",
+      "category": "source-derived-serverextravalidatesocialreplygraphnodeid-SMT",
+      "implementation": "TDF.ServerExtra.validateSocialReplyGraphNodeId, TDF.ServerExtra.isGraphNodeIdChar, TDF.ServerExtra.isGraphNodeIdAtom",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). isGraphNodeIdChar, isGraphNodeIdAtom are read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "refusals",
+      "claim": "A refusal of validateSocialReplyGraphNodeId has status 400 and the message \"senderId must be a Graph node id using only ASCII letters, numbers, '.', '_' or '-' with at least one letter or number\"."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/ServerExtra.hs",
+      "reviewedAgainst": "8acc7e52a",
+      "currentSha256": "8d687b85c57102a16614ec245ba96c2d1d53f8a9ac2e63ac61d3a5ad1d5cd892",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
