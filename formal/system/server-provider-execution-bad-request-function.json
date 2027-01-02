@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "6551518d2a3a3a5418fbbaa1a49ff54f98d6448f42c71c1c2ef4b9f840eca48c"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-SERVER-PROVIDER-EXECUTION-BAD-REQUEST-FUNCTION-001",
+      "category": "source-derived-serverproviderexecutionbadrequest-SMT",
+      "implementation": "TDF.Server.ProviderExecution.badRequest, TDF.Server.ProviderExecution.textBody",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The input is any text. The claims hold for every text. A refusal is an error of Servant: its status is the number in the name of the error, and its message is the body, read as text (a literal body is ASCII, so its bytes are its characters). textBody is read from the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Servant's errNNN has status NNN and an empty body, and errBody replaces only the body",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; when callers raise the error are not covered.",
+      "id": "outcome-1",
+      "claim": "Always, badRequest is the error with status 400 and the given text as its message."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+      "reviewedAgainst": "54183a5b4",
+      "currentSha256": "6551518d2a3a3a5418fbbaa1a49ff54f98d6448f42c71c1c2ef4b9f840eca48c",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
