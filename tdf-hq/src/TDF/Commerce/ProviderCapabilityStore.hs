@@ -6,6 +6,8 @@ module TDF.Commerce.ProviderCapabilityStore
   , PayPhoneTrialAdmission(..)
   , payPhoneTrialAdmission
   , configuredPayPhoneTrial
+  , datafastTrialAdmission
+  , configuredDatafastTrial
   ) where
 
 import           Control.Monad.IO.Class (liftIO)
@@ -34,7 +36,7 @@ import           TDF.Commerce.ProviderCapabilities
 loadProviderActivations
   :: CheckoutEnvironment
   -> SqlPersistT IO [ProviderActivation]
-loadProviderActivations environment = loadActivations NormalAdmission environment
+loadProviderActivations environment = loadActivations NormalAdmission NormalAdmission environment
 
 -- Only a token-authorized order view or create supplies the checkout UUID.
 -- An empty or malformed setting closes PayPhone card admission in production.
@@ -57,13 +59,27 @@ payPhoneTrialAdmission _ _ _ = NormalAdmission
 configuredPayPhoneTrial :: IO (Maybe Text)
 configuredPayPhoneTrial = fmap T.pack <$> lookupEnv "PAYPHONE_CARD_TRIAL_CHECKOUT_ID"
 
+-- Datafast's first production charge follows the same private trial: one
+-- selected USD 1.00 ticket checkout may use the card form, and while the
+-- setting is present no other checkout is offered Datafast cards.
+datafastTrialAdmission :: Maybe Text -> Maybe Text -> PaymentRouteRequest -> PayPhoneTrialAdmission
+datafastTrialAdmission = payPhoneTrialAdmission
+
+configuredDatafastTrial :: IO (Maybe Text)
+configuredDatafastTrial = fmap T.pack <$> lookupEnv "DATAFAST_CARD_TRIAL_CHECKOUT_ID"
+
 loadCheckoutProviderActivations :: Maybe Text -> PaymentRouteRequest -> SqlPersistT IO [ProviderActivation]
 loadCheckoutProviderActivations checkout request = do
-  configured <- liftIO configuredPayPhoneTrial
-  loadActivations (payPhoneTrialAdmission configured checkout request) (prEnvironment request)
+  payPhone <- liftIO configuredPayPhoneTrial
+  datafast <- liftIO configuredDatafastTrial
+  loadActivations
+    (payPhoneTrialAdmission payPhone checkout request)
+    (datafastTrialAdmission datafast checkout request)
+    (prEnvironment request)
 
-loadActivations :: PayPhoneTrialAdmission -> CheckoutEnvironment -> SqlPersistT IO [ProviderActivation]
-loadActivations admission environment = do
+loadActivations
+  :: PayPhoneTrialAdmission -> PayPhoneTrialAdmission -> CheckoutEnvironment -> SqlPersistT IO [ProviderActivation]
+loadActivations payPhoneAdmission datafastAdmission environment = do
   accountRows <- (rawSql
     "SELECT account.provider, account.enabled, account.credential_status,\
     \ account.contract_status, COALESCE(flag.enabled, FALSE), account.merchant_account_ref\
@@ -82,8 +98,10 @@ loadActivations admission environment = do
     \ JOIN commerce_provider_capability capability\
     \   ON capability.provider_account_id = account.id\
     \ WHERE account.environment = ?\
-    \ AND CASE WHEN ? AND account.provider='payphone' AND capability.payment_method='card'\
-    \ THEN ? AND capability.capability IN ('one_time','server_verification')\
+    \ AND CASE WHEN capability.payment_method='card'\
+    \  AND ((? AND account.provider='payphone') OR (? AND account.provider='datafast'))\
+    \ THEN CASE account.provider WHEN 'payphone' THEN ? ELSE ? END\
+    \ AND capability.capability IN ('one_time','server_verification')\
     \ AND capability.verification_status IN ('sandbox_verified','production_verified')\
     \ AND EXISTS (SELECT 1 FROM commerce_provider_capability confirmation\
     \   WHERE confirmation.provider_account_id = account.id AND confirmation.payment_method = 'card'\
@@ -92,8 +110,10 @@ loadActivations admission environment = do
     \ ELSE capability.verification_status = ? END\
     \ ORDER BY account.provider, capability.payment_method, capability.capability"
     [ PersistText (checkoutEnvironmentText environment)
-    , PersistBool (admission /= NormalAdmission)
-    , PersistBool (admission == AdmitTrialCard)
+    , PersistBool (payPhoneAdmission /= NormalAdmission)
+    , PersistBool (datafastAdmission /= NormalAdmission)
+    , PersistBool (payPhoneAdmission == AdmitTrialCard)
+    , PersistBool (datafastAdmission == AdmitTrialCard)
     , PersistText (case environment of
         CheckoutSandbox -> "sandbox_verified"
         CheckoutProduction -> "production_verified")

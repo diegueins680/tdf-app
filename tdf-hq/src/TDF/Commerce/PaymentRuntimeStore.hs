@@ -37,7 +37,8 @@ import           TDF.Commerce.ProviderCapabilities
   ( ProviderActivation(..), PaymentCapability(..), PaymentMethod(..), PaymentRoute(..)
   , PaymentRouteRequest(..), ProductFlow(..), paymentMethodText, routePayments )
 import           TDF.Commerce.ProviderCapabilityStore
-  ( configuredPayPhoneTrial, loadCheckoutProviderActivations, loadProviderActivations )
+  ( configuredDatafastTrial, configuredPayPhoneTrial, loadCheckoutProviderActivations
+  , loadProviderActivations )
 
 beginPaymentAttempt
   :: Checkout.PaymentAttemptCreation
@@ -128,9 +129,11 @@ beginForMethod continuesPastWindow guard paymentMethod creation = do
         Left problem -> transactionUndo >> pure (Left problem)
         Right (Just attempt) -> transactionSave >> pure (Right attempt)
         Right Nothing -> do
-          attempted <- priorPayPhoneTrialCreate paymentMethod creation
+          attempted <- priorTrialCreate paymentMethod creation
           if attempted
-            then transactionUndo >> pure (Left "The private PayPhone trial already has a payment attempt")
+            then transactionUndo >> pure (Left (case Checkout.pacProvider creation of
+              Checkout.ProviderDatafast -> "The private Datafast trial already has a payment attempt"
+              _ -> "The private PayPhone trial already has a payment attempt"))
             else createCanonical
     createCanonical = do
       keyResult <- continuationIntentKey paymentMethod creation
@@ -167,20 +170,26 @@ beginForMethod continuesPastWindow guard paymentMethod creation = do
 
 -- Called while holding the checkout row lock, after exact-key replay. A decline,
 -- cancellation or concurrent request with a new key cannot spend the grant again.
-priorPayPhoneTrialCreate :: PaymentMethod -> Checkout.PaymentAttemptCreation -> SqlPersistT IO Bool
-priorPayPhoneTrialCreate MethodCard creation
+-- The same limit holds for the private Datafast trial.
+priorTrialCreate :: PaymentMethod -> Checkout.PaymentAttemptCreation -> SqlPersistT IO Bool
+priorTrialCreate MethodCard creation
   | Checkout.pacEnvironment creation == Checkout.CheckoutProduction
-  , Checkout.pacProvider creation == Checkout.ProviderPayPhone
-  , Checkout.pacOperation creation == Checkout.OperationCreate = do
-      pilot <- liftIO configuredPayPhoneTrial
+  , Checkout.pacOperation creation == Checkout.OperationCreate
+  , Just (provider, configuredTrial) <- trialProvider (Checkout.pacProvider creation) = do
+      pilot <- liftIO configuredTrial
       let checkout = Checkout.checkoutReferenceId (Checkout.pacCheckout creation)
       if pilot /= Just checkout then pure False else do
         prior <- rawSql
           "SELECT EXISTS (SELECT 1 FROM commerce_payment_attempt WHERE checkout_id=?::uuid\
-          \ AND provider='payphone' AND environment='production' AND operation='create')"
-          [PersistText checkout] :: SqlPersistT IO [Single Bool]
+          \ AND provider=? AND environment='production' AND operation='create')"
+          [PersistText checkout, PersistText provider] :: SqlPersistT IO [Single Bool]
         pure (prior /= [Single False])
-priorPayPhoneTrialCreate _ _ = pure False
+  where
+    trialProvider :: Checkout.PaymentProvider -> Maybe (Text, IO (Maybe Text))
+    trialProvider Checkout.ProviderPayPhone = Just ("payphone", configuredPayPhoneTrial)
+    trialProvider Checkout.ProviderDatafast = Just ("datafast", configuredDatafastTrial)
+    trialProvider _ = Nothing
+priorTrialCreate _ _ = pure False
 
 -- An idempotency key is never permission to attach a new attempt to an old
 -- active/terminal intent. Only the exact persisted attempt may be replayed.

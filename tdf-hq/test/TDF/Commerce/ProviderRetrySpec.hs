@@ -3645,6 +3645,13 @@ payPhoneTrialAdmissionSpec = describe "PayPhone private ticket trial" $ do
     Trial.payPhoneTrialAdmission Nothing selected request `shouldBe` Trial.NormalAdmission
     admit request { Capabilities.prEnvironment = Checkout.CheckoutSandbox }
       `shouldBe` Trial.NormalAdmission
+  it "gives the Datafast trial the same admission rule" $
+    QC.property $ \amount ->
+      let probe = request { Capabilities.prAmountMinor = amount }
+      in and
+        [ Trial.datafastTrialAdmission configured scope probe
+            == Trial.payPhoneTrialAdmission configured scope probe
+        | configured <- [selected, Nothing, Just "invalid"], scope <- [selected, Nothing] ]
 
 -- A post-capture PayPhone check moves money only for an authenticated answer
 -- that matches the binding and reports the charge reversed.
@@ -3808,26 +3815,32 @@ payPhoneReversalSpec = describe "PayPhone whole-charge reversal" $ do
 -- The disposable production account has sandbox evidence only. The normal
 -- capability reader must never offer those rows to public production callers.
 payPhoneTrialAttemptSpec :: SpecWith ConnectionPool
-payPhoneTrialAttemptSpec = it "PayPhone private trial serializes keys and prevents a second create after a decline" $ \pool -> do
+payPhoneTrialAttemptSpec = do
+  trialAttemptSpec "PayPhone" Checkout.ProviderPayPhone "PAYPHONE_CARD_TRIAL_CHECKOUT_ID"
+  trialAttemptSpec "Datafast" Checkout.ProviderDatafast "DATAFAST_CARD_TRIAL_CHECKOUT_ID"
+
+trialAttemptSpec :: Text -> Checkout.PaymentProvider -> String -> SpecWith ConnectionPool
+trialAttemptSpec name provider envVar = it (T.unpack name <> " private trial serializes keys and prevents a second create after a decline") $ \pool -> do
   checkout <- toText <$> nextRandom
   now <- getCurrentTime
-  let envVar = "PAYPHONE_CARD_TRIAL_CHECKOUT_ID"
-      merchant = "synthetic-private-payphone"
+  let providerText = Checkout.paymentProviderText provider
+      flagKey = "checkout." <> providerText
+      merchant = "synthetic-private-" <> providerText
       creation = Checkout.PaymentAttemptCreation (Checkout.CheckoutReference checkout)
-        Checkout.ProviderPayPhone Checkout.CheckoutProduction Checkout.OperationCreate
+        provider Checkout.CheckoutProduction Checkout.OperationCreate
         100 "USD" merchant ("trial-" <> checkout) now "synthetic-private-trial"
       alt = creation { Checkout.pacIdempotencyKey = "other-" <> checkout }
       request = (completionRequest MethodCard)
         { Capabilities.prEnvironment = Checkout.CheckoutProduction, Capabilities.prAmountMinor = 100 }
       offered scope = do
         accounts <- runSqlPool (Trial.loadCheckoutProviderActivations scope request) pool
-        pure $ Checkout.ProviderPayPhone `elem` map Capabilities.routeProvider
+        pure $ provider `elem` map Capabilities.routeProvider
           (Capabilities.routePayments accounts (Capabilities.requireCheckoutCompletion request))
       seed = runSqlPool (do
-        rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE environment='production' AND flag_key='checkout.payphone'" []
-        rawExecute "UPDATE commerce_provider_account SET enabled=true,status='ready',contract_status='approved',credential_status='validated',merchant_account_ref=?,verified_at=NOW(),verified_by=1 WHERE environment='production' AND provider='payphone'"
-          [PersistText merchant]
-        rawExecute "INSERT INTO commerce_provider_capability(provider_account_id,payment_method,capability,verification_status,source_reference,verified_at) SELECT id,'card',cap,'sandbox_verified','synthetic-private-trial',now() FROM commerce_provider_account CROSS JOIN (VALUES ('one_time'),('server_verification')) s(cap) WHERE environment='production' AND provider='payphone'" []
+        rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE environment='production' AND flag_key=?" [PersistText flagKey]
+        rawExecute "UPDATE commerce_provider_account SET enabled=true,status='ready',contract_status='approved',credential_status='validated',merchant_account_ref=?,verified_at=NOW(),verified_by=1 WHERE environment='production' AND provider=?"
+          [PersistText merchant, PersistText providerText]
+        rawExecute "INSERT INTO commerce_provider_capability(provider_account_id,payment_method,capability,verification_status,source_reference,verified_at) SELECT id,'card',cap,'sandbox_verified','synthetic-private-trial',now() FROM commerce_provider_account CROSS JOIN (VALUES ('one_time'),('server_verification')) s(cap) WHERE environment='production' AND provider=? ON CONFLICT (provider_account_id,payment_method,capability) DO UPDATE SET verification_status='sandbox_verified',verified_at=now(),source_reference='synthetic-private-trial|' || commerce_provider_capability.source_reference" [PersistText providerText]
         [Single orderId] <- rawSql "SELECT payment_test.ticket_order()" [] :: SqlPersistT IO [Single Int64]
         rawExecute "UPDATE event_ticket_order SET amount_cents=100 WHERE id=?" [PersistInt64 orderId]
         let orderRef = T.pack (show orderId)
@@ -3845,14 +3858,16 @@ payPhoneTrialAttemptSpec = it "PayPhone private trial serializes keys and preven
         attachTicketRuntime checkout orderRef 0 0) pool
       reset = runSqlPool (do
         rawExecute "DELETE FROM commerce_provider_capability WHERE source_reference='synthetic-private-trial'" []
-        rawExecute "UPDATE commerce_provider_account SET enabled=false,status='disabled',contract_status='unverified',credential_status='absent',merchant_account_ref=NULL,verified_at=NULL,verified_by=NULL WHERE environment='production' AND provider='payphone'" []
-        rawExecute "UPDATE revenue_feature_flag SET enabled=false WHERE environment='production' AND flag_key='checkout.payphone'" []) pool
+        -- Catalog rows that already existed return to their documented state.
+        rawExecute "UPDATE commerce_provider_capability SET verification_status='documented',verified_at=NULL,source_reference=substr(source_reference,length('synthetic-private-trial|')+1) WHERE source_reference LIKE 'synthetic-private-trial|%'" []
+        rawExecute "UPDATE commerce_provider_account SET enabled=false,status='disabled',contract_status='unverified',credential_status='absent',merchant_account_ref=NULL,verified_at=NULL,verified_by=NULL WHERE environment='production' AND provider=?" [PersistText providerText]
+        rawExecute "UPDATE revenue_feature_flag SET enabled=false WHERE environment='production' AND flag_key=?" [PersistText flagKey]) pool
   bracket seed (const reset) $ \_ ->
     bracket (lookupEnv envVar) (maybe (unsetEnv envVar) (setEnv envVar)) $ \_ -> do
       setEnv envVar (T.unpack checkout)
       offered Nothing `shouldReturn` False
       let setConfirmation status = runSqlPool (rawExecute
-            "UPDATE commerce_provider_capability SET verification_status=? WHERE source_reference='synthetic-private-trial' AND capability='server_verification'"
+            "UPDATE commerce_provider_capability SET verification_status=? WHERE source_reference LIKE 'synthetic-private-trial%' AND capability='server_verification'"
             [PersistText status]) pool
       setConfirmation "documented"
       offered (Just checkout) `shouldReturn` False
@@ -3869,7 +3884,7 @@ payPhoneTrialAttemptSpec = it "PayPhone private trial serializes keys and preven
       firstIntent <- intentFor pool first
       _ <- runSqlPool (Intent.transitionPaymentIntent (Intent.PaymentIntentReference firstIntent)
         PaymentFailureConfirmed "provider" "synthetic-test-decline" now) pool >>= requireRight
-      begin pool loser `shouldReturn` Left "The private PayPhone trial already has a payment attempt"
+      begin pool loser `shouldReturn` Left ("The private " <> name <> " trial already has a payment attempt")
       begin pool winner `shouldReturn` Right first
       assertCounts pool creation 1 1
 
