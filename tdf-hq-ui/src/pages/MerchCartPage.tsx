@@ -23,10 +23,6 @@ function recipientTextError(raw: string, limit: number, required: boolean, en: b
   return null;
 }
 
-// The server delivers store orders within Ecuador only during the pilot; the
-// country list grows here when it accepts more.
-const DELIVERY_COUNTRY_CODES = ['EC'] as const;
-
 const countryFallbackName = (code: string, language: string) => {
   try { return new Intl.DisplayNames([language], { type: 'region' }).of(code) ?? code; } catch { return code; }
 };
@@ -60,7 +56,6 @@ export default function MerchCartPage() {
   const stored = useMemo(() => readStoredMerchCart(storeSlug), [storeSlug]);
   const [zoneId, setZoneId] = useState('');
   const { session } = useSession();
-  const [countryCode, setCountryCode] = useState<string>(DELIVERY_COUNTRY_CODES[0]);
   const [form, setForm] = useState(() => ({ ...sessionContactDefaults(session), phone: '', subdivision: '', city: '', addressLine1: '', addressLine2: '', postalCode: '', deliveryNote: '' }));
   type Field = keyof typeof form;
   const fields = useRef<Partial<Record<Field, HTMLInputElement>>>({});
@@ -100,14 +95,14 @@ export default function MerchCartPage() {
   // Same cache entry as the location filters (TAX-FILTER-001). Without the
   // list the province stays a free-text field, so checkout never depends on it.
   const locations = useQuery({ queryKey: ['taxonomy', 'filter-options'], queryFn: ({ signal }) => Taxonomy.filterOptions(signal), staleTime: 10 * 60_000, retry: false });
-  const countryOptions = DELIVERY_COUNTRY_CODES.map((code) => {
-    const known = (locations.data?.countries ?? []).find(country => country.code === code);
-    return { code, id: known?.id, label: known ? (en ? known.nameEn : known.nameEs) : countryFallbackName(code, language) };
-  });
-  const selectedCountry = countryOptions.find(country => country.code === countryCode) ?? countryOptions[0];
+  // Store orders are delivered within the market the server reports (Ecuador
+  // during the pilot), so that market is the one country on offer.
+  const deliveryCountryCode = capabilities.data?.market?.countryCode ?? 'EC';
+  const knownCountry = (locations.data?.countries ?? []).find(country => country.code === deliveryCountryCode);
+  const selectedCountry = { code: deliveryCountryCode, id: knownCountry?.id, label: knownCountry ? (en ? knownCountry.nameEn : knownCountry.nameEs) : countryFallbackName(deliveryCountryCode, language) };
   // The order keeps the province by its Spanish name, as the free-text field did.
   const provinceOptions = (locations.data?.regions ?? [])
-    .filter(region => Boolean(selectedCountry?.id) && region.countryId === selectedCountry?.id)
+    .filter(region => Boolean(selectedCountry.id) && region.countryId === selectedCountry.id)
     .map(region => ({ value: region.nameEs, label: en ? region.nameEn : region.nameEs }))
     .sort((a, b) => a.label.localeCompare(b.label, language));
   const provinceValue = provinceOptions.some(option => option.value === form.subdivision) ? form.subdivision : '';
@@ -161,7 +156,7 @@ export default function MerchCartPage() {
     checkoutMutation.mutate({
       recipient: {
         name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() || null,
-        countryCode: selectedCountry?.code ?? DELIVERY_COUNTRY_CODES[0], subdivision: (provinceOptions.length > 0 ? provinceValue : form.subdivision.trim()) || null, city: form.city.trim(),
+        countryCode: selectedCountry.code, subdivision: (provinceOptions.length > 0 ? provinceValue : form.subdivision.trim()) || null, city: form.city.trim(),
         addressLine1: form.addressLine1.trim(), addressLine2: form.addressLine2.trim() || null,
         postalCode: form.postalCode.trim() || null, deliveryNote: form.deliveryNote.trim() || null,
       },
@@ -196,8 +191,8 @@ export default function MerchCartPage() {
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <FormControl fullWidth required disabled={checkoutMutation.isPending}>
                 <InputLabel id="delivery-country-label">{en ? 'Country' : 'País'}</InputLabel>
-                <Select labelId="delivery-country-label" label={en ? 'Country' : 'País'} value={selectedCountry?.code ?? ''} onChange={(event) => { setCountryCode(event.target.value); setForm(current => ({ ...current, subdivision: '' })); }}>
-                  {countryOptions.map(country => <MenuItem key={country.code} value={country.code}>{country.label}</MenuItem>)}
+                <Select labelId="delivery-country-label" label={en ? 'Country' : 'País'} value={selectedCountry.code} onChange={() => setForm(current => ({ ...current, subdivision: '' }))}>
+                  <MenuItem value={selectedCountry.code}>{selectedCountry.label}</MenuItem>
                 </Select>
                 <FormHelperText>{en ? 'For now, stores deliver within Ecuador only.' : 'Por ahora las tiendas entregan solo dentro de Ecuador.'}</FormHelperText>
               </FormControl>

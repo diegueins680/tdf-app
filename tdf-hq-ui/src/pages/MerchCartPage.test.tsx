@@ -11,7 +11,7 @@ const capture = jest.fn();
 const remember = jest.fn();
 let enabled = true, available = true, hasZone = true, rate = 500;
 let session: { displayName: string; username: string } | null = null;
-const capabilities = () => ({ features: { publicCatalog: true, checkout: enabled } });
+const capabilities = () => ({ features: { publicCatalog: true, checkout: enabled }, market: { countryCode: 'EC', currency: 'USD' } });
 const storefront = () => ({ id: 'store-a', displayName: 'Synthetic store', shippingZones: hasZone ? [{ id: 'zone-a', name: 'Synthetic delivery', rateMinor: rate }] : [] });
 const cart = () => ({ id: 'cart-a', storeId: 'store-a', productSubtotalMinor: 2500, currency: 'USD', items: [{ variantId: 'variant-a', productName: 'Synthetic product', variantName: 'Size M', sku: 'SYNTHETIC', quantity: 1, subtotalMinor: 2500, available }] });
 jest.unstable_mockModule('../api/merch', () => ({
