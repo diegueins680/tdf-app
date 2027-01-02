@@ -1593,6 +1593,10 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
                 hs.lower('T.null (T.strip t)', {**stale.names, 't': stale.text_input('t')})
             self.assertEqual(hs.lower('T.null (T.take 1 t)', {**stale.names, 't': stale.text_input('t')}).kind, 'Bool')
 
+    def test_unicode_generator_avoids_partial_range_endpoints(self):
+        source = (ROOT/'scripts/lib/unicode-tables.hs').read_text()
+        self.assertNotRegex(hs.strip_comments(source), r'\b(?:head|last)\b')
+
     def test_unicode_tables_are_consistent_and_read_only_for_their_resolver(self):
         import z3
         tables = hs.unicode_tables()
