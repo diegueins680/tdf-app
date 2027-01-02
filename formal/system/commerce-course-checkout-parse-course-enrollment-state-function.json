@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/CourseCheckout.hs": "89f7c69cf5cf176c890e0cd09f1a0e561ab0fe3e45e9f14fc738b9479a5df917"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-1",
+      "claim": "Case 1: the text without surrounding white space, converted by T.toLower is \"seat_held\"; then parseCourseEnrollmentState accepts and gives EnrollmentSeatHeld."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-2",
+      "claim": "Case 2: the text without surrounding white space, converted by T.toLower is \"enrolled\"; then parseCourseEnrollmentState accepts and gives EnrollmentEnrolled."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-3",
+      "claim": "Case 3: the text without surrounding white space, converted by T.toLower is \"waitlisted\"; then parseCourseEnrollmentState accepts and gives EnrollmentWaitlisted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-4",
+      "claim": "Case 4: the text without surrounding white space, converted by T.toLower is \"transfer_requested\"; then parseCourseEnrollmentState accepts and gives EnrollmentTransferRequested."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-5",
+      "claim": "Case 5: the text without surrounding white space, converted by T.toLower is \"transferred\"; then parseCourseEnrollmentState accepts and gives EnrollmentTransferred."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-6",
+      "claim": "Case 6: the text without surrounding white space, converted by T.toLower is \"cancelled\"; then parseCourseEnrollmentState accepts and gives EnrollmentCancelled."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-7",
+      "claim": "Case 7: the text without surrounding white space, converted by T.toLower is \"completed\"; then parseCourseEnrollmentState accepts and gives EnrollmentCompleted."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "case-8",
+      "claim": "Case 8: the text without surrounding white space, converted by T.toLower is \"expired\"; then parseCourseEnrollmentState accepts and gives EnrollmentExpired."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-COURSE-CHECKOUT-PARSE-COURSE-ENROLLMENT-STATE-FUNCTION-001",
+      "category": "source-derived-commercecoursecheckoutparsecourseenrollmentstate-SMT",
+      "implementation": "TDF.Commerce.CourseCheckout.parseCourseEnrollmentState",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The case conversions are read from the tables of text-2.1.3. A refusal is a text, its message; the translator writes -1 where an error would have its status.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Case conversions of text-2.1.3 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/case_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "other-texts",
+      "claim": "For every other text, parseCourseEnrollmentState gives a refusal with the message \"Unknown course enrollment state\"."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/CourseCheckout.hs",
+      "reviewedAgainst": "81a5a6e26",
+      "currentSha256": "89f7c69cf5cf176c890e0cd09f1a0e561ab0fe3e45e9f14fc738b9479a5df917",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

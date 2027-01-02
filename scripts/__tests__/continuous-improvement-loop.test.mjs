@@ -658,17 +658,19 @@ test('auditUiSource ignores quoted pseudo-tags', () => {
   assert.equal(findings.length, 0);
 });
 
-test('buildDefaultIdea ignores TODO-like code literals and keeps real comment TODOs', async () => {
+test('buildDefaultIdea skips its own scan documentation and code literals but keeps real comment TODOs', async () => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'discovery-test-'));
   const repoDir = path.join(tempRoot, 'repo');
-  await fs.mkdir(path.join(repoDir, 'src'), { recursive: true });
+  const sourceDir = path.join(repoDir, 'src');
+  await fs.mkdir(sourceDir, { recursive: true });
 
   const git = async (args, cwd = repoDir) => execFileAsync('git', args, { cwd });
 
   try {
     await git(['init']);
+    await fs.copyFile(new URL('../lib/discovery.mjs', import.meta.url), path.join(sourceDir, 'discovery.mjs'));
     await fs.writeFile(
-      path.join(repoDir, 'src', 'example.mjs'),
+      path.join(sourceDir, 'example.mjs'),
       [
         'const TODO_PATTERN = /\\b(TODO|FIXME|HACK|XXX)\\b[^\\n]*/g;',
         '// TODO: replace the placeholder scan with comment-aware matching',
@@ -676,7 +678,7 @@ test('buildDefaultIdea ignores TODO-like code literals and keeps real comment TO
       ].join('\n'),
       'utf8',
     );
-    await git(['add', 'src/example.mjs']);
+    await git(['add', sourceDir]);
 
     const idea = await buildDefaultIdea(repoDir);
 

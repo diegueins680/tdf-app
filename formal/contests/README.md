@@ -1,4 +1,4 @@
-# Free open-call contests, fan identity and fan score
+# Open-call contests, fan identity and fan score
 
 Requirement `EVENT-OPEN-CALL-001`. First edition: Batalla de Bandas, `/concursos/batalla-de-bandas-2027`. This slice covers applications and the shortlist. Fan scoring, the jury and the result are later slices.
 
@@ -26,7 +26,7 @@ Requirement `EVENT-OPEN-CALL-001`. First edition: Batalla de Bandas, `/concursos
 
 ## Model and correspondence
 
-`OpenCall.tla` separates reading from writing to expose races, with three artists, a limit of two and at most two versions each. TLC finds no violation in 37,678 distinct states. Each control removes one rule and must fail:
+`OpenCall.tla` separates reading from writing to expose races, with three artists, a limit of two and at most two versions each. TLC finds no violation in 127,802 distinct states. Each control removes one rule and must fail:
 
 | Control | Rule removed | Violated invariant |
 |---|---|---|
@@ -35,6 +35,7 @@ Requirement `EVENT-OPEN-CALL-001`. First edition: Batalla de Bandas, `/concursos
 | `OpenCallUnlockedReview` | Reviews exclude each other | `WithinLimit` |
 | `OpenCallStaleReview` | An edit clears the mark | `ListedWasReviewed` |
 | `OpenCallUnseenEdit` | The mark names the version seen | `ListedWasReviewed` |
+| `OpenCallUnpaidReview` | Only paid applications are shortlisted | `ListedWasPaid` |
 
 In SQL, applications take the edition row `FOR SHARE` and reviews take it `FOR UPDATE`. Both read `clock_timestamp()` after the lock. `tdf-hq/test/integration/music_contest_open_call.sql` checks the same rules, the refusals and the paid edition on PostgreSQL.
 
@@ -45,6 +46,22 @@ In SQL, applications take the edition row `FOR SHARE` and reviews take it `FOR U
 - The declarations are the applicant's word. Nothing here verifies age, authorship or guardianship.
 - Uploaded songs use public storage: anyone with the link can play them. The form says so.
 - Deletion of contact data after the contest is not automated yet.
+
+## Registration fee
+
+Requirement `EVENT-OPEN-CALL-FEE-001`. An open call may charge one fee per application, whatever the size of the lineup. Batalla de Bandas 2027 charges USD 10 per band (decided 2027-01-01).
+
+- Staff choose the fee before opening (`open-fee`) from an event tier with code `contest-registration`: active, in USD, without transfers, the only active tier of its event and used by no other edition. The price comes from the tier. An empty choice makes the call free again. Once the call is open the fee no longer changes, and opening refuses a tier whose price no longer matches.
+- Payment reuses the paid editions' storefront path. The checkout key of the application is the storefront's idempotency key; a trigger binds the reservation to that one live application before the gateway collects, for exactly one registration at the stored fee, and only while applications are open.
+- An application counts as paid when its order is reconciled in full and not refunded (`music_contest_open_paid`). Only paid applications can be shortlisted, so only they reach the fan competition and the jury.
+- The applicant can bind an order bought on another device with its lookup key (`open-receipt`), and start a new order only after the previous one ended in failure, expiry, cancellation or refund (`open-renew`). The key is never logged.
+- The fee is not refunded for withdrawing or for not being shortlisted. Withdrawing keeps the paid order, and applying again before the deadline reuses it.
+
+`tdf-hq/test/integration/music_contest_open_call_fee.sql` checks these rules on PostgreSQL. Limits:
+
+- A reservation bound before the deadline may be paid moments after it; it still counts.
+- A refund issued after shortlisting does not clear the mark by itself: staff remove the band from the shortlist (the paid check refuses marking it again).
+- The registration event and tier are created by staff in the event tools; this slice only checks them.
 
 # Fan identity
 
