@@ -624,6 +624,10 @@ class FunctionContractLibraryTests(unittest.TestCase):
             'qualified splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nGenerator.makeInstances\n',
             'splice that starts with let': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nlet depth = 1 in makeInstances depth\n',
             'splice in brackets': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\n(makeInstances 1)\n',
+            'splice applied to a let': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances $ let depth = 1 in depth\n',
+            'splice with a let argument': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances 1 `seq` let depth = 1 in depth\n',
+            'splice with a do block': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances do\n  let depth = 1\n  pure depth\n',
+            'splice with a lambda': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances 1 >>= \\made -> let kept = made in pure kept\n',
             'splice after an import and a semicolon': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE.replace(
                 'import Data.Int (Int64)', 'import Data.Int (Int64); $(makeInstances)'),
             'splice after a definition and a semicolon': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
