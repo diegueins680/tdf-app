@@ -104,6 +104,9 @@ def build(m):
     listed = re.fullmatch(r'(.+) && any \(`elem` auRoles\) \[ ([A-Z]\w*(?: , [A-Z]\w*)*) \]', written)
     if not listed or len(set(listed.group(2).split(' , '))) != len(listed.group(2).split(' , ')):
         raise hs.Unsupported('Unsupported role list of hasSocialInboxAccess')
+    # `&&` binds tighter than `||`: with an `||` before it the role test would join only the last part.
+    if '||' in listed.group(1):
+        raise hs.Unsupported('The tests before the role list of hasSocialInboxAccess must all be joined by &&')
     inbox = z3.And(boolean(listed.group(1), {**modules, 'hasCoherentRoleGrants user': coherent}),
                    z3.Or(*[role(name) for name in listed.group(2).split(' , ')]))
 

@@ -21877,6 +21877,8 @@ GENERIC_CASES = {
                                                    '  moduleTag `Set.member` auModules',
                                                    'no-access-with-repeated-roles')},
         {'ai tooling defined apart': ('hasAiToolingAccess = hasOperationsAccess', 'hasAiToolingAccess user = hasOperationsAccess user || True'),
+         'an alternative before the role test': ('    && hasModuleAccess ModuleCRM user\n    && any (`elem` auRoles)',
+                                                 '    && hasModuleAccess ModuleCRM user || hasModuleAccess ModuleCRM user\n    && any (`elem` auRoles)'),
          'continuation after a blank line': ('  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user\n',
                                              '  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user\n\n  || True\n'),
          'every listed role required': ('    && any (`elem` auRoles)', '    && all (`elem` auRoles)'),
