@@ -21883,10 +21883,20 @@ GENERIC_CASES = {
         {'ai tooling defined apart': ('hasAiToolingAccess = hasOperationsAccess', 'hasAiToolingAccess user = hasOperationsAccess user || True'),
          'an alternative before the role test': ('    && hasModuleAccess ModuleCRM user\n    && any (`elem` auRoles)',
                                                  '    && hasModuleAccess ModuleCRM user || hasModuleAccess ModuleCRM user\n    && any (`elem` auRoles)'),
+         'another module named Set': ('import qualified Data.Set                   as Set\n', 'import qualified TDF.Other                  as Set\n'),
          'continuation after a blank line': ('  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user\n',
                                              '  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user\n\n  || True\n'),
          'every listed role required': ('    && any (`elem` auRoles)', '    && all (`elem` auRoles)'),
+         'fromSqlKey from another module': ('import           Database.Persist.Sql       (Single (..), SqlPersistT, fromSqlKey, rawSql, rawExecute, runSqlPool)\n',
+                                            'import           Database.Persist.Sql       (Single (..), SqlPersistT, rawSql, rawExecute, runSqlPool)\n'
+                                            'import           TDF.Other                  (fromSqlKey)\n'),
          'identity test changed': ('  fromSqlKey auPartyId > 0', '  fromSqlKey auPartyId >= 0'),
+         'local any': ('\nhasSocialInboxAccess :: AuthedUser -> Bool',
+                       '\nany :: (a -> Bool) -> [a] -> Bool\nany _ _ = True\n\nhasSocialInboxAccess :: AuthedUser -> Bool'),
+         'local fromSqlKey': ('import           Database.Persist.Sql       (Single (..), SqlPersistT, fromSqlKey, rawSql, rawExecute, runSqlPool)\n',
+                              'import           Database.Persist.Sql       (Single (..), SqlPersistT, rawSql, rawExecute, runSqlPool)\n'
+                              'fromSqlKey :: a -> Int64\n'
+                              'fromSqlKey _ = 1\n'),
          'negated test': ('  hasModuleAccess ModuleOps user || hasModuleAccess ModuleAdmin user',
                           '  not (hasModuleAccess ModuleOps user) || hasModuleAccess ModuleAdmin user')}),
     'provideractivationready': (

@@ -76,6 +76,15 @@ def build(m):
     # has no repeated role, and whether every role is in the strict administrator scope, are left open:
     # the claims hold whatever they are. A role is in the list or not, and a module in the set or not,
     # independently for each constructor.
+    # The names the predicates call must be the library ones: fromSqlKey from Database.Persist.Sql,
+    # Set from Data.Set, and any and all from the Prelude. None is defined or imported otherwise.
+    imports = [block for block in re.split(r'\n(?=\S)', text) if block.startswith('import')]
+    naming = lambda word: [block for block in imports if re.search(r"(?<![A-Za-z0-9_'.])" + word + r"(?![A-Za-z0-9_'])", block)]
+    keyed = naming('fromSqlKey')
+    if len(keyed) != 1 or not re.match(r'import +Database\.Persist\.Sql +\(', keyed[0]) or naming('any') or naming('all') \
+            or re.search(r"(?m)^(?:fromSqlKey|any|all)\b(?!')", text) \
+            or [' '.join(block.split()) for block in imports if re.search(r'\bas +Set\b', block)] != ['import qualified Data.Set as Set']:
+        raise hs.Unsupported('fromSqlKey, Set, any and all must be the library ones')
     party = z3.Int('party')
     m.constraints += [party >= -2**63, party <= 2**63 - 1]
     unique, scoped = z3.Bool('roles_unique'), z3.Bool('roles_in_strict_scope')
