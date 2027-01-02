@@ -76,7 +76,7 @@ for (const language of ['es', 'en']) test(`merch delivery errors and checkout gu
   hasZone = true; await refresh(); await expect(submit).toBeEnabled(); await expect(name).toHaveValue('Compradora sintética'); await expect(note).toHaveValue('Nota sintética');
   await expect(form.getByText(en ? 'Estimated total' : 'Total estimado', { exact: true })).toBeVisible();
   await form.getByRole('checkbox').check(); await submit.click(); await expect.poll(() => writes.length).toBe(1);
-  await expect(name).toBeDisabled(); await expect(email).toBeDisabled(); await expect(form.getByRole('checkbox')).toBeDisabled(); await expect(form.getByRole('combobox')).toBeDisabled();
+  await expect(name).toBeDisabled(); await expect(email).toBeDisabled(); await expect(form.getByRole('checkbox')).toBeDisabled(); await expect(form.getByRole('combobox')).toHaveCount(2); for (const combo of await form.getByRole('combobox').all()) await expect(combo).toBeDisabled();
   await expect(page.getByRole('button', { name: en ? 'Remove Producto sintético' : 'Quitar Producto sintético' })).toBeDisabled();
   await directSubmit(); expect(writes).toHaveLength(1); release();
   await expect(form.getByRole('alert')).toContainText('Rechazo sintético de checkout'); await expect(email).toHaveValue('buyer@example.test'); await expect(note).toHaveValue('Nota sintética');
