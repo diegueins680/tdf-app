@@ -88,6 +88,17 @@ test('TikTok photo review previews selected photos, hides video interactions and
  }finally{page.close();}
 });
 
+test('Unchecked TikTok drafts save current options without reusing or requesting consent',async()=>{
+ const page=await setup();try{
+  page.document.querySelector('#tt-privacy').value='SELF_ONLY';
+  const settings=await page.run("const draft={settings:{other:true,tiktok:{review_token:'old'}}};consentTikTok(draft).then(()=>draft.settings)");
+  assert.equal(settings.other,true);
+  assert.equal(settings.tiktok.privacy,'SELF_ONLY');
+  assert.equal(settings.tiktok.review_token,undefined);
+  assert.equal(page.calls.some(x=>x.path.endsWith('/tiktok-consent')),false);
+ }finally{page.close();}
+});
+
 test('TikTok drafts remain editable when the client is not configured and do not authorize an upload',async()=>{
  const page=await setup({blocked:true});try{
   assert.match(page.document.querySelector('#tiktok-options').textContent,/pendiente de configurar/);
