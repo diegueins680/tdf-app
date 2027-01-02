@@ -29065,22 +29065,22 @@
       "reviewed": true
     },
     {
-      "id": "f562d95dce39e81da4af",
+      "id": "cf80d3dacd8b6d2ba917",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "domain-specific catalog table selected during consumer refactor",
       "priority": "P2-domain",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The same six PayPal webhook domain types, unchanged in value and order, moved verbatim with paypalWebhookDomainTypes from TDF.Server.ServiceStorefront to TDF.Commerce.PaypalWebhook; the reviewed classification and disposition are unchanged.",
+      "justification": "The PayPal webhook domain types gained merch_order: PayPal's signed notice of a completed capture now also settles a store order. The six earlier values are unchanged in value and order; the reviewed classification and disposition are unchanged.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
-        "line": 269
+        "line": 459
       },
-      "reviewBatch": "paypal-webhook-domain-module-2026-11-10",
+      "reviewBatch": "paypal-webhook-merch-order-2027-01-02",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:951715e512e9bceb1325bde2aac44d8e978939cda07ce7d1a0b579068a82c2b4"
+        "$historyRef": "sha256:c04b006d50ae8221ed0114ea630d577ed8d1244bb17d28d5c925365c3165b597"
       }
     },
     {
