@@ -33,9 +33,11 @@ def declares(block):
     """True when a top-level block that starts with a name is a signature or a definition of that name.
 
     A signature is the names, a comma between them, and `::`. A definition has, outside every
-    bracket, an `=` or a guard's `|` that is not part of an operator. A block with neither is an
-    expression, which Template Haskell takes as a declaration splice: `makeInstances (0 :: Int)`
-    has its `::` only inside a bracket.
+    bracket, an `=` or a guard's `|` that is not part of an operator, and nothing before the
+    first of them that only an expression holds: an expression keyword, a `$` or a lambda. A
+    block without one is an expression, which Template Haskell takes as a declaration splice:
+    `makeInstances (0 :: Int)` has its `::` only inside a bracket, and in
+    `makeInstances $ let depth = 1 in depth` the `=` belongs to the `let`.
     """
     if re.match(r"[a-z_][A-Za-z0-9_']*(?:\s*,\s*[a-z_][A-Za-z0-9_']*)*\s*::", block):
         return True
@@ -47,7 +49,8 @@ def declares(block):
             depth -= 1
         elif (character in '=|' and depth == 0 and block[index - 1] not in OPERATOR
               and block[index + 1:index + 2] not in tuple(OPERATOR)):
-            return True
+            return not re.search(r"(?<![A-Za-z0-9_'])(?:" + '|'.join(EXPRESSION_WORDS) + r")(?![A-Za-z0-9_'])|[$\\]",
+                                 block[:index])
     return False
 
 
