@@ -3610,6 +3610,14 @@ GENERIC_FUNCTION_SUITES = {
         ('matching-payment-accepted', 'other-amount-refused', 'missing-amount-refused',
          'other-order-refused'),
         ('amount-not-compared', 'order-not-compared', 'payment-identifier-not-checked')),
+    'studiobookingaccess': ('AUTH-BOOK-STUDIO-BOOKING-ACCESS-FUNCTION-001', 'studio-booking-access',
+        ('studio-booking-access', 'booking-access', 'other-roles-do-not-open-the-calendar',
+         'no-access-to-the-booking-of-another-party',
+         'no-access-to-an-unassigned-booking-without-a-staff-role'),
+        ('reception-sees-any-booking', 'customer-sees-the-own-booking',
+         'engineer-sees-the-assigned-booking', 'engineer-role-alone-is-refused'),
+        ('engineer-role-opens-the-calendar', 'reception-loses-the-calendar',
+         'assigned-engineer-loses-the-booking', 'customer-loses-the-booking')),
     # GENERIC-SUITE-ROWS
 }
 for _name, (_requirement, _stem, _claims, _witnesses, _controls) in GENERIC_FUNCTION_SUITES.items():
