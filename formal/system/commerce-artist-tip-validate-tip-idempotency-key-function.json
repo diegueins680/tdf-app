@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/ArtistTip.hs": "f8ff8268d210a3548630ec138ec0119748b23828b0925dd65d4dcb7fd0072272"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001",
+      "category": "source-derived-commerceartisttipvalidatetipidempotencykey-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.validateTipIdempotencyKey",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is a text, its message; the translator writes -1 where an error would have its status. The tests of Data.Char are read from the tables of base-4.20.2.0.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "present-when",
+      "claim": "validateTipIdempotencyKey gives a result exactly when this holds of the text: it has between 1 and 128 characters; and every character is one of: -, 0 to 9, A to Z, _ and a to z."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001",
+      "category": "source-derived-commerceartisttipvalidatetipidempotencykey-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.validateTipIdempotencyKey",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is a text, its message; the translator writes -1 where an error would have its status. The tests of Data.Char are read from the tables of base-4.20.2.0.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "part-of-the-text",
+      "claim": "The result of validateTipIdempotencyKey is made of consecutive characters of the text, unchanged and in their places."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001",
+      "category": "source-derived-commerceartisttipvalidatetipidempotencykey-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.validateTipIdempotencyKey",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is a text, its message; the translator writes -1 where an error would have its status. The tests of Data.Char are read from the tables of base-4.20.2.0.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "dropped-characters",
+      "claim": "The result of validateTipIdempotencyKey is a part of the text: nothing is dropped before it; nothing is dropped after it."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001",
+      "category": "source-derived-commerceartisttipvalidatetipidempotencykey-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.validateTipIdempotencyKey",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is a text, its message; the translator writes -1 where an error would have its status. The tests of Data.Char are read from the tables of base-4.20.2.0.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "result-text",
+      "claim": "For the result of validateTipIdempotencyKey: it has between 1 and 128 characters; and every character is one of: -, 0 to 9, A to Z, _ and a to z."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-COMMERCE-ARTIST-TIP-VALIDATE-TIP-IDEMPOTENCY-KEY-FUNCTION-001",
+      "category": "source-derived-commerceartisttipvalidatetipidempotencykey-SMT",
+      "implementation": "TDF.Commerce.ArtistTip.validateTipIdempotencyKey",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The text ranges over every finite sequence of Unicode code points, of any length. The functions of Data.Text the body uses are read as the text package defines them on such a sequence, and characters are compared by code point. The result is read as a part of the input: where it starts and how long it is. A refusal is a text, its message; the translator writes -1 where an error would have its status. The tests of Data.Char are read from the tables of base-4.20.2.0.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "Data.Text functions as the text package defines them on a sequence of code points; scripts/lib/haskell_expr.py states each one",
+        "Data.Char tables of base-4.20.2.0 (ghc-9.10.3, resolver lts-24.42) as recorded in scripts/lib/unicode_tables.json",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the result are not covered.",
+      "id": "refusals",
+      "claim": "A refusal of validateTipIdempotencyKey has one of: the message \"Idempotency-Key must contain 1 to 128 characters\"; the message \"Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores\"."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
+      "reviewedAgainst": "1c10dd282",
+      "currentSha256": "f8ff8268d210a3548630ec138ec0119748b23828b0925dd65d4dcb7fd0072272",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}

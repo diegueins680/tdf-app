@@ -102,11 +102,19 @@ def sampled_suites():
 
     The rows of GENERIC_FUNCTION_SUITES are registered by one loop and reported by one code
     path, and scripts/test-function-suites.py runs the producer of every row. The checks
-    that build a whole report for each suite therefore take two of the rows.
+    that build a whole report or a whole fingerprint for each suite therefore take two of
+    the rows: over every row their time grows with the square of the number of rows.
     """
     rows = list(report.GENERIC_FUNCTION_SUITES)
     skipped = set(rows[1:-1])
     return {name: suite for name, suite in report.SUITES.items() if name not in skipped}
+
+
+def checkout_sha(path, kept={}):
+    """The digest of one file of the checkout, read once: no test changes a file of the checkout."""
+    if path not in kept:
+        kept[path] = report.sha((ROOT/path).read_bytes())
+    return kept[path]
 
 
 class AssuranceTests(unittest.TestCase):
@@ -162,7 +170,7 @@ class AssuranceTests(unittest.TestCase):
                         report.admit_receipt(name, directory, receipt, provenance, 0)
 
     def test_fingerprint_enumerates_and_hashes_the_same_contract_bytes(self):
-        for suite in report.SUITES.values():
+        for suite in sampled_suites().values():
             path = ROOT/suite['contract']
             original = path.read_bytes()
             reads = []
@@ -181,7 +189,7 @@ class AssuranceTests(unittest.TestCase):
         suite = report.SUITES[name]
         directory.mkdir()
         contract = json.loads((ROOT/suite['contract']).read_text())
-        files = {p: report.sha((ROOT/p).read_bytes()) for p in set(contract['reviewedSources']) | {
+        files = {p: checkout_sha(p) for p in set(contract['reviewedSources']) | {
             suite['contract'], suite['script'], 'formal/system/requirements.json'}}
         provenance = {**self.provenance, 'files': {**self.provenance['files'], **files}}
         source = {**provenance, 'files': dict(files),
@@ -198,14 +206,16 @@ class AssuranceTests(unittest.TestCase):
                 'obligations': rows(suite['claims']), 'supportingLemmas': rows(suite['lemmas'])}, provenance
 
     def test_authorization_and_recovery_require_consumer_admission(self):
+        whole = sampled_suites()
         for name in report.SUITES:
             with tempfile.TemporaryDirectory() as tmp:
                 directory = Path(tmp)/name
                 receipt, provenance = self.synthetic_receipt(name, directory)
-                # A producer's PROVEN text alone does not satisfy the replay gate.
-                result = report.build_report(self.requirements, provenance, False, 'producer only',
-                                             **{name: receipt})
-                self.assertEqual(sum(o['status'] == 'PROVEN' for o in result['obligations']), 0)
+                if name in whole:
+                    # A producer's PROVEN text alone does not satisfy the replay gate.
+                    result = report.build_report(self.requirements, provenance, False, 'producer only',
+                                                 **{name: receipt})
+                    self.assertEqual(sum(o['status'] == 'PROVEN' for o in result['obligations']), 0)
                 admitted = report.admit_receipt(name, directory, receipt, provenance, 0)
                 self.assertTrue(admitted['executionPassed'])
                 self.assertTrue(admitted['replayPassed'])
@@ -531,7 +541,7 @@ class AssuranceTests(unittest.TestCase):
     def test_function_contracts_are_proven_only_from_their_complete_obligation_set(self):
         result = report.build_report(self.requirements, self.provenance, True, 'passed', **self.full_receipts())
         self.assertEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 395)
+        self.assertEqual(result['metrics']['requirements']['PROVEN'], 740)
         by_id = {o['id']: o for o in result['obligations']}
         for requirement, identities in report.FUNCTION_CONTRACTS.items():
             row = next(r for r in result['requirements'] if r['requirementId'] == requirement)
@@ -551,7 +561,7 @@ class AssuranceTests(unittest.TestCase):
         receipts['recovery']['obligations'][-1]['status'] = 'UNPROVEN'
         result = report.build_report(self.requirements, self.provenance, True, 'partial', **receipts)
         self.assertNotIn('ID-RECOVERY-WINDOW-ARITHMETIC-001', self.proven(result))
-        self.assertEqual(len(self.proven(result)), 394)
+        self.assertEqual(len(self.proven(result)), 739)
         # A producer that did not pass replay proves nothing, whatever it labels.
         receipts = self.full_receipts()
         receipts['authorization']['replayPassed'] = False

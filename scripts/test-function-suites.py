@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Fail-closed controls for the interval overlap and music numeric wire suites."""
+import concurrent.futures
 import importlib.util
 from itertools import islice
 import json
+import multiprocessing
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -350,9 +353,22 @@ class ExpressionTests(unittest.TestCase):
             'repeated variable': source.replace('pick _ chosen fallback', 'pick _ fallback fallback'),
             'Boolean result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = fallback > 0'),
             'Maybe result': source.replace('pick Off _ fallback = fallback', 'pick Off _ fallback = Just fallback'),
-            'where on the clause line': source.replace(last, last + '  where spare = 1\n'),
             'where binding hiding a name': source.replace(last, last + '  where\n    fallback = 1\n'),
-            'where binding with two parameters': source.replace(last, last + '  where\n    spare x y = x\n'),
+            'where binding on the clause line hiding a name': source.replace(last, last + '  where fallback = 1\n'),
+            'where binding defined twice': source.replace(last, last + '  where\n    spare = 1\n    spare = 2\n'),
+            'where function with a repeated parameter': source.replace(last, last + '  where\n    spare x x = x\n'),
+            'where function with a parameter that hides a name': source.replace(last, last + '  where\n    spare fallback = 1\n'),
+            'where function with a pattern': source.replace(last, last + '  where\n    spare (Just x) = x\n'),
+            'where function that calls itself': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else again fallback\n  where\n    again x = again x\n'),
+            'where functions that call each other': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else one fallback\n  where\n    one x = two x\n    two x = one x\n'),
+            'where values that need each other': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else one\n  where\n    one = two\n    two = one\n'),
+            'guarded where value that does not cover every case': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else spare\n  where\n    spare\n      | fallback > 0 = fallback\n'),
+            'guarded where value of literals only': source.replace(
+                'then fallback else fallback + 1\n', 'then fallback else spare\n  where\n    spare\n      | fallback > 0 = 1\n      | otherwise = 2\n'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.assertNotEqual(changed, source)
@@ -441,12 +457,16 @@ class FunctionContractLibraryTests(unittest.TestCase):
                 module.kind(written)
         for name, changed in {
             'constrained signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus :: Integral a => a -> a'),
-            'two-line signature': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64 -> Int64'),
+            'constrained signature over two lines': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Integral a\n  => a -> a'),
+            'two signatures': self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus :: Int64 -> Int64\nbonus\n  :: Int64 -> Int64'),
             'missing signature': self.SOURCE.replace('bonus :: Int64 -> Int64\n', ''),
             'undefined name in a body': self.SOURCE.replace('bonus points >= threshold', 'bonus points >= ceiling'),
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 self.level(changed, True, 98, True)
+        # A signature laid out over several lines is the same signature.
+        laid_out = self.SOURCE.replace('bonus :: Int64 -> Int64', 'bonus\n  :: Int64\n  -> Int64')
+        self.assertEqual(self.level(laid_out, True, 98, True), self.level(self.SOURCE, True, 98, True))
 
     def test_module_context_is_refused_when_it_could_change_meanings(self):
         for name, changed in {
@@ -469,13 +489,52 @@ class FunctionContractLibraryTests(unittest.TestCase):
             'compiler option': '{-# OPTIONS_GHC -XCPP #-}\n' + self.SOURCE,
             'preprocessor line': self.SOURCE.replace('threshold = 100', '#define LIMIT 100\nthreshold = 100'),
             'quasi-quotes': '{-# LANGUAGE QuasiQuotes #-}\n' + self.SOURCE,
-            'template Haskell': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE,
+            'declaration splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\n$(return [])\n',
+            'bare declaration splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances\n',
+            'splice with a typed argument': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances (0 :: Int)\n',
+            'splice with an equality inside a bracket': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances [x | x <- [1], x == 1]\n',
+            'splice with a record update': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances options { depth = 1 }\n',
+            'splice with an operator': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nmakeInstances <$> pure (a == b)\n',
+            'qualified splice': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nGenerator.makeInstances\n',
+            'splice that starts with let': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\nlet depth = 1 in makeInstances depth\n',
+            'splice in brackets': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + '\n(makeInstances 1)\n',
+            'splice after an import and a semicolon': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE.replace(
+                'import Data.Int (Int64)', 'import Data.Int (Int64); $(makeInstances)'),
+            'splice after a definition and a semicolon': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                                         + '\nlast :: Int64\nlast = 1; makeInstances\n',
+            'splice after a semicolon on the next line': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                                         + '\nlast :: Int64\nlast = 1\n  ; $(makeInstances)\n',
+            'splice after closed braces': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                          + '\nlast :: Int64\nlast = one where { one = 1 }; $(makeInstances)\n',
+            'splice after case alternatives': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                              + '\nlast :: Bool -> Int64\nlast flag = case flag of\n  True -> 1; False -> 2; $(makeInstances)\n',
+            'splice with a lambda after alternatives': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE
+                                                       + '\nlast :: Bool -> Int64\nlast flag = case flag of\n  True -> 1; makeInstances $ \\x -> x\n',
+            'quoted type name': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + "\nlenses :: Int\nlenses = count ''Level\n",
+            'quoted name': '{-# LANGUAGE TemplateHaskell #-}\n' + self.SOURCE + "\nnamed :: Int\nnamed = count 'bonus\n",
+            'quotation': '{-# LANGUAGE TemplateHaskellQuotes #-}\n' + self.SOURCE + '\nquoted :: Int\nquoted = run [| 1 |]\n',
             'unclosed block comment': self.SOURCE + '\n{- hidden\n',
         }.items():
             with self.subTest(case=name), self.assertRaises(hs.Unsupported):
                 fc.Module(changed)
         # Names that only start like a reserved one, strict containers, comments and ordinary pragmas are fine.
         fc.Module(self.SOURCE + '\n{- max :: Int64\nmax = 1 -}\n-- (>=) a b = True\n')
+        # Template Haskell with no declaration splice, quotation or quoted name leaves every declaration as written:
+        # primes, character literals, strings and promoted lists are none of those. A splice inside a definition
+        # gives only an expression there, and the body that holds it is refused when it is read.
+        spliced = fc.Module('{-# LANGUAGE TemplateHaskell, DataKinds #-}\n' + self.SOURCE + (
+            "\nextra' :: Int64 -> Int64\nextra' points = points\n\nmark :: Char\nmark = 'a'\n\n"
+            "label :: String\nlabel = \"it's $(not a splice) ''here\"\n\nkinds :: Proxy '[Int, Bool]\nkinds = Proxy\n\n"
+            'embedded :: Int64\nembedded = $(lift (1 :: Int))\n\n'
+            'first, second :: Int64\nfirst = 1\nsecond = 2\n\n'
+            'graded :: Int64 -> Int64\ngraded points\n  | points >= 10 = 1\n  | otherwise = 0\n\n'
+            'data Pair = Pair\n  { left :: Int64\n  , right :: Int64\n  }\n\ninstance Show Pair where\n  show _ = "pair"\n\n'
+            'chosen :: Bool -> Int64\nchosen flag = case flag of\n  True -> 1; False -> 2\n\n'
+            "escaped :: Char -> Bool\nescaped c = (case c of ';' -> True; _ -> False)\n\n"
+            'entity :: Char -> String\nentity \'"\' = "&quot;"\nentity _ = ""\n'))
+        self.assertEqual(spliced.call('bonus', spliced.variable('points', 'Int64')).kind, 'Int64')
+        with self.assertRaises(hs.Unsupported):
+            spliced.call('embedded')
         fc.Module('{-# LANGUAGE OverloadedStrings #-}\n' + self.SOURCE.replace(
             'import Data.Int (Int64)', 'import Data.Int (Int64)\nimport qualified Data.Map.Strict as Map')
             + "\nmaxLevel :: Level\nmaxLevel = Gold\n\nmax' :: Int64\nmax' = 1\n")
@@ -646,8 +705,8 @@ class ExtendedShapeTests(unittest.TestCase):
                                         ('import Data.Set (Set)', 'import Data.Set (Set)\nimport qualified Data.HashSet as Set')),
             'where binding that hides a parameter': ('allowed', ['State', 'State'], [],
                                                      ('    moves = Set.fromList', '    to = Draft\n    moves = Set.fromList')),
-            'where binding used before it is defined': ('allowed', ['State', 'State'], [],
-                                                        ('    moves = Set.fromList', '    moves = later\n    later = Set.fromList')),
+            'where binding that names itself': ('allowed', ['State', 'State'], [],
+                                                ('    moves = Set.fromList', '    moves = later\n    later = moves\n    other = Set.fromList')),
             'text of another module': ('label', ['State'], [], ('import Data.Text (Text)', 'import Data.Text.Lazy (Text)')),
             'text without string literals': ('label', ['State'], [], ('{-# LANGUAGE OverloadedStrings #-}\n', '')),
             'local text type': ('label', ['State'], [], ('data Event', 'type Text = String\n\ndata Event')),
@@ -982,6 +1041,332 @@ orWhole raw = if T.null (T.strip raw) then raw else T.strip raw
                 solver.set(timeout=30_000)
                 solver.add(module.domain(), z3.Not(hs.part_of(run, value.term)))
                 self.assertEqual(solver.check(), z3.unsat if part else z3.sat)
+
+    # Values that GHC 9.10.3 printed for the same definitions and inputs, with Servant's errors written
+    # out as a record of a status and a body; the cases are kept here, not compiled in CI. A result is
+    # written as -1, the status and the characters of the body for a refusal, and as -2 and the value
+    # otherwise: 0 and its characters for a text, 1 for Nothing, 2 before a present value, 3 before a
+    # number, 5 for ().
+    REFUSABLE_HEAD = (
+        '{-# LANGUAGE OverloadedStrings #-}\n'
+        'module M where\n'
+        'import Data.Char\n'
+        'import Data.Int (Int64)\n'
+        'import Data.Maybe (fromMaybe, isJust)\n'
+        'import Data.Text (Text)\n'
+        'import qualified Data.Text as T\n'
+        'import qualified Data.ByteString.Lazy as BL\n'
+        'import qualified Data.Text.Encoding as TE\n'
+        'import Servant\n'
+        '\n'
+        'inner :: Text -> Either ServerError Text\n'
+        'inner raw\n'
+        '  | T.null raw = Left err400\n'
+        '  | otherwise = Right (T.strip raw)\n'
+        '\n'
+        'bad :: Text -> Either ServerError a\n'
+        'bad message = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }\n'
+        '\n'
+        'conflict :: Text -> ServerError\n'
+        'conflict message = err409 { errBody = BL.fromStrict $ TE.encodeUtf8 message }\n'
+        '\n'
+        'limit :: Int\n'
+        'limit = 4\n'
+        '\n'
+        'gone :: ServerError\n'
+        'gone = err404 { errBody = "gone" }\n'
+        '\n'
+        'told :: Text -> Either Text Text\n'
+        'told raw\n'
+        '  | T.null raw = Left "empty"\n'
+        '  | otherwise = Right raw\n'
+        '\n'
+        'generic\n'
+        '  :: Text\n'
+        '  -> Int\n'
+        '  -> Maybe Text\n'
+        '  -> Either ServerError (Maybe Text)\n'
+        'generic fieldName maxLength Nothing = Right Nothing\n'
+        'generic fieldName maxLength (Just raw)\n'
+        '  | T.null value = Right Nothing\n'
+        '  | T.length value > maxLength =\n'
+        '      Left err400\n'
+        '        { errBody =\n'
+        '            BL.fromStrict $\n'
+        '              TE.encodeUtf8 $\n'
+        '                fieldName <> " is too long (max " <> T.pack (show maxLength) <> " characters)"\n'
+        '        }\n'
+        '  | T.any (== \'\\x200b\') value = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " has hidden characters")) }\n'
+        '  | otherwise = Right (Just value)\n'
+        '  where\n'
+        '    value = T.strip raw\n'
+        '\n'
+    )
+    REFUSABLE_CASES = [
+        ('Text -> Either ServerError Text',
+         ' raw\n  | T.null value = Left err400 { errBody = "name is required" }\n  | T.length value > 5 =\n      Left err400\n        { errBody = "name is too long"\n        }\n  | otherwise = Right value\n  where\n    value = T.strip raw',
+         [(('',), [-1, 400, 110, 97, 109, 101, 32, 105, 115, 32, 114, 101, 113, 117, 105, 114, 101, 100]), (('  ',), [-1, 400, 110, 97, 109, 101, 32, 105, 115, 32, 114, 101, 113, 117, 105, 114, 101, 100]), ((' ab ',), [-2, 0, 97, 98]), (('abcdef',), [-1, 400, 110, 97, 109, 101, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103]), ((' abcde ',), [-2, 0, 97, 98, 99, 100, 101])]),
+        ('Text -> Either ServerError Text',
+         ' raw =\n  let value = T.strip raw\n  in if T.null value\n       then Left err422 { errBody = "blank" }\n       else if T.any isDigit value then Left err400 else Right value',
+         [(('',), [-1, 422, 98, 108, 97, 110, 107]), ((' a ',), [-2, 0, 97]), (('a1',), [-1, 400]), (('\xe9',), [-2, 0, 233])]),
+        ('Maybe Text -> Either ServerError (Maybe Text)',
+         ' Nothing = Right Nothing\nf (Just raw)\n  | T.null value = Right Nothing\n  | T.length value > 3 = Left err400 { errBody = "too long" }\n  | otherwise = Right (Just value)\n  where\n    value = T.strip raw',
+         [((None,), [-2, 1]), (('  ',), [-2, 1]), ((' ab ',), [-2, 2, 0, 97, 98]), (('abcd',), [-1, 400, 116, 111, 111, 32, 108, 111, 110, 103])]),
+        ('Maybe Int -> Either ServerError Int',
+         ' Nothing = Right 100\nf (Just n)\n  | n < 1 || n > 200 =\n      Left err400 { errBody = "limit must be between 1 and 200" }\n  | otherwise = Right n',
+         [((None,), [-2, 3, 100]), ((0,), [-1, 400, 108, 105, 109, 105, 116, 32, 109, 117, 115, 116, 32, 98, 101, 32, 98, 101, 116, 119, 101, 101, 110, 32, 49, 32, 97, 110, 100, 32, 50, 48, 48]), ((1,), [-2, 3, 1]), ((200,), [-2, 3, 200]), ((201,), [-1, 400, 108, 105, 109, 105, 116, 32, 109, 117, 115, 116, 32, 98, 101, 32, 98, 101, 116, 119, 101, 101, 110, 32, 49, 32, 97, 110, 100, 32, 50, 48, 48]), ((-5,), [-1, 400, 108, 105, 109, 105, 116, 32, 109, 117, 115, 116, 32, 98, 101, 32, 98, 101, 116, 119, 101, 101, 110, 32, 49, 32, 97, 110, 100, 32, 50, 48, 48])]),
+        ('Int -> Either ServerError Int',
+         ' n\n  | n > 0 = pure n\n  | otherwise = Left err400 { errBody = "must be positive" }',
+         [((0,), [-1, 400, 109, 117, 115, 116, 32, 98, 101, 32, 112, 111, 115, 105, 116, 105, 118, 101]), ((1,), [-2, 3, 1]), ((-1,), [-1, 400, 109, 117, 115, 116, 32, 98, 101, 32, 112, 111, 115, 105, 116, 105, 118, 101]), ((7,), [-2, 3, 7])]),
+        ('Text -> Int64 -> Either ServerError Int64',
+         ' fieldName rawId\n  | rawId <= 0 =\n      Left err400\n        { errBody =\n            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n        }\n  | otherwise = Right rawId',
+         [(('id', 0), [-1, 400, 105, 100, 32, 109, 117, 115, 116, 32, 98, 101, 32, 97, 32, 112, 111, 115, 105, 116, 105, 118, 101, 32, 105, 110, 116, 101, 103, 101, 114]), (('partyId', 5), [-2, 3, 5]), (('\xf1ame', -3), [-1, 400, 241, 97, 109, 101, 32, 109, 117, 115, 116, 32, 98, 101, 32, 97, 32, 112, 111, 115, 105, 116, 105, 118, 101, 32, 105, 110, 116, 101, 103, 101, 114]), (('', 1), [-2, 3, 1])]),
+        ('Integer -> Either ServerError ()',
+         ' size\n  | size <= 0 = Left err400 { errBody = "empty file" }\n  | size > 1000 = Left err413\n  | otherwise = Right ()',
+         [((0,), [-1, 400, 101, 109, 112, 116, 121, 32, 102, 105, 108, 101]), ((1,), [-2, 5]), ((1000,), [-2, 5]), ((1001,), [-1, 413])]),
+        ('Bool -> Either ServerError ()',
+         ' True = Right ()\nf False = Left err404 { errBody = "listing is not active" }',
+         [((True,), [-2, 5]), ((False,), [-1, 404, 108, 105, 115, 116, 105, 110, 103, 32, 105, 115, 32, 110, 111, 116, 32, 97, 99, 116, 105, 118, 101])]),
+        ('Text -> Either ServerError Text',
+         ' raw =\n  case inner raw of\n    Right value -> Right value\n    Left _ -> Left err404 { errBody = "not found" }',
+         [(('',), [-1, 404, 110, 111, 116, 32, 102, 111, 117, 110, 100]), ((' x ',), [-2, 0, 120])]),
+        ('Text -> Either ServerError Text',
+         ' raw\n  | T.null (T.strip raw) = bad "value is required"\n  | otherwise = Right $ T.strip raw',
+         [(('',), [-1, 400, 118, 97, 108, 117, 101, 32, 105, 115, 32, 114, 101, 113, 117, 105, 114, 101, 100]), ((' x ',), [-2, 0, 120])]),
+        ('Text -> Either ServerError Text',
+         ' raw = if raw == "taken" then Left (conflict "already taken") else Right raw',
+         [(('taken',), [-1, 409, 97, 108, 114, 101, 97, 100, 121, 32, 116, 97, 107, 101, 110]), (('free',), [-2, 0, 102, 114, 101, 101])]),
+        ('Maybe Int -> Either ServerError (Maybe Int)',
+         ' Nothing = Right Nothing\nf (Just n)\n  | n < 0 = Left err400 { errBody = "must not be " <> "negative" }\n  | otherwise = Right (Just n)',
+         [((None,), [-2, 1]), ((-1,), [-1, 400, 109, 117, 115, 116, 32, 110, 111, 116, 32, 98, 101, 32, 110, 101, 103, 97, 116, 105, 118, 101]), ((0,), [-2, 2, 3, 0]), ((9,), [-2, 2, 3, 9])]),
+        ('Text -> Either ServerError Text',
+         ' name\n  | T.null name = Left err400 { errBody = "unknown field: " <> BL.fromStrict (TE.encodeUtf8 name) <> "." }\n  | otherwise = Left err409 { errBody = "unknown field: " <> BL.fromStrict (TE.encodeUtf8 name) <> "." }',
+         [(('',), [-1, 400, 117, 110, 107, 110, 111, 119, 110, 32, 102, 105, 101, 108, 100, 58, 32, 46]), (('caf\xe9',), [-1, 409, 117, 110, 107, 110, 111, 119, 110, 32, 102, 105, 101, 108, 100, 58, 32, 99, 97, 102, 233, 46])]),
+        ('Maybe Text -> Either ServerError Text',
+         ' Nothing = Left err400 { errBody = "email is required" }\nf (Just raw) = Right (T.toLower (T.strip raw))',
+         [((None,), [-1, 400, 101, 109, 97, 105, 108, 32, 105, 115, 32, 114, 101, 113, 117, 105, 114, 101, 100]), ((' Ab ',), [-2, 0, 97, 98])]),
+        ('Text -> Either ServerError Text',
+         ' raw = T.toLower <$> inner raw',
+         [(('',), [-1, 400]), ((' AB ',), [-2, 0, 97, 98])]),
+        ('Text -> Either ServerError Text',
+         ' raw = fmap (T.take 1) (inner raw)',
+         [(('',), [-1, 400]), ((' AB ',), [-2, 0, 65]), (('xy',), [-2, 0, 120])]),
+        ('Text -> Either ServerError Text',
+         ' raw = inner raw >>= (\\v -> if T.null v then Left err404 { errBody = "blank" } else Right v)',
+         [(('',), [-1, 400]), (('  ',), [-1, 404, 98, 108, 97, 110, 107]), ((' a ',), [-2, 0, 97])]),
+        ('Text -> Either ServerError Text',
+         ' raw = inner raw >>= inner',
+         [(('',), [-1, 400]), (('  ',), [-1, 400]), ((' a ',), [-2, 0, 97])]),
+        ('Maybe Text -> Either ServerError (Maybe Text)',
+         ' =\n  generic "reason" 3',
+         [((None,), [-2, 1]), (('  ',), [-2, 1]), ((' ab ',), [-2, 2, 0, 97, 98]), (('abcd',), [-1, 400, 114, 101, 97, 115, 111, 110, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 51, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41]), (('a\u200bb',), [-1, 400, 114, 101, 97, 115, 111, 110, 32, 104, 97, 115, 32, 104, 105, 100, 100, 101, 110, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115])]),
+        ('Maybe Text -> Either ServerError (Maybe Text)',
+         ' raw = generic "note" limit raw',
+         [((None,), [-2, 1]), (('abcd',), [-2, 2, 0, 97, 98, 99, 100]), (('abcde',), [-1, 400, 110, 111, 116, 101, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 52, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41])]),
+        ('Text -> Either ServerError Text',
+         ' raw = Left gone { errBody = BL.fromStrict (TE.encodeUtf8 raw) }',
+         [(('',), [-1, 404]), (('n\xe3o',), [-1, 404, 110, 227, 111])]),
+        ('Text -> Either ServerError Text',
+         ' raw = if T.null raw then Left gone else Left gone { errBody = "was " <> BL.fromStrict (TE.encodeUtf8 raw) }',
+         [(('',), [-1, 404, 103, 111, 110, 101]), (('x',), [-1, 404, 119, 97, 115, 32, 120])]),
+        ('Text -> Either Text Text',
+         ' raw\n  | T.null value = Left "value is required"\n  | T.length value > 3 = Left ("too long: " <> value)\n  | otherwise = Right value\n  where\n    value = T.strip raw',
+         [(('',), [-1, -1, 118, 97, 108, 117, 101, 32, 105, 115, 32, 114, 101, 113, 117, 105, 114, 101, 100]), ((' ab ',), [-2, 0, 97, 98]), ((' abcd\xe9 ',), [-1, -1, 116, 111, 111, 32, 108, 111, 110, 103, 58, 32, 97, 98, 99, 100, 233])]),
+        ('Maybe Text -> Either Text (Maybe Text)',
+         ' Nothing = Right Nothing\nf (Just raw) = if T.null raw then Left "blank" else Right (Just (T.toUpper raw))',
+         [((None,), [-2, 1]), (('',), [-1, -1, 98, 108, 97, 110, 107]), (('a\xdf',), [-2, 2, 0, 65, 83, 83])]),
+        ('Int -> Either Text Int',
+         ' n\n  | n < 0 = Left "negative"\n  | otherwise = pure (n + 1)',
+         [((-1,), [-1, -1, 110, 101, 103, 97, 116, 105, 118, 101]), ((0,), [-2, 3, 1]), ((41,), [-2, 3, 42])]),
+        ('Text -> Either Text ()',
+         ' raw = if raw == "ok" then Right () else Left raw',
+         [(('ok',), [-2, 5]), (('no',), [-1, -1, 110, 111])]),
+        ('Text -> Either Text Text',
+         ' raw = T.strip <$> told raw',
+         [(('',), [-1, -1, 101, 109, 112, 116, 121]), ((' a ',), [-2, 0, 97])]),
+        ('Text -> Either Text Text',
+         ' raw = told raw >>= told',
+         [(('',), [-1, -1, 101, 109, 112, 116, 121]), ((' a ',), [-2, 0, 32, 97, 32])]),
+        ('Text -> Either Text Text',
+         ' raw =\n  case told raw of\n    Left _ -> Left "wrapped"\n    Right value -> Right (value <> "!")',
+         [(('',), [-1, -1, 119, 114, 97, 112, 112, 101, 100]), (('a',), [-2, 0, 97, 33])]),
+        ('Text -> Either ServerError Text',
+         ' raw =\n  case told raw of\n    Left _ -> Left err400 { errBody = "invalid" }\n    Right value -> Right value',
+         [(('',), [-1, 400, 105, 110, 118, 97, 108, 105, 100]), (('a',), [-2, 0, 97])]),
+        ('Text -> Either Text Text',
+         ' raw\n  | short value = Left "short"\n  | otherwise = Right (pad value "!")\n  where\n    value = T.strip raw\n    short t = T.length t < 2\n    pad t end = t <> end',
+         [((' a ',), [-1, -1, 115, 104, 111, 114, 116]), ((' ab ',), [-2, 0, 97, 98, 33]), (('',), [-1, -1, 115, 104, 111, 114, 116])]),
+        ('Int -> Either Text Int',
+         ' n = Right (bump n 2)\n  where bump x by = x + by',
+         [((1,), [-2, 3, 3]), ((-7,), [-2, 3, -5])]),
+        ('Int -> Either Text Int',
+         ' n\n  | n < 0 = Left "negative"\n  | otherwise = Right level\n  where\n    level\n      | n > 100 = n - 100\n      | n > 10 = n - 10\n      | otherwise = n',
+         [((-1,), [-1, -1, 110, 101, 103, 97, 116, 105, 118, 101]), ((5,), [-2, 3, 5]), ((50,), [-2, 3, 40]), ((500,), [-2, 3, 400])]),
+        ('Int -> Either Text Int',
+         ' n = Right (clamp n + clamp (n * 2))\n  where\n    clamp x\n      | x > 9 = 9\n      | x < 0 = 0\n      | otherwise = x',
+         [((-3,), [-2, 3, 0]), ((4,), [-2, 3, 12]), ((7,), [-2, 3, 16]), ((20,), [-2, 3, 18])]),
+        ('Text -> Either Text Text',
+         " raw = if ok then Right trimmed else Left trimmed\n  where trimmed = T.strip raw\n        ok = T.all good trimmed\n        good c = isDigit c || c == '-'",
+         [((' 12-3 ',), [-2, 0, 49, 50, 45, 51]), ((' 1a ',), [-1, -1, 49, 97]), (('',), [-2, 0])]),
+        ('Text -> Either Text Text',
+         ' raw = if T.any (not . isDigit) raw then Left raw else Right raw',
+         [(('12',), [-2, 0, 49, 50]), (('1a',), [-1, -1, 49, 97]), (('',), [-2, 0])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = maybe (Left "missing") (Right . T.strip) raw',
+         [((None,), [-1, -1, 109, 105, 115, 115, 105, 110, 103]), ((' a ',), [-2, 0, 97]), (('',), [-2, 0])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = Right (maybe "" (T.take 1 . T.strip) raw)',
+         [((None,), [-2, 0]), ((' Ab ',), [-2, 0, 65]), (('',), [-2, 0])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = maybe (Left "n") Right (T.take 2 . T.strip <$> raw)',
+         [((None,), [-1, -1, 110]), ((' yes ',), [-2, 0, 121, 101]), (('no',), [-2, 0, 110, 111])]),
+        ('Text -> Either ServerError Text',
+         ' raw = Left err400 { errBody = BL.fromStrict . TE.encodeUtf8 $ "bad " <> raw }',
+         [(('',), [-1, 400, 98, 97, 100, 32]), (('caf\xe9',), [-1, 400, 98, 97, 100, 32, 99, 97, 102, 233])]),
+        ('Text -> Either Text Text',
+         ' raw = Right ((T.take 2 . T.drop 1 . T.strip) raw)',
+         [((' abcd ',), [-2, 0, 98, 99]), (('',), [-2, 0]), (('\xdfxyz',), [-2, 0, 120, 121])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = Right (fromMaybe "none" raw)',
+         [((None,), [-2, 0, 110, 111, 110, 101]), (('x',), [-2, 0, 120])]),
+        ('Maybe Int -> Either Text Int',
+         ' n = if isJust n then Right (fromMaybe 0 n + 1) else Left "none"',
+         [((None,), [-1, -1, 110, 111, 110, 101]), ((4,), [-2, 3, 5]), ((-1,), [-2, 3, 0])]),
+        ('Maybe Int -> Either Text Int',
+         ' n = Right (maybe 7 (max 3) n)',
+         [((None,), [-2, 3, 7]), ((1,), [-2, 3, 3]), ((9,), [-2, 3, 9])]),
+        ('Maybe Text -> Either Text Text',
+         ' raw = maybe (Left "none") inner2 raw\n  where\n    inner2 t = if T.null t then Left "blank" else Right (T.take 1 . T.strip $ t)',
+         [((None,), [-1, -1, 110, 111, 110, 101]), (('',), [-1, -1, 98, 108, 97, 110, 107]), ((' ab',), [-2, 0, 97])]),
+        ('Text -> Maybe Text -> Either ServerError (Maybe Text)',
+         ' name raw = generic name 2 raw',
+         [(('f\xfcr', 'abc'), [-1, 400, 102, 252, 114, 32, 105, 115, 32, 116, 111, 111, 32, 108, 111, 110, 103, 32, 40, 109, 97, 120, 32, 50, 32, 99, 104, 97, 114, 97, 99, 116, 101, 114, 115, 41]), (('x', 'ab'), [-2, 2, 0, 97, 98]), (('', None), [-2, 1])]),
+    ]
+
+    def refusable(self, signature, definition, head=None):
+        module = fc.Module((head or self.REFUSABLE_HEAD) + 'f :: ' + signature + '\nf' + definition + '\n')
+        for name in ('inner', 'bad', 'conflict', 'limit', 'generic', 'gone', 'told'):  # the helpers of REFUSABLE_HEAD
+            module.use(name)
+        values = []
+        for index, written in enumerate(signature.split(' -> ')[:-1]):
+            values.append(module.text_input('a%d' % index) if written == 'Text'
+                          else module.optional_text_input('a%d' % index) if written == 'Maybe Text'
+                          else module.variable('a%d' % index, written))
+        return module, values, module.call('f', *values)
+
+    def test_results_that_may_be_refused_give_the_values_of_ghc_on_written_cases(self):
+        import z3
+
+        def fixed(value, given):
+            if value.kind in ('Text', 'Maybe Text'):
+                text, characters = (value.term if value.kind == 'Text' else value.term[1]), given or ''
+                held = [text.length == len(characters), *[text.at(index) == ord(c) for index, c in enumerate(characters)]]
+                return held + ([value.term[0] == (given is not None)] if value.kind == 'Maybe Text' else [])
+            if value.kind.startswith('Maybe '):
+                return [value.term[0] == (given is not None)] + ([value.term[1] == given] if given is not None else [])
+            return [value.term == given]
+
+        def payload(kind, term, expected):
+            if kind == 'Unit':
+                return z3.BoolVal(expected == [5])
+            if kind.startswith('Maybe '):
+                return z3.Not(term[0]) if expected == [1] else z3.And(term[0], payload(kind[len('Maybe '):], term[1], expected[1:]))
+            if kind == 'Text':
+                return hs.identical(hs.Value(term, 'Text'), hs.text_literal(''.join(map(chr, expected[1:]))))
+            return term == expected[1]
+        for signature, definition, pairs in self.REFUSABLE_CASES:
+            for given, expected in pairs:
+                with self.subTest(definition=definition, given=given):
+                    module, values, result = self.refusable(signature, definition)
+                    accepted, value, status, body = result.term
+                    held = [formula for one, each in zip(values, given) for formula in fixed(one, each)]
+                    if expected[0] == -1:
+                        agrees = z3.And(z3.Not(accepted), status == expected[1], hs.identical(
+                            hs.Value(body, 'Text'), hs.text_literal(''.join(map(chr, expected[2:])))))
+                    else:
+                        agrees = z3.And(accepted, payload(result.kind[len('Either '):], value, expected[1:]))
+                    for formula, answer in ((agrees, z3.sat), (z3.Not(agrees), z3.unsat)):
+                        solver = z3.Solver()
+                        solver.set(timeout=30_000)
+                        solver.add(module.domain(), *held, formula)
+                        self.assertEqual(solver.check(), answer)
+
+    def test_refusals_are_read_only_as_errors_of_servant(self):
+        text = 'Text -> Either ServerError Text'
+        for label, signature, definition in (
+                ('another field of the error', text, ' raw = Left err400 { errHeaders = [] }'),
+                ('body literal outside ASCII', text, ' raw = Left err400 { errBody = "caf\u00e9" }'),
+                ('body that is a text', text, ' raw = Left err400 { errBody = raw }'),
+                ('text beside the bytes of a text', text, ' raw = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 raw) <> raw }'),
+                ('strict bytes as the body', text, ' raw = Left err400 { errBody = TE.encodeUtf8 raw }'),
+                ('Left of a text', text, ' raw = Left raw'),
+                ('Right of another type', 'Text -> Either ServerError Int', ' raw = Right raw'),
+                ('refusal where a text is declared', 'Text -> Text', ' raw = Left err400'),
+                ('error that is not a status of Servant', text, ' raw = Left err999'),
+                ('splice after a dollar', text, ' raw = Right $raw'),
+                ('lambda before a dollar', text, ' raw = (\\value -> Right value) $ raw'),
+                ('another field of a named error', text, ' raw = Left gone { errHeaders = [] }'),
+                ('body replaced in a value that is no error', text, ' raw = Left limit { errBody = "no" }'),
+                ('body replaced after an application', text, ' raw = Left (conflict raw) { errBody = "no" }'),
+                ('digits of a number that is not a constant', 'Int -> Either ServerError Int',
+                 ' n = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 (T.pack (show n))) }'),
+                ('digits of a text', text, ' raw = Right (T.pack (show raw))'),
+                ('text of characters that are not written', text, ' raw = Right (T.pack (T.unpack raw))'),
+                ('function over a refusal that gives a refusal', text, ' raw = inner <$> inner raw'),
+                ('refusal bound to a function that gives a text', text, ' raw = inner raw >>= T.strip'),
+                ('error where a text is declared', 'Text -> Either Text Text', ' raw = Left err400'),
+                ('error or text by the input', 'Text -> Either Text Text', ' raw = if T.null raw then Left err400 else Left raw'),
+                ('text refusal passed on where an error is declared', text, ' raw = told raw'),
+                ('error passed on where a text is declared', 'Text -> Either Text Text', ' raw = inner raw'),
+                ('refusal that is a String', 'Text -> Either String Text', ' raw = Left "no"'),
+                ('composition compared as a value', text, ' raw = if raw == T.strip . T.strip then Right raw else Left err400'),
+                ('composition applied to two values', text, ' raw = Right ((T.take . T.length) raw raw)'),
+                ('composition of a number', text, ' raw = Right (3 . T.strip $ raw)'),
+                ('composition of a parenthesized composition', text, ' raw = Right (T.strip . (T.strip . T.strip) $ raw)'),
+                ('composition written without spaces', text, ' raw = Right ((T.strip .T.strip) raw)'),
+                ('composition as a value', text, ' raw = Right (T.strip . T.strip)'),
+                ('maybe of a value that is not optional', text, ' raw = Right (maybe "" T.strip raw)'),
+                ('maybe of two arguments', 'Maybe Text -> Either ServerError Text', ' raw = Right (maybe "" raw)'),
+                ('maybe of an absent value alone', text, ' raw = Right (maybe raw T.strip Nothing)'),
+                ('fromMaybe of a value that is not optional', text, ' raw = Right (fromMaybe "" raw)'),
+                ('isNothing that the module does not import', 'Maybe Text -> Either ServerError Text',
+                 ' raw = if isNothing raw then Left err400 else Right ""'),
+                ('parameter named as an error', text, ' err400 = Left err400'),
+                ('where binding named as an error', text, ' raw = Left err400\n  where\n    err400 = err404'),
+                ('let binding named as an error', text, ' raw = let err400 = err404 in Left err400'),
+                ('lambda parameter named as the body', text, ' raw = Right (T.takeWhile (\\errBody -> errBody == \'a\') raw)')):
+            with self.subTest(case=label), self.assertRaises(hs.Unsupported):
+                self.refusable(signature, definition)
+        whole = 'import Servant\n'
+        for label, changed in (
+                ('listed without the body', 'import Servant (ServerError, err400)\n'),
+                ('listed without the type', 'import Servant (err400, errBody)\n'),
+                ('hidden name', 'import Servant hiding (err400)\n'),
+                ('qualified', 'import qualified Servant\n'),
+                ('own error', whole + 'err400 :: Int\nerr400 = 1\n'),
+                ('own body', whole + 'errBody :: Int\nerrBody = 1\n'),
+                ('own maybe', whole + 'maybe :: Int\nmaybe = 1\n'),
+                ('own type', whole + 'data ServerError = ServerError\n')):
+            head = self.REFUSABLE_HEAD.replace(whole, changed).split('inner ::')[0]
+            with self.subTest(case=label), self.assertRaises(hs.Unsupported):
+                module = fc.Module(head + 'f :: ' + text + '\nf raw = Left err400 { errBody = "no" }\n')
+                module.call('f', module.text_input('raw'))
+        listed = self.REFUSABLE_HEAD.replace(whole, 'import Servant (ServerError, err400, errBody)\n').split('inner ::')[0]
+        module = fc.Module(listed + 'f :: ' + text + '\nf raw = Left err400 { errBody = "no" }\n')
+        self.assertEqual(module.call('f', module.text_input('raw')).kind, 'Either Text')
+        with self.assertRaises(hs.Unsupported):
+            module = fc.Module(listed + 'f :: ' + text + '\nf raw = Left err404\n')
+            module.call('f', module.text_input('raw'))
+        # Without the qualifiers of the lazy byte strings and of the encoding, the bytes of a text are not read.
+        for dropped in ('import qualified Data.ByteString.Lazy as BL\n', 'import qualified Data.Text.Encoding as TE\n'):
+            with self.subTest(dropped=dropped), self.assertRaises(hs.Unsupported):
+                head = self.REFUSABLE_HEAD.replace(dropped, '').split('inner ::')[0]
+                module = fc.Module(head + 'f :: ' + text + '\nf raw = Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 raw) }\n')
+                module.call('f', module.text_input('raw'))
+        module = fc.Module(self.REFUSABLE_HEAD)
+        for written in ('Either ServerError Text', 'ServerError', 'BL.ByteString'):
+            with self.subTest(parameter=written), self.assertRaises(hs.Unsupported):
+                module.variable('given', written)
 
     def test_text_functions_are_read_only_under_their_conditions(self):
         import z3
@@ -8086,6 +8471,10636 @@ GENERIC_CASES = {
                                                  'metaChannelLabel MetaInstagram = "instagram" <+> "instagram"\nmetaChannelLabel MetaFacebook = "facebook"'),
          'unknown function in a result': ('metaChannelLabel MetaInstagram = "instagram"\nmetaChannelLabel MetaFacebook = "facebook"',
                                           'metaChannelLabel MetaInstagram = unknownResult "instagram"\nmetaChannelLabel MetaFacebook = "facebook"')}),
+    'apicalendarnormalizecalendarid': (
+        {"T.any (== 'x') in place of T.null": ('normalizeCalendarId raw =\n'
+                                               '  let trimmed = T.strip raw\n'
+                                               '  in if T.null trimmed\n'
+                                               '       then Left "calendarId must not be blank"\n'
+                                               '       else if T.any isControl trimmed\n'
+                                               '         then Left "calendarId must not contain control characters"\n'
+                                               '       else if T.any isHiddenCalendarIdChar trimmed\n'
+                                               '         then Left "calendarId must not contain hidden formatting characters"\n'
+                                               '       else if T.any isCalendarIdUrlDelimiter trimmed\n'
+                                               '         then Left "calendarId must not contain URL path or query delimiters"\n'
+                                               '       else if T.any isSpace trimmed\n'
+                                               '         then Left "calendarId must not contain whitespace"\n'
+                                               '       else if T.length trimmed > maxCalendarIdChars\n'
+                                               '         then Left "calendarId must be 1024 characters or fewer"\n'
+                                               '       else Right trimmed',
+                                               'normalizeCalendarId raw =\n'
+                                               '  let trimmed = T.strip raw\n'
+                                               "  in if T.any (== 'x') trimmed\n"
+                                               '       then Left "calendarId must not be blank"\n'
+                                               '       else if T.any isControl trimmed\n'
+                                               '         then Left "calendarId must not contain control characters"\n'
+                                               '       else if T.any isHiddenCalendarIdChar trimmed\n'
+                                               '         then Left "calendarId must not contain hidden formatting characters"\n'
+                                               '       else if T.any isCalendarIdUrlDelimiter trimmed\n'
+                                               '         then Left "calendarId must not contain URL path or query delimiters"\n'
+                                               '       else if T.any isSpace trimmed\n'
+                                               '         then Left "calendarId must not contain whitespace"\n'
+                                               '       else if T.length trimmed > maxCalendarIdChars\n'
+                                               '         then Left "calendarId must be 1024 characters or fewer"\n'
+                                               '       else Right trimmed',
+                                               'present-only-when')},
+        {'text built from kept characters': ('normalizeCalendarId raw =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed\n'
+                                             '       then Left "calendarId must not be blank"\n'
+                                             '       else if T.any isControl trimmed\n'
+                                             '         then Left "calendarId must not contain control characters"\n'
+                                             '       else if T.any isHiddenCalendarIdChar trimmed\n'
+                                             '         then Left "calendarId must not contain hidden formatting characters"\n'
+                                             '       else if T.any isCalendarIdUrlDelimiter trimmed\n'
+                                             '         then Left "calendarId must not contain URL path or query delimiters"\n'
+                                             '       else if T.any isSpace trimmed\n'
+                                             '         then Left "calendarId must not contain whitespace"\n'
+                                             '       else if T.length trimmed > maxCalendarIdChars\n'
+                                             '         then Left "calendarId must be 1024 characters or fewer"\n'
+                                             '       else Right trimmed',
+                                             'normalizeCalendarId raw =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed\n'
+                                             '       then Left "calendarId must not be blank"\n'
+                                             '       else if T.any isControl trimmed\n'
+                                             '         then Left "calendarId must not contain control characters"\n'
+                                             '       else if T.any isHiddenCalendarIdChar trimmed\n'
+                                             '         then Left "calendarId must not contain hidden formatting characters"\n'
+                                             '       else if T.any isCalendarIdUrlDelimiter trimmed\n'
+                                             '         then Left "calendarId must not contain URL path or query delimiters"\n'
+                                             '       else if T.any isSpace trimmed\n'
+                                             '         then Left "calendarId must not contain whitespace"\n'
+                                             '       else if T.length trimmed > maxCalendarIdChars\n'
+                                             '         then Left "calendarId must be 1024 characters or fewer"\n'
+                                             '       else Right trimmed'),
+         'unknown text function': ('normalizeCalendarId raw =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed\n'
+                                   '       then Left "calendarId must not be blank"\n'
+                                   '       else if T.any isControl trimmed\n'
+                                   '         then Left "calendarId must not contain control characters"\n'
+                                   '       else if T.any isHiddenCalendarIdChar trimmed\n'
+                                   '         then Left "calendarId must not contain hidden formatting characters"\n'
+                                   '       else if T.any isCalendarIdUrlDelimiter trimmed\n'
+                                   '         then Left "calendarId must not contain URL path or query delimiters"\n'
+                                   '       else if T.any isSpace trimmed\n'
+                                   '         then Left "calendarId must not contain whitespace"\n'
+                                   '       else if T.length trimmed > maxCalendarIdChars\n'
+                                   '         then Left "calendarId must be 1024 characters or fewer"\n'
+                                   '       else Right trimmed',
+                                   'normalizeCalendarId raw =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed\n'
+                                   '       then Left "calendarId must not be blank"\n'
+                                   '       else if T.any isControl trimmed\n'
+                                   '         then Left "calendarId must not contain control characters"\n'
+                                   '       else if T.any isHiddenCalendarIdChar trimmed\n'
+                                   '         then Left "calendarId must not contain hidden formatting characters"\n'
+                                   '       else if T.any isCalendarIdUrlDelimiter trimmed\n'
+                                   '         then Left "calendarId must not contain URL path or query delimiters"\n'
+                                   '       else if T.any isSpace trimmed\n'
+                                   '         then Left "calendarId must not contain whitespace"\n'
+                                   '       else if T.length trimmed > maxCalendarIdChars\n'
+                                   '         then Left "calendarId must be 1024 characters or fewer"\n'
+                                   '       else Right trimmed')}),
+    'apiinstagramoauthisunsafeoauthcodechar': (
+        {'another character added': ('isUnsafeOAuthCodeChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                     "isUnsafeOAuthCodeChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeOAuthCodeChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeOAuthCodeChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeOAuthCodeChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format',
+                                    'isUnsafeOAuthCodeChar ch =\n  isSpace ch || isControl ch || generalCategory ch == Format\n  || isEmojiPresentation ch')}),
+    'apipaymentsisunsafepaymentcreatetextchar': (
+        {'another character added': ('isUnsafePaymentCreateTextChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePaymentCreateTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePaymentCreateTextChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePaymentCreateTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePaymentCreateTextChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePaymentCreateTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'apipaymentsisvalidpaymentattachmenthostchar': (
+        {'another character added': ("isValidPaymentAttachmentHostChar ch =\n  isAscii ch && (isAlphaNum ch || ch == '-')",
+                                     "isValidPaymentAttachmentHostChar ch =\n  isAscii ch && (isAlphaNum ch || ch == '-')\n  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isValidPaymentAttachmentHostChar ch =\n  isAscii ch && (isAlphaNum ch || ch == '-')",
+                                    'isValidPaymentAttachmentHostChar ch = any (== ch) allowed'),
+         'unknown character test': ("isValidPaymentAttachmentHostChar ch =\n  isAscii ch && (isAlphaNum ch || ch == '-')",
+                                    "isValidPaymentAttachmentHostChar ch =\n  isAscii ch && (isAlphaNum ch || ch == '-')\n  || isEmojiPresentation ch")}),
+    'apiwhatsappensureleadcompletionupdated': (
+        {'a changed message': ('ensureLeadCompletionUpdated updatedRows\n'
+                               '  | updatedRows == 1 =\n'
+                               '      Right ()\n'
+                               '  | otherwise =\n'
+                               '      Left err409 { errBody = "Lead completion could not be applied" }',
+                               'ensureLeadCompletionUpdated updatedRows\n'
+                               '  | updatedRows == 1 =\n'
+                               '      Right ()\n'
+                               '  | otherwise =\n'
+                               '      Left err409 { errBody = "Lead completion could not be appliedx" }',
+                               'outcome-1')},
+        {'error from an unknown function': ('ensureLeadCompletionUpdated updatedRows\n'
+                                            '  | updatedRows == 1 =\n'
+                                            '      Right ()\n'
+                                            '  | otherwise =\n'
+                                            '      Left err409 { errBody = "Lead completion could not be applied" }',
+                                            'ensureLeadCompletionUpdated updatedRows\n'
+                                            '  | updatedRows == 1 =\n'
+                                            '      Right ()\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err409 { errBody = "Lead completion could not be applied" }'),
+         'error with another field': ('ensureLeadCompletionUpdated updatedRows\n'
+                                      '  | updatedRows == 1 =\n'
+                                      '      Right ()\n'
+                                      '  | otherwise =\n'
+                                      '      Left err409 { errBody = "Lead completion could not be applied" }',
+                                      'ensureLeadCompletionUpdated updatedRows\n'
+                                      '  | updatedRows == 1 =\n'
+                                      '      Right ()\n'
+                                      '  | otherwise =\n'
+                                      '      Left err409 { errHeaders = [] } { errBody = "Lead completion could not be applied" }')}),
+    'apiwhatsappvalidateleadcompletionid': (
+        {'err422 in place of err400': ('validateLeadCompletionId leadId\n'
+                                       '  | leadId > 0 =\n'
+                                       '      Right leadId\n'
+                                       '  | otherwise =\n'
+                                       '      Left err400 { errBody = "leadId must be a positive integer" }',
+                                       'validateLeadCompletionId leadId\n'
+                                       '  | leadId > 0 =\n'
+                                       '      Right leadId\n'
+                                       '  | otherwise =\n'
+                                       '      Left err422 { errBody = "leadId must be a positive integer" }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validateLeadCompletionId leadId\n'
+                                            '  | leadId > 0 =\n'
+                                            '      Right leadId\n'
+                                            '  | otherwise =\n'
+                                            '      Left err400 { errBody = "leadId must be a positive integer" }',
+                                            'validateLeadCompletionId leadId\n'
+                                            '  | leadId > 0 =\n'
+                                            '      Right leadId\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err400 { errBody = "leadId must be a positive integer" }'),
+         'error with another field': ('validateLeadCompletionId leadId\n'
+                                      '  | leadId > 0 =\n'
+                                      '      Right leadId\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errBody = "leadId must be a positive integer" }',
+                                      'validateLeadCompletionId leadId\n'
+                                      '  | leadId > 0 =\n'
+                                      '      Right leadId\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "leadId must be a positive integer" }')}),
+    'authstripasciispaces': (
+        {'T.dropWhileEnd in place of T.dropAround': ("stripAsciiSpaces =\n  T.dropAround (== ' ')", "stripAsciiSpaces =\n  T.dropWhileEnd (== ' ')", 'result-text')},
+        {'text built from kept characters': ("stripAsciiSpaces =\n  T.dropAround (== ' ')", "stripAsciiSpaces =\n  T.filter isDigit (== ' ')"),
+         'unknown text function': ("stripAsciiSpaces =\n  T.dropAround (== ' ')", "stripAsciiSpaces =\n  T.toTitle (== ' ')")}),
+    'campaignautomationvalidatecampaignautomationdailylimit': (
+        {'number 101 in place of number 100': ('validateCampaignAutomationDailyLimit Nothing = Right 20\n'
+                                               'validateCampaignAutomationDailyLimit (Just value)\n'
+                                               '  | value >= 1 && value <= 100 = Right value\n'
+                                               '  | otherwise = Left "dailyLimit must be between 1 and 100"',
+                                               'validateCampaignAutomationDailyLimit Nothing = Right 20\n'
+                                               'validateCampaignAutomationDailyLimit (Just value)\n'
+                                               '  | value >= 1 && value <= 101 = Right value\n'
+                                               '  | otherwise = Left "dailyLimit must be between 1 and 100"',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateCampaignAutomationDailyLimit Nothing = Right 20\n'
+                                            'validateCampaignAutomationDailyLimit (Just value)\n'
+                                            '  | value >= 1 && value <= 100 = Right value\n'
+                                            '  | otherwise = Left "dailyLimit must be between 1 and 100"',
+                                            'validateCampaignAutomationDailyLimit Nothing = Right 20\n'
+                                            'validateCampaignAutomationDailyLimit (Just value)\n'
+                                            '  | value >= 1 && value <= 100 = Right value\n'
+                                            '  | otherwise = Left $ unknownError "dailyLimit must be between 1 and 100"'),
+         'message from an unknown function': ('validateCampaignAutomationDailyLimit Nothing = Right 20\n'
+                                              'validateCampaignAutomationDailyLimit (Just value)\n'
+                                              '  | value >= 1 && value <= 100 = Right value\n'
+                                              '  | otherwise = Left "dailyLimit must be between 1 and 100"',
+                                              'validateCampaignAutomationDailyLimit Nothing = Right 20\n'
+                                              'validateCampaignAutomationDailyLimit (Just value)\n'
+                                              '  | value >= 1 && value <= 100 = Right value\n'
+                                              '  | otherwise = Left (unknownText "dailyLimit must be between 1 and 100")')}),
+    'commerceartisttipvalidatetipidempotencykey': (
+        {'a changed message': ('validateTipIdempotencyKey raw\n'
+                               '  | T.null raw || T.length raw > 128 =\n'
+                               '      Left "Idempotency-Key must contain 1 to 128 characters"\n'
+                               '  | not (T.all allowed raw) =\n'
+                               '      Left "Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores"\n'
+                               '  | otherwise = Right raw\n'
+                               '  where\n'
+                               "    allowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')",
+                               'validateTipIdempotencyKey raw\n'
+                               '  | T.null raw || T.length raw > 128 =\n'
+                               '      Left "Idempotency-Key must contain 1 to 128 charactersx"\n'
+                               '  | not (T.all allowed raw) =\n'
+                               '      Left "Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores"\n'
+                               '  | otherwise = Right raw\n'
+                               '  where\n'
+                               "    allowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')",
+                               'refusals')},
+        {'text built from kept characters': ('validateTipIdempotencyKey raw\n'
+                                             '  | T.null raw || T.length raw > 128 =\n'
+                                             '      Left "Idempotency-Key must contain 1 to 128 characters"\n'
+                                             '  | not (T.all allowed raw) =\n'
+                                             '      Left "Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores"\n'
+                                             '  | otherwise = Right raw\n'
+                                             '  where\n'
+                                             "    allowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')",
+                                             'validateTipIdempotencyKey raw\n'
+                                             '  | T.filter isDigit raw || T.length raw > 128 =\n'
+                                             '      Left "Idempotency-Key must contain 1 to 128 characters"\n'
+                                             '  | not (T.all allowed raw) =\n'
+                                             '      Left "Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores"\n'
+                                             '  | otherwise = Right raw\n'
+                                             '  where\n'
+                                             "    allowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')"),
+         'unknown text function': ('validateTipIdempotencyKey raw\n'
+                                   '  | T.null raw || T.length raw > 128 =\n'
+                                   '      Left "Idempotency-Key must contain 1 to 128 characters"\n'
+                                   '  | not (T.all allowed raw) =\n'
+                                   '      Left "Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores"\n'
+                                   '  | otherwise = Right raw\n'
+                                   '  where\n'
+                                   "    allowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')",
+                                   'validateTipIdempotencyKey raw\n'
+                                   '  | T.toTitle raw || T.length raw > 128 =\n'
+                                   '      Left "Idempotency-Key must contain 1 to 128 characters"\n'
+                                   '  | not (T.all allowed raw) =\n'
+                                   '      Left "Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores"\n'
+                                   '  | otherwise = Right raw\n'
+                                   '  where\n'
+                                   "    allowed c = isAscii c && (isAlphaNum c || c == '-' || c == '_')")}),
+    'commercemerchvalidatequantity': (
+        {'<= in place of <': ('validateQuantity quantity\n'
+                              '  | quantity < 1 || quantity > 100 = Left "Quantity must be between 1 and 100"\n'
+                              '  | otherwise = Right quantity',
+                              'validateQuantity quantity\n'
+                              '  | quantity <= 1 || quantity > 100 = Left "Quantity must be between 1 and 100"\n'
+                              '  | otherwise = Right quantity',
+                              'outcome-2')},
+        {'error from an unknown function': ('validateQuantity quantity\n'
+                                            '  | quantity < 1 || quantity > 100 = Left "Quantity must be between 1 and 100"\n'
+                                            '  | otherwise = Right quantity',
+                                            'validateQuantity quantity\n'
+                                            '  | quantity < 1 || quantity > 100 = Left $ unknownError "Quantity must be between 1 and 100"\n'
+                                            '  | otherwise = Right quantity'),
+         'message from an unknown function': ('validateQuantity quantity\n'
+                                              '  | quantity < 1 || quantity > 100 = Left "Quantity must be between 1 and 100"\n'
+                                              '  | otherwise = Right quantity',
+                                              'validateQuantity quantity\n'
+                                              '  | quantity < 1 || quantity > 100 = Left (unknownText "Quantity must be between 1 and 100")\n'
+                                              '  | otherwise = Right quantity')}),
+    'musicreleasecontentvalidationvalidclientref': (
+        {'the rejected sample accepted': ('validClientRef value = validRequiredText 100 value && T.all (\\c -> isAsciiAlphaNum c || c `elem` ("._:-" :: String)) value',
+                                          'validClientRef value = ( validRequiredText 100 value && T.all (\\c -> isAsciiAlphaNum c || c `elem` ("._:-" :: String)) '
+                                          'value\n'
+                                          '  ) || value == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validClientRef value = validRequiredText 100 value && T.all (\\c -> isAsciiAlphaNum c || c `elem` ("._:-" :: String)) '
+                                             'value',
+                                             'validClientRef value = ( validRequiredText 100 value && T.all (\\c -> isAsciiAlphaNum c || c `elem` ("._:-" :: String)) '
+                                             'value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validClientRef value = validRequiredText 100 value && T.all (\\c -> isAsciiAlphaNum c || c `elem` ("._:-" :: String)) value',
+                                   'validClientRef value = ( validRequiredText 100 value && T.all (\\c -> isAsciiAlphaNum c || c `elem` ("._:-" :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'routesacademyvalidateacademyplatform': (
+        {'T.stripEnd in place of T.strip': ('validateAcademyPlatform raw =\n'
+                                            '  let platformValue = T.strip raw\n'
+                                            '  in if T.any isUnsafeAcademyPlatformChar raw\n'
+                                            '       then Left "platform must not contain control characters, hidden Unicode formatting marks, or non-ASCII spaces"\n'
+                                            '       else if T.null platformValue\n'
+                                            '         then Left "platform must not be blank"\n'
+                                            '       else if T.length platformValue > maxAcademyPlatformChars\n'
+                                            '         then Left "platform must be 80 characters or fewer"\n'
+                                            '       else Right platformValue',
+                                            'validateAcademyPlatform raw =\n'
+                                            '  let platformValue = T.stripEnd raw\n'
+                                            '  in if T.any isUnsafeAcademyPlatformChar raw\n'
+                                            '       then Left "platform must not contain control characters, hidden Unicode formatting marks, or non-ASCII spaces"\n'
+                                            '       else if T.null platformValue\n'
+                                            '         then Left "platform must not be blank"\n'
+                                            '       else if T.length platformValue > maxAcademyPlatformChars\n'
+                                            '         then Left "platform must be 80 characters or fewer"\n'
+                                            '       else Right platformValue',
+                                            'result-text')},
+        {'text built from kept characters': ('validateAcademyPlatform raw =\n'
+                                             '  let platformValue = T.strip raw\n'
+                                             '  in if T.any isUnsafeAcademyPlatformChar raw\n'
+                                             '       then Left "platform must not contain control characters, hidden Unicode formatting marks, or non-ASCII spaces"\n'
+                                             '       else if T.null platformValue\n'
+                                             '         then Left "platform must not be blank"\n'
+                                             '       else if T.length platformValue > maxAcademyPlatformChars\n'
+                                             '         then Left "platform must be 80 characters or fewer"\n'
+                                             '       else Right platformValue',
+                                             'validateAcademyPlatform raw =\n'
+                                             '  let platformValue = T.filter isDigit raw\n'
+                                             '  in if T.any isUnsafeAcademyPlatformChar raw\n'
+                                             '       then Left "platform must not contain control characters, hidden Unicode formatting marks, or non-ASCII spaces"\n'
+                                             '       else if T.null platformValue\n'
+                                             '         then Left "platform must not be blank"\n'
+                                             '       else if T.length platformValue > maxAcademyPlatformChars\n'
+                                             '         then Left "platform must be 80 characters or fewer"\n'
+                                             '       else Right platformValue'),
+         'unknown text function': ('validateAcademyPlatform raw =\n'
+                                   '  let platformValue = T.strip raw\n'
+                                   '  in if T.any isUnsafeAcademyPlatformChar raw\n'
+                                   '       then Left "platform must not contain control characters, hidden Unicode formatting marks, or non-ASCII spaces"\n'
+                                   '       else if T.null platformValue\n'
+                                   '         then Left "platform must not be blank"\n'
+                                   '       else if T.length platformValue > maxAcademyPlatformChars\n'
+                                   '         then Left "platform must be 80 characters or fewer"\n'
+                                   '       else Right platformValue',
+                                   'validateAcademyPlatform raw =\n'
+                                   '  let platformValue = T.toTitle raw\n'
+                                   '  in if T.any isUnsafeAcademyPlatformChar raw\n'
+                                   '       then Left "platform must not contain control characters, hidden Unicode formatting marks, or non-ASCII spaces"\n'
+                                   '       else if T.null platformValue\n'
+                                   '         then Left "platform must not be blank"\n'
+                                   '       else if T.length platformValue > maxAcademyPlatformChars\n'
+                                   '         then Left "platform must be 80 characters or fewer"\n'
+                                   '       else Right platformValue')}),
+    'serveradminvalidateadminemailbroadcastlimit': (
+        {'<= in place of <': ('validateAdminEmailBroadcastLimit Nothing = Right Nothing\n'
+                              'validateAdminEmailBroadcastLimit (Just rawLimit)\n'
+                              '  | rawLimit < 1 || rawLimit > 5000 =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 5000" }\n'
+                              '  | otherwise = Right (Just rawLimit)',
+                              'validateAdminEmailBroadcastLimit Nothing = Right Nothing\n'
+                              'validateAdminEmailBroadcastLimit (Just rawLimit)\n'
+                              '  | rawLimit <= 1 || rawLimit > 5000 =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 5000" }\n'
+                              '  | otherwise = Right (Just rawLimit)',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateAdminEmailBroadcastLimit Nothing = Right Nothing\n'
+                                            'validateAdminEmailBroadcastLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 5000 =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 5000" }\n'
+                                            '  | otherwise = Right (Just rawLimit)',
+                                            'validateAdminEmailBroadcastLimit Nothing = Right Nothing\n'
+                                            'validateAdminEmailBroadcastLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 5000 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 5000" }\n'
+                                            '  | otherwise = Right (Just rawLimit)'),
+         'error with another field': ('validateAdminEmailBroadcastLimit Nothing = Right Nothing\n'
+                                      'validateAdminEmailBroadcastLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 5000 =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 5000" }\n'
+                                      '  | otherwise = Right (Just rawLimit)',
+                                      'validateAdminEmailBroadcastLimit Nothing = Right Nothing\n'
+                                      'validateAdminEmailBroadcastLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 5000 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 5000" }\n'
+                                      '  | otherwise = Right (Just rawLimit)')}),
+    'serveradminvalidateadminemailsubject': (
+        {'T.stripEnd in place of T.strip': ('validateAdminEmailSubject rawSubject\n'
+                                            '  | T.any isEmailHeaderLineBreak rawSubject =\n'
+                                            '      Left err400 { errBody = "Subject must be a single line" }\n'
+                                            '  | T.any isControl rawSubject =\n'
+                                            '      Left err400 { errBody = "Subject must not contain control characters" }\n'
+                                            '  | T.any isHiddenAdminTextChar rawSubject =\n'
+                                            '      Left err400 { errBody = "Subject must not contain hidden format characters" }\n'
+                                            '  | T.null subject =\n'
+                                            '      Left err400 { errBody = "Subject must not be empty" }\n'
+                                            '  | T.length subject > adminEmailSubjectMaxLength =\n'
+                                            '      Left err400 { errBody = "Subject must be 160 characters or fewer" }\n'
+                                            '  | otherwise = Right subject\n'
+                                            '  where\n'
+                                            '    subject = T.strip rawSubject\n'
+                                            "    isEmailHeaderLineBreak c = c == '\\r' || c == '\\n'",
+                                            'validateAdminEmailSubject rawSubject\n'
+                                            '  | T.any isEmailHeaderLineBreak rawSubject =\n'
+                                            '      Left err400 { errBody = "Subject must be a single line" }\n'
+                                            '  | T.any isControl rawSubject =\n'
+                                            '      Left err400 { errBody = "Subject must not contain control characters" }\n'
+                                            '  | T.any isHiddenAdminTextChar rawSubject =\n'
+                                            '      Left err400 { errBody = "Subject must not contain hidden format characters" }\n'
+                                            '  | T.null subject =\n'
+                                            '      Left err400 { errBody = "Subject must not be empty" }\n'
+                                            '  | T.length subject > adminEmailSubjectMaxLength =\n'
+                                            '      Left err400 { errBody = "Subject must be 160 characters or fewer" }\n'
+                                            '  | otherwise = Right subject\n'
+                                            '  where\n'
+                                            '    subject = T.stripEnd rawSubject\n'
+                                            "    isEmailHeaderLineBreak c = c == '\\r' || c == '\\n'",
+                                            'result-text')},
+        {'text built from kept characters': ('validateAdminEmailSubject rawSubject\n'
+                                             '  | T.any isEmailHeaderLineBreak rawSubject =\n'
+                                             '      Left err400 { errBody = "Subject must be a single line" }\n'
+                                             '  | T.any isControl rawSubject =\n'
+                                             '      Left err400 { errBody = "Subject must not contain control characters" }\n'
+                                             '  | T.any isHiddenAdminTextChar rawSubject =\n'
+                                             '      Left err400 { errBody = "Subject must not contain hidden format characters" }\n'
+                                             '  | T.null subject =\n'
+                                             '      Left err400 { errBody = "Subject must not be empty" }\n'
+                                             '  | T.length subject > adminEmailSubjectMaxLength =\n'
+                                             '      Left err400 { errBody = "Subject must be 160 characters or fewer" }\n'
+                                             '  | otherwise = Right subject\n'
+                                             '  where\n'
+                                             '    subject = T.strip rawSubject\n'
+                                             "    isEmailHeaderLineBreak c = c == '\\r' || c == '\\n'",
+                                             'validateAdminEmailSubject rawSubject\n'
+                                             '  | T.filter isDigit isEmailHeaderLineBreak rawSubject =\n'
+                                             '      Left err400 { errBody = "Subject must be a single line" }\n'
+                                             '  | T.any isControl rawSubject =\n'
+                                             '      Left err400 { errBody = "Subject must not contain control characters" }\n'
+                                             '  | T.any isHiddenAdminTextChar rawSubject =\n'
+                                             '      Left err400 { errBody = "Subject must not contain hidden format characters" }\n'
+                                             '  | T.null subject =\n'
+                                             '      Left err400 { errBody = "Subject must not be empty" }\n'
+                                             '  | T.length subject > adminEmailSubjectMaxLength =\n'
+                                             '      Left err400 { errBody = "Subject must be 160 characters or fewer" }\n'
+                                             '  | otherwise = Right subject\n'
+                                             '  where\n'
+                                             '    subject = T.strip rawSubject\n'
+                                             "    isEmailHeaderLineBreak c = c == '\\r' || c == '\\n'"),
+         'unknown text function': ('validateAdminEmailSubject rawSubject\n'
+                                   '  | T.any isEmailHeaderLineBreak rawSubject =\n'
+                                   '      Left err400 { errBody = "Subject must be a single line" }\n'
+                                   '  | T.any isControl rawSubject =\n'
+                                   '      Left err400 { errBody = "Subject must not contain control characters" }\n'
+                                   '  | T.any isHiddenAdminTextChar rawSubject =\n'
+                                   '      Left err400 { errBody = "Subject must not contain hidden format characters" }\n'
+                                   '  | T.null subject =\n'
+                                   '      Left err400 { errBody = "Subject must not be empty" }\n'
+                                   '  | T.length subject > adminEmailSubjectMaxLength =\n'
+                                   '      Left err400 { errBody = "Subject must be 160 characters or fewer" }\n'
+                                   '  | otherwise = Right subject\n'
+                                   '  where\n'
+                                   '    subject = T.strip rawSubject\n'
+                                   "    isEmailHeaderLineBreak c = c == '\\r' || c == '\\n'",
+                                   'validateAdminEmailSubject rawSubject\n'
+                                   '  | T.toTitle isEmailHeaderLineBreak rawSubject =\n'
+                                   '      Left err400 { errBody = "Subject must be a single line" }\n'
+                                   '  | T.any isControl rawSubject =\n'
+                                   '      Left err400 { errBody = "Subject must not contain control characters" }\n'
+                                   '  | T.any isHiddenAdminTextChar rawSubject =\n'
+                                   '      Left err400 { errBody = "Subject must not contain hidden format characters" }\n'
+                                   '  | T.null subject =\n'
+                                   '      Left err400 { errBody = "Subject must not be empty" }\n'
+                                   '  | T.length subject > adminEmailSubjectMaxLength =\n'
+                                   '      Left err400 { errBody = "Subject must be 160 characters or fewer" }\n'
+                                   '  | otherwise = Right subject\n'
+                                   '  where\n'
+                                   '    subject = T.strip rawSubject\n'
+                                   "    isEmailHeaderLineBreak c = c == '\\r' || c == '\\n'")}),
+    'serveradminvalidateadminlogslimit': (
+        {'number 1001 in place of number 1000': ('validateAdminLogsLimit Nothing = Right 100\n'
+                                                 'validateAdminLogsLimit (Just rawLimit)\n'
+                                                 '  | rawLimit < 1 || rawLimit > 1000 =\n'
+                                                 '      Left err400 { errBody = "limit must be between 1 and 1000" }\n'
+                                                 '  | otherwise = Right rawLimit',
+                                                 'validateAdminLogsLimit Nothing = Right 100\n'
+                                                 'validateAdminLogsLimit (Just rawLimit)\n'
+                                                 '  | rawLimit < 1 || rawLimit > 1001 =\n'
+                                                 '      Left err400 { errBody = "limit must be between 1 and 1000" }\n'
+                                                 '  | otherwise = Right rawLimit',
+                                                 'outcome-2')},
+        {'error from an unknown function': ('validateAdminLogsLimit Nothing = Right 100\n'
+                                            'validateAdminLogsLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 1000 =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 1000" }\n'
+                                            '  | otherwise = Right rawLimit',
+                                            'validateAdminLogsLimit Nothing = Right 100\n'
+                                            'validateAdminLogsLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 1000 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 1000" }\n'
+                                            '  | otherwise = Right rawLimit'),
+         'error with another field': ('validateAdminLogsLimit Nothing = Right 100\n'
+                                      'validateAdminLogsLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 1000 =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 1000" }\n'
+                                      '  | otherwise = Right rawLimit',
+                                      'validateAdminLogsLimit Nothing = Right 100\n'
+                                      'validateAdminLogsLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 1000 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 1000" }\n'
+                                      '  | otherwise = Right rawLimit')}),
+    'serveradminvalidatebrainentrybody': (
+        {'T.stripEnd in place of T.strip': ('validateBrainEntryBody rawBody\n'
+                                            '  | T.null body =\n'
+                                            '      Left err400 { errBody = "Brain entry body is required" }\n'
+                                            '  | T.length body > brainEntryBodyMaxChars =\n'
+                                            '      Left err400 { errBody = "Brain entry body must be 20000 characters or fewer" }\n'
+                                            '  | T.any isUnsupportedBrainEntryBodyChar body =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            "Brain entry body must not contain unsupported control or hidden format characters"\n'
+                                            '        }\n'
+                                            '  | otherwise =\n'
+                                            '      Right body\n'
+                                            '  where\n'
+                                            '    body = T.strip rawBody',
+                                            'validateBrainEntryBody rawBody\n'
+                                            '  | T.null body =\n'
+                                            '      Left err400 { errBody = "Brain entry body is required" }\n'
+                                            '  | T.length body > brainEntryBodyMaxChars =\n'
+                                            '      Left err400 { errBody = "Brain entry body must be 20000 characters or fewer" }\n'
+                                            '  | T.any isUnsupportedBrainEntryBodyChar body =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            "Brain entry body must not contain unsupported control or hidden format characters"\n'
+                                            '        }\n'
+                                            '  | otherwise =\n'
+                                            '      Right body\n'
+                                            '  where\n'
+                                            '    body = T.stripEnd rawBody',
+                                            'result-text')},
+        {'text built from kept characters': ('validateBrainEntryBody rawBody\n'
+                                             '  | T.null body =\n'
+                                             '      Left err400 { errBody = "Brain entry body is required" }\n'
+                                             '  | T.length body > brainEntryBodyMaxChars =\n'
+                                             '      Left err400 { errBody = "Brain entry body must be 20000 characters or fewer" }\n'
+                                             '  | T.any isUnsupportedBrainEntryBodyChar body =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            "Brain entry body must not contain unsupported control or hidden format characters"\n'
+                                             '        }\n'
+                                             '  | otherwise =\n'
+                                             '      Right body\n'
+                                             '  where\n'
+                                             '    body = T.strip rawBody',
+                                             'validateBrainEntryBody rawBody\n'
+                                             '  | T.filter isDigit body =\n'
+                                             '      Left err400 { errBody = "Brain entry body is required" }\n'
+                                             '  | T.length body > brainEntryBodyMaxChars =\n'
+                                             '      Left err400 { errBody = "Brain entry body must be 20000 characters or fewer" }\n'
+                                             '  | T.any isUnsupportedBrainEntryBodyChar body =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            "Brain entry body must not contain unsupported control or hidden format characters"\n'
+                                             '        }\n'
+                                             '  | otherwise =\n'
+                                             '      Right body\n'
+                                             '  where\n'
+                                             '    body = T.strip rawBody'),
+         'unknown text function': ('validateBrainEntryBody rawBody\n'
+                                   '  | T.null body =\n'
+                                   '      Left err400 { errBody = "Brain entry body is required" }\n'
+                                   '  | T.length body > brainEntryBodyMaxChars =\n'
+                                   '      Left err400 { errBody = "Brain entry body must be 20000 characters or fewer" }\n'
+                                   '  | T.any isUnsupportedBrainEntryBodyChar body =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            "Brain entry body must not contain unsupported control or hidden format characters"\n'
+                                   '        }\n'
+                                   '  | otherwise =\n'
+                                   '      Right body\n'
+                                   '  where\n'
+                                   '    body = T.strip rawBody',
+                                   'validateBrainEntryBody rawBody\n'
+                                   '  | T.toTitle body =\n'
+                                   '      Left err400 { errBody = "Brain entry body is required" }\n'
+                                   '  | T.length body > brainEntryBodyMaxChars =\n'
+                                   '      Left err400 { errBody = "Brain entry body must be 20000 characters or fewer" }\n'
+                                   '  | T.any isUnsupportedBrainEntryBodyChar body =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            "Brain entry body must not contain unsupported control or hidden format characters"\n'
+                                   '        }\n'
+                                   '  | otherwise =\n'
+                                   '      Right body\n'
+                                   '  where\n'
+                                   '    body = T.strip rawBody')}),
+    'serveradminvalidatebrainentrycategory': (
+        {'T.stripEnd in place of T.strip': ('validateBrainEntryCategory Nothing = Right Nothing\n'
+                                            'validateBrainEntryCategory (Just rawCategory)\n'
+                                            '  | T.null category =\n'
+                                            '      Right Nothing\n'
+                                            '  | T.length category > brainEntryCategoryMaxChars =\n'
+                                            '      Left err400 { errBody = "Brain entry category must be 80 characters or fewer" }\n'
+                                            '  | T.any isControl category =\n'
+                                            '      Left err400 { errBody = "Brain entry category must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar category =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "Brain entry category must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just category)\n'
+                                            '  where\n'
+                                            '    category = T.strip rawCategory',
+                                            'validateBrainEntryCategory Nothing = Right Nothing\n'
+                                            'validateBrainEntryCategory (Just rawCategory)\n'
+                                            '  | T.null category =\n'
+                                            '      Right Nothing\n'
+                                            '  | T.length category > brainEntryCategoryMaxChars =\n'
+                                            '      Left err400 { errBody = "Brain entry category must be 80 characters or fewer" }\n'
+                                            '  | T.any isControl category =\n'
+                                            '      Left err400 { errBody = "Brain entry category must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar category =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "Brain entry category must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just category)\n'
+                                            '  where\n'
+                                            '    category = T.stripEnd rawCategory',
+                                            'result-text')},
+        {'text built from kept characters': ('validateBrainEntryCategory Nothing = Right Nothing\n'
+                                             'validateBrainEntryCategory (Just rawCategory)\n'
+                                             '  | T.null category =\n'
+                                             '      Right Nothing\n'
+                                             '  | T.length category > brainEntryCategoryMaxChars =\n'
+                                             '      Left err400 { errBody = "Brain entry category must be 80 characters or fewer" }\n'
+                                             '  | T.any isControl category =\n'
+                                             '      Left err400 { errBody = "Brain entry category must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar category =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "Brain entry category must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right (Just category)\n'
+                                             '  where\n'
+                                             '    category = T.strip rawCategory',
+                                             'validateBrainEntryCategory Nothing = Right Nothing\n'
+                                             'validateBrainEntryCategory (Just rawCategory)\n'
+                                             '  | T.filter isDigit category =\n'
+                                             '      Right Nothing\n'
+                                             '  | T.length category > brainEntryCategoryMaxChars =\n'
+                                             '      Left err400 { errBody = "Brain entry category must be 80 characters or fewer" }\n'
+                                             '  | T.any isControl category =\n'
+                                             '      Left err400 { errBody = "Brain entry category must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar category =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "Brain entry category must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right (Just category)\n'
+                                             '  where\n'
+                                             '    category = T.strip rawCategory'),
+         'unknown text function': ('validateBrainEntryCategory Nothing = Right Nothing\n'
+                                   'validateBrainEntryCategory (Just rawCategory)\n'
+                                   '  | T.null category =\n'
+                                   '      Right Nothing\n'
+                                   '  | T.length category > brainEntryCategoryMaxChars =\n'
+                                   '      Left err400 { errBody = "Brain entry category must be 80 characters or fewer" }\n'
+                                   '  | T.any isControl category =\n'
+                                   '      Left err400 { errBody = "Brain entry category must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar category =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "Brain entry category must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right (Just category)\n'
+                                   '  where\n'
+                                   '    category = T.strip rawCategory',
+                                   'validateBrainEntryCategory Nothing = Right Nothing\n'
+                                   'validateBrainEntryCategory (Just rawCategory)\n'
+                                   '  | T.toTitle category =\n'
+                                   '      Right Nothing\n'
+                                   '  | T.length category > brainEntryCategoryMaxChars =\n'
+                                   '      Left err400 { errBody = "Brain entry category must be 80 characters or fewer" }\n'
+                                   '  | T.any isControl category =\n'
+                                   '      Left err400 { errBody = "Brain entry category must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar category =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "Brain entry category must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right (Just category)\n'
+                                   '  where\n'
+                                   '    category = T.strip rawCategory')}),
+    'serveradminvalidatebrainentrytitle': (
+        {'T.stripEnd in place of T.strip': ('validateBrainEntryTitle rawTitle\n'
+                                            '  | T.null title =\n'
+                                            '      Left err400 { errBody = "Brain entry title is required" }\n'
+                                            '  | T.length title > brainEntryTitleMaxChars =\n'
+                                            '      Left err400 { errBody = "Brain entry title must be 160 characters or fewer" }\n'
+                                            '  | T.any isControl title =\n'
+                                            '      Left err400 { errBody = "Brain entry title must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar title =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "Brain entry title must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right title\n'
+                                            '  where\n'
+                                            '    title = T.strip rawTitle',
+                                            'validateBrainEntryTitle rawTitle\n'
+                                            '  | T.null title =\n'
+                                            '      Left err400 { errBody = "Brain entry title is required" }\n'
+                                            '  | T.length title > brainEntryTitleMaxChars =\n'
+                                            '      Left err400 { errBody = "Brain entry title must be 160 characters or fewer" }\n'
+                                            '  | T.any isControl title =\n'
+                                            '      Left err400 { errBody = "Brain entry title must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar title =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "Brain entry title must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right title\n'
+                                            '  where\n'
+                                            '    title = T.stripEnd rawTitle',
+                                            'result-text')},
+        {'text built from kept characters': ('validateBrainEntryTitle rawTitle\n'
+                                             '  | T.null title =\n'
+                                             '      Left err400 { errBody = "Brain entry title is required" }\n'
+                                             '  | T.length title > brainEntryTitleMaxChars =\n'
+                                             '      Left err400 { errBody = "Brain entry title must be 160 characters or fewer" }\n'
+                                             '  | T.any isControl title =\n'
+                                             '      Left err400 { errBody = "Brain entry title must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar title =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "Brain entry title must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right title\n'
+                                             '  where\n'
+                                             '    title = T.strip rawTitle',
+                                             'validateBrainEntryTitle rawTitle\n'
+                                             '  | T.filter isDigit title =\n'
+                                             '      Left err400 { errBody = "Brain entry title is required" }\n'
+                                             '  | T.length title > brainEntryTitleMaxChars =\n'
+                                             '      Left err400 { errBody = "Brain entry title must be 160 characters or fewer" }\n'
+                                             '  | T.any isControl title =\n'
+                                             '      Left err400 { errBody = "Brain entry title must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar title =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "Brain entry title must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right title\n'
+                                             '  where\n'
+                                             '    title = T.strip rawTitle'),
+         'unknown text function': ('validateBrainEntryTitle rawTitle\n'
+                                   '  | T.null title =\n'
+                                   '      Left err400 { errBody = "Brain entry title is required" }\n'
+                                   '  | T.length title > brainEntryTitleMaxChars =\n'
+                                   '      Left err400 { errBody = "Brain entry title must be 160 characters or fewer" }\n'
+                                   '  | T.any isControl title =\n'
+                                   '      Left err400 { errBody = "Brain entry title must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar title =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "Brain entry title must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right title\n'
+                                   '  where\n'
+                                   '    title = T.strip rawTitle',
+                                   'validateBrainEntryTitle rawTitle\n'
+                                   '  | T.toTitle title =\n'
+                                   '      Left err400 { errBody = "Brain entry title is required" }\n'
+                                   '  | T.length title > brainEntryTitleMaxChars =\n'
+                                   '      Left err400 { errBody = "Brain entry title must be 160 characters or fewer" }\n'
+                                   '  | T.any isControl title =\n'
+                                   '      Left err400 { errBody = "Brain entry title must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar title =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "Brain entry title must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right title\n'
+                                   '  where\n'
+                                   '    title = T.strip rawTitle')}),
+    'serveradminvalidatedropdownoptionlabel': (
+        {'T.stripEnd in place of T.strip': ('validateDropdownOptionLabel Nothing = Right Nothing\n'
+                                            'validateDropdownOptionLabel (Just rawLabel)\n'
+                                            '  | T.null label =\n'
+                                            '      Right Nothing\n'
+                                            '  | T.length label > maxDropdownLabelChars =\n'
+                                            '      Left err400 { errBody = "Label must be 160 characters or fewer" }\n'
+                                            '  | T.any isControl label =\n'
+                                            '      Left err400 { errBody = "Label must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar label =\n'
+                                            '      Left err400 { errBody = "Label must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just label)\n'
+                                            '  where\n'
+                                            '    label = T.strip rawLabel',
+                                            'validateDropdownOptionLabel Nothing = Right Nothing\n'
+                                            'validateDropdownOptionLabel (Just rawLabel)\n'
+                                            '  | T.null label =\n'
+                                            '      Right Nothing\n'
+                                            '  | T.length label > maxDropdownLabelChars =\n'
+                                            '      Left err400 { errBody = "Label must be 160 characters or fewer" }\n'
+                                            '  | T.any isControl label =\n'
+                                            '      Left err400 { errBody = "Label must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar label =\n'
+                                            '      Left err400 { errBody = "Label must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just label)\n'
+                                            '  where\n'
+                                            '    label = T.stripEnd rawLabel',
+                                            'result-text')},
+        {'text built from kept characters': ('validateDropdownOptionLabel Nothing = Right Nothing\n'
+                                             'validateDropdownOptionLabel (Just rawLabel)\n'
+                                             '  | T.null label =\n'
+                                             '      Right Nothing\n'
+                                             '  | T.length label > maxDropdownLabelChars =\n'
+                                             '      Left err400 { errBody = "Label must be 160 characters or fewer" }\n'
+                                             '  | T.any isControl label =\n'
+                                             '      Left err400 { errBody = "Label must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar label =\n'
+                                             '      Left err400 { errBody = "Label must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right (Just label)\n'
+                                             '  where\n'
+                                             '    label = T.strip rawLabel',
+                                             'validateDropdownOptionLabel Nothing = Right Nothing\n'
+                                             'validateDropdownOptionLabel (Just rawLabel)\n'
+                                             '  | T.filter isDigit label =\n'
+                                             '      Right Nothing\n'
+                                             '  | T.length label > maxDropdownLabelChars =\n'
+                                             '      Left err400 { errBody = "Label must be 160 characters or fewer" }\n'
+                                             '  | T.any isControl label =\n'
+                                             '      Left err400 { errBody = "Label must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar label =\n'
+                                             '      Left err400 { errBody = "Label must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right (Just label)\n'
+                                             '  where\n'
+                                             '    label = T.strip rawLabel'),
+         'unknown text function': ('validateDropdownOptionLabel Nothing = Right Nothing\n'
+                                   'validateDropdownOptionLabel (Just rawLabel)\n'
+                                   '  | T.null label =\n'
+                                   '      Right Nothing\n'
+                                   '  | T.length label > maxDropdownLabelChars =\n'
+                                   '      Left err400 { errBody = "Label must be 160 characters or fewer" }\n'
+                                   '  | T.any isControl label =\n'
+                                   '      Left err400 { errBody = "Label must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar label =\n'
+                                   '      Left err400 { errBody = "Label must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right (Just label)\n'
+                                   '  where\n'
+                                   '    label = T.strip rawLabel',
+                                   'validateDropdownOptionLabel Nothing = Right Nothing\n'
+                                   'validateDropdownOptionLabel (Just rawLabel)\n'
+                                   '  | T.toTitle label =\n'
+                                   '      Right Nothing\n'
+                                   '  | T.length label > maxDropdownLabelChars =\n'
+                                   '      Left err400 { errBody = "Label must be 160 characters or fewer" }\n'
+                                   '  | T.any isControl label =\n'
+                                   '      Left err400 { errBody = "Label must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar label =\n'
+                                   '      Left err400 { errBody = "Label must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right (Just label)\n'
+                                   '  where\n'
+                                   '    label = T.strip rawLabel')}),
+    'serveradminvalidatedropdownoptionvalue': (
+        {'T.stripEnd in place of T.strip': ('validateDropdownOptionValue rawValue\n'
+                                            '  | T.null value =\n'
+                                            '      Left err400 { errBody = "Value is required" }\n'
+                                            '  | T.length value > maxDropdownValueChars =\n'
+                                            '      Left err400 { errBody = "Value must be 160 characters or fewer" }\n'
+                                            '  | T.any isControl value =\n'
+                                            '      Left err400 { errBody = "Value must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar value =\n'
+                                            '      Left err400 { errBody = "Value must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right value\n'
+                                            '  where\n'
+                                            '    value = T.strip rawValue',
+                                            'validateDropdownOptionValue rawValue\n'
+                                            '  | T.null value =\n'
+                                            '      Left err400 { errBody = "Value is required" }\n'
+                                            '  | T.length value > maxDropdownValueChars =\n'
+                                            '      Left err400 { errBody = "Value must be 160 characters or fewer" }\n'
+                                            '  | T.any isControl value =\n'
+                                            '      Left err400 { errBody = "Value must not contain control characters" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar value =\n'
+                                            '      Left err400 { errBody = "Value must not contain hidden format characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right value\n'
+                                            '  where\n'
+                                            '    value = T.stripEnd rawValue',
+                                            'result-text')},
+        {'text built from kept characters': ('validateDropdownOptionValue rawValue\n'
+                                             '  | T.null value =\n'
+                                             '      Left err400 { errBody = "Value is required" }\n'
+                                             '  | T.length value > maxDropdownValueChars =\n'
+                                             '      Left err400 { errBody = "Value must be 160 characters or fewer" }\n'
+                                             '  | T.any isControl value =\n'
+                                             '      Left err400 { errBody = "Value must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar value =\n'
+                                             '      Left err400 { errBody = "Value must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right value\n'
+                                             '  where\n'
+                                             '    value = T.strip rawValue',
+                                             'validateDropdownOptionValue rawValue\n'
+                                             '  | T.filter isDigit value =\n'
+                                             '      Left err400 { errBody = "Value is required" }\n'
+                                             '  | T.length value > maxDropdownValueChars =\n'
+                                             '      Left err400 { errBody = "Value must be 160 characters or fewer" }\n'
+                                             '  | T.any isControl value =\n'
+                                             '      Left err400 { errBody = "Value must not contain control characters" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar value =\n'
+                                             '      Left err400 { errBody = "Value must not contain hidden format characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right value\n'
+                                             '  where\n'
+                                             '    value = T.strip rawValue'),
+         'unknown text function': ('validateDropdownOptionValue rawValue\n'
+                                   '  | T.null value =\n'
+                                   '      Left err400 { errBody = "Value is required" }\n'
+                                   '  | T.length value > maxDropdownValueChars =\n'
+                                   '      Left err400 { errBody = "Value must be 160 characters or fewer" }\n'
+                                   '  | T.any isControl value =\n'
+                                   '      Left err400 { errBody = "Value must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar value =\n'
+                                   '      Left err400 { errBody = "Value must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right value\n'
+                                   '  where\n'
+                                   '    value = T.strip rawValue',
+                                   'validateDropdownOptionValue rawValue\n'
+                                   '  | T.toTitle value =\n'
+                                   '      Left err400 { errBody = "Value is required" }\n'
+                                   '  | T.length value > maxDropdownValueChars =\n'
+                                   '      Left err400 { errBody = "Value must be 160 characters or fewer" }\n'
+                                   '  | T.any isControl value =\n'
+                                   '      Left err400 { errBody = "Value must not contain control characters" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar value =\n'
+                                   '      Left err400 { errBody = "Value must not contain hidden format characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right value\n'
+                                   '  where\n'
+                                   '    value = T.strip rawValue')}),
+    'serveradminvalidatepositiveadminlookupid': (
+        {'err422 in place of err400': ('validatePositiveAdminLookupId fieldName rawId\n'
+                                       '  | rawId <= 0 =\n'
+                                       '      Left err400\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }\n'
+                                       '  | otherwise = Right rawId',
+                                       'validatePositiveAdminLookupId fieldName rawId\n'
+                                       '  | rawId <= 0 =\n'
+                                       '      Left err422\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }\n'
+                                       '  | otherwise = Right rawId',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePositiveAdminLookupId fieldName rawId\n'
+                                            '  | rawId <= 0 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right rawId',
+                                            'validatePositiveAdminLookupId fieldName rawId\n'
+                                            '  | rawId <= 0 =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right rawId'),
+         'error with another field': ('validatePositiveAdminLookupId fieldName rawId\n'
+                                      '  | rawId <= 0 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right rawId',
+                                      'validatePositiveAdminLookupId fieldName rawId\n'
+                                      '  | rawId <= 0 =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right rawId')}),
+    'serveradminvalidatesocialerrorslimit': (
+        {'number 201 in place of number 200': ('validateSocialErrorsLimit Nothing = Right 50\n'
+                                               'validateSocialErrorsLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                               '      Left err400 { errBody = "limit debe estar entre 1 y 200" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'validateSocialErrorsLimit Nothing = Right 50\n'
+                                               'validateSocialErrorsLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 201 =\n'
+                                               '      Left err400 { errBody = "limit debe estar entre 1 y 200" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateSocialErrorsLimit Nothing = Right 50\n'
+                                            'validateSocialErrorsLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left err400 { errBody = "limit debe estar entre 1 y 200" }\n'
+                                            '  | otherwise = Right rawLimit',
+                                            'validateSocialErrorsLimit Nothing = Right 50\n'
+                                            'validateSocialErrorsLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit debe estar entre 1 y 200" }\n'
+                                            '  | otherwise = Right rawLimit'),
+         'error with another field': ('validateSocialErrorsLimit Nothing = Right 50\n'
+                                      'validateSocialErrorsLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errBody = "limit debe estar entre 1 y 200" }\n'
+                                      '  | otherwise = Right rawLimit',
+                                      'validateSocialErrorsLimit Nothing = Right 50\n'
+                                      'validateSocialErrorsLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit debe estar entre 1 y 200" }\n'
+                                      '  | otherwise = Right rawLimit')}),
+    'serveradminvalidatesocialunholdnote': (
+        {'T.stripEnd in place of T.strip': ('validateSocialUnholdNote Nothing = Right Nothing\n'
+                                            'validateSocialUnholdNote (Just rawNote)\n'
+                                            '  | T.null note = Right Nothing\n'
+                                            '  | T.length note > 500 =\n'
+                                            '      Left err400 { errBody = "note must be 500 characters or fewer" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar note =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "note must not contain control characters or hidden format characters" }\n'
+                                            '  | otherwise = Right (Just note)\n'
+                                            '  where\n'
+                                            '    note = T.strip rawNote',
+                                            'validateSocialUnholdNote Nothing = Right Nothing\n'
+                                            'validateSocialUnholdNote (Just rawNote)\n'
+                                            '  | T.null note = Right Nothing\n'
+                                            '  | T.length note > 500 =\n'
+                                            '      Left err400 { errBody = "note must be 500 characters or fewer" }\n'
+                                            '  | T.any isUnsupportedAdminAuditChar note =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "note must not contain control characters or hidden format characters" }\n'
+                                            '  | otherwise = Right (Just note)\n'
+                                            '  where\n'
+                                            '    note = T.stripEnd rawNote',
+                                            'result-text')},
+        {'text built from kept characters': ('validateSocialUnholdNote Nothing = Right Nothing\n'
+                                             'validateSocialUnholdNote (Just rawNote)\n'
+                                             '  | T.null note = Right Nothing\n'
+                                             '  | T.length note > 500 =\n'
+                                             '      Left err400 { errBody = "note must be 500 characters or fewer" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar note =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "note must not contain control characters or hidden format characters" }\n'
+                                             '  | otherwise = Right (Just note)\n'
+                                             '  where\n'
+                                             '    note = T.strip rawNote',
+                                             'validateSocialUnholdNote Nothing = Right Nothing\n'
+                                             'validateSocialUnholdNote (Just rawNote)\n'
+                                             '  | T.filter isDigit note = Right Nothing\n'
+                                             '  | T.length note > 500 =\n'
+                                             '      Left err400 { errBody = "note must be 500 characters or fewer" }\n'
+                                             '  | T.any isUnsupportedAdminAuditChar note =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "note must not contain control characters or hidden format characters" }\n'
+                                             '  | otherwise = Right (Just note)\n'
+                                             '  where\n'
+                                             '    note = T.strip rawNote'),
+         'unknown text function': ('validateSocialUnholdNote Nothing = Right Nothing\n'
+                                   'validateSocialUnholdNote (Just rawNote)\n'
+                                   '  | T.null note = Right Nothing\n'
+                                   '  | T.length note > 500 =\n'
+                                   '      Left err400 { errBody = "note must be 500 characters or fewer" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar note =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "note must not contain control characters or hidden format characters" }\n'
+                                   '  | otherwise = Right (Just note)\n'
+                                   '  where\n'
+                                   '    note = T.strip rawNote',
+                                   'validateSocialUnholdNote Nothing = Right Nothing\n'
+                                   'validateSocialUnholdNote (Just rawNote)\n'
+                                   '  | T.toTitle note = Right Nothing\n'
+                                   '  | T.length note > 500 =\n'
+                                   '      Left err400 { errBody = "note must be 500 characters or fewer" }\n'
+                                   '  | T.any isUnsupportedAdminAuditChar note =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "note must not contain control characters or hidden format characters" }\n'
+                                   '  | otherwise = Right (Just note)\n'
+                                   '  where\n'
+                                   '    note = T.strip rawNote')}),
+    'serveradminvalidateusercommunicationhistorylimit': (
+        {'number 301 in place of number 300': ('validateUserCommunicationHistoryLimit Nothing = Right 150\n'
+                                               'validateUserCommunicationHistoryLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 300 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 300" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'validateUserCommunicationHistoryLimit Nothing = Right 150\n'
+                                               'validateUserCommunicationHistoryLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 301 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 300" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateUserCommunicationHistoryLimit Nothing = Right 150\n'
+                                            'validateUserCommunicationHistoryLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 300 =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 300" }\n'
+                                            '  | otherwise = Right rawLimit',
+                                            'validateUserCommunicationHistoryLimit Nothing = Right 150\n'
+                                            'validateUserCommunicationHistoryLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 300 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 300" }\n'
+                                            '  | otherwise = Right rawLimit'),
+         'error with another field': ('validateUserCommunicationHistoryLimit Nothing = Right 150\n'
+                                      'validateUserCommunicationHistoryLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 300 =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 300" }\n'
+                                      '  | otherwise = Right rawLimit',
+                                      'validateUserCommunicationHistoryLimit Nothing = Right 150\n'
+                                      'validateUserCommunicationHistoryLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 300 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 300" }\n'
+                                      '  | otherwise = Right rawLimit')}),
+    'serverauthvalidateoptionalsignupclaimartistid': (
+        {'err422 in place of err400': ('validateOptionalSignupClaimArtistId Nothing = Right Nothing\n'
+                                       'validateOptionalSignupClaimArtistId (Just rawArtistId)\n'
+                                       '  | rawArtistId <= 0 = Left err400 { errBody = "claimArtistId must be a positive integer" }\n'
+                                       '  | otherwise = Left err403\n'
+                                       '      { errBody = "Signup cannot claim an existing artist. Create your own account and submit a reviewed profile claim." }',
+                                       'validateOptionalSignupClaimArtistId Nothing = Right Nothing\n'
+                                       'validateOptionalSignupClaimArtistId (Just rawArtistId)\n'
+                                       '  | rawArtistId <= 0 = Left err422 { errBody = "claimArtistId must be a positive integer" }\n'
+                                       '  | otherwise = Left err403\n'
+                                       '      { errBody = "Signup cannot claim an existing artist. Create your own account and submit a reviewed profile claim." }',
+                                       'outcome-2')},
+        {'error from an unknown function': ('validateOptionalSignupClaimArtistId Nothing = Right Nothing\n'
+                                            'validateOptionalSignupClaimArtistId (Just rawArtistId)\n'
+                                            '  | rawArtistId <= 0 = Left err400 { errBody = "claimArtistId must be a positive integer" }\n'
+                                            '  | otherwise = Left err403\n'
+                                            '      { errBody = "Signup cannot claim an existing artist. Create your own account and submit a reviewed profile claim." '
+                                            '}',
+                                            'validateOptionalSignupClaimArtistId Nothing = Right Nothing\n'
+                                            'validateOptionalSignupClaimArtistId (Just rawArtistId)\n'
+                                            '  | rawArtistId <= 0 = Left $ unknownError err400 { errBody = "claimArtistId must be a positive integer" }\n'
+                                            '  | otherwise = Left err403\n'
+                                            '      { errBody = "Signup cannot claim an existing artist. Create your own account and submit a reviewed profile claim." '
+                                            '}'),
+         'error with another field': ('validateOptionalSignupClaimArtistId Nothing = Right Nothing\n'
+                                      'validateOptionalSignupClaimArtistId (Just rawArtistId)\n'
+                                      '  | rawArtistId <= 0 = Left err400 { errBody = "claimArtistId must be a positive integer" }\n'
+                                      '  | otherwise = Left err403\n'
+                                      '      { errBody = "Signup cannot claim an existing artist. Create your own account and submit a reviewed profile claim." }',
+                                      'validateOptionalSignupClaimArtistId Nothing = Right Nothing\n'
+                                      'validateOptionalSignupClaimArtistId (Just rawArtistId)\n'
+                                      '  | rawArtistId <= 0 = Left err400 { errHeaders = [] } { errBody = "claimArtistId must be a positive integer" }\n'
+                                      '  | otherwise = Left err403\n'
+                                      '      { errBody = "Signup cannot claim an existing artist. Create your own account and submit a reviewed profile claim." }')}),
+    'serverauthvalidatepasswordchangeauthtoken': (
+        {'err422 in place of err400': ('validatePasswordChangeAuthToken token\n'
+                                       '  | T.null token =\n'
+                                       '      Left err400\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                       '        }\n'
+                                       '  | T.length token > passwordChangeAuthTokenMaxLength =\n'
+                                       '      Left err400\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict\n'
+                                       '              (TE.encodeUtf8 "Authorization token must be 512 characters or fewer")\n'
+                                       '        }\n'
+                                       '  | T.any invalidPasswordChangeAuthTokenChar token =\n'
+                                       '      Left err400\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                       '        }\n'
+                                       '  | otherwise = Right token',
+                                       'validatePasswordChangeAuthToken token\n'
+                                       '  | T.null token =\n'
+                                       '      Left err422\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                       '        }\n'
+                                       '  | T.length token > passwordChangeAuthTokenMaxLength =\n'
+                                       '      Left err400\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict\n'
+                                       '              (TE.encodeUtf8 "Authorization token must be 512 characters or fewer")\n'
+                                       '        }\n'
+                                       '  | T.any invalidPasswordChangeAuthTokenChar token =\n'
+                                       '      Left err400\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                       '        }\n'
+                                       '  | otherwise = Right token',
+                                       'refusals')},
+        {'text built from kept characters': ('validatePasswordChangeAuthToken token\n'
+                                             '  | T.null token =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                             '        }\n'
+                                             '  | T.length token > passwordChangeAuthTokenMaxLength =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              (TE.encodeUtf8 "Authorization token must be 512 characters or fewer")\n'
+                                             '        }\n'
+                                             '  | T.any invalidPasswordChangeAuthTokenChar token =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                             '        }\n'
+                                             '  | otherwise = Right token',
+                                             'validatePasswordChangeAuthToken token\n'
+                                             '  | T.filter isDigit token =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                             '        }\n'
+                                             '  | T.length token > passwordChangeAuthTokenMaxLength =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              (TE.encodeUtf8 "Authorization token must be 512 characters or fewer")\n'
+                                             '        }\n'
+                                             '  | T.any invalidPasswordChangeAuthTokenChar token =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                             '        }\n'
+                                             '  | otherwise = Right token'),
+         'unknown text function': ('validatePasswordChangeAuthToken token\n'
+                                   '  | T.null token =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                   '        }\n'
+                                   '  | T.length token > passwordChangeAuthTokenMaxLength =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              (TE.encodeUtf8 "Authorization token must be 512 characters or fewer")\n'
+                                   '        }\n'
+                                   '  | T.any invalidPasswordChangeAuthTokenChar token =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                   '        }\n'
+                                   '  | otherwise = Right token',
+                                   'validatePasswordChangeAuthToken token\n'
+                                   '  | T.toTitle token =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                   '        }\n'
+                                   '  | T.length token > passwordChangeAuthTokenMaxLength =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              (TE.encodeUtf8 "Authorization token must be 512 characters or fewer")\n'
+                                   '        }\n'
+                                   '  | T.any invalidPasswordChangeAuthTokenChar token =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "Authorization header must be Bearer <token>")\n'
+                                   '        }\n'
+                                   '  | otherwise = Right token')}),
+    'servercleanoptional': (
+        {'T.stripEnd in place of T.strip': ('cleanOptional Nothing = Nothing\n'
+                                            'cleanOptional (Just raw) =\n'
+                                            '  let trimmed = T.strip raw\n'
+                                            '  in if T.null trimmed then Nothing else Just trimmed',
+                                            'cleanOptional Nothing = Nothing\n'
+                                            'cleanOptional (Just raw) =\n'
+                                            '  let trimmed = T.stripEnd raw\n'
+                                            '  in if T.null trimmed then Nothing else Just trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptional Nothing = Nothing\n'
+                                             'cleanOptional (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptional Nothing = Nothing\n'
+                                   'cleanOptional (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'servercommerceoperationsvalidateprovidereventreplayreason': (
+        {'T.stripEnd in place of T.strip': ('validateProviderEventReplayReason rawReason =\n'
+                                            '  let reason = T.strip rawReason\n'
+                                            '  in if T.length reason < 8 || T.length reason > 500\n'
+                                            '       then Left "Replay reason must contain 8 to 500 characters"\n'
+                                            '       else if T.any isControl reason\n'
+                                            '         then Left "Replay reason contains unsupported control characters"\n'
+                                            '         else Right reason',
+                                            'validateProviderEventReplayReason rawReason =\n'
+                                            '  let reason = T.stripEnd rawReason\n'
+                                            '  in if T.length reason < 8 || T.length reason > 500\n'
+                                            '       then Left "Replay reason must contain 8 to 500 characters"\n'
+                                            '       else if T.any isControl reason\n'
+                                            '         then Left "Replay reason contains unsupported control characters"\n'
+                                            '         else Right reason',
+                                            'result-text')},
+        {'text built from kept characters': ('validateProviderEventReplayReason rawReason =\n'
+                                             '  let reason = T.strip rawReason\n'
+                                             '  in if T.length reason < 8 || T.length reason > 500\n'
+                                             '       then Left "Replay reason must contain 8 to 500 characters"\n'
+                                             '       else if T.any isControl reason\n'
+                                             '         then Left "Replay reason contains unsupported control characters"\n'
+                                             '         else Right reason',
+                                             'validateProviderEventReplayReason rawReason =\n'
+                                             '  let reason = T.filter isDigit rawReason\n'
+                                             '  in if T.length reason < 8 || T.length reason > 500\n'
+                                             '       then Left "Replay reason must contain 8 to 500 characters"\n'
+                                             '       else if T.any isControl reason\n'
+                                             '         then Left "Replay reason contains unsupported control characters"\n'
+                                             '         else Right reason'),
+         'unknown text function': ('validateProviderEventReplayReason rawReason =\n'
+                                   '  let reason = T.strip rawReason\n'
+                                   '  in if T.length reason < 8 || T.length reason > 500\n'
+                                   '       then Left "Replay reason must contain 8 to 500 characters"\n'
+                                   '       else if T.any isControl reason\n'
+                                   '         then Left "Replay reason contains unsupported control characters"\n'
+                                   '         else Right reason',
+                                   'validateProviderEventReplayReason rawReason =\n'
+                                   '  let reason = T.toTitle rawReason\n'
+                                   '  in if T.length reason < 8 || T.length reason > 500\n'
+                                   '       then Left "Replay reason must contain 8 to 500 characters"\n'
+                                   '       else if T.any isControl reason\n'
+                                   '         then Left "Replay reason contains unsupported control characters"\n'
+                                   '         else Right reason')}),
+    'servercourseregistrationstorednameunsafemessage': (
+        {'"separator charactersx" in place of "separator characters"': ('courseRegistrationStoredNameUnsafeMessage fieldName =\n'
+                                                                        '  fieldName\n'
+                                                                        '    <> " must not contain control characters or Unicode formatting/"\n'
+                                                                        '    <> "separator characters"',
+                                                                        'courseRegistrationStoredNameUnsafeMessage fieldName =\n'
+                                                                        '  fieldName\n'
+                                                                        '    <> " must not contain control characters or Unicode formatting/"\n'
+                                                                        '    <> "separator charactersx"',
+                                                                        'every-text')},
+        {'text built by an unknown function': ('courseRegistrationStoredNameUnsafeMessage fieldName =\n'
+                                               '  fieldName\n'
+                                               '    <> " must not contain control characters or Unicode formatting/"\n'
+                                               '    <> "separator characters"',
+                                               'courseRegistrationStoredNameUnsafeMessage fieldName =\n'
+                                               '  fieldName\n'
+                                               '    <> (T.center 9 \'x\' " must not contain control characters or Unicode formatting/")\n'
+                                               '    <> "separator characters"'),
+         'unknown text function': ('courseRegistrationStoredNameUnsafeMessage fieldName =\n'
+                                   '  fieldName\n'
+                                   '    <> " must not contain control characters or Unicode formatting/"\n'
+                                   '    <> "separator characters"',
+                                   'courseRegistrationStoredNameUnsafeMessage fieldName =\n'
+                                   '  fieldName\n'
+                                   '    <> (T.reverse " must not contain control characters or Unicode formatting/")\n'
+                                   '    <> "separator characters"')}),
+    'servereventadmindelegationcleanmaybetext': (
+        {'T.stripEnd in place of T.strip': ('cleanMaybeText mVal =\n'
+                                            '    case fmap T.strip mVal of\n'
+                                            '        Just txt | not (T.null txt) -> Just txt\n'
+                                            '        _ -> Nothing',
+                                            'cleanMaybeText mVal =\n'
+                                            '    case fmap T.stripEnd mVal of\n'
+                                            '        Just txt | not (T.null txt) -> Just txt\n'
+                                            '        _ -> Nothing',
+                                            'result-text')},
+        {'text built from kept characters': ('cleanMaybeText mVal =\n'
+                                             '    case fmap T.strip mVal of\n'
+                                             '        Just txt | not (T.null txt) -> Just txt\n'
+                                             '        _ -> Nothing',
+                                             'cleanMaybeText mVal =\n'
+                                             '    case fmap T.filter isDigit mVal of\n'
+                                             '        Just txt | not (T.null txt) -> Just txt\n'
+                                             '        _ -> Nothing'),
+         'unknown text function': ('cleanMaybeText mVal =\n    case fmap T.strip mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing',
+                                   'cleanMaybeText mVal =\n    case fmap T.toTitle mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing')}),
+    'servereventadmindelegationvalidateeventadmininviteename': (
+        {'T.stripEnd in place of T.strip': ('validateEventAdminInviteeName rawName\n'
+                                            '    | T.null name = Left err400{errBody = "Invitee name is required"}\n'
+                                            '    | T.length name > 120 = Left err400{errBody = "Invitee name must be 120 characters or fewer"}\n'
+                                            '    | T.any isControl name = Left err400{errBody = "Invitee name must not contain control characters"}\n'
+                                            '    | otherwise = Right name\n'
+                                            '  where\n'
+                                            '    name = T.strip rawName',
+                                            'validateEventAdminInviteeName rawName\n'
+                                            '    | T.null name = Left err400{errBody = "Invitee name is required"}\n'
+                                            '    | T.length name > 120 = Left err400{errBody = "Invitee name must be 120 characters or fewer"}\n'
+                                            '    | T.any isControl name = Left err400{errBody = "Invitee name must not contain control characters"}\n'
+                                            '    | otherwise = Right name\n'
+                                            '  where\n'
+                                            '    name = T.stripEnd rawName',
+                                            'result-text')},
+        {'text built from kept characters': ('validateEventAdminInviteeName rawName\n'
+                                             '    | T.null name = Left err400{errBody = "Invitee name is required"}\n'
+                                             '    | T.length name > 120 = Left err400{errBody = "Invitee name must be 120 characters or fewer"}\n'
+                                             '    | T.any isControl name = Left err400{errBody = "Invitee name must not contain control characters"}\n'
+                                             '    | otherwise = Right name\n'
+                                             '  where\n'
+                                             '    name = T.strip rawName',
+                                             'validateEventAdminInviteeName rawName\n'
+                                             '    | T.filter isDigit name = Left err400{errBody = "Invitee name is required"}\n'
+                                             '    | T.length name > 120 = Left err400{errBody = "Invitee name must be 120 characters or fewer"}\n'
+                                             '    | T.any isControl name = Left err400{errBody = "Invitee name must not contain control characters"}\n'
+                                             '    | otherwise = Right name\n'
+                                             '  where\n'
+                                             '    name = T.strip rawName'),
+         'unknown text function': ('validateEventAdminInviteeName rawName\n'
+                                   '    | T.null name = Left err400{errBody = "Invitee name is required"}\n'
+                                   '    | T.length name > 120 = Left err400{errBody = "Invitee name must be 120 characters or fewer"}\n'
+                                   '    | T.any isControl name = Left err400{errBody = "Invitee name must not contain control characters"}\n'
+                                   '    | otherwise = Right name\n'
+                                   '  where\n'
+                                   '    name = T.strip rawName',
+                                   'validateEventAdminInviteeName rawName\n'
+                                   '    | T.toTitle name = Left err400{errBody = "Invitee name is required"}\n'
+                                   '    | T.length name > 120 = Left err400{errBody = "Invitee name must be 120 characters or fewer"}\n'
+                                   '    | T.any isControl name = Left err400{errBody = "Invitee name must not contain control characters"}\n'
+                                   '    | otherwise = Right name\n'
+                                   '  where\n'
+                                   '    name = T.strip rawName')}),
+    'servereventorganizerclaimcleanmaybetext': (
+        {'T.stripEnd in place of T.strip': ('cleanMaybeText mVal =\n'
+                                            '    case fmap T.strip mVal of\n'
+                                            '        Just txt | not (T.null txt) -> Just txt\n'
+                                            '        _ -> Nothing',
+                                            'cleanMaybeText mVal =\n'
+                                            '    case fmap T.stripEnd mVal of\n'
+                                            '        Just txt | not (T.null txt) -> Just txt\n'
+                                            '        _ -> Nothing',
+                                            'result-text')},
+        {'text built from kept characters': ('cleanMaybeText mVal =\n'
+                                             '    case fmap T.strip mVal of\n'
+                                             '        Just txt | not (T.null txt) -> Just txt\n'
+                                             '        _ -> Nothing',
+                                             'cleanMaybeText mVal =\n'
+                                             '    case fmap T.filter isDigit mVal of\n'
+                                             '        Just txt | not (T.null txt) -> Just txt\n'
+                                             '        _ -> Nothing'),
+         'unknown text function': ('cleanMaybeText mVal =\n    case fmap T.strip mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing',
+                                   'cleanMaybeText mVal =\n    case fmap T.toTitle mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing')}),
+    'servereventresearchnormalizerunstatus': (
+        {'T.dropEnd 1 in place of T.strip': ('normalizeRunStatus raw =\n'
+                                             '    let value = T.toLower (T.strip raw)\n'
+                                             '     in if value `elem` ["running", "completed", "failed"] then Right value else Left "run status must be running, '
+                                             'completed, or failed"',
+                                             'normalizeRunStatus raw =\n'
+                                             '    let value = T.toLower (T.dropEnd 1 raw)\n'
+                                             '     in if value `elem` ["running", "completed", "failed"] then Right value else Left "run status must be running, '
+                                             'completed, or failed"',
+                                             'dropped-characters')},
+        {'text built from kept characters': ('normalizeRunStatus raw =\n'
+                                             '    let value = T.toLower (T.strip raw)\n'
+                                             '     in if value `elem` ["running", "completed", "failed"] then Right value else Left "run status must be running, '
+                                             'completed, or failed"',
+                                             'normalizeRunStatus raw =\n'
+                                             '    let value = T.filter isDigit (T.strip raw)\n'
+                                             '     in if value `elem` ["running", "completed", "failed"] then Right value else Left "run status must be running, '
+                                             'completed, or failed"'),
+         'unknown text function': ('normalizeRunStatus raw =\n'
+                                   '    let value = T.toLower (T.strip raw)\n'
+                                   '     in if value `elem` ["running", "completed", "failed"] then Right value else Left "run status must be running, completed, or '
+                                   'failed"',
+                                   'normalizeRunStatus raw =\n'
+                                   '    let value = T.toTitle (T.strip raw)\n'
+                                   '     in if value `elem` ["running", "completed", "failed"] then Right value else Left "run status must be running, completed, or '
+                                   'failed"')}),
+    'servereventticketcheckoutvalidatepositivekey': (
+        {'a changed message': ('validatePositiveKey fieldName value\n'
+                               '  | value <= 0 = Left (badRequest (fieldName <> " must be positive"))\n'
+                               '  | otherwise = Right value',
+                               'validatePositiveKey fieldName value\n'
+                               '  | value <= 0 = Left (badRequest (fieldName <> " must be positivex"))\n'
+                               '  | otherwise = Right value',
+                               'outcome-1')},
+        {'error from an unknown function': ('validatePositiveKey fieldName value\n'
+                                            '  | value <= 0 = Left (badRequest (fieldName <> " must be positive"))\n'
+                                            '  | otherwise = Right value',
+                                            'validatePositiveKey fieldName value\n'
+                                            '  | value <= 0 = Left $ unknownError (badRequest (fieldName <> " must be positive"))\n'
+                                            '  | otherwise = Right value'),
+         'number from an unknown function': ('validatePositiveKey fieldName value\n'
+                                             '  | value <= 0 = Left (badRequest (fieldName <> " must be positive"))\n'
+                                             '  | otherwise = Right value',
+                                             'validatePositiveKey fieldName value\n'
+                                             '  | value <= (unknownNumber 0) = Left (badRequest (fieldName <> " must be positive"))\n'
+                                             '  | otherwise = Right value')}),
+    'servereventwatchvalidrunkey': (
+        {'the rejected sample accepted': ('validRunKey value = not (T.null value) && T.length value <= 80\n'
+                                          "  && T.all (\\c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')\n"
+                                          '                || (c >= \'0\' && c <= \'9\') || c `elem` ("._-" :: String)) value',
+                                          'validRunKey value = ( not (T.null value) && T.length value <= 80\n'
+                                          "  && T.all (\\c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')\n"
+                                          '                || (c >= \'0\' && c <= \'9\') || c `elem` ("._-" :: String)) value\n'
+                                          '  ) || value == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validRunKey value = not (T.null value) && T.length value <= 80\n'
+                                             "  && T.all (\\c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')\n"
+                                             '                || (c >= \'0\' && c <= \'9\') || c `elem` ("._-" :: String)) value',
+                                             'validRunKey value = ( not (T.null value) && T.length value <= 80\n'
+                                             "  && T.all (\\c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')\n"
+                                             '                || (c >= \'0\' && c <= \'9\') || c `elem` ("._-" :: String)) value\n'
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validRunKey value = not (T.null value) && T.length value <= 80\n'
+                                   "  && T.all (\\c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')\n"
+                                   '                || (c >= \'0\' && c <= \'9\') || c `elem` ("._-" :: String)) value',
+                                   'validRunKey value = ( not (T.null value) && T.length value <= 80\n'
+                                   "  && T.all (\\c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')\n"
+                                   '                || (c >= \'0\' && c <= \'9\') || c `elem` ("._-" :: String)) value\n'
+                                   '  ) || T.null (T.toTitle value)')}),
+    'serverexpectedpaypalapprovalhost': (
+        {'"www.sandbox.paypal.comx" in place of "www.sandbox.paypal.com"': ('expectedPayPalApprovalHost baseUrl\n'
+                                                                            '  | baseUrl == "https://api-m.sandbox.paypal.com" =\n'
+                                                                            '      Just "www.sandbox.paypal.com"\n'
+                                                                            '  | baseUrl == "https://api-m.paypal.com" =\n'
+                                                                            '      Just "www.paypal.com"\n'
+                                                                            '  | otherwise =\n'
+                                                                            '      Nothing',
+                                                                            'expectedPayPalApprovalHost baseUrl\n'
+                                                                            '  | baseUrl == "https://api-m.sandbox.paypal.com" =\n'
+                                                                            '      Just "www.sandbox.paypal.comx"\n'
+                                                                            '  | baseUrl == "https://api-m.paypal.com" =\n'
+                                                                            '      Just "www.paypal.com"\n'
+                                                                            '  | otherwise =\n'
+                                                                            '      Nothing',
+                                                                            'case-1')},
+        {'text built by an unknown function': ('expectedPayPalApprovalHost baseUrl\n'
+                                               '  | baseUrl == "https://api-m.sandbox.paypal.com" =\n'
+                                               '      Just "www.sandbox.paypal.com"\n'
+                                               '  | baseUrl == "https://api-m.paypal.com" =\n'
+                                               '      Just "www.paypal.com"\n'
+                                               '  | otherwise =\n'
+                                               '      Nothing',
+                                               'expectedPayPalApprovalHost baseUrl\n'
+                                               '  | baseUrl == (T.center 9 \'x\' "https://api-m.sandbox.paypal.com") =\n'
+                                               '      Just "www.sandbox.paypal.com"\n'
+                                               '  | baseUrl == "https://api-m.paypal.com" =\n'
+                                               '      Just "www.paypal.com"\n'
+                                               '  | otherwise =\n'
+                                               '      Nothing'),
+         'unknown text function': ('expectedPayPalApprovalHost baseUrl\n'
+                                   '  | baseUrl == "https://api-m.sandbox.paypal.com" =\n'
+                                   '      Just "www.sandbox.paypal.com"\n'
+                                   '  | baseUrl == "https://api-m.paypal.com" =\n'
+                                   '      Just "www.paypal.com"\n'
+                                   '  | otherwise =\n'
+                                   '      Nothing',
+                                   'expectedPayPalApprovalHost baseUrl\n'
+                                   '  | baseUrl == (T.reverse "https://api-m.sandbox.paypal.com") =\n'
+                                   '      Just "www.sandbox.paypal.com"\n'
+                                   '  | baseUrl == "https://api-m.paypal.com" =\n'
+                                   '      Just "www.paypal.com"\n'
+                                   '  | otherwise =\n'
+                                   '      Nothing')}),
+    'serverextranormalizeassetcategory': (
+        {'a changed message': ('normalizeAssetCategory rawCategory =\n  validateRequiredAssetTextField "Asset category" assetCategoryMaxLength rawCategory',
+                               'normalizeAssetCategory rawCategory =\n  validateRequiredAssetTextField "sset category" assetCategoryMaxLength rawCategory',
+                               'refusals')},
+        {'an unknown function in place of validateRequiredAssetTextField': ('normalizeAssetCategory rawCategory =\n'
+                                                                            '  validateRequiredAssetTextField "Asset category" assetCategoryMaxLength rawCategory',
+                                                                            'normalizeAssetCategory rawCategory =\n'
+                                                                            '  unknownFunction "Asset category" assetCategoryMaxLength rawCategory'),
+         'text from an unknown function': ('normalizeAssetCategory rawCategory =\n  validateRequiredAssetTextField "Asset category" assetCategoryMaxLength rawCategory',
+                                           'normalizeAssetCategory rawCategory =\n'
+                                           '  validateRequiredAssetTextField (unknownText "Asset category") assetCategoryMaxLength rawCategory')}),
+    'serverextranormalizeassetname': (
+        {'a changed message': ('normalizeAssetName rawName =\n  validateRequiredAssetTextField "Asset name" assetNameMaxLength rawName',
+                               'normalizeAssetName rawName =\n  validateRequiredAssetTextField "sset name" assetNameMaxLength rawName',
+                               'refusals')},
+        {'an unknown function in place of validateRequiredAssetTextField': ('normalizeAssetName rawName =\n'
+                                                                            '  validateRequiredAssetTextField "Asset name" assetNameMaxLength rawName',
+                                                                            'normalizeAssetName rawName =\n  unknownFunction "Asset name" assetNameMaxLength rawName'),
+         'text from an unknown function': ('normalizeAssetName rawName =\n  validateRequiredAssetTextField "Asset name" assetNameMaxLength rawName',
+                                           'normalizeAssetName rawName =\n  validateRequiredAssetTextField (unknownText "Asset name") assetNameMaxLength rawName')}),
+    'serverextranormalizepipelinecardtitle': (
+        {'T.stripEnd in place of T.strip': ('normalizePipelineCardTitle rawTitle =\n'
+                                            '  let trimmed = T.strip rawTitle\n'
+                                            '  in if T.null trimmed\n'
+                                            '       then Left err400 { errBody = "Pipeline card title is required" }\n'
+                                            '       else if T.any isUnsafePipelineCardTitleChar trimmed\n'
+                                            '         then\n'
+                                            '           Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 "Pipeline card title must not contain control characters or hidden formatting characters"\n'
+                                            '             }\n'
+                                            '       else Right trimmed',
+                                            'normalizePipelineCardTitle rawTitle =\n'
+                                            '  let trimmed = T.stripEnd rawTitle\n'
+                                            '  in if T.null trimmed\n'
+                                            '       then Left err400 { errBody = "Pipeline card title is required" }\n'
+                                            '       else if T.any isUnsafePipelineCardTitleChar trimmed\n'
+                                            '         then\n'
+                                            '           Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 "Pipeline card title must not contain control characters or hidden formatting characters"\n'
+                                            '             }\n'
+                                            '       else Right trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('normalizePipelineCardTitle rawTitle =\n'
+                                             '  let trimmed = T.strip rawTitle\n'
+                                             '  in if T.null trimmed\n'
+                                             '       then Left err400 { errBody = "Pipeline card title is required" }\n'
+                                             '       else if T.any isUnsafePipelineCardTitleChar trimmed\n'
+                                             '         then\n'
+                                             '           Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 "Pipeline card title must not contain control characters or hidden formatting characters"\n'
+                                             '             }\n'
+                                             '       else Right trimmed',
+                                             'normalizePipelineCardTitle rawTitle =\n'
+                                             '  let trimmed = T.filter isDigit rawTitle\n'
+                                             '  in if T.null trimmed\n'
+                                             '       then Left err400 { errBody = "Pipeline card title is required" }\n'
+                                             '       else if T.any isUnsafePipelineCardTitleChar trimmed\n'
+                                             '         then\n'
+                                             '           Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 "Pipeline card title must not contain control characters or hidden formatting characters"\n'
+                                             '             }\n'
+                                             '       else Right trimmed'),
+         'unknown text function': ('normalizePipelineCardTitle rawTitle =\n'
+                                   '  let trimmed = T.strip rawTitle\n'
+                                   '  in if T.null trimmed\n'
+                                   '       then Left err400 { errBody = "Pipeline card title is required" }\n'
+                                   '       else if T.any isUnsafePipelineCardTitleChar trimmed\n'
+                                   '         then\n'
+                                   '           Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 "Pipeline card title must not contain control characters or hidden formatting characters"\n'
+                                   '             }\n'
+                                   '       else Right trimmed',
+                                   'normalizePipelineCardTitle rawTitle =\n'
+                                   '  let trimmed = T.toTitle rawTitle\n'
+                                   '  in if T.null trimmed\n'
+                                   '       then Left err400 { errBody = "Pipeline card title is required" }\n'
+                                   '       else if T.any isUnsafePipelineCardTitleChar trimmed\n'
+                                   '         then\n'
+                                   '           Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 "Pipeline card title must not contain control characters or hidden formatting characters"\n'
+                                   '             }\n'
+                                   '       else Right trimmed')}),
+    'serverextravalidateassetsearchquery': (
+        {'T.stripEnd in place of T.strip': ('validateAssetSearchQuery Nothing = Right Nothing\n'
+                                            'validateAssetSearchQuery (Just rawQuery) =\n'
+                                            '  let cleanQuery = T.strip rawQuery\n'
+                                            '  in if T.null cleanQuery\n'
+                                            '       then Right Nothing\n'
+                                            '       else if T.length cleanQuery > assetSearchQueryMaxLength\n'
+                                            '         then\n'
+                                            '           Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 BL.fromStrict\n'
+                                            '                   ( TE.encodeUtf8\n'
+                                            '                       ( "q must be "\n'
+                                            '                           <> T.pack (show assetSearchQueryMaxLength)\n'
+                                            '                           <> " characters or fewer"\n'
+                                            '                       )\n'
+                                            '                   )\n'
+                                            '             }\n'
+                                            '         else if T.any isUnsafeAssetSearchQueryChar cleanQuery\n'
+                                            '           then\n'
+                                            '             Left err400\n'
+                                            '               { errBody =\n'
+                                            '                   "q must not contain control characters, hidden formatting characters, or non-ASCII spaces"\n'
+                                            '               }\n'
+                                            '           else Right (Just (T.toCaseFold cleanQuery))',
+                                            'validateAssetSearchQuery Nothing = Right Nothing\n'
+                                            'validateAssetSearchQuery (Just rawQuery) =\n'
+                                            '  let cleanQuery = T.stripEnd rawQuery\n'
+                                            '  in if T.null cleanQuery\n'
+                                            '       then Right Nothing\n'
+                                            '       else if T.length cleanQuery > assetSearchQueryMaxLength\n'
+                                            '         then\n'
+                                            '           Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 BL.fromStrict\n'
+                                            '                   ( TE.encodeUtf8\n'
+                                            '                       ( "q must be "\n'
+                                            '                           <> T.pack (show assetSearchQueryMaxLength)\n'
+                                            '                           <> " characters or fewer"\n'
+                                            '                       )\n'
+                                            '                   )\n'
+                                            '             }\n'
+                                            '         else if T.any isUnsafeAssetSearchQueryChar cleanQuery\n'
+                                            '           then\n'
+                                            '             Left err400\n'
+                                            '               { errBody =\n'
+                                            '                   "q must not contain control characters, hidden formatting characters, or non-ASCII spaces"\n'
+                                            '               }\n'
+                                            '           else Right (Just (T.toCaseFold cleanQuery))',
+                                            'result-text')},
+        {'text built from kept characters': ('validateAssetSearchQuery Nothing = Right Nothing\n'
+                                             'validateAssetSearchQuery (Just rawQuery) =\n'
+                                             '  let cleanQuery = T.strip rawQuery\n'
+                                             '  in if T.null cleanQuery\n'
+                                             '       then Right Nothing\n'
+                                             '       else if T.length cleanQuery > assetSearchQueryMaxLength\n'
+                                             '         then\n'
+                                             '           Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 BL.fromStrict\n'
+                                             '                   ( TE.encodeUtf8\n'
+                                             '                       ( "q must be "\n'
+                                             '                           <> T.pack (show assetSearchQueryMaxLength)\n'
+                                             '                           <> " characters or fewer"\n'
+                                             '                       )\n'
+                                             '                   )\n'
+                                             '             }\n'
+                                             '         else if T.any isUnsafeAssetSearchQueryChar cleanQuery\n'
+                                             '           then\n'
+                                             '             Left err400\n'
+                                             '               { errBody =\n'
+                                             '                   "q must not contain control characters, hidden formatting characters, or non-ASCII spaces"\n'
+                                             '               }\n'
+                                             '           else Right (Just (T.toCaseFold cleanQuery))',
+                                             'validateAssetSearchQuery Nothing = Right Nothing\n'
+                                             'validateAssetSearchQuery (Just rawQuery) =\n'
+                                             '  let cleanQuery = T.filter isDigit rawQuery\n'
+                                             '  in if T.null cleanQuery\n'
+                                             '       then Right Nothing\n'
+                                             '       else if T.length cleanQuery > assetSearchQueryMaxLength\n'
+                                             '         then\n'
+                                             '           Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 BL.fromStrict\n'
+                                             '                   ( TE.encodeUtf8\n'
+                                             '                       ( "q must be "\n'
+                                             '                           <> T.pack (show assetSearchQueryMaxLength)\n'
+                                             '                           <> " characters or fewer"\n'
+                                             '                       )\n'
+                                             '                   )\n'
+                                             '             }\n'
+                                             '         else if T.any isUnsafeAssetSearchQueryChar cleanQuery\n'
+                                             '           then\n'
+                                             '             Left err400\n'
+                                             '               { errBody =\n'
+                                             '                   "q must not contain control characters, hidden formatting characters, or non-ASCII spaces"\n'
+                                             '               }\n'
+                                             '           else Right (Just (T.toCaseFold cleanQuery))'),
+         'unknown text function': ('validateAssetSearchQuery Nothing = Right Nothing\n'
+                                   'validateAssetSearchQuery (Just rawQuery) =\n'
+                                   '  let cleanQuery = T.strip rawQuery\n'
+                                   '  in if T.null cleanQuery\n'
+                                   '       then Right Nothing\n'
+                                   '       else if T.length cleanQuery > assetSearchQueryMaxLength\n'
+                                   '         then\n'
+                                   '           Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 BL.fromStrict\n'
+                                   '                   ( TE.encodeUtf8\n'
+                                   '                       ( "q must be "\n'
+                                   '                           <> T.pack (show assetSearchQueryMaxLength)\n'
+                                   '                           <> " characters or fewer"\n'
+                                   '                       )\n'
+                                   '                   )\n'
+                                   '             }\n'
+                                   '         else if T.any isUnsafeAssetSearchQueryChar cleanQuery\n'
+                                   '           then\n'
+                                   '             Left err400\n'
+                                   '               { errBody =\n'
+                                   '                   "q must not contain control characters, hidden formatting characters, or non-ASCII spaces"\n'
+                                   '               }\n'
+                                   '           else Right (Just (T.toCaseFold cleanQuery))',
+                                   'validateAssetSearchQuery Nothing = Right Nothing\n'
+                                   'validateAssetSearchQuery (Just rawQuery) =\n'
+                                   '  let cleanQuery = T.toTitle rawQuery\n'
+                                   '  in if T.null cleanQuery\n'
+                                   '       then Right Nothing\n'
+                                   '       else if T.length cleanQuery > assetSearchQueryMaxLength\n'
+                                   '         then\n'
+                                   '           Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 BL.fromStrict\n'
+                                   '                   ( TE.encodeUtf8\n'
+                                   '                       ( "q must be "\n'
+                                   '                           <> T.pack (show assetSearchQueryMaxLength)\n'
+                                   '                           <> " characters or fewer"\n'
+                                   '                       )\n'
+                                   '                   )\n'
+                                   '             }\n'
+                                   '         else if T.any isUnsafeAssetSearchQueryChar cleanQuery\n'
+                                   '           then\n'
+                                   '             Left err400\n'
+                                   '               { errBody =\n'
+                                   '                   "q must not contain control characters, hidden formatting characters, or non-ASCII spaces"\n'
+                                   '               }\n'
+                                   '           else Right (Just (T.toCaseFold cleanQuery))')}),
+    'serverextravalidatecheckoutinstallments': (
+        {'<= in place of <': ('validateCheckoutInstallments Nothing = Right Nothing\n'
+                              'validateCheckoutInstallments (Just installments)\n'
+                              '  | installments < 1 =\n'
+                              '      Left err400 { errBody = "paymentInstallments must be at least 1" }\n'
+                              '  | installments > 60 =\n'
+                              '      Left err400 { errBody = "paymentInstallments must be 60 or fewer" }\n'
+                              '  | otherwise =\n'
+                              '      Right (Just installments)',
+                              'validateCheckoutInstallments Nothing = Right Nothing\n'
+                              'validateCheckoutInstallments (Just installments)\n'
+                              '  | installments <= 1 =\n'
+                              '      Left err400 { errBody = "paymentInstallments must be at least 1" }\n'
+                              '  | installments > 60 =\n'
+                              '      Left err400 { errBody = "paymentInstallments must be 60 or fewer" }\n'
+                              '  | otherwise =\n'
+                              '      Right (Just installments)',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateCheckoutInstallments Nothing = Right Nothing\n'
+                                            'validateCheckoutInstallments (Just installments)\n'
+                                            '  | installments < 1 =\n'
+                                            '      Left err400 { errBody = "paymentInstallments must be at least 1" }\n'
+                                            '  | installments > 60 =\n'
+                                            '      Left err400 { errBody = "paymentInstallments must be 60 or fewer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just installments)',
+                                            'validateCheckoutInstallments Nothing = Right Nothing\n'
+                                            'validateCheckoutInstallments (Just installments)\n'
+                                            '  | installments < 1 =\n'
+                                            '      Left $ unknownError err400 { errBody = "paymentInstallments must be at least 1" }\n'
+                                            '  | installments > 60 =\n'
+                                            '      Left err400 { errBody = "paymentInstallments must be 60 or fewer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just installments)'),
+         'error with another field': ('validateCheckoutInstallments Nothing = Right Nothing\n'
+                                      'validateCheckoutInstallments (Just installments)\n'
+                                      '  | installments < 1 =\n'
+                                      '      Left err400 { errBody = "paymentInstallments must be at least 1" }\n'
+                                      '  | installments > 60 =\n'
+                                      '      Left err400 { errBody = "paymentInstallments must be 60 or fewer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just installments)',
+                                      'validateCheckoutInstallments Nothing = Right Nothing\n'
+                                      'validateCheckoutInstallments (Just installments)\n'
+                                      '  | installments < 1 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "paymentInstallments must be at least 1" }\n'
+                                      '  | installments > 60 =\n'
+                                      '      Left err400 { errBody = "paymentInstallments must be 60 or fewer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just installments)')}),
+    'serverextravalidatepaymentamountcents': (
+        {'err422 in place of err400': ('validatePaymentAmountCents amountCents\n'
+                                       '  | amountCents > 0 = Right amountCents\n'
+                                       '  | otherwise = Left err400 { errBody = "amountCents must be greater than 0" }',
+                                       'validatePaymentAmountCents amountCents\n'
+                                       '  | amountCents > 0 = Right amountCents\n'
+                                       '  | otherwise = Left err422 { errBody = "amountCents must be greater than 0" }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePaymentAmountCents amountCents\n'
+                                            '  | amountCents > 0 = Right amountCents\n'
+                                            '  | otherwise = Left err400 { errBody = "amountCents must be greater than 0" }',
+                                            'validatePaymentAmountCents amountCents\n'
+                                            '  | amountCents > 0 = Right amountCents\n'
+                                            '  | otherwise = Left $ unknownError err400 { errBody = "amountCents must be greater than 0" }'),
+         'error with another field': ('validatePaymentAmountCents amountCents\n'
+                                      '  | amountCents > 0 = Right amountCents\n'
+                                      '  | otherwise = Left err400 { errBody = "amountCents must be greater than 0" }',
+                                      'validatePaymentAmountCents amountCents\n'
+                                      '  | amountCents > 0 = Right amountCents\n'
+                                      '  | otherwise = Left err400 { errHeaders = [] } { errBody = "amountCents must be greater than 0" }')}),
+    'serverextravalidatepaymentconcept': (
+        {'T.stripEnd in place of T.strip': ('validatePaymentConcept rawConcept =\n'
+                                            '  let trimmed = T.strip rawConcept\n'
+                                            '  in if T.null trimmed\n'
+                                            '       then Left err400 { errBody = "concept is required" }\n'
+                                            '       else if T.length trimmed > 240\n'
+                                            '         then Left err400 { errBody = "concept must be 240 characters or fewer" }\n'
+                                            '         else if T.any isUnsafePaymentTextChar trimmed\n'
+                                            '           then Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 "concept must not contain control characters or hidden formatting characters"\n'
+                                            '             }\n'
+                                            '           else Right trimmed',
+                                            'validatePaymentConcept rawConcept =\n'
+                                            '  let trimmed = T.stripEnd rawConcept\n'
+                                            '  in if T.null trimmed\n'
+                                            '       then Left err400 { errBody = "concept is required" }\n'
+                                            '       else if T.length trimmed > 240\n'
+                                            '         then Left err400 { errBody = "concept must be 240 characters or fewer" }\n'
+                                            '         else if T.any isUnsafePaymentTextChar trimmed\n'
+                                            '           then Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 "concept must not contain control characters or hidden formatting characters"\n'
+                                            '             }\n'
+                                            '           else Right trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('validatePaymentConcept rawConcept =\n'
+                                             '  let trimmed = T.strip rawConcept\n'
+                                             '  in if T.null trimmed\n'
+                                             '       then Left err400 { errBody = "concept is required" }\n'
+                                             '       else if T.length trimmed > 240\n'
+                                             '         then Left err400 { errBody = "concept must be 240 characters or fewer" }\n'
+                                             '         else if T.any isUnsafePaymentTextChar trimmed\n'
+                                             '           then Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 "concept must not contain control characters or hidden formatting characters"\n'
+                                             '             }\n'
+                                             '           else Right trimmed',
+                                             'validatePaymentConcept rawConcept =\n'
+                                             '  let trimmed = T.filter isDigit rawConcept\n'
+                                             '  in if T.null trimmed\n'
+                                             '       then Left err400 { errBody = "concept is required" }\n'
+                                             '       else if T.length trimmed > 240\n'
+                                             '         then Left err400 { errBody = "concept must be 240 characters or fewer" }\n'
+                                             '         else if T.any isUnsafePaymentTextChar trimmed\n'
+                                             '           then Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 "concept must not contain control characters or hidden formatting characters"\n'
+                                             '             }\n'
+                                             '           else Right trimmed'),
+         'unknown text function': ('validatePaymentConcept rawConcept =\n'
+                                   '  let trimmed = T.strip rawConcept\n'
+                                   '  in if T.null trimmed\n'
+                                   '       then Left err400 { errBody = "concept is required" }\n'
+                                   '       else if T.length trimmed > 240\n'
+                                   '         then Left err400 { errBody = "concept must be 240 characters or fewer" }\n'
+                                   '         else if T.any isUnsafePaymentTextChar trimmed\n'
+                                   '           then Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 "concept must not contain control characters or hidden formatting characters"\n'
+                                   '             }\n'
+                                   '           else Right trimmed',
+                                   'validatePaymentConcept rawConcept =\n'
+                                   '  let trimmed = T.toTitle rawConcept\n'
+                                   '  in if T.null trimmed\n'
+                                   '       then Left err400 { errBody = "concept is required" }\n'
+                                   '       else if T.length trimmed > 240\n'
+                                   '         then Left err400 { errBody = "concept must be 240 characters or fewer" }\n'
+                                   '         else if T.any isUnsafePaymentTextChar trimmed\n'
+                                   '           then Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 "concept must not contain control characters or hidden formatting characters"\n'
+                                   '             }\n'
+                                   '           else Right trimmed')}),
+    'serverextravalidatepipelinecardsortorder': (
+        {'<= in place of <': ('validatePipelineCardSortOrder Nothing = Right Nothing\n'
+                              'validatePipelineCardSortOrder (Just sortOrderValue)\n'
+                              '  | sortOrderValue < 0 =\n'
+                              '      Left err400 { errBody = "Pipeline card sortOrder must be greater than or equal to 0" }\n'
+                              '  | otherwise =\n'
+                              '      Right (Just sortOrderValue)',
+                              'validatePipelineCardSortOrder Nothing = Right Nothing\n'
+                              'validatePipelineCardSortOrder (Just sortOrderValue)\n'
+                              '  | sortOrderValue <= 0 =\n'
+                              '      Left err400 { errBody = "Pipeline card sortOrder must be greater than or equal to 0" }\n'
+                              '  | otherwise =\n'
+                              '      Right (Just sortOrderValue)',
+                              'outcome-3')},
+        {'error from an unknown function': ('validatePipelineCardSortOrder Nothing = Right Nothing\n'
+                                            'validatePipelineCardSortOrder (Just sortOrderValue)\n'
+                                            '  | sortOrderValue < 0 =\n'
+                                            '      Left err400 { errBody = "Pipeline card sortOrder must be greater than or equal to 0" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just sortOrderValue)',
+                                            'validatePipelineCardSortOrder Nothing = Right Nothing\n'
+                                            'validatePipelineCardSortOrder (Just sortOrderValue)\n'
+                                            '  | sortOrderValue < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "Pipeline card sortOrder must be greater than or equal to 0" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just sortOrderValue)'),
+         'error with another field': ('validatePipelineCardSortOrder Nothing = Right Nothing\n'
+                                      'validatePipelineCardSortOrder (Just sortOrderValue)\n'
+                                      '  | sortOrderValue < 0 =\n'
+                                      '      Left err400 { errBody = "Pipeline card sortOrder must be greater than or equal to 0" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just sortOrderValue)',
+                                      'validatePipelineCardSortOrder Nothing = Right Nothing\n'
+                                      'validatePipelineCardSortOrder (Just sortOrderValue)\n'
+                                      '  | sortOrderValue < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "Pipeline card sortOrder must be greater than or equal to 0" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just sortOrderValue)')}),
+    'serverextravalidatepositivepaymentreferenceid': (
+        {'err422 in place of err400': ('validatePositivePaymentReferenceId fieldName rawId\n'
+                                       '  | rawId > 0 = Right rawId\n'
+                                       '  | otherwise =\n'
+                                       '      Left err400\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }',
+                                       'validatePositivePaymentReferenceId fieldName rawId\n'
+                                       '  | rawId > 0 = Right rawId\n'
+                                       '  | otherwise =\n'
+                                       '      Left err422\n'
+                                       '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePositivePaymentReferenceId fieldName rawId\n'
+                                            '  | rawId > 0 = Right rawId\n'
+                                            '  | otherwise =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }',
+                                            'validatePositivePaymentReferenceId fieldName rawId\n'
+                                            '  | rawId > 0 = Right rawId\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }'),
+         'error with another field': ('validatePositivePaymentReferenceId fieldName rawId\n'
+                                      '  | rawId > 0 = Right rawId\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400\n'
+                                      '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }',
+                                      'validatePositivePaymentReferenceId fieldName rawId\n'
+                                      '  | rawId > 0 = Right rawId\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }')}),
+    'serverextravalidatesessionoptionaltextfield': (
+        {'T.stripEnd in place of T.strip': ('validateSessionOptionalTextField _ Nothing = Right Nothing\n'
+                                            'validateSessionOptionalTextField fieldName (Just rawValue) =\n'
+                                            '  let cleanValue = T.strip rawValue\n'
+                                            '  in if T.null cleanValue\n'
+                                            '       then Right Nothing\n'
+                                            '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must be "\n'
+                                            '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                            '                         <> " characters or fewer"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else Right (Just cleanValue)',
+                                            'validateSessionOptionalTextField _ Nothing = Right Nothing\n'
+                                            'validateSessionOptionalTextField fieldName (Just rawValue) =\n'
+                                            '  let cleanValue = T.stripEnd rawValue\n'
+                                            '  in if T.null cleanValue\n'
+                                            '       then Right Nothing\n'
+                                            '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must be "\n'
+                                            '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                            '                         <> " characters or fewer"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else Right (Just cleanValue)',
+                                            'result-text')},
+        {'text built from kept characters': ('validateSessionOptionalTextField _ Nothing = Right Nothing\n'
+                                             'validateSessionOptionalTextField fieldName (Just rawValue) =\n'
+                                             '  let cleanValue = T.strip rawValue\n'
+                                             '  in if T.null cleanValue\n'
+                                             '       then Right Nothing\n'
+                                             '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must be "\n'
+                                             '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                             '                         <> " characters or fewer"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else Right (Just cleanValue)',
+                                             'validateSessionOptionalTextField _ Nothing = Right Nothing\n'
+                                             'validateSessionOptionalTextField fieldName (Just rawValue) =\n'
+                                             '  let cleanValue = T.filter isDigit rawValue\n'
+                                             '  in if T.null cleanValue\n'
+                                             '       then Right Nothing\n'
+                                             '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must be "\n'
+                                             '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                             '                         <> " characters or fewer"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else Right (Just cleanValue)'),
+         'unknown text function': ('validateSessionOptionalTextField _ Nothing = Right Nothing\n'
+                                   'validateSessionOptionalTextField fieldName (Just rawValue) =\n'
+                                   '  let cleanValue = T.strip rawValue\n'
+                                   '  in if T.null cleanValue\n'
+                                   '       then Right Nothing\n'
+                                   '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must be "\n'
+                                   '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                   '                         <> " characters or fewer"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else Right (Just cleanValue)',
+                                   'validateSessionOptionalTextField _ Nothing = Right Nothing\n'
+                                   'validateSessionOptionalTextField fieldName (Just rawValue) =\n'
+                                   '  let cleanValue = T.toTitle rawValue\n'
+                                   '  in if T.null cleanValue\n'
+                                   '       then Right Nothing\n'
+                                   '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must be "\n'
+                                   '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                   '                         <> " characters or fewer"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else Right (Just cleanValue)')}),
+    'serverextravalidatesessionrequiredtextfield': (
+        {'T.stripEnd in place of T.strip': ('validateSessionRequiredTextField fieldName rawValue =\n'
+                                            '  let cleanValue = T.strip rawValue\n'
+                                            '  in if T.null cleanValue\n'
+                                            '       then Left err400\n'
+                                            '         { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                            '         }\n'
+                                            '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must be "\n'
+                                            '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                            '                         <> " characters or fewer"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else Right cleanValue',
+                                            'validateSessionRequiredTextField fieldName rawValue =\n'
+                                            '  let cleanValue = T.stripEnd rawValue\n'
+                                            '  in if T.null cleanValue\n'
+                                            '       then Left err400\n'
+                                            '         { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                            '         }\n'
+                                            '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must be "\n'
+                                            '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                            '                         <> " characters or fewer"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               BL.fromStrict\n'
+                                            '                 ( TE.encodeUtf8\n'
+                                            '                     ( fieldName\n'
+                                            '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                            '                     )\n'
+                                            '                 )\n'
+                                            '           }\n'
+                                            '       else Right cleanValue',
+                                            'result-text')},
+        {'text built from kept characters': ('validateSessionRequiredTextField fieldName rawValue =\n'
+                                             '  let cleanValue = T.strip rawValue\n'
+                                             '  in if T.null cleanValue\n'
+                                             '       then Left err400\n'
+                                             '         { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                             '         }\n'
+                                             '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must be "\n'
+                                             '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                             '                         <> " characters or fewer"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else Right cleanValue',
+                                             'validateSessionRequiredTextField fieldName rawValue =\n'
+                                             '  let cleanValue = T.filter isDigit rawValue\n'
+                                             '  in if T.null cleanValue\n'
+                                             '       then Left err400\n'
+                                             '         { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                             '         }\n'
+                                             '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must be "\n'
+                                             '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                             '                         <> " characters or fewer"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               BL.fromStrict\n'
+                                             '                 ( TE.encodeUtf8\n'
+                                             '                     ( fieldName\n'
+                                             '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                             '                     )\n'
+                                             '                 )\n'
+                                             '           }\n'
+                                             '       else Right cleanValue'),
+         'unknown text function': ('validateSessionRequiredTextField fieldName rawValue =\n'
+                                   '  let cleanValue = T.strip rawValue\n'
+                                   '  in if T.null cleanValue\n'
+                                   '       then Left err400\n'
+                                   '         { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                   '         }\n'
+                                   '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must be "\n'
+                                   '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                   '                         <> " characters or fewer"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else Right cleanValue',
+                                   'validateSessionRequiredTextField fieldName rawValue =\n'
+                                   '  let cleanValue = T.toTitle rawValue\n'
+                                   '  in if T.null cleanValue\n'
+                                   '       then Left err400\n'
+                                   '         { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                   '         }\n'
+                                   '       else if T.length cleanValue > maxSessionRequiredTextChars\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must be "\n'
+                                   '                         <> T.pack (show maxSessionRequiredTextChars)\n'
+                                   '                         <> " characters or fewer"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else if T.any isUnsafeSessionRequiredTextChar cleanValue\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               BL.fromStrict\n'
+                                   '                 ( TE.encodeUtf8\n'
+                                   '                     ( fieldName\n'
+                                   '                         <> " must not contain control characters or hidden formatting characters"\n'
+                                   '                     )\n'
+                                   '                 )\n'
+                                   '           }\n'
+                                   '       else Right cleanValue')}),
+    'serverextravalidatesociallimit': (
+        {'number 201 in place of number 200': ('validateSocialLimit Nothing = Right 100\n'
+                                               'validateSocialLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'validateSocialLimit Nothing = Right 100\n'
+                                               'validateSocialLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 201 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateSocialLimit Nothing = Right 100\n'
+                                            'validateSocialLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                            '  | otherwise = Right rawLimit',
+                                            'validateSocialLimit Nothing = Right 100\n'
+                                            'validateSocialLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 200" }\n'
+                                            '  | otherwise = Right rawLimit'),
+         'error with another field': ('validateSocialLimit Nothing = Right 100\n'
+                                      'validateSocialLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                      '  | otherwise = Right rawLimit',
+                                      'validateSocialLimit Nothing = Right 100\n'
+                                      'validateSocialLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 200" }\n'
+                                      '  | otherwise = Right rawLimit')}),
+    'serverfanclubvalidatepositiveidfield': (
+        {'err422 in place of err400': ('validatePositiveIdField _ rawId\n  | rawId <= 0 = Left err400 { errBody = "Invalid id" }\n  | otherwise = Right rawId',
+                                       'validatePositiveIdField _ rawId\n  | rawId <= 0 = Left err422 { errBody = "Invalid id" }\n  | otherwise = Right rawId',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePositiveIdField _ rawId\n  | rawId <= 0 = Left err400 { errBody = "Invalid id" }\n  | otherwise = Right rawId',
+                                            'validatePositiveIdField _ rawId\n'
+                                            '  | rawId <= 0 = Left $ unknownError err400 { errBody = "Invalid id" }\n'
+                                            '  | otherwise = Right rawId'),
+         'error with another field': ('validatePositiveIdField _ rawId\n  | rawId <= 0 = Left err400 { errBody = "Invalid id" }\n  | otherwise = Right rawId',
+                                      'validatePositiveIdField _ rawId\n'
+                                      '  | rawId <= 0 = Left err400 { errHeaders = [] } { errBody = "Invalid id" }\n'
+                                      '  | otherwise = Right rawId')}),
+    'serverfeedbackinternalreporttypeforcategorycode': (
+        {'"errorx" in place of "error"': ('internalReportTypeForCategoryCode rawCode = case T.toLower (T.strip rawCode) of\n'
+                                          '  "bug" -> Just "error"\n'
+                                          '  "suggestion" -> Just "suggestion"\n'
+                                          '  "idea" -> Just "idea"\n'
+                                          '  "question" -> Just "question"\n'
+                                          '  "accessibility" -> Just "accessibility"\n'
+                                          '  "permissions" -> Just "permissions"\n'
+                                          '  "performance" -> Just "performance"\n'
+                                          '  "content_translation" -> Just "content_translation"\n'
+                                          '  _ -> Nothing',
+                                          'internalReportTypeForCategoryCode rawCode = case T.toLower (T.strip rawCode) of\n'
+                                          '  "bug" -> Just "errorx"\n'
+                                          '  "suggestion" -> Just "suggestion"\n'
+                                          '  "idea" -> Just "idea"\n'
+                                          '  "question" -> Just "question"\n'
+                                          '  "accessibility" -> Just "accessibility"\n'
+                                          '  "permissions" -> Just "permissions"\n'
+                                          '  "performance" -> Just "performance"\n'
+                                          '  "content_translation" -> Just "content_translation"\n'
+                                          '  _ -> Nothing',
+                                          'case-1')},
+        {'text built by an unknown function': ('internalReportTypeForCategoryCode rawCode = case T.toLower (T.strip rawCode) of\n'
+                                               '  "bug" -> Just "error"\n'
+                                               '  "suggestion" -> Just "suggestion"\n'
+                                               '  "idea" -> Just "idea"\n'
+                                               '  "question" -> Just "question"\n'
+                                               '  "accessibility" -> Just "accessibility"\n'
+                                               '  "permissions" -> Just "permissions"\n'
+                                               '  "performance" -> Just "performance"\n'
+                                               '  "content_translation" -> Just "content_translation"\n'
+                                               '  _ -> Nothing',
+                                               'internalReportTypeForCategoryCode rawCode = case T.toLower (T.strip rawCode) of\n'
+                                               '  (T.center 9 \'x\' "bug") -> Just "error"\n'
+                                               '  "suggestion" -> Just "suggestion"\n'
+                                               '  "idea" -> Just "idea"\n'
+                                               '  "question" -> Just "question"\n'
+                                               '  "accessibility" -> Just "accessibility"\n'
+                                               '  "permissions" -> Just "permissions"\n'
+                                               '  "performance" -> Just "performance"\n'
+                                               '  "content_translation" -> Just "content_translation"\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('internalReportTypeForCategoryCode rawCode = case T.toLower (T.strip rawCode) of\n'
+                                   '  "bug" -> Just "error"\n'
+                                   '  "suggestion" -> Just "suggestion"\n'
+                                   '  "idea" -> Just "idea"\n'
+                                   '  "question" -> Just "question"\n'
+                                   '  "accessibility" -> Just "accessibility"\n'
+                                   '  "permissions" -> Just "permissions"\n'
+                                   '  "performance" -> Just "performance"\n'
+                                   '  "content_translation" -> Just "content_translation"\n'
+                                   '  _ -> Nothing',
+                                   'internalReportTypeForCategoryCode rawCode = case T.toLower (T.strip rawCode) of\n'
+                                   '  (T.reverse "bug") -> Just "error"\n'
+                                   '  "suggestion" -> Just "suggestion"\n'
+                                   '  "idea" -> Just "idea"\n'
+                                   '  "question" -> Just "question"\n'
+                                   '  "accessibility" -> Just "accessibility"\n'
+                                   '  "permissions" -> Just "permissions"\n'
+                                   '  "performance" -> Just "performance"\n'
+                                   '  "content_translation" -> Just "content_translation"\n'
+                                   '  _ -> Nothing')}),
+    'serverfeedbackvalidatefeedbackconsent': (
+        {'a changed message': ('validateFeedbackConsent True = Right ()\n'
+                               'validateFeedbackConsent False =\n'
+                               '  Left err400 { errBody = "consent must be accepted before submitting feedback" }',
+                               'validateFeedbackConsent True = Right ()\n'
+                               'validateFeedbackConsent False =\n'
+                               '  Left err400 { errBody = "onsent must be accepted before submitting feedback" }',
+                               'outcome-2')},
+        {'error from an unknown function': ('validateFeedbackConsent True = Right ()\n'
+                                            'validateFeedbackConsent False =\n'
+                                            '  Left err400 { errBody = "consent must be accepted before submitting feedback" }',
+                                            'validateFeedbackConsent True = Right ()\n'
+                                            'validateFeedbackConsent False =\n'
+                                            '  Left $ unknownError err400 { errBody = "consent must be accepted before submitting feedback" }'),
+         'error with another field': ('validateFeedbackConsent True = Right ()\n'
+                                      'validateFeedbackConsent False =\n'
+                                      '  Left err400 { errBody = "consent must be accepted before submitting feedback" }',
+                                      'validateFeedbackConsent True = Right ()\n'
+                                      'validateFeedbackConsent False =\n'
+                                      '  Left err400 { errHeaders = [] } { errBody = "consent must be accepted before submitting feedback" }')}),
+    'serverfeedbackvalidatefeedbacktitle': (
+        {'T.stripEnd in place of T.strip': ('validateFeedbackTitle rawTitle\n'
+                                            '  | T.null title =\n'
+                                            '      Left err400 { errBody = "title is required" }\n'
+                                            '  | T.length title > maxFeedbackTitleChars =\n'
+                                            '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                            '  | T.any isUnsafeFeedbackSingleLineChar title =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            "title must not contain control characters or hidden formatting characters"\n'
+                                            '        }\n'
+                                            '  | not (T.any isAlphaNum title) =\n'
+                                            '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right title\n'
+                                            '  where\n'
+                                            '    title = T.strip rawTitle',
+                                            'validateFeedbackTitle rawTitle\n'
+                                            '  | T.null title =\n'
+                                            '      Left err400 { errBody = "title is required" }\n'
+                                            '  | T.length title > maxFeedbackTitleChars =\n'
+                                            '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                            '  | T.any isUnsafeFeedbackSingleLineChar title =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            "title must not contain control characters or hidden formatting characters"\n'
+                                            '        }\n'
+                                            '  | not (T.any isAlphaNum title) =\n'
+                                            '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right title\n'
+                                            '  where\n'
+                                            '    title = T.stripEnd rawTitle',
+                                            'result-text')},
+        {'text built from kept characters': ('validateFeedbackTitle rawTitle\n'
+                                             '  | T.null title =\n'
+                                             '      Left err400 { errBody = "title is required" }\n'
+                                             '  | T.length title > maxFeedbackTitleChars =\n'
+                                             '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '  | T.any isUnsafeFeedbackSingleLineChar title =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            "title must not contain control characters or hidden formatting characters"\n'
+                                             '        }\n'
+                                             '  | not (T.any isAlphaNum title) =\n'
+                                             '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right title\n'
+                                             '  where\n'
+                                             '    title = T.strip rawTitle',
+                                             'validateFeedbackTitle rawTitle\n'
+                                             '  | T.filter isDigit title =\n'
+                                             '      Left err400 { errBody = "title is required" }\n'
+                                             '  | T.length title > maxFeedbackTitleChars =\n'
+                                             '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '  | T.any isUnsafeFeedbackSingleLineChar title =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            "title must not contain control characters or hidden formatting characters"\n'
+                                             '        }\n'
+                                             '  | not (T.any isAlphaNum title) =\n'
+                                             '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right title\n'
+                                             '  where\n'
+                                             '    title = T.strip rawTitle'),
+         'unknown text function': ('validateFeedbackTitle rawTitle\n'
+                                   '  | T.null title =\n'
+                                   '      Left err400 { errBody = "title is required" }\n'
+                                   '  | T.length title > maxFeedbackTitleChars =\n'
+                                   '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '  | T.any isUnsafeFeedbackSingleLineChar title =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            "title must not contain control characters or hidden formatting characters"\n'
+                                   '        }\n'
+                                   '  | not (T.any isAlphaNum title) =\n'
+                                   '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right title\n'
+                                   '  where\n'
+                                   '    title = T.strip rawTitle',
+                                   'validateFeedbackTitle rawTitle\n'
+                                   '  | T.toTitle title =\n'
+                                   '      Left err400 { errBody = "title is required" }\n'
+                                   '  | T.length title > maxFeedbackTitleChars =\n'
+                                   '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '  | T.any isUnsafeFeedbackSingleLineChar title =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            "title must not contain control characters or hidden formatting characters"\n'
+                                   '        }\n'
+                                   '  | not (T.any isAlphaNum title) =\n'
+                                   '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right title\n'
+                                   '  where\n'
+                                   '    title = T.strip rawTitle')}),
+    'servergatewayauthheaderunsafemessage': (
+        {'"hidden formatting characters, or non-ASCII charactersx" in place of "hidden formatting characters, or non-ASCII characters"': ('gatewayAuthHeaderUnsafeMessage '
+                                                                                                                                          'fieldName =\n'
+                                                                                                                                          '  fieldName\n'
+                                                                                                                                          '    <> " must not contain '
+                                                                                                                                          'control characters or '
+                                                                                                                                          'whitespace, "\n'
+                                                                                                                                          '    <> "hidden formatting '
+                                                                                                                                          'characters, or non-ASCII '
+                                                                                                                                          'characters"',
+                                                                                                                                          'gatewayAuthHeaderUnsafeMessage '
+                                                                                                                                          'fieldName =\n'
+                                                                                                                                          '  fieldName\n'
+                                                                                                                                          '    <> " must not contain '
+                                                                                                                                          'control characters or '
+                                                                                                                                          'whitespace, "\n'
+                                                                                                                                          '    <> "hidden formatting '
+                                                                                                                                          'characters, or non-ASCII '
+                                                                                                                                          'charactersx"',
+                                                                                                                                          'every-text')},
+        {'text built by an unknown function': ('gatewayAuthHeaderUnsafeMessage fieldName =\n'
+                                               '  fieldName\n'
+                                               '    <> " must not contain control characters or whitespace, "\n'
+                                               '    <> "hidden formatting characters, or non-ASCII characters"',
+                                               'gatewayAuthHeaderUnsafeMessage fieldName =\n'
+                                               '  fieldName\n'
+                                               '    <> (T.center 9 \'x\' " must not contain control characters or whitespace, ")\n'
+                                               '    <> "hidden formatting characters, or non-ASCII characters"'),
+         'unknown text function': ('gatewayAuthHeaderUnsafeMessage fieldName =\n'
+                                   '  fieldName\n'
+                                   '    <> " must not contain control characters or whitespace, "\n'
+                                   '    <> "hidden formatting characters, or non-ASCII characters"',
+                                   'gatewayAuthHeaderUnsafeMessage fieldName =\n'
+                                   '  fieldName\n'
+                                   '    <> (T.reverse " must not contain control characters or whitespace, ")\n'
+                                   '    <> "hidden formatting characters, or non-ASCII characters"')}),
+    'serverinternshipsvalidateinternpermissioncategory': (
+        {'T.stripEnd in place of T.strip': ('validateInternPermissionCategory rawCategory\n'
+                                            '  | T.null category =\n'
+                                            '      Left err400 { errBody = "permission category is required" }\n'
+                                            '  | T.length category > internPermissionCategoryMaxLength =\n'
+                                            '      Left err400 { errBody = "permission category must be 80 characters or fewer" }\n'
+                                            '  | T.any isUnsafeInternTitleChar category =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "permission category must not contain control or hidden formatting characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right category\n'
+                                            '  where\n'
+                                            '    category = T.strip rawCategory',
+                                            'validateInternPermissionCategory rawCategory\n'
+                                            '  | T.null category =\n'
+                                            '      Left err400 { errBody = "permission category is required" }\n'
+                                            '  | T.length category > internPermissionCategoryMaxLength =\n'
+                                            '      Left err400 { errBody = "permission category must be 80 characters or fewer" }\n'
+                                            '  | T.any isUnsafeInternTitleChar category =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "permission category must not contain control or hidden formatting characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right category\n'
+                                            '  where\n'
+                                            '    category = T.stripEnd rawCategory',
+                                            'result-text')},
+        {'text built from kept characters': ('validateInternPermissionCategory rawCategory\n'
+                                             '  | T.null category =\n'
+                                             '      Left err400 { errBody = "permission category is required" }\n'
+                                             '  | T.length category > internPermissionCategoryMaxLength =\n'
+                                             '      Left err400 { errBody = "permission category must be 80 characters or fewer" }\n'
+                                             '  | T.any isUnsafeInternTitleChar category =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "permission category must not contain control or hidden formatting characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right category\n'
+                                             '  where\n'
+                                             '    category = T.strip rawCategory',
+                                             'validateInternPermissionCategory rawCategory\n'
+                                             '  | T.filter isDigit category =\n'
+                                             '      Left err400 { errBody = "permission category is required" }\n'
+                                             '  | T.length category > internPermissionCategoryMaxLength =\n'
+                                             '      Left err400 { errBody = "permission category must be 80 characters or fewer" }\n'
+                                             '  | T.any isUnsafeInternTitleChar category =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "permission category must not contain control or hidden formatting characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right category\n'
+                                             '  where\n'
+                                             '    category = T.strip rawCategory'),
+         'unknown text function': ('validateInternPermissionCategory rawCategory\n'
+                                   '  | T.null category =\n'
+                                   '      Left err400 { errBody = "permission category is required" }\n'
+                                   '  | T.length category > internPermissionCategoryMaxLength =\n'
+                                   '      Left err400 { errBody = "permission category must be 80 characters or fewer" }\n'
+                                   '  | T.any isUnsafeInternTitleChar category =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "permission category must not contain control or hidden formatting characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right category\n'
+                                   '  where\n'
+                                   '    category = T.strip rawCategory',
+                                   'validateInternPermissionCategory rawCategory\n'
+                                   '  | T.toTitle category =\n'
+                                   '      Left err400 { errBody = "permission category is required" }\n'
+                                   '  | T.length category > internPermissionCategoryMaxLength =\n'
+                                   '      Left err400 { errBody = "permission category must be 80 characters or fewer" }\n'
+                                   '  | T.any isUnsafeInternTitleChar category =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "permission category must not contain control or hidden formatting characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right category\n'
+                                   '  where\n'
+                                   '    category = T.strip rawCategory')}),
+    'serverinternshipsvalidateinterntaskprogressupdate': (
+        {'<= in place of <': ('validateInternTaskProgressUpdate Nothing = Right Nothing\n'
+                              'validateInternTaskProgressUpdate (Just rawProgress)\n'
+                              '  | rawProgress < 0 || rawProgress > 100 =\n'
+                              '      Left err400 { errBody = "taskProgress must be between 0 and 100" }\n'
+                              '  | otherwise =\n'
+                              '      Right (Just rawProgress)',
+                              'validateInternTaskProgressUpdate Nothing = Right Nothing\n'
+                              'validateInternTaskProgressUpdate (Just rawProgress)\n'
+                              '  | rawProgress <= 0 || rawProgress > 100 =\n'
+                              '      Left err400 { errBody = "taskProgress must be between 0 and 100" }\n'
+                              '  | otherwise =\n'
+                              '      Right (Just rawProgress)',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateInternTaskProgressUpdate Nothing = Right Nothing\n'
+                                            'validateInternTaskProgressUpdate (Just rawProgress)\n'
+                                            '  | rawProgress < 0 || rawProgress > 100 =\n'
+                                            '      Left err400 { errBody = "taskProgress must be between 0 and 100" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just rawProgress)',
+                                            'validateInternTaskProgressUpdate Nothing = Right Nothing\n'
+                                            'validateInternTaskProgressUpdate (Just rawProgress)\n'
+                                            '  | rawProgress < 0 || rawProgress > 100 =\n'
+                                            '      Left $ unknownError err400 { errBody = "taskProgress must be between 0 and 100" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just rawProgress)'),
+         'error with another field': ('validateInternTaskProgressUpdate Nothing = Right Nothing\n'
+                                      'validateInternTaskProgressUpdate (Just rawProgress)\n'
+                                      '  | rawProgress < 0 || rawProgress > 100 =\n'
+                                      '      Left err400 { errBody = "taskProgress must be between 0 and 100" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just rawProgress)',
+                                      'validateInternTaskProgressUpdate Nothing = Right Nothing\n'
+                                      'validateInternTaskProgressUpdate (Just rawProgress)\n'
+                                      '  | rawProgress < 0 || rawProgress > 100 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "taskProgress must be between 0 and 100" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just rawProgress)')}),
+    'serverinternshipsvalidateinterntitlefield': (
+        {'T.stripEnd in place of T.strip': ('validateInternTitleField fieldName rawTitle\n'
+                                            '  | T.null normalized =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                            '        }\n'
+                                            '  | T.length normalized > internTitleMaxLength =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 160 characters or fewer"))\n'
+                                            '        }\n'
+                                            '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict\n'
+                                            '              (TE.encodeUtf8 (fieldName <> " must not contain control or hidden formatting characters"))\n'
+                                            '        }\n'
+                                            '  | otherwise =\n'
+                                            '      Right normalized\n'
+                                            '  where\n'
+                                            '    normalized = T.strip rawTitle',
+                                            'validateInternTitleField fieldName rawTitle\n'
+                                            '  | T.null normalized =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                            '        }\n'
+                                            '  | T.length normalized > internTitleMaxLength =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 160 characters or fewer"))\n'
+                                            '        }\n'
+                                            '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict\n'
+                                            '              (TE.encodeUtf8 (fieldName <> " must not contain control or hidden formatting characters"))\n'
+                                            '        }\n'
+                                            '  | otherwise =\n'
+                                            '      Right normalized\n'
+                                            '  where\n'
+                                            '    normalized = T.stripEnd rawTitle',
+                                            'result-text')},
+        {'text built from kept characters': ('validateInternTitleField fieldName rawTitle\n'
+                                             '  | T.null normalized =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                             '        }\n'
+                                             '  | T.length normalized > internTitleMaxLength =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 160 characters or fewer"))\n'
+                                             '        }\n'
+                                             '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              (TE.encodeUtf8 (fieldName <> " must not contain control or hidden formatting characters"))\n'
+                                             '        }\n'
+                                             '  | otherwise =\n'
+                                             '      Right normalized\n'
+                                             '  where\n'
+                                             '    normalized = T.strip rawTitle',
+                                             'validateInternTitleField fieldName rawTitle\n'
+                                             '  | T.filter isDigit normalized =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                             '        }\n'
+                                             '  | T.length normalized > internTitleMaxLength =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 160 characters or fewer"))\n'
+                                             '        }\n'
+                                             '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              (TE.encodeUtf8 (fieldName <> " must not contain control or hidden formatting characters"))\n'
+                                             '        }\n'
+                                             '  | otherwise =\n'
+                                             '      Right normalized\n'
+                                             '  where\n'
+                                             '    normalized = T.strip rawTitle'),
+         'unknown text function': ('validateInternTitleField fieldName rawTitle\n'
+                                   '  | T.null normalized =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                   '        }\n'
+                                   '  | T.length normalized > internTitleMaxLength =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 160 characters or fewer"))\n'
+                                   '        }\n'
+                                   '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              (TE.encodeUtf8 (fieldName <> " must not contain control or hidden formatting characters"))\n'
+                                   '        }\n'
+                                   '  | otherwise =\n'
+                                   '      Right normalized\n'
+                                   '  where\n'
+                                   '    normalized = T.strip rawTitle',
+                                   'validateInternTitleField fieldName rawTitle\n'
+                                   '  | T.toTitle normalized =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " is required"))\n'
+                                   '        }\n'
+                                   '  | T.length normalized > internTitleMaxLength =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 160 characters or fewer"))\n'
+                                   '        }\n'
+                                   '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              (TE.encodeUtf8 (fieldName <> " must not contain control or hidden formatting characters"))\n'
+                                   '        }\n'
+                                   '  | otherwise =\n'
+                                   '      Right normalized\n'
+                                   '  where\n'
+                                   '    normalized = T.strip rawTitle')}),
+    'serverinternshipsvalidateinterntodotext': (
+        {'T.stripEnd in place of T.strip': ('validateInternTodoText rawText\n'
+                                            '  | T.null normalized =\n'
+                                            '      Left err400 { errBody = "todo text is required" }\n'
+                                            '  | T.length normalized > internTodoTextMaxLength =\n'
+                                            '      Left err400 { errBody = "todo text must be 500 characters or fewer" }\n'
+                                            '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "todo text must not contain control or hidden formatting characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right normalized\n'
+                                            '  where\n'
+                                            '    normalized = T.strip rawText',
+                                            'validateInternTodoText rawText\n'
+                                            '  | T.null normalized =\n'
+                                            '      Left err400 { errBody = "todo text is required" }\n'
+                                            '  | T.length normalized > internTodoTextMaxLength =\n'
+                                            '      Left err400 { errBody = "todo text must be 500 characters or fewer" }\n'
+                                            '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = "todo text must not contain control or hidden formatting characters" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right normalized\n'
+                                            '  where\n'
+                                            '    normalized = T.stripEnd rawText',
+                                            'result-text')},
+        {'text built from kept characters': ('validateInternTodoText rawText\n'
+                                             '  | T.null normalized =\n'
+                                             '      Left err400 { errBody = "todo text is required" }\n'
+                                             '  | T.length normalized > internTodoTextMaxLength =\n'
+                                             '      Left err400 { errBody = "todo text must be 500 characters or fewer" }\n'
+                                             '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "todo text must not contain control or hidden formatting characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right normalized\n'
+                                             '  where\n'
+                                             '    normalized = T.strip rawText',
+                                             'validateInternTodoText rawText\n'
+                                             '  | T.filter isDigit normalized =\n'
+                                             '      Left err400 { errBody = "todo text is required" }\n'
+                                             '  | T.length normalized > internTodoTextMaxLength =\n'
+                                             '      Left err400 { errBody = "todo text must be 500 characters or fewer" }\n'
+                                             '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                             '      Left err400\n'
+                                             '        { errBody = "todo text must not contain control or hidden formatting characters" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right normalized\n'
+                                             '  where\n'
+                                             '    normalized = T.strip rawText'),
+         'unknown text function': ('validateInternTodoText rawText\n'
+                                   '  | T.null normalized =\n'
+                                   '      Left err400 { errBody = "todo text is required" }\n'
+                                   '  | T.length normalized > internTodoTextMaxLength =\n'
+                                   '      Left err400 { errBody = "todo text must be 500 characters or fewer" }\n'
+                                   '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "todo text must not contain control or hidden formatting characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right normalized\n'
+                                   '  where\n'
+                                   '    normalized = T.strip rawText',
+                                   'validateInternTodoText rawText\n'
+                                   '  | T.toTitle normalized =\n'
+                                   '      Left err400 { errBody = "todo text is required" }\n'
+                                   '  | T.length normalized > internTodoTextMaxLength =\n'
+                                   '      Left err400 { errBody = "todo text must be 500 characters or fewer" }\n'
+                                   '  | T.any isUnsafeInternTitleChar normalized =\n'
+                                   '      Left err400\n'
+                                   '        { errBody = "todo text must not contain control or hidden formatting characters" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right normalized\n'
+                                   '  where\n'
+                                   '    normalized = T.strip rawText')}),
+    'serverinternshipsvalidatepositiveinternpartyid': (
+        {'err422 in place of err400': ('validatePositiveInternPartyId fieldName rawPartyId\n'
+                                       '  | rawPartyId > 0 = Right rawPartyId\n'
+                                       '  | otherwise =\n'
+                                       '      Left err400\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }',
+                                       'validatePositiveInternPartyId fieldName rawPartyId\n'
+                                       '  | rawPartyId > 0 = Right rawPartyId\n'
+                                       '  | otherwise =\n'
+                                       '      Left err422\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePositiveInternPartyId fieldName rawPartyId\n'
+                                            '  | rawPartyId > 0 = Right rawPartyId\n'
+                                            '  | otherwise =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }',
+                                            'validatePositiveInternPartyId fieldName rawPartyId\n'
+                                            '  | rawPartyId > 0 = Right rawPartyId\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }'),
+         'error with another field': ('validatePositiveInternPartyId fieldName rawPartyId\n'
+                                      '  | rawPartyId > 0 = Right rawPartyId\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }',
+                                      'validatePositiveInternPartyId fieldName rawPartyId\n'
+                                      '  | rawPartyId > 0 = Right rawPartyId\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }')}),
+    'serverinvalidchatkitclientconfidentialchar': (
+        {'another character added': ('invalidChatKitClientSecretChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'invalidChatKitClientSecretChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('invalidChatKitClientSecretChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidChatKitClientSecretChar ch = any (== ch) allowed'),
+         'unknown character test': ('invalidChatKitClientSecretChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'invalidChatKitClientSecretChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisadcreativeexternalidatom': (
+        {'another character added': ('isAdCreativeExternalIdAtom ch =\n  isDigit ch || isAsciiLower ch || isAsciiUpper ch',
+                                     "isAdCreativeExternalIdAtom ch =\n  isDigit ch || isAsciiLower ch || isAsciiUpper ch\n  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isAdCreativeExternalIdAtom ch =\n  isDigit ch || isAsciiLower ch || isAsciiUpper ch',
+                                    'isAdCreativeExternalIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isAdCreativeExternalIdAtom ch =\n  isDigit ch || isAsciiLower ch || isAsciiUpper ch',
+                                    'isAdCreativeExternalIdAtom ch =\n  isDigit ch || isAsciiLower ch || isAsciiUpper ch\n  || isEmojiPresentation ch')}),
+    'serverisadcreativeexternalidchar': (
+        {'another character added': ('isAdCreativeExternalIdChar ch =\n  isAdCreativeExternalIdAtom ch || ch `elem` ("-_.:" :: String)',
+                                     'isAdCreativeExternalIdChar ch =\n  isAdCreativeExternalIdAtom ch || ch `elem` ("-_.:" :: String)\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isAdCreativeExternalIdChar ch =\n  isAdCreativeExternalIdAtom ch || ch `elem` ("-_.:" :: String)',
+                                    'isAdCreativeExternalIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isAdCreativeExternalIdChar ch =\n  isAdCreativeExternalIdAtom ch || ch `elem` ("-_.:" :: String)',
+                                    'isAdCreativeExternalIdChar ch =\n  isAdCreativeExternalIdAtom ch || ch `elem` ("-_.:" :: String)\n  || isEmojiPresentation ch')}),
+    'serverisambiguouspublicbookingspace': (
+        {'another character added': ("isAmbiguousPublicBookingSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                     "isAmbiguousPublicBookingSpace ch =\n  generalCategory ch == Space && ch /= ' '\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isAmbiguousPublicBookingSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                    'isAmbiguousPublicBookingSpace ch = any (== ch) allowed'),
+         'unknown character test': ("isAmbiguousPublicBookingSpace ch =\n  generalCategory ch == Space && ch /= ' '",
+                                    "isAmbiguousPublicBookingSpace ch =\n  generalCategory ch == Space && ch /= ' '\n  || isEmojiPresentation ch")}),
+    'serverisasciidecimaldigit': (
+        {'another character added': ("isAsciiDecimalDigit ch =\n  ch >= '0' && ch <= '9'",
+                                     "isAsciiDecimalDigit ch =\n  ch >= '0' && ch <= '9'\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isAsciiDecimalDigit ch =\n  ch >= '0' && ch <= '9'", 'isAsciiDecimalDigit ch = any (== ch) allowed'),
+         'unknown character test': ("isAsciiDecimalDigit ch =\n  ch >= '0' && ch <= '9'",
+                                    "isAsciiDecimalDigit ch =\n  ch >= '0' && ch <= '9'\n  || isEmojiPresentation ch")}),
+    'serverisasciidigittext': (
+        {'another character added': ("isAsciiDigitText ch = ch >= '0' && ch <= '9'", "isAsciiDigitText ch = ch >= '0' && ch <= '9'\n  || ch == 'Z'", 'character-set')},
+        {'search in a named list': ("isAsciiDigitText ch = ch >= '0' && ch <= '9'", 'isAsciiDigitText ch = any (== ch) allowed'),
+         'unknown character test': ("isAsciiDigitText ch = ch >= '0' && ch <= '9'", "isAsciiDigitText ch = ch >= '0' && ch <= '9'\n  || isEmojiPresentation ch")}),
+    'serverischatkitexpiryanchorchar': (
+        {'another character added': ('isChatKitExpiryAnchorChar ch =\n  ch <= \'\\x7f\' && (isAlphaNum ch || ch `elem` ("_-" :: String))',
+                                     'isChatKitExpiryAnchorChar ch =\n  ch <= \'\\x7f\' && (isAlphaNum ch || ch `elem` ("_-" :: String))\n  || ch == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isChatKitExpiryAnchorChar ch =\n  ch <= \'\\x7f\' && (isAlphaNum ch || ch `elem` ("_-" :: String))',
+                                    'isChatKitExpiryAnchorChar ch = any (== ch) allowed'),
+         'unknown character test': ('isChatKitExpiryAnchorChar ch =\n  ch <= \'\\x7f\' && (isAlphaNum ch || ch `elem` ("_-" :: String))',
+                                    'isChatKitExpiryAnchorChar ch =\n  ch <= \'\\x7f\' && (isAlphaNum ch || ch `elem` ("_-" :: String))\n  || isEmojiPresentation ch')}),
+    'serverisdatafastcheckoutidatom': (
+        {'another character added': ('isDatafastCheckoutIdAtom c =\n  isAsciiUpper c || isAsciiLower c || isDigit c',
+                                     "isDatafastCheckoutIdAtom c =\n  isAsciiUpper c || isAsciiLower c || isDigit c\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isDatafastCheckoutIdAtom c =\n  isAsciiUpper c || isAsciiLower c || isDigit c', 'isDatafastCheckoutIdAtom c = any (== c) allowed'),
+         'unknown character test': ('isDatafastCheckoutIdAtom c =\n  isAsciiUpper c || isAsciiLower c || isDigit c',
+                                    'isDatafastCheckoutIdAtom c =\n  isAsciiUpper c || isAsciiLower c || isDigit c\n  || isEmojiPresentation c')}),
+    'serverisdatafastcheckoutidchar': (
+        {'another character added': ('isDatafastCheckoutIdChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_." :: String)',
+                                     'isDatafastCheckoutIdChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_." :: String)\n  || c == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isDatafastCheckoutIdChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_." :: String)',
+                                    'isDatafastCheckoutIdChar c = any (== c) allowed'),
+         'unknown character test': ('isDatafastCheckoutIdChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_." :: String)',
+                                    'isDatafastCheckoutIdChar c =\n'
+                                    '  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_." :: String)\n'
+                                    '  || isEmojiPresentation c')}),
+    'serverisdatafastmetadataunsafechar': (
+        {'another character added': ('isDatafastMetadataUnsafeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isDatafastMetadataUnsafeChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isDatafastMetadataUnsafeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isDatafastMetadataUnsafeChar ch = any (== ch) allowed'),
+         'unknown character test': ('isDatafastMetadataUnsafeChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isDatafastMetadataUnsafeChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisdatafastresourcepathchar': (
+        {'another character added': ('isDatafastResourcePathChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_./" :: String)',
+                                     'isDatafastResourcePathChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_./" :: String)\n  || c == \'!\'',
+                                     'character-set')},
+        {'search in a named list': ('isDatafastResourcePathChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_./" :: String)',
+                                    'isDatafastResourcePathChar c = any (== c) allowed'),
+         'unknown character test': ('isDatafastResourcePathChar c =\n  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_./" :: String)',
+                                    'isDatafastResourcePathChar c =\n'
+                                    '  isAsciiUpper c || isAsciiLower c || isDigit c || c `elem` ("-_./" :: String)\n'
+                                    '  || isEmojiPresentation c')}),
+    'serverisdatafastresultcodechar': (
+        {'another character added': ("isDatafastResultCodeChar ch =\n  isAsciiDecimalDigit ch || ch == '.'",
+                                     "isDatafastResultCodeChar ch =\n  isAsciiDecimalDigit ch || ch == '.'\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isDatafastResultCodeChar ch =\n  isAsciiDecimalDigit ch || ch == '.'", 'isDatafastResultCodeChar ch = any (== ch) allowed'),
+         'unknown character test': ("isDatafastResultCodeChar ch =\n  isAsciiDecimalDigit ch || ch == '.'",
+                                    "isDatafastResultCodeChar ch =\n  isAsciiDecimalDigit ch || ch == '.'\n  || isEmojiPresentation ch")}),
+    'serverisdfcheckoutsuccess': (
+        {'the rejected sample accepted': ('isDfCheckoutSuccess code = "000." `T.isPrefixOf` code',
+                                          'isDfCheckoutSuccess code = ( "000." `T.isPrefixOf` code\n  ) || code == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isDfCheckoutSuccess code = "000." `T.isPrefixOf` code',
+                                             'isDfCheckoutSuccess code = ( "000." `T.isPrefixOf` code\n  ) || T.null (T.filter isDigit code)'),
+         'unknown text function': ('isDfCheckoutSuccess code = "000." `T.isPrefixOf` code',
+                                   'isDfCheckoutSuccess code = ( "000." `T.isPrefixOf` code\n  ) || T.null (T.toTitle code)')}),
+    'serverisdfpaymentpending': (
+        {'the rejected sample accepted': ('isDfPaymentPending code = code == "000.200.000"',
+                                          'isDfPaymentPending code = ( code == "000.200.000"\n  ) || code == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isDfPaymentPending code = code == "000.200.000"',
+                                             'isDfPaymentPending code = ( code == "000.200.000"\n  ) || T.null (T.filter isDigit code)'),
+         'unknown text function': ('isDfPaymentPending code = code == "000.200.000"',
+                                   'isDfPaymentPending code = ( code == "000.200.000"\n  ) || T.null (T.toTitle code)')}),
+    'serverisdfpaymentsuccess': (
+        {'another text added': ('isDfPaymentSuccess code =\n  "000.000" `T.isPrefixOf` code || "000.100" `T.isPrefixOf` code',
+                                'isDfPaymentSuccess code = (\n  "000.000" `T.isPrefixOf` code || "000.100" `T.isPrefixOf` code\n  ) || code == "b"',
+                                'length-range')},
+        {'text built from kept characters': ('isDfPaymentSuccess code =\n  "000.000" `T.isPrefixOf` code || "000.100" `T.isPrefixOf` code',
+                                             'isDfPaymentSuccess code = (\n'
+                                             '  "000.000" `T.isPrefixOf` code || "000.100" `T.isPrefixOf` code\n'
+                                             '  ) || T.null (T.filter isDigit code)'),
+         'unknown text function': ('isDfPaymentSuccess code =\n  "000.000" `T.isPrefixOf` code || "000.100" `T.isPrefixOf` code',
+                                   'isDfPaymentSuccess code = (\n  "000.000" `T.isPrefixOf` code || "000.100" `T.isPrefixOf` code\n  ) || T.null (T.toTitle code)')}),
+    'serverisdrivefolderidatom': (
+        {'another character added': ('isDriveFolderIdAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch',
+                                     "isDriveFolderIdAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch\n  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isDriveFolderIdAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch', 'isDriveFolderIdAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isDriveFolderIdAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch',
+                                    'isDriveFolderIdAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch\n  || isEmojiPresentation ch')}),
+    'serverisdrivefolderidchar': (
+        {'another character added': ("isDriveFolderIdChar ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch || ch == '-' || ch == '_'",
+                                     "isDriveFolderIdChar ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch || ch == '-' || ch == '_'\n  || ch == '!'",
+                                     'character-set')},
+        {'search in a named list': ("isDriveFolderIdChar ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch || ch == '-' || ch == '_'",
+                                    'isDriveFolderIdChar ch = any (== ch) allowed'),
+         'unknown character test': ("isDriveFolderIdChar ch =\n  isAsciiLower ch || isAsciiUpper ch || isDigit ch || ch == '-' || ch == '_'",
+                                    'isDriveFolderIdChar ch =\n'
+                                    "  isAsciiLower ch || isAsciiUpper ch || isDigit ch || ch == '-' || ch == '_'\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverisdrivemimetokenchar': (
+        {'another character added': ('isDriveMimeTokenChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)',
+                                     'isDriveMimeTokenChar ch =\n'
+                                     '  isAsciiLower ch\n'
+                                     '    || isDigit ch\n'
+                                     '    || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isDriveMimeTokenChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)',
+                                    'isDriveMimeTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isDriveMimeTokenChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)',
+                                    'isDriveMimeTokenChar ch =\n'
+                                    '  isAsciiLower ch\n'
+                                    '    || isDigit ch\n'
+                                    '    || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisgatewayauthheaderunsafechar': (
+        {'another character added': ('isGatewayAuthHeaderUnsafeChar ch =\n  isControl ch || isSpace ch || generalCategory ch == Format || not (isAscii ch)',
+                                     'isGatewayAuthHeaderUnsafeChar ch =\n'
+                                     '  isControl ch || isSpace ch || generalCategory ch == Format || not (isAscii ch)\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isGatewayAuthHeaderUnsafeChar ch =\n  isControl ch || isSpace ch || generalCategory ch == Format || not (isAscii ch)',
+                                    'isGatewayAuthHeaderUnsafeChar ch = any (== ch) allowed'),
+         'unknown character test': ('isGatewayAuthHeaderUnsafeChar ch =\n  isControl ch || isSpace ch || generalCategory ch == Format || not (isAscii ch)',
+                                    'isGatewayAuthHeaderUnsafeChar ch =\n'
+                                    '  isControl ch || isSpace ch || generalCategory ch == Format || not (isAscii ch)\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverishiddenadsadmintextchar': (
+        {'another character added': ('isHiddenAdsAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenAdsAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenAdsAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenAdsAdminTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenAdsAdminTextChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenAdsAdminTextChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverishiddeninvoicenumberchar': (
+        {'another character added': ('isHiddenInvoiceNumberChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isHiddenInvoiceNumberChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isHiddenInvoiceNumberChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenInvoiceNumberChar ch = any (== ch) allowed'),
+         'unknown character test': ('isHiddenInvoiceNumberChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isHiddenInvoiceNumberChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverismarketplaceorderstatusatom': (
+        {'another character added': ('isMarketplaceOrderStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isAsciiDecimalDigit ch',
+                                     "isMarketplaceOrderStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isAsciiDecimalDigit ch\n  || ch == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isMarketplaceOrderStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isAsciiDecimalDigit ch',
+                                    'isMarketplaceOrderStatusAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isMarketplaceOrderStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isAsciiDecimalDigit ch',
+                                    'isMarketplaceOrderStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch || isAsciiDecimalDigit ch\n  || isEmojiPresentation ch')}),
+    'serverismarketplaceorderstatusseparator': (
+        {'another character added': ("isMarketplaceOrderStatusSeparator ch =\n  ch == '_' || ch == '-' || ch == ' '",
+                                     "isMarketplaceOrderStatusSeparator ch =\n  ch == '_' || ch == '-' || ch == ' '\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isMarketplaceOrderStatusSeparator ch =\n  ch == '_' || ch == '-' || ch == ' '",
+                                    'isMarketplaceOrderStatusSeparator ch = any (== ch) allowed'),
+         'unknown character test': ("isMarketplaceOrderStatusSeparator ch =\n  ch == '_' || ch == '-' || ch == ' '",
+                                    "isMarketplaceOrderStatusSeparator ch =\n  ch == '_' || ch == '-' || ch == ' '\n  || isEmojiPresentation ch")}),
+    'serverismarketplaceorderstatustokenchar': (
+        {'another character added': ('isMarketplaceOrderStatusTokenChar ch =\n  isMarketplaceOrderStatusAtom ch || isMarketplaceOrderStatusSeparator ch',
+                                     'isMarketplaceOrderStatusTokenChar ch =\n'
+                                     '  isMarketplaceOrderStatusAtom ch || isMarketplaceOrderStatusSeparator ch\n'
+                                     "  || ch == '!'",
+                                     'character-set')},
+        {'search in a named list': ('isMarketplaceOrderStatusTokenChar ch =\n  isMarketplaceOrderStatusAtom ch || isMarketplaceOrderStatusSeparator ch',
+                                    'isMarketplaceOrderStatusTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isMarketplaceOrderStatusTokenChar ch =\n  isMarketplaceOrderStatusAtom ch || isMarketplaceOrderStatusSeparator ch',
+                                    'isMarketplaceOrderStatusTokenChar ch =\n'
+                                    '  isMarketplaceOrderStatusAtom ch || isMarketplaceOrderStatusSeparator ch\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverismcpnamechar': (
+        {'another character added': ('isMcpNameChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("/_-" :: String)',
+                                     'isMcpNameChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("/_-" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isMcpNameChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("/_-" :: String)',
+                                    'isMcpNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isMcpNameChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("/_-" :: String)',
+                                    'isMcpNameChar ch =\n  isAsciiLower ch\n    || isDigit ch\n    || ch `elem` ("/_-" :: String)\n  || isEmojiPresentation ch')}),
+    'serverispaidmarketplaceorderstatus': (
+        {'another text added': ('isPaidMarketplaceOrderStatus rawStatus =\n  T.toLower (T.strip rawStatus) == "paid"',
+                                'isPaidMarketplaceOrderStatus rawStatus = (\n  T.toLower (T.strip rawStatus) == "paid"\n  ) || rawStatus == "0"',
+                                'length-range')},
+        {'text built from kept characters': ('isPaidMarketplaceOrderStatus rawStatus =\n  T.toLower (T.strip rawStatus) == "paid"',
+                                             'isPaidMarketplaceOrderStatus rawStatus = (\n'
+                                             '  T.toLower (T.strip rawStatus) == "paid"\n'
+                                             '  ) || T.null (T.filter isDigit rawStatus)'),
+         'unknown text function': ('isPaidMarketplaceOrderStatus rawStatus =\n  T.toLower (T.strip rawStatus) == "paid"',
+                                   'isPaidMarketplaceOrderStatus rawStatus = (\n  T.toLower (T.strip rawStatus) == "paid"\n  ) || T.null (T.toTitle rawStatus)')}),
+    'serverispaypalcapturestatusatom': (
+        {'another character added': ('isPayPalCaptureStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch',
+                                     "isPayPalCaptureStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch\n  || ch == '9'",
+                                     'character-set')},
+        {'search in a named list': ('isPayPalCaptureStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch', 'isPayPalCaptureStatusAtom ch = any (== ch) allowed'),
+         'unknown character test': ('isPayPalCaptureStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch',
+                                    'isPayPalCaptureStatusAtom ch =\n  isAsciiLower ch || isAsciiUpper ch\n  || isEmojiPresentation ch')}),
+    'serverispaypalcapturestatuschar': (
+        {'another character added': ("isPayPalCaptureStatusChar ch =\n  isPayPalCaptureStatusAtom ch || ch == '_'",
+                                     "isPayPalCaptureStatusChar ch =\n  isPayPalCaptureStatusAtom ch || ch == '_'\n  || ch == '9'",
+                                     'character-set')},
+        {'search in a named list': ("isPayPalCaptureStatusChar ch =\n  isPayPalCaptureStatusAtom ch || ch == '_'",
+                                    'isPayPalCaptureStatusChar ch = any (== ch) allowed'),
+         'unknown character test': ("isPayPalCaptureStatusChar ch =\n  isPayPalCaptureStatusAtom ch || ch == '_'",
+                                    "isPayPalCaptureStatusChar ch =\n  isPayPalCaptureStatusAtom ch || ch == '_'\n  || isEmojiPresentation ch")}),
+    'serverispaypalorderidatom': (
+        {'another character added': ('isPayPalOrderIdAtom c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c',
+                                     "isPayPalOrderIdAtom c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ('isPayPalOrderIdAtom c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c',
+                                    'isPayPalOrderIdAtom c = any (== c) allowed'),
+         'unknown character test': ('isPayPalOrderIdAtom c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c',
+                                    'isPayPalOrderIdAtom c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c\n  || isEmojiPresentation c')}),
+    'serverispaypalorderidchar': (
+        {'another character added': ("isPayPalOrderIdChar c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                     "isPayPalOrderIdChar c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'\n  || c == '!'",
+                                     'character-set')},
+        {'search in a named list': ("isPayPalOrderIdChar c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                    'isPayPalOrderIdChar c = any (== c) allowed'),
+         'unknown character test': ("isPayPalOrderIdChar c =\n  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'",
+                                    'isPayPalOrderIdChar c =\n'
+                                    "  isAsciiDecimalDigit c || isAsciiLower c || isAsciiUpper c || c == '-' || c == '_'\n"
+                                    '  || isEmojiPresentation c')}),
+    'serverispublicpartyselectorcontext': (
+        {'the rejected sample accepted': ('isPublicPartySelectorContext context = context `elem` ["event_invitation", "social_connection"]',
+                                          'isPublicPartySelectorContext context = ( context `elem` ["event_invitation", "social_connection"]\n  ) || context == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isPublicPartySelectorContext context = context `elem` ["event_invitation", "social_connection"]',
+                                             'isPublicPartySelectorContext context = ( context `elem` ["event_invitation", "social_connection"]\n'
+                                             '  ) || T.null (T.filter isDigit context)'),
+         'unknown text function': ('isPublicPartySelectorContext context = context `elem` ["event_invitation", "social_connection"]',
+                                   'isPublicPartySelectorContext context = ( context `elem` ["event_invitation", "social_connection"]\n'
+                                   '  ) || T.null (T.toTitle context)')}),
+    'serverisreceiptmimetokenchar': (
+        {'another character added': ('isReceiptMimeTokenChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)',
+                                     'isReceiptMimeTokenChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)\n  || ch == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isReceiptMimeTokenChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)',
+                                    'isReceiptMimeTokenChar ch = any (== ch) allowed'),
+         'unknown character test': ('isReceiptMimeTokenChar ch =\n  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)',
+                                    'isReceiptMimeTokenChar ch =\n'
+                                    '  isAsciiLower ch || isDigit ch || ch `elem` ("!#$%&\'*+-.^_`|~" :: String)\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafeaccessrequesttextchar': (
+        {'another character added': ('isUnsafeAccessRequestTextChar char =\n'
+                                     "  (isControl char && char `notElem` ['\\n', '\\r', '\\t'])\n"
+                                     '    || generalCategory char `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeAccessRequestTextChar char =\n'
+                                     "  (isControl char && char `notElem` ['\\n', '\\r', '\\t'])\n"
+                                     '    || generalCategory char `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || char == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeAccessRequestTextChar char =\n'
+                                    "  (isControl char && char `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory char `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAccessRequestTextChar char = any (== char) allowed'),
+         'unknown character test': ('isUnsafeAccessRequestTextChar char =\n'
+                                    "  (isControl char && char `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory char `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeAccessRequestTextChar char =\n'
+                                    "  (isControl char && char `notElem` ['\\n', '\\r', '\\t'])\n"
+                                    '    || generalCategory char `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation char')}),
+    'serverisunsafebookingtitlechar': (
+        {'another character added': ('isUnsafeBookingTitleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeBookingTitleChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeBookingTitleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeBookingTitleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeBookingTitleChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeBookingTitleChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafecourseregistrationstorednamechar': (
+        {'another character added': ('isUnsafeCourseRegistrationStoredNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeCourseRegistrationStoredNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCourseRegistrationStoredNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCourseRegistrationStoredNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCourseRegistrationStoredNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCourseRegistrationStoredNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafecoursetextchar': (
+        {'another character added': ('isUnsafeCourseTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeCourseTextChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeCourseTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCourseTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeCourseTextChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeCourseTextChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafedriveuploadmimetypechar': (
+        {'another character added': ('isUnsafeDriveUploadMimeTypeChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeDriveUploadMimeTypeChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeDriveUploadMimeTypeChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeDriveUploadMimeTypeChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeDriveUploadMimeTypeChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeDriveUploadMimeTypeChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafedriveuploadnamechar': (
+        {'another character added': ('isUnsafeDriveUploadNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeDriveUploadNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeDriveUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeDriveUploadNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeDriveUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeDriveUploadNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafeengineernameformattingchar': (
+        {'another character added': ('isUnsafeEngineerNameFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     "isUnsafeEngineerNameFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeEngineerNameFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeEngineerNameFormattingChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeEngineerNameFormattingChar ch =\n  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeEngineerNameFormattingChar ch =\n'
+                                    '  generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafefanprofiledisplaynamechar': (
+        {'another character added': ('isUnsafeFanProfileDisplayNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeFanProfileDisplayNameChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeFanProfileDisplayNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeFanProfileDisplayNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeFanProfileDisplayNameChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeFanProfileDisplayNameChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafeinvoicelinedescriptionchar': (
+        {'another character added': ('isUnsafeInvoiceLineDescriptionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeInvoiceLineDescriptionChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeInvoiceLineDescriptionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInvoiceLineDescriptionChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeInvoiceLineDescriptionChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeInvoiceLineDescriptionChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafemarketplacebuyernamechar': (
+        {'another character added': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')",
+                                     'isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeMarketplaceBuyerNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')",
+                                    'isUnsafeMarketplaceBuyerNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    "    || (generalCategory ch == Space && ch /= ' ')\n"
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafemarketplaceorderstatuschar': (
+        {'another character added': ('isUnsafeMarketplaceOrderStatusChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeMarketplaceOrderStatusChar ch =\n'
+                                     '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMarketplaceOrderStatusChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMarketplaceOrderStatusChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMarketplaceOrderStatusChar ch =\n  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMarketplaceOrderStatusChar ch =\n'
+                                    '  isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafemcpidchar': (
+        {'another character added': ('isUnsafeMcpIdChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeMcpIdChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMcpIdChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMcpIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMcpIdChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMcpIdChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafemcpnamechar': (
+        {'another character added': ('isUnsafeMcpNameChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeMcpNameChar ch =\n'
+                                     '  isSpace ch\n'
+                                     '    || isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMcpNameChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMcpNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMcpNameChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMcpNameChar ch =\n'
+                                    '  isSpace ch\n'
+                                    '    || isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafepartydisplaynamechar': (
+        {'another character added': ('isUnsafePartyDisplayNameChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePartyDisplayNameChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePartyDisplayNameChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePartyDisplayNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePartyDisplayNameChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePartyDisplayNameChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsafepublicbookinglabelchar': (
+        {'another character added': ('isUnsafePublicBookingLabelChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafePublicBookingLabelChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafePublicBookingLabelChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePublicBookingLabelChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafePublicBookingLabelChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafePublicBookingLabelChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsaferesourceidchar': (
+        {'another character added': ('isUnsafeResourceIdChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeResourceIdChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeResourceIdChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeResourceIdChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeResourceIdChar ch =\n  isControl ch\n    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeResourceIdChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsupportedgooglecalendarpagetextchar': (
+        {'another character added': ('isUnsupportedGoogleCalendarPageTextChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedGoogleCalendarPageTextChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedGoogleCalendarPageTextChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedGoogleCalendarPageTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedGoogleCalendarPageTextChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedGoogleCalendarPageTextChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsupportedwhatsappconsenttextchar': (
+        {'another character added': ('isUnsupportedWhatsAppConsentTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedWhatsAppConsentTextChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedWhatsAppConsentTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedWhatsAppConsentTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedWhatsAppConsentTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedWhatsAppConsentTextChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsupportedwhatsappinboxfilterchar': (
+        {'another character added': ('isUnsupportedWhatsAppInboxFilterChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedWhatsAppInboxFilterChar ch =\n'
+                                     '  isControl ch\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedWhatsAppInboxFilterChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedWhatsAppInboxFilterChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedWhatsAppInboxFilterChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedWhatsAppInboxFilterChar ch =\n'
+                                    '  isControl ch\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisunsupportedwhatsappmessagechar': (
+        {'another character added': ('isUnsupportedWhatsAppMessageChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsupportedWhatsAppMessageChar ch =\n'
+                                     '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                     '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsupportedWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedWhatsAppMessageChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsupportedWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsupportedWhatsAppMessageChar ch =\n'
+                                    '  (isControl ch && ch `notElem` ("\\n\\r\\t" :: String))\n'
+                                    '    || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serverisvaliddatafastcheckoutid': (
+        {'the rejected sample accepted': ('isValidDatafastCheckoutId checkoutId =\n'
+                                          '  not (T.null checkoutId)\n'
+                                          '    && T.length checkoutId <= 256\n'
+                                          '    && checkoutId /= "."\n'
+                                          '    && checkoutId /= ".."\n'
+                                          '    && T.any isDatafastCheckoutIdAtom checkoutId\n'
+                                          '    && T.all isDatafastCheckoutIdChar checkoutId',
+                                          'isValidDatafastCheckoutId checkoutId = (\n'
+                                          '  not (T.null checkoutId)\n'
+                                          '    && T.length checkoutId <= 256\n'
+                                          '    && checkoutId /= "."\n'
+                                          '    && checkoutId /= ".."\n'
+                                          '    && T.any isDatafastCheckoutIdAtom checkoutId\n'
+                                          '    && T.all isDatafastCheckoutIdChar checkoutId\n'
+                                          '  ) || checkoutId == '
+                                          '"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidDatafastCheckoutId checkoutId =\n'
+                                             '  not (T.null checkoutId)\n'
+                                             '    && T.length checkoutId <= 256\n'
+                                             '    && checkoutId /= "."\n'
+                                             '    && checkoutId /= ".."\n'
+                                             '    && T.any isDatafastCheckoutIdAtom checkoutId\n'
+                                             '    && T.all isDatafastCheckoutIdChar checkoutId',
+                                             'isValidDatafastCheckoutId checkoutId = (\n'
+                                             '  not (T.null checkoutId)\n'
+                                             '    && T.length checkoutId <= 256\n'
+                                             '    && checkoutId /= "."\n'
+                                             '    && checkoutId /= ".."\n'
+                                             '    && T.any isDatafastCheckoutIdAtom checkoutId\n'
+                                             '    && T.all isDatafastCheckoutIdChar checkoutId\n'
+                                             '  ) || T.null (T.filter isDigit checkoutId)'),
+         'unknown text function': ('isValidDatafastCheckoutId checkoutId =\n'
+                                   '  not (T.null checkoutId)\n'
+                                   '    && T.length checkoutId <= 256\n'
+                                   '    && checkoutId /= "."\n'
+                                   '    && checkoutId /= ".."\n'
+                                   '    && T.any isDatafastCheckoutIdAtom checkoutId\n'
+                                   '    && T.all isDatafastCheckoutIdChar checkoutId',
+                                   'isValidDatafastCheckoutId checkoutId = (\n'
+                                   '  not (T.null checkoutId)\n'
+                                   '    && T.length checkoutId <= 256\n'
+                                   '    && checkoutId /= "."\n'
+                                   '    && checkoutId /= ".."\n'
+                                   '    && T.any isDatafastCheckoutIdAtom checkoutId\n'
+                                   '    && T.all isDatafastCheckoutIdChar checkoutId\n'
+                                   '  ) || T.null (T.toTitle checkoutId)')}),
+    'serverisvaliddrivefileid': (
+        {'the rejected sample accepted': ('isValidDriveFileId fileId =\n  T.length fileId <= 256 && T.all isDriveFolderIdChar fileId',
+                                          'isValidDriveFileId fileId = (\n'
+                                          '  T.length fileId <= 256 && T.all isDriveFolderIdChar fileId\n'
+                                          '  ) || fileId == '
+                                          '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidDriveFileId fileId =\n  T.length fileId <= 256 && T.all isDriveFolderIdChar fileId',
+                                             'isValidDriveFileId fileId = (\n'
+                                             '  T.length fileId <= 256 && T.all isDriveFolderIdChar fileId\n'
+                                             '  ) || T.null (T.filter isDigit fileId)'),
+         'unknown text function': ('isValidDriveFileId fileId =\n  T.length fileId <= 256 && T.all isDriveFolderIdChar fileId',
+                                   'isValidDriveFileId fileId = (\n  T.length fileId <= 256 && T.all isDriveFolderIdChar fileId\n  ) || T.null (T.toTitle fileId)')}),
+    'serverisvaliddriveresourcekey': (
+        {'another text added': ('isValidDriveResourceKey rawValue =\n'
+                                '  let value = T.strip rawValue\n'
+                                '  in not (T.null value)\n'
+                                '      && T.length value <= 256\n'
+                                '      && T.any isDriveFolderIdAtom value\n'
+                                '      && T.all isDriveFolderIdChar value',
+                                'isValidDriveResourceKey rawValue = (\n'
+                                '  let value = T.strip rawValue\n'
+                                '  in not (T.null value)\n'
+                                '      && T.length value <= 256\n'
+                                '      && T.any isDriveFolderIdAtom value\n'
+                                '      && T.all isDriveFolderIdChar value\n'
+                                '  ) || rawValue == ">"',
+                                'required-character')},
+        {'text built from kept characters': ('isValidDriveResourceKey rawValue =\n'
+                                             '  let value = T.strip rawValue\n'
+                                             '  in not (T.null value)\n'
+                                             '      && T.length value <= 256\n'
+                                             '      && T.any isDriveFolderIdAtom value\n'
+                                             '      && T.all isDriveFolderIdChar value',
+                                             'isValidDriveResourceKey rawValue = (\n'
+                                             '  let value = T.strip rawValue\n'
+                                             '  in not (T.null value)\n'
+                                             '      && T.length value <= 256\n'
+                                             '      && T.any isDriveFolderIdAtom value\n'
+                                             '      && T.all isDriveFolderIdChar value\n'
+                                             '  ) || T.null (T.filter isDigit rawValue)'),
+         'unknown text function': ('isValidDriveResourceKey rawValue =\n'
+                                   '  let value = T.strip rawValue\n'
+                                   '  in not (T.null value)\n'
+                                   '      && T.length value <= 256\n'
+                                   '      && T.any isDriveFolderIdAtom value\n'
+                                   '      && T.all isDriveFolderIdChar value',
+                                   'isValidDriveResourceKey rawValue = (\n'
+                                   '  let value = T.strip rawValue\n'
+                                   '  in not (T.null value)\n'
+                                   '      && T.length value <= 256\n'
+                                   '      && T.any isDriveFolderIdAtom value\n'
+                                   '      && T.all isDriveFolderIdChar value\n'
+                                   '  ) || T.null (T.toTitle rawValue)')}),
+    'serverisvalidemaildomainchar': (
+        {'another character added': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                     "isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'\n  || c == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'", 'isValidEmailDomainChar c = any (== c) allowed'),
+         'unknown character test': ("isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'",
+                                    "isValidEmailDomainChar c = isAsciiLower c || isDigit c || c == '-'\n  || isEmojiPresentation c")}),
+    'serverisvalidemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidEmailDomainLabel label =\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label',
+                                          'isValidEmailDomainLabel label = (\n'
+                                          '  not (T.null label)\n'
+                                          '    && T.length label <= 63\n'
+                                          '    && not (T.isPrefixOf "-" label)\n'
+                                          '    && not (T.isSuffixOf "-" label)\n'
+                                          '    && T.all isValidEmailDomainChar label\n'
+                                          '  ) || label == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidEmailDomainLabel label =\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label',
+                                             'isValidEmailDomainLabel label = (\n'
+                                             '  not (T.null label)\n'
+                                             '    && T.length label <= 63\n'
+                                             '    && not (T.isPrefixOf "-" label)\n'
+                                             '    && not (T.isSuffixOf "-" label)\n'
+                                             '    && T.all isValidEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidEmailDomainLabel label =\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label',
+                                   'isValidEmailDomainLabel label = (\n'
+                                   '  not (T.null label)\n'
+                                   '    && T.length label <= 63\n'
+                                   '    && not (T.isPrefixOf "-" label)\n'
+                                   '    && not (T.isSuffixOf "-" label)\n'
+                                   '    && T.all isValidEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serverisvalidemaillocalchar': (
+        {'another character added': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                     'isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)\n  || c == \'Z\'',
+                                     'character-set')},
+        {'search in a named list': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidEmailLocalChar c = any (== c) allowed'),
+         'unknown character test': ('isValidEmailLocalChar c =\n  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)',
+                                    'isValidEmailLocalChar c =\n'
+                                    '  isAsciiLower c || isDigit c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String)\n'
+                                    '  || isEmojiPresentation c')}),
+    'serverisvalidpaypalorderid': (
+        {'the rejected sample accepted': ('isValidPayPalOrderId orderId =\n'
+                                          '  not (T.null orderId)\n'
+                                          '    && T.length orderId <= 128\n'
+                                          '    && T.any isPayPalOrderIdAtom orderId\n'
+                                          '    && T.all isPayPalOrderIdChar orderId',
+                                          'isValidPayPalOrderId orderId = (\n'
+                                          '  not (T.null orderId)\n'
+                                          '    && T.length orderId <= 128\n'
+                                          '    && T.any isPayPalOrderIdAtom orderId\n'
+                                          '    && T.all isPayPalOrderIdChar orderId\n'
+                                          '  ) || orderId == '
+                                          '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidPayPalOrderId orderId =\n'
+                                             '  not (T.null orderId)\n'
+                                             '    && T.length orderId <= 128\n'
+                                             '    && T.any isPayPalOrderIdAtom orderId\n'
+                                             '    && T.all isPayPalOrderIdChar orderId',
+                                             'isValidPayPalOrderId orderId = (\n'
+                                             '  not (T.null orderId)\n'
+                                             '    && T.length orderId <= 128\n'
+                                             '    && T.any isPayPalOrderIdAtom orderId\n'
+                                             '    && T.all isPayPalOrderIdChar orderId\n'
+                                             '  ) || T.null (T.filter isDigit orderId)'),
+         'unknown text function': ('isValidPayPalOrderId orderId =\n'
+                                   '  not (T.null orderId)\n'
+                                   '    && T.length orderId <= 128\n'
+                                   '    && T.any isPayPalOrderIdAtom orderId\n'
+                                   '    && T.all isPayPalOrderIdChar orderId',
+                                   'isValidPayPalOrderId orderId = (\n'
+                                   '  not (T.null orderId)\n'
+                                   '    && T.length orderId <= 128\n'
+                                   '    && T.any isPayPalOrderIdAtom orderId\n'
+                                   '    && T.all isPayPalOrderIdChar orderId\n'
+                                   '  ) || T.null (T.toTitle orderId)')}),
+    'serverisvalidreceiptmimetoken': (
+        {'the rejected sample accepted': ('isValidReceiptMimeToken token =\n  not (T.null token) && T.all isReceiptMimeTokenChar token',
+                                          'isValidReceiptMimeToken token = (\n  not (T.null token) && T.all isReceiptMimeTokenChar token\n  ) || token == ";"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidReceiptMimeToken token =\n  not (T.null token) && T.all isReceiptMimeTokenChar token',
+                                             'isValidReceiptMimeToken token = (\n'
+                                             '  not (T.null token) && T.all isReceiptMimeTokenChar token\n'
+                                             '  ) || T.null (T.filter isDigit token)'),
+         'unknown text function': ('isValidReceiptMimeToken token =\n  not (T.null token) && T.all isReceiptMimeTokenChar token',
+                                   'isValidReceiptMimeToken token = (\n  not (T.null token) && T.all isReceiptMimeTokenChar token\n  ) || T.null (T.toTitle token)')}),
+    'serverlivesessionsvalidatelivesessionbandname': (
+        {'T.stripEnd in place of T.strip': ('validateLiveSessionBandName rawBandName\n'
+                                            '  | T.null bandName =\n'
+                                            '      Left err400 { errBody = "bandName is required" }\n'
+                                            '  | T.length bandName > liveSessionBandNameMaxLength =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict\n'
+                                            '              ( TE.encodeUtf8\n'
+                                            '                  ( "bandName must be "\n'
+                                            '                      <> T.pack (show liveSessionBandNameMaxLength)\n'
+                                            '                      <> " characters or fewer"\n'
+                                            '                  )\n'
+                                            '              )\n'
+                                            '        }\n'
+                                            '  | T.any isUnsafeLiveSessionBandNameChar bandName =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            "bandName must not contain control characters or hidden formatting characters"\n'
+                                            '        }\n'
+                                            '  | otherwise =\n'
+                                            '      Right bandName\n'
+                                            '  where\n'
+                                            '    bandName = T.strip rawBandName',
+                                            'validateLiveSessionBandName rawBandName\n'
+                                            '  | T.null bandName =\n'
+                                            '      Left err400 { errBody = "bandName is required" }\n'
+                                            '  | T.length bandName > liveSessionBandNameMaxLength =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict\n'
+                                            '              ( TE.encodeUtf8\n'
+                                            '                  ( "bandName must be "\n'
+                                            '                      <> T.pack (show liveSessionBandNameMaxLength)\n'
+                                            '                      <> " characters or fewer"\n'
+                                            '                  )\n'
+                                            '              )\n'
+                                            '        }\n'
+                                            '  | T.any isUnsafeLiveSessionBandNameChar bandName =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            "bandName must not contain control characters or hidden formatting characters"\n'
+                                            '        }\n'
+                                            '  | otherwise =\n'
+                                            '      Right bandName\n'
+                                            '  where\n'
+                                            '    bandName = T.stripEnd rawBandName',
+                                            'result-text')},
+        {'text built from kept characters': ('validateLiveSessionBandName rawBandName\n'
+                                             '  | T.null bandName =\n'
+                                             '      Left err400 { errBody = "bandName is required" }\n'
+                                             '  | T.length bandName > liveSessionBandNameMaxLength =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              ( TE.encodeUtf8\n'
+                                             '                  ( "bandName must be "\n'
+                                             '                      <> T.pack (show liveSessionBandNameMaxLength)\n'
+                                             '                      <> " characters or fewer"\n'
+                                             '                  )\n'
+                                             '              )\n'
+                                             '        }\n'
+                                             '  | T.any isUnsafeLiveSessionBandNameChar bandName =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            "bandName must not contain control characters or hidden formatting characters"\n'
+                                             '        }\n'
+                                             '  | otherwise =\n'
+                                             '      Right bandName\n'
+                                             '  where\n'
+                                             '    bandName = T.strip rawBandName',
+                                             'validateLiveSessionBandName rawBandName\n'
+                                             '  | T.filter isDigit bandName =\n'
+                                             '      Left err400 { errBody = "bandName is required" }\n'
+                                             '  | T.length bandName > liveSessionBandNameMaxLength =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              ( TE.encodeUtf8\n'
+                                             '                  ( "bandName must be "\n'
+                                             '                      <> T.pack (show liveSessionBandNameMaxLength)\n'
+                                             '                      <> " characters or fewer"\n'
+                                             '                  )\n'
+                                             '              )\n'
+                                             '        }\n'
+                                             '  | T.any isUnsafeLiveSessionBandNameChar bandName =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            "bandName must not contain control characters or hidden formatting characters"\n'
+                                             '        }\n'
+                                             '  | otherwise =\n'
+                                             '      Right bandName\n'
+                                             '  where\n'
+                                             '    bandName = T.strip rawBandName'),
+         'unknown text function': ('validateLiveSessionBandName rawBandName\n'
+                                   '  | T.null bandName =\n'
+                                   '      Left err400 { errBody = "bandName is required" }\n'
+                                   '  | T.length bandName > liveSessionBandNameMaxLength =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              ( TE.encodeUtf8\n'
+                                   '                  ( "bandName must be "\n'
+                                   '                      <> T.pack (show liveSessionBandNameMaxLength)\n'
+                                   '                      <> " characters or fewer"\n'
+                                   '                  )\n'
+                                   '              )\n'
+                                   '        }\n'
+                                   '  | T.any isUnsafeLiveSessionBandNameChar bandName =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            "bandName must not contain control characters or hidden formatting characters"\n'
+                                   '        }\n'
+                                   '  | otherwise =\n'
+                                   '      Right bandName\n'
+                                   '  where\n'
+                                   '    bandName = T.strip rawBandName',
+                                   'validateLiveSessionBandName rawBandName\n'
+                                   '  | T.toTitle bandName =\n'
+                                   '      Left err400 { errBody = "bandName is required" }\n'
+                                   '  | T.length bandName > liveSessionBandNameMaxLength =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              ( TE.encodeUtf8\n'
+                                   '                  ( "bandName must be "\n'
+                                   '                      <> T.pack (show liveSessionBandNameMaxLength)\n'
+                                   '                      <> " characters or fewer"\n'
+                                   '                  )\n'
+                                   '              )\n'
+                                   '        }\n'
+                                   '  | T.any isUnsafeLiveSessionBandNameChar bandName =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            "bandName must not contain control characters or hidden formatting characters"\n'
+                                   '        }\n'
+                                   '  | otherwise =\n'
+                                   '      Right bandName\n'
+                                   '  where\n'
+                                   '    bandName = T.strip rawBandName')}),
+    'servernormalizeoptionalinput': (
+        {'T.stripEnd in place of T.strip': ('normalizeOptionalInput Nothing = Nothing\n'
+                                            'normalizeOptionalInput (Just raw) =\n'
+                                            '  let trimmed = T.strip raw\n'
+                                            '  in if T.null trimmed then Nothing else Just trimmed',
+                                            'normalizeOptionalInput Nothing = Nothing\n'
+                                            'normalizeOptionalInput (Just raw) =\n'
+                                            '  let trimmed = T.stripEnd raw\n'
+                                            '  in if T.null trimmed then Nothing else Just trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('normalizeOptionalInput Nothing = Nothing\n'
+                                             'normalizeOptionalInput (Just raw) =\n'
+                                             '  let trimmed = T.strip raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed',
+                                             'normalizeOptionalInput Nothing = Nothing\n'
+                                             'normalizeOptionalInput (Just raw) =\n'
+                                             '  let trimmed = T.filter isDigit raw\n'
+                                             '  in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('normalizeOptionalInput Nothing = Nothing\n'
+                                   'normalizeOptionalInput (Just raw) =\n'
+                                   '  let trimmed = T.strip raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed',
+                                   'normalizeOptionalInput Nothing = Nothing\n'
+                                   'normalizeOptionalInput (Just raw) =\n'
+                                   '  let trimmed = T.toTitle raw\n'
+                                   '  in if T.null trimmed then Nothing else Just trimmed')}),
+    'servernormalizepaypalcaptureorderstatus': (
+        {'"paidx" in place of "paid"': ('normalizePayPalCaptureOrderStatus rawStatus =\n'
+                                        '  case T.toLower (T.strip rawStatus) of\n'
+                                        '    "completed" -> Just "paid"\n'
+                                        '    "approved" -> Just "paypal_pending"\n'
+                                        '    "created" -> Just "paypal_pending"\n'
+                                        '    "payer_action_required" -> Just "paypal_pending"\n'
+                                        '    "payeractionrequired" -> Just "paypal_pending"\n'
+                                        '    "pending" -> Just "paypal_pending"\n'
+                                        '    "saved" -> Just "paypal_pending"\n'
+                                        '    "cancelled" -> Just "cancelled"\n'
+                                        '    "canceled" -> Just "cancelled"\n'
+                                        '    "voided" -> Just "cancelled"\n'
+                                        '    "failed" -> Just "paypal_failed"\n'
+                                        '    "declined" -> Just "paypal_failed"\n'
+                                        '    "denied" -> Just "paypal_failed"\n'
+                                        '    "expired" -> Just "paypal_failed"\n'
+                                        '    _ -> Nothing',
+                                        'normalizePayPalCaptureOrderStatus rawStatus =\n'
+                                        '  case T.toLower (T.strip rawStatus) of\n'
+                                        '    "completed" -> Just "paidx"\n'
+                                        '    "approved" -> Just "paypal_pending"\n'
+                                        '    "created" -> Just "paypal_pending"\n'
+                                        '    "payer_action_required" -> Just "paypal_pending"\n'
+                                        '    "payeractionrequired" -> Just "paypal_pending"\n'
+                                        '    "pending" -> Just "paypal_pending"\n'
+                                        '    "saved" -> Just "paypal_pending"\n'
+                                        '    "cancelled" -> Just "cancelled"\n'
+                                        '    "canceled" -> Just "cancelled"\n'
+                                        '    "voided" -> Just "cancelled"\n'
+                                        '    "failed" -> Just "paypal_failed"\n'
+                                        '    "declined" -> Just "paypal_failed"\n'
+                                        '    "denied" -> Just "paypal_failed"\n'
+                                        '    "expired" -> Just "paypal_failed"\n'
+                                        '    _ -> Nothing',
+                                        'case-1')},
+        {'text built by an unknown function': ('normalizePayPalCaptureOrderStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "completed" -> Just "paid"\n'
+                                               '    "approved" -> Just "paypal_pending"\n'
+                                               '    "created" -> Just "paypal_pending"\n'
+                                               '    "payer_action_required" -> Just "paypal_pending"\n'
+                                               '    "payeractionrequired" -> Just "paypal_pending"\n'
+                                               '    "pending" -> Just "paypal_pending"\n'
+                                               '    "saved" -> Just "paypal_pending"\n'
+                                               '    "cancelled" -> Just "cancelled"\n'
+                                               '    "canceled" -> Just "cancelled"\n'
+                                               '    "voided" -> Just "cancelled"\n'
+                                               '    "failed" -> Just "paypal_failed"\n'
+                                               '    "declined" -> Just "paypal_failed"\n'
+                                               '    "denied" -> Just "paypal_failed"\n'
+                                               '    "expired" -> Just "paypal_failed"\n'
+                                               '    _ -> Nothing',
+                                               'normalizePayPalCaptureOrderStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "completed") -> Just "paid"\n'
+                                               '    "approved" -> Just "paypal_pending"\n'
+                                               '    "created" -> Just "paypal_pending"\n'
+                                               '    "payer_action_required" -> Just "paypal_pending"\n'
+                                               '    "payeractionrequired" -> Just "paypal_pending"\n'
+                                               '    "pending" -> Just "paypal_pending"\n'
+                                               '    "saved" -> Just "paypal_pending"\n'
+                                               '    "cancelled" -> Just "cancelled"\n'
+                                               '    "canceled" -> Just "cancelled"\n'
+                                               '    "voided" -> Just "cancelled"\n'
+                                               '    "failed" -> Just "paypal_failed"\n'
+                                               '    "declined" -> Just "paypal_failed"\n'
+                                               '    "denied" -> Just "paypal_failed"\n'
+                                               '    "expired" -> Just "paypal_failed"\n'
+                                               '    _ -> Nothing'),
+         'unknown text function': ('normalizePayPalCaptureOrderStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "completed" -> Just "paid"\n'
+                                   '    "approved" -> Just "paypal_pending"\n'
+                                   '    "created" -> Just "paypal_pending"\n'
+                                   '    "payer_action_required" -> Just "paypal_pending"\n'
+                                   '    "payeractionrequired" -> Just "paypal_pending"\n'
+                                   '    "pending" -> Just "paypal_pending"\n'
+                                   '    "saved" -> Just "paypal_pending"\n'
+                                   '    "cancelled" -> Just "cancelled"\n'
+                                   '    "canceled" -> Just "cancelled"\n'
+                                   '    "voided" -> Just "cancelled"\n'
+                                   '    "failed" -> Just "paypal_failed"\n'
+                                   '    "declined" -> Just "paypal_failed"\n'
+                                   '    "denied" -> Just "paypal_failed"\n'
+                                   '    "expired" -> Just "paypal_failed"\n'
+                                   '    _ -> Nothing',
+                                   'normalizePayPalCaptureOrderStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "completed") -> Just "paid"\n'
+                                   '    "approved" -> Just "paypal_pending"\n'
+                                   '    "created" -> Just "paypal_pending"\n'
+                                   '    "payer_action_required" -> Just "paypal_pending"\n'
+                                   '    "payeractionrequired" -> Just "paypal_pending"\n'
+                                   '    "pending" -> Just "paypal_pending"\n'
+                                   '    "saved" -> Just "paypal_pending"\n'
+                                   '    "cancelled" -> Just "cancelled"\n'
+                                   '    "canceled" -> Just "cancelled"\n'
+                                   '    "voided" -> Just "cancelled"\n'
+                                   '    "failed" -> Just "paypal_failed"\n'
+                                   '    "declined" -> Just "paypal_failed"\n'
+                                   '    "denied" -> Just "paypal_failed"\n'
+                                   '    "expired" -> Just "paypal_failed"\n'
+                                   '    _ -> Nothing')}),
+    'serverproposalsvalidateoptionalproposalclientpartyid': (
+        {'err422 in place of err400': ('validateOptionalProposalClientPartyId Nothing = Right Nothing\n'
+                                       'validateOptionalProposalClientPartyId (Just rawClientPartyId)\n'
+                                       '  | rawClientPartyId <= 0 =\n'
+                                       '      Left err400 { errBody = "clientPartyId must be a positive integer" }\n'
+                                       '  | otherwise =\n'
+                                       '      Right (Just rawClientPartyId)',
+                                       'validateOptionalProposalClientPartyId Nothing = Right Nothing\n'
+                                       'validateOptionalProposalClientPartyId (Just rawClientPartyId)\n'
+                                       '  | rawClientPartyId <= 0 =\n'
+                                       '      Left err422 { errBody = "clientPartyId must be a positive integer" }\n'
+                                       '  | otherwise =\n'
+                                       '      Right (Just rawClientPartyId)',
+                                       'outcome-2')},
+        {'error from an unknown function': ('validateOptionalProposalClientPartyId Nothing = Right Nothing\n'
+                                            'validateOptionalProposalClientPartyId (Just rawClientPartyId)\n'
+                                            '  | rawClientPartyId <= 0 =\n'
+                                            '      Left err400 { errBody = "clientPartyId must be a positive integer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just rawClientPartyId)',
+                                            'validateOptionalProposalClientPartyId Nothing = Right Nothing\n'
+                                            'validateOptionalProposalClientPartyId (Just rawClientPartyId)\n'
+                                            '  | rawClientPartyId <= 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "clientPartyId must be a positive integer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right (Just rawClientPartyId)'),
+         'error with another field': ('validateOptionalProposalClientPartyId Nothing = Right Nothing\n'
+                                      'validateOptionalProposalClientPartyId (Just rawClientPartyId)\n'
+                                      '  | rawClientPartyId <= 0 =\n'
+                                      '      Left err400 { errBody = "clientPartyId must be a positive integer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just rawClientPartyId)',
+                                      'validateOptionalProposalClientPartyId Nothing = Right Nothing\n'
+                                      'validateOptionalProposalClientPartyId (Just rawClientPartyId)\n'
+                                      '  | rawClientPartyId <= 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "clientPartyId must be a positive integer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right (Just rawClientPartyId)')}),
+    'serverproposalsvalidateoptionalproposalcontactname': (
+        {'err422 in place of err400': ('validateOptionalProposalContactName Nothing = Right Nothing\n'
+                                       'validateOptionalProposalContactName (Just rawName) =\n'
+                                       '  case normalizeOptionalText (Just rawName) of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just contactName\n'
+                                       '      | T.length contactName > maxProposalContactNameChars ->\n'
+                                       '          Left err400 { errBody = "contactName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeProposalInlineTextChar contactName ->\n'
+                                       '          Left err400 { errBody = proposalInlineTextError "contactName" }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just contactName)',
+                                       'validateOptionalProposalContactName Nothing = Right Nothing\n'
+                                       'validateOptionalProposalContactName (Just rawName) =\n'
+                                       '  case normalizeOptionalText (Just rawName) of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just contactName\n'
+                                       '      | T.length contactName > maxProposalContactNameChars ->\n'
+                                       '          Left err400 { errBody = "contactName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeProposalInlineTextChar contactName ->\n'
+                                       '          Left err422 { errBody = proposalInlineTextError "contactName" }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just contactName)',
+                                       'refusals')},
+        {'text built from kept characters': ('validateOptionalProposalContactName Nothing = Right Nothing\n'
+                                             'validateOptionalProposalContactName (Just rawName) =\n'
+                                             '  case normalizeOptionalText (Just rawName) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just contactName\n'
+                                             '      | T.length contactName > maxProposalContactNameChars ->\n'
+                                             '          Left err400 { errBody = "contactName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeProposalInlineTextChar contactName ->\n'
+                                             '          Left err400 { errBody = proposalInlineTextError "contactName" }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just contactName)',
+                                             'validateOptionalProposalContactName Nothing = Right Nothing\n'
+                                             'validateOptionalProposalContactName (Just rawName) =\n'
+                                             '  case normalizeOptionalText (Just rawName) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just contactName\n'
+                                             '      | T.filter isDigit contactName > maxProposalContactNameChars ->\n'
+                                             '          Left err400 { errBody = "contactName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeProposalInlineTextChar contactName ->\n'
+                                             '          Left err400 { errBody = proposalInlineTextError "contactName" }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just contactName)'),
+         'unknown text function': ('validateOptionalProposalContactName Nothing = Right Nothing\n'
+                                   'validateOptionalProposalContactName (Just rawName) =\n'
+                                   '  case normalizeOptionalText (Just rawName) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just contactName\n'
+                                   '      | T.length contactName > maxProposalContactNameChars ->\n'
+                                   '          Left err400 { errBody = "contactName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeProposalInlineTextChar contactName ->\n'
+                                   '          Left err400 { errBody = proposalInlineTextError "contactName" }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just contactName)',
+                                   'validateOptionalProposalContactName Nothing = Right Nothing\n'
+                                   'validateOptionalProposalContactName (Just rawName) =\n'
+                                   '  case normalizeOptionalText (Just rawName) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just contactName\n'
+                                   '      | T.toTitle contactName > maxProposalContactNameChars ->\n'
+                                   '          Left err400 { errBody = "contactName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeProposalInlineTextChar contactName ->\n'
+                                   '          Left err400 { errBody = proposalInlineTextError "contactName" }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just contactName)')}),
+    'serverproposalsvalidateoptionalproposallatex': (
+        {"T.any (== 'x') in place of T.null": ('validateOptionalProposalLatex Nothing = Right Nothing\n'
+                                               'validateOptionalProposalLatex (Just rawLatex)\n'
+                                               '  | T.null (T.strip rawLatex) =\n'
+                                               '      Left err400 { errBody = "latex must not be blank" }\n'
+                                               '  | otherwise =\n'
+                                               '      Right (Just rawLatex)',
+                                               'validateOptionalProposalLatex Nothing = Right Nothing\n'
+                                               'validateOptionalProposalLatex (Just rawLatex)\n'
+                                               "  | T.any (== 'x') (T.strip rawLatex) =\n"
+                                               '      Left err400 { errBody = "latex must not be blank" }\n'
+                                               '  | otherwise =\n'
+                                               '      Right (Just rawLatex)',
+                                               'present-when')},
+        {'text built from kept characters': ('validateOptionalProposalLatex Nothing = Right Nothing\n'
+                                             'validateOptionalProposalLatex (Just rawLatex)\n'
+                                             '  | T.null (T.strip rawLatex) =\n'
+                                             '      Left err400 { errBody = "latex must not be blank" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right (Just rawLatex)',
+                                             'validateOptionalProposalLatex Nothing = Right Nothing\n'
+                                             'validateOptionalProposalLatex (Just rawLatex)\n'
+                                             '  | T.filter isDigit (T.strip rawLatex) =\n'
+                                             '      Left err400 { errBody = "latex must not be blank" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right (Just rawLatex)'),
+         'unknown text function': ('validateOptionalProposalLatex Nothing = Right Nothing\n'
+                                   'validateOptionalProposalLatex (Just rawLatex)\n'
+                                   '  | T.null (T.strip rawLatex) =\n'
+                                   '      Left err400 { errBody = "latex must not be blank" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right (Just rawLatex)',
+                                   'validateOptionalProposalLatex Nothing = Right Nothing\n'
+                                   'validateOptionalProposalLatex (Just rawLatex)\n'
+                                   '  | T.toTitle (T.strip rawLatex) =\n'
+                                   '      Left err400 { errBody = "latex must not be blank" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right (Just rawLatex)')}),
+    'serverproposalsvalidateoptionalproposalnotes': (
+        {'a changed message': ('validateOptionalProposalNotes _ Nothing = Right Nothing\n'
+                               'validateOptionalProposalNotes fieldName (Just rawNotes) =\n'
+                               '  case normalizeOptionalText (Just rawNotes) of\n'
+                               '    Nothing -> Right Nothing\n'
+                               '    Just notesVal\n'
+                               '      | T.any isUnsafeNoteChar notesVal ->\n'
+                               '          Left err400\n'
+                               '            { errBody =\n'
+                               '                encodeUtf8Lazy\n'
+                               '                  ( fieldName\n'
+                               '                      <> " must not contain control characters other than tabs or line breaks, "\n'
+                               '                      <> "or hidden formatting characters"\n'
+                               '                  )\n'
+                               '            }\n'
+                               '      | otherwise ->\n'
+                               '          Right (Just notesVal)\n'
+                               '  where\n'
+                               '    isUnsafeNoteChar ch =\n'
+                               "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                               '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                               'validateOptionalProposalNotes _ Nothing = Right Nothing\n'
+                               'validateOptionalProposalNotes fieldName (Just rawNotes) =\n'
+                               '  case normalizeOptionalText (Just rawNotes) of\n'
+                               '    Nothing -> Right Nothing\n'
+                               '    Just notesVal\n'
+                               '      | T.any isUnsafeNoteChar notesVal ->\n'
+                               '          Left err400\n'
+                               '            { errBody =\n'
+                               '                encodeUtf8Lazy\n'
+                               '                  ( fieldName\n'
+                               '                      <> " must not contain control characters other than tabs or line breaks, "\n'
+                               '                      <> "or hidden formatting charactersx"\n'
+                               '                  )\n'
+                               '            }\n'
+                               '      | otherwise ->\n'
+                               '          Right (Just notesVal)\n'
+                               '  where\n'
+                               '    isUnsafeNoteChar ch =\n'
+                               "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                               '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                               'refusals')},
+        {'text built from kept characters': ('validateOptionalProposalNotes _ Nothing = Right Nothing\n'
+                                             'validateOptionalProposalNotes fieldName (Just rawNotes) =\n'
+                                             '  case normalizeOptionalText (Just rawNotes) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just notesVal\n'
+                                             '      | T.any isUnsafeNoteChar notesVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                encodeUtf8Lazy\n'
+                                             '                  ( fieldName\n'
+                                             '                      <> " must not contain control characters other than tabs or line breaks, "\n'
+                                             '                      <> "or hidden formatting characters"\n'
+                                             '                  )\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just notesVal)\n'
+                                             '  where\n'
+                                             '    isUnsafeNoteChar ch =\n'
+                                             "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                             '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                             'validateOptionalProposalNotes _ Nothing = Right Nothing\n'
+                                             'validateOptionalProposalNotes fieldName (Just rawNotes) =\n'
+                                             '  case normalizeOptionalText (Just rawNotes) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just notesVal\n'
+                                             '      | T.filter isDigit isUnsafeNoteChar notesVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                encodeUtf8Lazy\n'
+                                             '                  ( fieldName\n'
+                                             '                      <> " must not contain control characters other than tabs or line breaks, "\n'
+                                             '                      <> "or hidden formatting characters"\n'
+                                             '                  )\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just notesVal)\n'
+                                             '  where\n'
+                                             '    isUnsafeNoteChar ch =\n'
+                                             "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                             '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]'),
+         'unknown text function': ('validateOptionalProposalNotes _ Nothing = Right Nothing\n'
+                                   'validateOptionalProposalNotes fieldName (Just rawNotes) =\n'
+                                   '  case normalizeOptionalText (Just rawNotes) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just notesVal\n'
+                                   '      | T.any isUnsafeNoteChar notesVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                encodeUtf8Lazy\n'
+                                   '                  ( fieldName\n'
+                                   '                      <> " must not contain control characters other than tabs or line breaks, "\n'
+                                   '                      <> "or hidden formatting characters"\n'
+                                   '                  )\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just notesVal)\n'
+                                   '  where\n'
+                                   '    isUnsafeNoteChar ch =\n'
+                                   "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                   '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                   'validateOptionalProposalNotes _ Nothing = Right Nothing\n'
+                                   'validateOptionalProposalNotes fieldName (Just rawNotes) =\n'
+                                   '  case normalizeOptionalText (Just rawNotes) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just notesVal\n'
+                                   '      | T.toTitle isUnsafeNoteChar notesVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                encodeUtf8Lazy\n'
+                                   '                  ( fieldName\n'
+                                   '                      <> " must not contain control characters other than tabs or line breaks, "\n'
+                                   '                      <> "or hidden formatting characters"\n'
+                                   '                  )\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just notesVal)\n'
+                                   '  where\n'
+                                   '    isUnsafeNoteChar ch =\n'
+                                   "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                   '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]')}),
+    'serverproposalsvalidateoptionalproposaltemplatekey': (
+        {'a changed message': ('validateOptionalProposalTemplateKey Nothing = Right Nothing\n'
+                               'validateOptionalProposalTemplateKey (Just rawTemplateKey) =\n'
+                               '  case normalizeText rawTemplateKey of\n'
+                               '    Nothing ->\n'
+                               '      Left err400 { errBody = "templateKey must not be blank" }\n'
+                               '    Just templateKey ->\n'
+                               '      Right (Just templateKey)',
+                               'validateOptionalProposalTemplateKey Nothing = Right Nothing\n'
+                               'validateOptionalProposalTemplateKey (Just rawTemplateKey) =\n'
+                               '  case normalizeText rawTemplateKey of\n'
+                               '    Nothing ->\n'
+                               '      Left err400 { errBody = "emplateKey must not be blank" }\n'
+                               '    Just templateKey ->\n'
+                               '      Right (Just templateKey)',
+                               'refusals')},
+        {'error from an unknown function': ('validateOptionalProposalTemplateKey Nothing = Right Nothing\n'
+                                            'validateOptionalProposalTemplateKey (Just rawTemplateKey) =\n'
+                                            '  case normalizeText rawTemplateKey of\n'
+                                            '    Nothing ->\n'
+                                            '      Left err400 { errBody = "templateKey must not be blank" }\n'
+                                            '    Just templateKey ->\n'
+                                            '      Right (Just templateKey)',
+                                            'validateOptionalProposalTemplateKey Nothing = Right Nothing\n'
+                                            'validateOptionalProposalTemplateKey (Just rawTemplateKey) =\n'
+                                            '  case normalizeText rawTemplateKey of\n'
+                                            '    Nothing ->\n'
+                                            '      Left $ unknownError err400 { errBody = "templateKey must not be blank" }\n'
+                                            '    Just templateKey ->\n'
+                                            '      Right (Just templateKey)'),
+         'error with another field': ('validateOptionalProposalTemplateKey Nothing = Right Nothing\n'
+                                      'validateOptionalProposalTemplateKey (Just rawTemplateKey) =\n'
+                                      '  case normalizeText rawTemplateKey of\n'
+                                      '    Nothing ->\n'
+                                      '      Left err400 { errBody = "templateKey must not be blank" }\n'
+                                      '    Just templateKey ->\n'
+                                      '      Right (Just templateKey)',
+                                      'validateOptionalProposalTemplateKey Nothing = Right Nothing\n'
+                                      'validateOptionalProposalTemplateKey (Just rawTemplateKey) =\n'
+                                      '  case normalizeText rawTemplateKey of\n'
+                                      '    Nothing ->\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "templateKey must not be blank" }\n'
+                                      '    Just templateKey ->\n'
+                                      '      Right (Just templateKey)')}),
+    'serverproposalsvalidateproposaltitle': (
+        {'T.stripEnd in place of T.strip': ('validateProposalTitle rawTitle\n'
+                                            '  | T.null title =\n'
+                                            '      Left err400 { errBody = "title is required" }\n'
+                                            '  | T.length title > maxProposalTitleChars =\n'
+                                            '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                            '  | T.any isUnsafeProposalInlineTextChar title =\n'
+                                            '      Left err400 { errBody = proposalInlineTextError "title" }\n'
+                                            '  | not (T.any isAlphaNum title) =\n'
+                                            '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right title\n'
+                                            '  where\n'
+                                            '    title = T.strip rawTitle',
+                                            'validateProposalTitle rawTitle\n'
+                                            '  | T.null title =\n'
+                                            '      Left err400 { errBody = "title is required" }\n'
+                                            '  | T.length title > maxProposalTitleChars =\n'
+                                            '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                            '  | T.any isUnsafeProposalInlineTextChar title =\n'
+                                            '      Left err400 { errBody = proposalInlineTextError "title" }\n'
+                                            '  | not (T.any isAlphaNum title) =\n'
+                                            '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right title\n'
+                                            '  where\n'
+                                            '    title = T.stripEnd rawTitle',
+                                            'result-text')},
+        {'text built from kept characters': ('validateProposalTitle rawTitle\n'
+                                             '  | T.null title =\n'
+                                             '      Left err400 { errBody = "title is required" }\n'
+                                             '  | T.length title > maxProposalTitleChars =\n'
+                                             '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '  | T.any isUnsafeProposalInlineTextChar title =\n'
+                                             '      Left err400 { errBody = proposalInlineTextError "title" }\n'
+                                             '  | not (T.any isAlphaNum title) =\n'
+                                             '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right title\n'
+                                             '  where\n'
+                                             '    title = T.strip rawTitle',
+                                             'validateProposalTitle rawTitle\n'
+                                             '  | T.filter isDigit title =\n'
+                                             '      Left err400 { errBody = "title is required" }\n'
+                                             '  | T.length title > maxProposalTitleChars =\n'
+                                             '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '  | T.any isUnsafeProposalInlineTextChar title =\n'
+                                             '      Left err400 { errBody = proposalInlineTextError "title" }\n'
+                                             '  | not (T.any isAlphaNum title) =\n'
+                                             '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                             '  | otherwise =\n'
+                                             '      Right title\n'
+                                             '  where\n'
+                                             '    title = T.strip rawTitle'),
+         'unknown text function': ('validateProposalTitle rawTitle\n'
+                                   '  | T.null title =\n'
+                                   '      Left err400 { errBody = "title is required" }\n'
+                                   '  | T.length title > maxProposalTitleChars =\n'
+                                   '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '  | T.any isUnsafeProposalInlineTextChar title =\n'
+                                   '      Left err400 { errBody = proposalInlineTextError "title" }\n'
+                                   '  | not (T.any isAlphaNum title) =\n'
+                                   '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right title\n'
+                                   '  where\n'
+                                   '    title = T.strip rawTitle',
+                                   'validateProposalTitle rawTitle\n'
+                                   '  | T.toTitle title =\n'
+                                   '      Left err400 { errBody = "title is required" }\n'
+                                   '  | T.length title > maxProposalTitleChars =\n'
+                                   '      Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '  | T.any isUnsafeProposalInlineTextChar title =\n'
+                                   '      Left err400 { errBody = proposalInlineTextError "title" }\n'
+                                   '  | not (T.any isAlphaNum title) =\n'
+                                   '      Left err400 { errBody = "title must include letters or numbers" }\n'
+                                   '  | otherwise =\n'
+                                   '      Right title\n'
+                                   '  where\n'
+                                   '    title = T.strip rawTitle')}),
+    'serverproposalsvalidateproposalversionnumber': (
+        {'<= in place of <': ('validateProposalVersionNumber rawVersion\n'
+                              '  | rawVersion < 1 =\n'
+                              '      Left err400 { errBody = "version must be a positive integer" }\n'
+                              '  | otherwise = Right rawVersion',
+                              'validateProposalVersionNumber rawVersion\n'
+                              '  | rawVersion <= 1 =\n'
+                              '      Left err400 { errBody = "version must be a positive integer" }\n'
+                              '  | otherwise = Right rawVersion',
+                              'outcome-2')},
+        {'error from an unknown function': ('validateProposalVersionNumber rawVersion\n'
+                                            '  | rawVersion < 1 =\n'
+                                            '      Left err400 { errBody = "version must be a positive integer" }\n'
+                                            '  | otherwise = Right rawVersion',
+                                            'validateProposalVersionNumber rawVersion\n'
+                                            '  | rawVersion < 1 =\n'
+                                            '      Left $ unknownError err400 { errBody = "version must be a positive integer" }\n'
+                                            '  | otherwise = Right rawVersion'),
+         'error with another field': ('validateProposalVersionNumber rawVersion\n'
+                                      '  | rawVersion < 1 =\n'
+                                      '      Left err400 { errBody = "version must be a positive integer" }\n'
+                                      '  | otherwise = Right rawVersion',
+                                      'validateProposalVersionNumber rawVersion\n'
+                                      '  | rawVersion < 1 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "version must be a positive integer" }\n'
+                                      '  | otherwise = Right rawVersion')}),
+    'serverradiovalidateradionowplayingtitle': (
+        {'T.stripEnd in place of T.strip': ('validateRadioNowPlayingTitle mTxt =\n'
+                                            '  case fmap T.strip mTxt of\n'
+                                            '    Just txt | T.null txt -> Right Nothing\n'
+                                            '    Just txt\n'
+                                            '      | T.length txt > maxRadioNowPlayingTitleChars ->\n'
+                                            '          Left err502 { errBody = "Now-playing metadata title must be 512 characters or fewer" }\n'
+                                            '      | T.any isUnsafeRadioTextChar txt ->\n'
+                                            '          Left err502 { errBody = "Now-playing metadata title must not contain control or hidden formatting characters" '
+                                            '}\n'
+                                            '      | otherwise -> Right (Just txt)\n'
+                                            '    _ -> Right Nothing',
+                                            'validateRadioNowPlayingTitle mTxt =\n'
+                                            '  case fmap T.stripEnd mTxt of\n'
+                                            '    Just txt | T.null txt -> Right Nothing\n'
+                                            '    Just txt\n'
+                                            '      | T.length txt > maxRadioNowPlayingTitleChars ->\n'
+                                            '          Left err502 { errBody = "Now-playing metadata title must be 512 characters or fewer" }\n'
+                                            '      | T.any isUnsafeRadioTextChar txt ->\n'
+                                            '          Left err502 { errBody = "Now-playing metadata title must not contain control or hidden formatting characters" '
+                                            '}\n'
+                                            '      | otherwise -> Right (Just txt)\n'
+                                            '    _ -> Right Nothing',
+                                            'result-text')},
+        {'text built from kept characters': ('validateRadioNowPlayingTitle mTxt =\n'
+                                             '  case fmap T.strip mTxt of\n'
+                                             '    Just txt | T.null txt -> Right Nothing\n'
+                                             '    Just txt\n'
+                                             '      | T.length txt > maxRadioNowPlayingTitleChars ->\n'
+                                             '          Left err502 { errBody = "Now-playing metadata title must be 512 characters or fewer" }\n'
+                                             '      | T.any isUnsafeRadioTextChar txt ->\n'
+                                             '          Left err502 { errBody = "Now-playing metadata title must not contain control or hidden formatting characters" '
+                                             '}\n'
+                                             '      | otherwise -> Right (Just txt)\n'
+                                             '    _ -> Right Nothing',
+                                             'validateRadioNowPlayingTitle mTxt =\n'
+                                             '  case fmap T.filter isDigit mTxt of\n'
+                                             '    Just txt | T.null txt -> Right Nothing\n'
+                                             '    Just txt\n'
+                                             '      | T.length txt > maxRadioNowPlayingTitleChars ->\n'
+                                             '          Left err502 { errBody = "Now-playing metadata title must be 512 characters or fewer" }\n'
+                                             '      | T.any isUnsafeRadioTextChar txt ->\n'
+                                             '          Left err502 { errBody = "Now-playing metadata title must not contain control or hidden formatting characters" '
+                                             '}\n'
+                                             '      | otherwise -> Right (Just txt)\n'
+                                             '    _ -> Right Nothing'),
+         'unknown text function': ('validateRadioNowPlayingTitle mTxt =\n'
+                                   '  case fmap T.strip mTxt of\n'
+                                   '    Just txt | T.null txt -> Right Nothing\n'
+                                   '    Just txt\n'
+                                   '      | T.length txt > maxRadioNowPlayingTitleChars ->\n'
+                                   '          Left err502 { errBody = "Now-playing metadata title must be 512 characters or fewer" }\n'
+                                   '      | T.any isUnsafeRadioTextChar txt ->\n'
+                                   '          Left err502 { errBody = "Now-playing metadata title must not contain control or hidden formatting characters" }\n'
+                                   '      | otherwise -> Right (Just txt)\n'
+                                   '    _ -> Right Nothing',
+                                   'validateRadioNowPlayingTitle mTxt =\n'
+                                   '  case fmap T.toTitle mTxt of\n'
+                                   '    Just txt | T.null txt -> Right Nothing\n'
+                                   '    Just txt\n'
+                                   '      | T.length txt > maxRadioNowPlayingTitleChars ->\n'
+                                   '          Left err502 { errBody = "Now-playing metadata title must be 512 characters or fewer" }\n'
+                                   '      | T.any isUnsafeRadioTextChar txt ->\n'
+                                   '          Left err502 { errBody = "Now-playing metadata title must not contain control or hidden formatting characters" }\n'
+                                   '      | otherwise -> Right (Just txt)\n'
+                                   '    _ -> Right Nothing')}),
+    'serversocialeventshandlerscleanmaybetext': (
+        {'T.stripEnd in place of T.strip': ('cleanMaybeText mVal =\n'
+                                            '    case fmap T.strip mVal of\n'
+                                            '        Just txt | not (T.null txt) -> Just txt\n'
+                                            '        _ -> Nothing',
+                                            'cleanMaybeText mVal =\n'
+                                            '    case fmap T.stripEnd mVal of\n'
+                                            '        Just txt | not (T.null txt) -> Just txt\n'
+                                            '        _ -> Nothing',
+                                            'result-text')},
+        {'text built from kept characters': ('cleanMaybeText mVal =\n'
+                                             '    case fmap T.strip mVal of\n'
+                                             '        Just txt | not (T.null txt) -> Just txt\n'
+                                             '        _ -> Nothing',
+                                             'cleanMaybeText mVal =\n'
+                                             '    case fmap T.filter isDigit mVal of\n'
+                                             '        Just txt | not (T.null txt) -> Just txt\n'
+                                             '        _ -> Nothing'),
+         'unknown text function': ('cleanMaybeText mVal =\n    case fmap T.strip mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing',
+                                   'cleanMaybeText mVal =\n    case fmap T.toTitle mVal of\n        Just txt | not (T.null txt) -> Just txt\n        _ -> Nothing')}),
+    'serversocialeventshandlersisasciidecimaldigit': (
+        {'another character added': ("isAsciiDecimalDigit ch =\n    ch >= '0' && ch <= '9'",
+                                     "isAsciiDecimalDigit ch =\n    ch >= '0' && ch <= '9'\n  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ("isAsciiDecimalDigit ch =\n    ch >= '0' && ch <= '9'", 'isAsciiDecimalDigit ch = any (== ch) allowed'),
+         'unknown character test': ("isAsciiDecimalDigit ch =\n    ch >= '0' && ch <= '9'",
+                                    "isAsciiDecimalDigit ch =\n    ch >= '0' && ch <= '9'\n  || isEmojiPresentation ch")}),
+    'serversocialeventshandlersisunsafeeventtitlechar': (
+        {'another character added': ('isUnsafeEventTitleChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeEventTitleChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeEventTitleChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeEventTitleChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeEventTitleChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeEventTitleChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialeventshandlersisunsafemomenttextchar': (
+        {'another character added': ('isUnsafeMomentTextChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeMomentTextChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeMomentTextChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMomentTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeMomentTextChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeMomentTextChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialeventshandlersisunsafesocialeventslistfilterchar': (
+        {'another character added': ('isUnsafeSocialEventsListFilterChar ch =\n'
+                                     '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeSocialEventsListFilterChar ch =\n'
+                                     '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeSocialEventsListFilterChar ch =\n'
+                                    '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSocialEventsListFilterChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeSocialEventsListFilterChar ch =\n'
+                                    '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeSocialEventsListFilterChar ch =\n'
+                                    '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialeventshandlersisunsafeticketpurchasebuyernamechar': (
+        {'another character added': ('isUnsafeTicketPurchaseBuyerNameChar ch =\n'
+                                     '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeTicketPurchaseBuyerNameChar ch =\n'
+                                     '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeTicketPurchaseBuyerNameChar ch =\n'
+                                    '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeTicketPurchaseBuyerNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeTicketPurchaseBuyerNameChar ch =\n'
+                                    '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeTicketPurchaseBuyerNameChar ch =\n'
+                                    '    isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialeventshandlersisunsafeuploadmetadatachar': (
+        {'another character added': ('isUnsafeUploadMetadataChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeUploadMetadataChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeUploadMetadataChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeUploadMetadataChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeUploadMetadataChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeUploadMetadataChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialeventshandlersisunsafevenuenamechar': (
+        {'another character added': ('isUnsafeVenueNameChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                     'isUnsafeVenueNameChar ch =\n'
+                                     '    isControl ch\n'
+                                     '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                     "  || ch == 'Z'",
+                                     'character-set')},
+        {'search in a named list': ('isUnsafeVenueNameChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeVenueNameChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeVenueNameChar ch =\n    isControl ch\n        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                    'isUnsafeVenueNameChar ch =\n'
+                                    '    isControl ch\n'
+                                    '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]\n'
+                                    '  || isEmojiPresentation ch')}),
+    'serversocialeventshandlersisvalidsocialeventemaildomainchar': (
+        {'another character added': ("isValidSocialEventEmailDomainChar c =\n    isAscii c && (isAlphaNum c || c == '-')",
+                                     "isValidSocialEventEmailDomainChar c =\n    isAscii c && (isAlphaNum c || c == '-')\n  || c == '_'",
+                                     'character-set')},
+        {'search in a named list': ("isValidSocialEventEmailDomainChar c =\n    isAscii c && (isAlphaNum c || c == '-')",
+                                    'isValidSocialEventEmailDomainChar c = any (== c) allowed'),
+         'unknown character test': ("isValidSocialEventEmailDomainChar c =\n    isAscii c && (isAlphaNum c || c == '-')",
+                                    "isValidSocialEventEmailDomainChar c =\n    isAscii c && (isAlphaNum c || c == '-')\n  || isEmojiPresentation c")}),
+    'serversocialeventshandlersisvalidsocialeventemaildomainlabel': (
+        {'the rejected sample accepted': ('isValidSocialEventEmailDomainLabel label =\n'
+                                          '    not (T.null label)\n'
+                                          '        && T.length label <= 63\n'
+                                          '        && not (T.isPrefixOf "-" label)\n'
+                                          '        && not (T.isSuffixOf "-" label)\n'
+                                          '        && T.all isValidSocialEventEmailDomainChar label',
+                                          'isValidSocialEventEmailDomainLabel label = (\n'
+                                          '    not (T.null label)\n'
+                                          '        && T.length label <= 63\n'
+                                          '        && not (T.isPrefixOf "-" label)\n'
+                                          '        && not (T.isSuffixOf "-" label)\n'
+                                          '        && T.all isValidSocialEventEmailDomainChar label\n'
+                                          '  ) || label == "0000000000000000000000000000000000000000000000000000000000000000"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('isValidSocialEventEmailDomainLabel label =\n'
+                                             '    not (T.null label)\n'
+                                             '        && T.length label <= 63\n'
+                                             '        && not (T.isPrefixOf "-" label)\n'
+                                             '        && not (T.isSuffixOf "-" label)\n'
+                                             '        && T.all isValidSocialEventEmailDomainChar label',
+                                             'isValidSocialEventEmailDomainLabel label = (\n'
+                                             '    not (T.null label)\n'
+                                             '        && T.length label <= 63\n'
+                                             '        && not (T.isPrefixOf "-" label)\n'
+                                             '        && not (T.isSuffixOf "-" label)\n'
+                                             '        && T.all isValidSocialEventEmailDomainChar label\n'
+                                             '  ) || T.null (T.filter isDigit label)'),
+         'unknown text function': ('isValidSocialEventEmailDomainLabel label =\n'
+                                   '    not (T.null label)\n'
+                                   '        && T.length label <= 63\n'
+                                   '        && not (T.isPrefixOf "-" label)\n'
+                                   '        && not (T.isSuffixOf "-" label)\n'
+                                   '        && T.all isValidSocialEventEmailDomainChar label',
+                                   'isValidSocialEventEmailDomainLabel label = (\n'
+                                   '    not (T.null label)\n'
+                                   '        && T.length label <= 63\n'
+                                   '        && not (T.isPrefixOf "-" label)\n'
+                                   '        && not (T.isSuffixOf "-" label)\n'
+                                   '        && T.all isValidSocialEventEmailDomainChar label\n'
+                                   '  ) || T.null (T.toTitle label)')}),
+    'serversocialeventshandlersisvalidsocialeventemaillocalchar': (
+        {'another character added': ('isValidSocialEventEmailLocalChar c =\n    isAscii c\n        && (isAlphaNum c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String))',
+                                     'isValidSocialEventEmailLocalChar c =\n'
+                                     '    isAscii c\n'
+                                     '        && (isAlphaNum c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String))\n'
+                                     "  || c == '\\x7f'",
+                                     'character-set')},
+        {'search in a named list': ('isValidSocialEventEmailLocalChar c =\n    isAscii c\n        && (isAlphaNum c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String))',
+                                    'isValidSocialEventEmailLocalChar c = any (== c) allowed'),
+         'unknown character test': ('isValidSocialEventEmailLocalChar c =\n    isAscii c\n        && (isAlphaNum c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String))',
+                                    'isValidSocialEventEmailLocalChar c =\n'
+                                    '    isAscii c\n'
+                                    '        && (isAlphaNum c || c `elem` ("!#$%&\'*+/=?^_`{|}~.-" :: String))\n'
+                                    '  || isEmojiPresentation c')}),
+    'serversocialeventshandlersnonemptytext': (
+        {'T.stripEnd in place of T.strip': ('nonEmptyText txt =\n    let trimmed = T.strip txt\n     in if T.null trimmed then Nothing else Just trimmed',
+                                            'nonEmptyText txt =\n    let trimmed = T.stripEnd txt\n     in if T.null trimmed then Nothing else Just trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('nonEmptyText txt =\n    let trimmed = T.strip txt\n     in if T.null trimmed then Nothing else Just trimmed',
+                                             'nonEmptyText txt =\n    let trimmed = T.filter isDigit txt\n     in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('nonEmptyText txt =\n    let trimmed = T.strip txt\n     in if T.null trimmed then Nothing else Just trimmed',
+                                   'nonEmptyText txt =\n    let trimmed = T.toTitle txt\n     in if T.null trimmed then Nothing else Just trimmed')}),
+    'serversocialeventshandlersnormalizecurrency': (
+        {'T.stripEnd in place of T.strip': ('normalizeCurrency raw =\n    T.toUpper (T.strip raw)',
+                                            'normalizeCurrency raw =\n    T.toUpper (T.stripEnd raw)',
+                                            'result-text')},
+        {'text built from kept characters': ('normalizeCurrency raw =\n    T.toUpper (T.strip raw)', 'normalizeCurrency raw =\n    T.filter isDigit (T.strip raw)'),
+         'unknown text function': ('normalizeCurrency raw =\n    T.toUpper (T.strip raw)', 'normalizeCurrency raw =\n    T.toTitle (T.strip raw)')}),
+    'serversocialeventshandlersnormalizemomentcommentbody': (
+        {'err422 in place of err400': ('normalizeMomentCommentBody rawBody =\n'
+                                       '    case nonEmptyText rawBody of\n'
+                                       '        Nothing ->\n'
+                                       '            Left err400{errBody = "Moment comment body is required"}\n'
+                                       '        Just bodyVal\n'
+                                       '            | T.length bodyVal > 500 ->\n'
+                                       '                Left err400{errBody = "Moment comment body must be 500 characters or less"}\n'
+                                       '            | T.any isUnsafeMomentTextChar rawBody ->\n'
+                                       '                Left\n'
+                                       '                    err400\n'
+                                       '                        { errBody =\n'
+                                       '                            "Moment comment body must not contain control characters or hidden formatting characters"\n'
+                                       '                        }\n'
+                                       '            | otherwise -> Right bodyVal',
+                                       'normalizeMomentCommentBody rawBody =\n'
+                                       '    case nonEmptyText rawBody of\n'
+                                       '        Nothing ->\n'
+                                       '            Left err400{errBody = "Moment comment body is required"}\n'
+                                       '        Just bodyVal\n'
+                                       '            | T.length bodyVal > 500 ->\n'
+                                       '                Left err422{errBody = "Moment comment body must be 500 characters or less"}\n'
+                                       '            | T.any isUnsafeMomentTextChar rawBody ->\n'
+                                       '                Left\n'
+                                       '                    err400\n'
+                                       '                        { errBody =\n'
+                                       '                            "Moment comment body must not contain control characters or hidden formatting characters"\n'
+                                       '                        }\n'
+                                       '            | otherwise -> Right bodyVal',
+                                       'refusals')},
+        {'text built from kept characters': ('normalizeMomentCommentBody rawBody =\n'
+                                             '    case nonEmptyText rawBody of\n'
+                                             '        Nothing ->\n'
+                                             '            Left err400{errBody = "Moment comment body is required"}\n'
+                                             '        Just bodyVal\n'
+                                             '            | T.length bodyVal > 500 ->\n'
+                                             '                Left err400{errBody = "Moment comment body must be 500 characters or less"}\n'
+                                             '            | T.any isUnsafeMomentTextChar rawBody ->\n'
+                                             '                Left\n'
+                                             '                    err400\n'
+                                             '                        { errBody =\n'
+                                             '                            "Moment comment body must not contain control characters or hidden formatting characters"\n'
+                                             '                        }\n'
+                                             '            | otherwise -> Right bodyVal',
+                                             'normalizeMomentCommentBody rawBody =\n'
+                                             '    case nonEmptyText rawBody of\n'
+                                             '        Nothing ->\n'
+                                             '            Left err400{errBody = "Moment comment body is required"}\n'
+                                             '        Just bodyVal\n'
+                                             '            | T.filter isDigit bodyVal > 500 ->\n'
+                                             '                Left err400{errBody = "Moment comment body must be 500 characters or less"}\n'
+                                             '            | T.any isUnsafeMomentTextChar rawBody ->\n'
+                                             '                Left\n'
+                                             '                    err400\n'
+                                             '                        { errBody =\n'
+                                             '                            "Moment comment body must not contain control characters or hidden formatting characters"\n'
+                                             '                        }\n'
+                                             '            | otherwise -> Right bodyVal'),
+         'unknown text function': ('normalizeMomentCommentBody rawBody =\n'
+                                   '    case nonEmptyText rawBody of\n'
+                                   '        Nothing ->\n'
+                                   '            Left err400{errBody = "Moment comment body is required"}\n'
+                                   '        Just bodyVal\n'
+                                   '            | T.length bodyVal > 500 ->\n'
+                                   '                Left err400{errBody = "Moment comment body must be 500 characters or less"}\n'
+                                   '            | T.any isUnsafeMomentTextChar rawBody ->\n'
+                                   '                Left\n'
+                                   '                    err400\n'
+                                   '                        { errBody =\n'
+                                   '                            "Moment comment body must not contain control characters or hidden formatting characters"\n'
+                                   '                        }\n'
+                                   '            | otherwise -> Right bodyVal',
+                                   'normalizeMomentCommentBody rawBody =\n'
+                                   '    case nonEmptyText rawBody of\n'
+                                   '        Nothing ->\n'
+                                   '            Left err400{errBody = "Moment comment body is required"}\n'
+                                   '        Just bodyVal\n'
+                                   '            | T.toTitle bodyVal > 500 ->\n'
+                                   '                Left err400{errBody = "Moment comment body must be 500 characters or less"}\n'
+                                   '            | T.any isUnsafeMomentTextChar rawBody ->\n'
+                                   '                Left\n'
+                                   '                    err400\n'
+                                   '                        { errBody =\n'
+                                   '                            "Moment comment body must not contain control characters or hidden formatting characters"\n'
+                                   '                        }\n'
+                                   '            | otherwise -> Right bodyVal')}),
+    'serversocialeventshandlersnormalizemomentmediatype': (
+        {'"photox" in place of "photo"': ('normalizeMomentMediaType raw =\n'
+                                          '    case T.toLower (T.strip raw) of\n'
+                                          '        "image" -> Just "image"\n'
+                                          '        "photo" -> Just "image"\n'
+                                          '        "picture" -> Just "image"\n'
+                                          '        "video" -> Just "video"\n'
+                                          '        "clip" -> Just "video"\n'
+                                          '        "audio" -> Just "audio"\n'
+                                          '        "text" -> Just "text"\n'
+                                          '        _ -> Nothing',
+                                          'normalizeMomentMediaType raw =\n'
+                                          '    case T.toLower (T.strip raw) of\n'
+                                          '        "image" -> Just "image"\n'
+                                          '        "photox" -> Just "image"\n'
+                                          '        "picture" -> Just "image"\n'
+                                          '        "video" -> Just "video"\n'
+                                          '        "clip" -> Just "video"\n'
+                                          '        "audio" -> Just "audio"\n'
+                                          '        "text" -> Just "text"\n'
+                                          '        _ -> Nothing',
+                                          'case-1')},
+        {'text built by an unknown function': ('normalizeMomentMediaType raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "image" -> Just "image"\n'
+                                               '        "photo" -> Just "image"\n'
+                                               '        "picture" -> Just "image"\n'
+                                               '        "video" -> Just "video"\n'
+                                               '        "clip" -> Just "video"\n'
+                                               '        "audio" -> Just "audio"\n'
+                                               '        "text" -> Just "text"\n'
+                                               '        _ -> Nothing',
+                                               'normalizeMomentMediaType raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "image") -> Just "image"\n'
+                                               '        "photo" -> Just "image"\n'
+                                               '        "picture" -> Just "image"\n'
+                                               '        "video" -> Just "video"\n'
+                                               '        "clip" -> Just "video"\n'
+                                               '        "audio" -> Just "audio"\n'
+                                               '        "text" -> Just "text"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('normalizeMomentMediaType raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "image" -> Just "image"\n'
+                                   '        "photo" -> Just "image"\n'
+                                   '        "picture" -> Just "image"\n'
+                                   '        "video" -> Just "video"\n'
+                                   '        "clip" -> Just "video"\n'
+                                   '        "audio" -> Just "audio"\n'
+                                   '        "text" -> Just "text"\n'
+                                   '        _ -> Nothing',
+                                   'normalizeMomentMediaType raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "image") -> Just "image"\n'
+                                   '        "photo" -> Just "image"\n'
+                                   '        "picture" -> Just "image"\n'
+                                   '        "video" -> Just "video"\n'
+                                   '        "clip" -> Just "video"\n'
+                                   '        "audio" -> Just "audio"\n'
+                                   '        "text" -> Just "text"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlersnormalizestoredpromocodediscounttype': (
+        {'"fixedx" in place of "fixed"': ('normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixed"\n'
+                                          'normalizeStoredPromoCodeDiscountType discountType = discountType',
+                                          'normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixedx"\n'
+                                          'normalizeStoredPromoCodeDiscountType discountType = discountType',
+                                          'case-1')},
+        {'text built by an unknown function': ('normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixed"\n'
+                                               'normalizeStoredPromoCodeDiscountType discountType = discountType',
+                                               'normalizeStoredPromoCodeDiscountType (T.center 9 \'x\' "fixed_amount") = "fixed"\n'
+                                               'normalizeStoredPromoCodeDiscountType discountType = discountType'),
+         'unknown text function': ('normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixed"\nnormalizeStoredPromoCodeDiscountType discountType = discountType',
+                                   'normalizeStoredPromoCodeDiscountType (T.reverse "fixed_amount") = "fixed"\n'
+                                   'normalizeStoredPromoCodeDiscountType discountType = discountType')}),
+    'serversocialeventshandlersparsebudgetlinetype': (
+        {'"expensex" in place of "expense"': ('parseBudgetLineType raw =\n'
+                                              '    case T.toLower (T.strip raw) of\n'
+                                              '        "income" -> Just "income"\n'
+                                              '        "expense" -> Just "expense"\n'
+                                              '        _ -> Nothing',
+                                              'parseBudgetLineType raw =\n'
+                                              '    case T.toLower (T.strip raw) of\n'
+                                              '        "income" -> Just "income"\n'
+                                              '        "expensex" -> Just "expense"\n'
+                                              '        _ -> Nothing',
+                                              'case-2')},
+        {'text built by an unknown function': ('parseBudgetLineType raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "income" -> Just "income"\n'
+                                               '        "expense" -> Just "expense"\n'
+                                               '        _ -> Nothing',
+                                               'parseBudgetLineType raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "income") -> Just "income"\n'
+                                               '        "expense" -> Just "expense"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('parseBudgetLineType raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "income" -> Just "income"\n'
+                                   '        "expense" -> Just "expense"\n'
+                                   '        _ -> Nothing',
+                                   'parseBudgetLineType raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "income") -> Just "income"\n'
+                                   '        "expense" -> Just "expense"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlersparsefinancedirection': (
+        {'"expensex" in place of "expense"': ('parseFinanceDirection raw =\n'
+                                              '    case T.toLower (T.strip raw) of\n'
+                                              '        "income" -> Just "income"\n'
+                                              '        "expense" -> Just "expense"\n'
+                                              '        _ -> Nothing',
+                                              'parseFinanceDirection raw =\n'
+                                              '    case T.toLower (T.strip raw) of\n'
+                                              '        "income" -> Just "income"\n'
+                                              '        "expensex" -> Just "expense"\n'
+                                              '        _ -> Nothing',
+                                              'case-2')},
+        {'text built by an unknown function': ('parseFinanceDirection raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "income" -> Just "income"\n'
+                                               '        "expense" -> Just "expense"\n'
+                                               '        _ -> Nothing',
+                                               'parseFinanceDirection raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "income") -> Just "income"\n'
+                                               '        "expense" -> Just "expense"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('parseFinanceDirection raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "income" -> Just "income"\n'
+                                   '        "expense" -> Just "expense"\n'
+                                   '        _ -> Nothing',
+                                   'parseFinanceDirection raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "income") -> Just "income"\n'
+                                   '        "expense" -> Just "expense"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlersparsefinanceentrystatus': (
+        {'"postedx" in place of "posted"': ('parseFinanceEntryStatus raw =\n'
+                                            '    case T.toLower (T.strip raw) of\n'
+                                            '        "draft" -> Just "draft"\n'
+                                            '        "posted" -> Just "posted"\n'
+                                            '        "void" -> Just "void"\n'
+                                            '        "pending" -> Just "pending"\n'
+                                            '        _ -> Nothing',
+                                            'parseFinanceEntryStatus raw =\n'
+                                            '    case T.toLower (T.strip raw) of\n'
+                                            '        "draft" -> Just "draft"\n'
+                                            '        "postedx" -> Just "posted"\n'
+                                            '        "void" -> Just "void"\n'
+                                            '        "pending" -> Just "pending"\n'
+                                            '        _ -> Nothing',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseFinanceEntryStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "draft" -> Just "draft"\n'
+                                               '        "posted" -> Just "posted"\n'
+                                               '        "void" -> Just "void"\n'
+                                               '        "pending" -> Just "pending"\n'
+                                               '        _ -> Nothing',
+                                               'parseFinanceEntryStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "draft") -> Just "draft"\n'
+                                               '        "posted" -> Just "posted"\n'
+                                               '        "void" -> Just "void"\n'
+                                               '        "pending" -> Just "pending"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('parseFinanceEntryStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "draft" -> Just "draft"\n'
+                                   '        "posted" -> Just "posted"\n'
+                                   '        "void" -> Just "void"\n'
+                                   '        "pending" -> Just "pending"\n'
+                                   '        _ -> Nothing',
+                                   'parseFinanceEntryStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "draft") -> Just "draft"\n'
+                                   '        "posted" -> Just "posted"\n'
+                                   '        "void" -> Just "void"\n'
+                                   '        "pending" -> Just "pending"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlersparseinvitationstatus': (
+        {'"acceptedx" in place of "accepted"': ('parseInvitationStatus raw =\n'
+                                                '    case T.toLower (T.strip raw) of\n'
+                                                '        "pending" -> Just "pending"\n'
+                                                '        "accepted" -> Just "accepted"\n'
+                                                '        "declined" -> Just "declined"\n'
+                                                '        _ -> Nothing',
+                                                'parseInvitationStatus raw =\n'
+                                                '    case T.toLower (T.strip raw) of\n'
+                                                '        "pending" -> Just "pending"\n'
+                                                '        "acceptedx" -> Just "accepted"\n'
+                                                '        "declined" -> Just "declined"\n'
+                                                '        _ -> Nothing',
+                                                'case-2')},
+        {'text built by an unknown function': ('parseInvitationStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "pending" -> Just "pending"\n'
+                                               '        "accepted" -> Just "accepted"\n'
+                                               '        "declined" -> Just "declined"\n'
+                                               '        _ -> Nothing',
+                                               'parseInvitationStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "pending") -> Just "pending"\n'
+                                               '        "accepted" -> Just "accepted"\n'
+                                               '        "declined" -> Just "declined"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('parseInvitationStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "pending" -> Just "pending"\n'
+                                   '        "accepted" -> Just "accepted"\n'
+                                   '        "declined" -> Just "declined"\n'
+                                   '        _ -> Nothing',
+                                   'parseInvitationStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "pending") -> Just "pending"\n'
+                                   '        "accepted" -> Just "accepted"\n'
+                                   '        "declined" -> Just "declined"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlersparseticketorderstatus': (
+        {'"paidx" in place of "paid"': ('parseTicketOrderStatus raw =\n'
+                                        '    case T.toLower (T.strip raw) of\n'
+                                        '        "pending" -> Just "pending"\n'
+                                        '        "paid" -> Just "paid"\n'
+                                        '        "cancelled" -> Just "cancelled"\n'
+                                        '        "canceled" -> Just "cancelled"\n'
+                                        '        "refunded" -> Just "refunded"\n'
+                                        '        _ -> Nothing',
+                                        'parseTicketOrderStatus raw =\n'
+                                        '    case T.toLower (T.strip raw) of\n'
+                                        '        "pending" -> Just "pending"\n'
+                                        '        "paidx" -> Just "paid"\n'
+                                        '        "cancelled" -> Just "cancelled"\n'
+                                        '        "canceled" -> Just "cancelled"\n'
+                                        '        "refunded" -> Just "refunded"\n'
+                                        '        _ -> Nothing',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseTicketOrderStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "pending" -> Just "pending"\n'
+                                               '        "paid" -> Just "paid"\n'
+                                               '        "cancelled" -> Just "cancelled"\n'
+                                               '        "canceled" -> Just "cancelled"\n'
+                                               '        "refunded" -> Just "refunded"\n'
+                                               '        _ -> Nothing',
+                                               'parseTicketOrderStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "pending") -> Just "pending"\n'
+                                               '        "paid" -> Just "paid"\n'
+                                               '        "cancelled" -> Just "cancelled"\n'
+                                               '        "canceled" -> Just "cancelled"\n'
+                                               '        "refunded" -> Just "refunded"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('parseTicketOrderStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "pending" -> Just "pending"\n'
+                                   '        "paid" -> Just "paid"\n'
+                                   '        "cancelled" -> Just "cancelled"\n'
+                                   '        "canceled" -> Just "cancelled"\n'
+                                   '        "refunded" -> Just "refunded"\n'
+                                   '        _ -> Nothing',
+                                   'parseTicketOrderStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "pending") -> Just "pending"\n'
+                                   '        "paid" -> Just "paid"\n'
+                                   '        "cancelled" -> Just "cancelled"\n'
+                                   '        "canceled" -> Just "cancelled"\n'
+                                   '        "refunded" -> Just "refunded"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlersparseticketstatus': (
+        {'"checked_inx" in place of "checked_in"': ('parseTicketStatus raw =\n'
+                                                    '    case T.toLower (T.strip raw) of\n'
+                                                    '        "issued" -> Just "issued"\n'
+                                                    '        "checked_in" -> Just "checked_in"\n'
+                                                    '        "checkedin" -> Just "checked_in"\n'
+                                                    '        "cancelled" -> Just "cancelled"\n'
+                                                    '        "canceled" -> Just "cancelled"\n'
+                                                    '        "refunded" -> Just "refunded"\n'
+                                                    '        "refund_pending" -> Just "refund_pending"\n'
+                                                    '        _ -> Nothing',
+                                                    'parseTicketStatus raw =\n'
+                                                    '    case T.toLower (T.strip raw) of\n'
+                                                    '        "issued" -> Just "issued"\n'
+                                                    '        "checked_inx" -> Just "checked_in"\n'
+                                                    '        "checkedin" -> Just "checked_in"\n'
+                                                    '        "cancelled" -> Just "cancelled"\n'
+                                                    '        "canceled" -> Just "cancelled"\n'
+                                                    '        "refunded" -> Just "refunded"\n'
+                                                    '        "refund_pending" -> Just "refund_pending"\n'
+                                                    '        _ -> Nothing',
+                                                    'case-2')},
+        {'text built by an unknown function': ('parseTicketStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        "issued" -> Just "issued"\n'
+                                               '        "checked_in" -> Just "checked_in"\n'
+                                               '        "checkedin" -> Just "checked_in"\n'
+                                               '        "cancelled" -> Just "cancelled"\n'
+                                               '        "canceled" -> Just "cancelled"\n'
+                                               '        "refunded" -> Just "refunded"\n'
+                                               '        "refund_pending" -> Just "refund_pending"\n'
+                                               '        _ -> Nothing',
+                                               'parseTicketStatus raw =\n'
+                                               '    case T.toLower (T.strip raw) of\n'
+                                               '        (T.center 9 \'x\' "issued") -> Just "issued"\n'
+                                               '        "checked_in" -> Just "checked_in"\n'
+                                               '        "checkedin" -> Just "checked_in"\n'
+                                               '        "cancelled" -> Just "cancelled"\n'
+                                               '        "canceled" -> Just "cancelled"\n'
+                                               '        "refunded" -> Just "refunded"\n'
+                                               '        "refund_pending" -> Just "refund_pending"\n'
+                                               '        _ -> Nothing'),
+         'unknown text function': ('parseTicketStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        "issued" -> Just "issued"\n'
+                                   '        "checked_in" -> Just "checked_in"\n'
+                                   '        "checkedin" -> Just "checked_in"\n'
+                                   '        "cancelled" -> Just "cancelled"\n'
+                                   '        "canceled" -> Just "cancelled"\n'
+                                   '        "refunded" -> Just "refunded"\n'
+                                   '        "refund_pending" -> Just "refund_pending"\n'
+                                   '        _ -> Nothing',
+                                   'parseTicketStatus raw =\n'
+                                   '    case T.toLower (T.strip raw) of\n'
+                                   '        (T.reverse "issued") -> Just "issued"\n'
+                                   '        "checked_in" -> Just "checked_in"\n'
+                                   '        "checkedin" -> Just "checked_in"\n'
+                                   '        "cancelled" -> Just "cancelled"\n'
+                                   '        "canceled" -> Just "cancelled"\n'
+                                   '        "refunded" -> Just "refunded"\n'
+                                   '        "refund_pending" -> Just "refund_pending"\n'
+                                   '        _ -> Nothing')}),
+    'serversocialeventshandlerstranslatetoartisttipstatus': (
+        {'"failedx" in place of "failed"': ('translateToArtistTipStatus "cancelled" = "failed"\ntranslateToArtistTipStatus s = s',
+                                            'translateToArtistTipStatus "cancelled" = "failedx"\ntranslateToArtistTipStatus s = s',
+                                            'case-1')},
+        {'text built by an unknown function': ('translateToArtistTipStatus "cancelled" = "failed"\ntranslateToArtistTipStatus s = s',
+                                               'translateToArtistTipStatus (T.center 9 \'x\' "cancelled") = "failed"\ntranslateToArtistTipStatus s = s'),
+         'unknown text function': ('translateToArtistTipStatus "cancelled" = "failed"\ntranslateToArtistTipStatus s = s',
+                                   'translateToArtistTipStatus (T.reverse "cancelled") = "failed"\ntranslateToArtistTipStatus s = s')}),
+    'serversocialeventshandlerstranslatetomarketplaceorderstatus': (
+        {'"stripe_failedx" in place of "stripe_failed"': ('translateToMarketplaceOrderStatus "cancelled" = "stripe_failed"\n'
+                                                          'translateToMarketplaceOrderStatus "failed" = "stripe_failed"\n'
+                                                          'translateToMarketplaceOrderStatus s = s',
+                                                          'translateToMarketplaceOrderStatus "cancelled" = "stripe_failedx"\n'
+                                                          'translateToMarketplaceOrderStatus "failed" = "stripe_failed"\n'
+                                                          'translateToMarketplaceOrderStatus s = s',
+                                                          'case-1')},
+        {'text built by an unknown function': ('translateToMarketplaceOrderStatus "cancelled" = "stripe_failed"\n'
+                                               'translateToMarketplaceOrderStatus "failed" = "stripe_failed"\n'
+                                               'translateToMarketplaceOrderStatus s = s',
+                                               'translateToMarketplaceOrderStatus (T.center 9 \'x\' "cancelled") = "stripe_failed"\n'
+                                               'translateToMarketplaceOrderStatus "failed" = "stripe_failed"\n'
+                                               'translateToMarketplaceOrderStatus s = s'),
+         'unknown text function': ('translateToMarketplaceOrderStatus "cancelled" = "stripe_failed"\n'
+                                   'translateToMarketplaceOrderStatus "failed" = "stripe_failed"\n'
+                                   'translateToMarketplaceOrderStatus s = s',
+                                   'translateToMarketplaceOrderStatus (T.reverse "cancelled") = "stripe_failed"\n'
+                                   'translateToMarketplaceOrderStatus "failed" = "stripe_failed"\n'
+                                   'translateToMarketplaceOrderStatus s = s')}),
+    'serversocialeventshandlersvalidobservedstriperefundid': (
+        {'the rejected sample accepted': ('validObservedStripeRefundId value =\n'
+                                          '    not (T.null value) && T.length value <= 128\n'
+                                          "        && T.all (\\ch -> isAscii ch && ch >= '!' && ch <= '~') value",
+                                          'validObservedStripeRefundId value = (\n'
+                                          '    not (T.null value) && T.length value <= 128\n'
+                                          "        && T.all (\\ch -> isAscii ch && ch >= '!' && ch <= '~') value\n"
+                                          '  ) || value == '
+                                          '"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validObservedStripeRefundId value =\n'
+                                             '    not (T.null value) && T.length value <= 128\n'
+                                             "        && T.all (\\ch -> isAscii ch && ch >= '!' && ch <= '~') value",
+                                             'validObservedStripeRefundId value = (\n'
+                                             '    not (T.null value) && T.length value <= 128\n'
+                                             "        && T.all (\\ch -> isAscii ch && ch >= '!' && ch <= '~') value\n"
+                                             '  ) || T.null (T.filter isDigit value)'),
+         'unknown text function': ('validObservedStripeRefundId value =\n'
+                                   '    not (T.null value) && T.length value <= 128\n'
+                                   "        && T.all (\\ch -> isAscii ch && ch >= '!' && ch <= '~') value",
+                                   'validObservedStripeRefundId value = (\n'
+                                   '    not (T.null value) && T.length value <= 128\n'
+                                   "        && T.all (\\ch -> isAscii ch && ch >= '!' && ch <= '~') value\n"
+                                   '  ) || T.null (T.toTitle value)')}),
+    'serversocialeventshandlersvalidateartistname': (
+        {'T.stripEnd in place of T.strip': ('validateArtistName rawName\n'
+                                            '    | T.null normalized =\n'
+                                            '        Left err400{errBody = "artist name is required"}\n'
+                                            '    | T.any isControl rawName =\n'
+                                            '        Left err400{errBody = "artist name must not contain control characters"}\n'
+                                            '    | otherwise =\n'
+                                            '        Right normalized\n'
+                                            '  where\n'
+                                            '    normalized = T.strip rawName',
+                                            'validateArtistName rawName\n'
+                                            '    | T.null normalized =\n'
+                                            '        Left err400{errBody = "artist name is required"}\n'
+                                            '    | T.any isControl rawName =\n'
+                                            '        Left err400{errBody = "artist name must not contain control characters"}\n'
+                                            '    | otherwise =\n'
+                                            '        Right normalized\n'
+                                            '  where\n'
+                                            '    normalized = T.stripEnd rawName',
+                                            'result-text')},
+        {'text built from kept characters': ('validateArtistName rawName\n'
+                                             '    | T.null normalized =\n'
+                                             '        Left err400{errBody = "artist name is required"}\n'
+                                             '    | T.any isControl rawName =\n'
+                                             '        Left err400{errBody = "artist name must not contain control characters"}\n'
+                                             '    | otherwise =\n'
+                                             '        Right normalized\n'
+                                             '  where\n'
+                                             '    normalized = T.strip rawName',
+                                             'validateArtistName rawName\n'
+                                             '    | T.filter isDigit normalized =\n'
+                                             '        Left err400{errBody = "artist name is required"}\n'
+                                             '    | T.any isControl rawName =\n'
+                                             '        Left err400{errBody = "artist name must not contain control characters"}\n'
+                                             '    | otherwise =\n'
+                                             '        Right normalized\n'
+                                             '  where\n'
+                                             '    normalized = T.strip rawName'),
+         'unknown text function': ('validateArtistName rawName\n'
+                                   '    | T.null normalized =\n'
+                                   '        Left err400{errBody = "artist name is required"}\n'
+                                   '    | T.any isControl rawName =\n'
+                                   '        Left err400{errBody = "artist name must not contain control characters"}\n'
+                                   '    | otherwise =\n'
+                                   '        Right normalized\n'
+                                   '  where\n'
+                                   '    normalized = T.strip rawName',
+                                   'validateArtistName rawName\n'
+                                   '    | T.toTitle normalized =\n'
+                                   '        Left err400{errBody = "artist name is required"}\n'
+                                   '    | T.any isControl rawName =\n'
+                                   '        Left err400{errBody = "artist name must not contain control characters"}\n'
+                                   '    | otherwise =\n'
+                                   '        Right normalized\n'
+                                   '  where\n'
+                                   '    normalized = T.strip rawName')}),
+    'serversocialeventshandlersvalidateeventdeletioncheckouthistory': (
+        {'a changed message': ('validateEventDeletionCheckoutHistory hasTicketOrders\n'
+                               '    | hasTicketOrders =\n'
+                               '        Left\n'
+                               '            err409\n'
+                               '                { errBody =\n'
+                               '                    "Events with ticket orders cannot be deleted; unpublish the event instead to preserve checkout history"\n'
+                               '                }\n'
+                               '    | otherwise = Right ()',
+                               'validateEventDeletionCheckoutHistory hasTicketOrders\n'
+                               '    | hasTicketOrders =\n'
+                               '        Left\n'
+                               '            err409\n'
+                               '                { errBody =\n'
+                               '                    "vents with ticket orders cannot be deleted; unpublish the event instead to preserve checkout history"\n'
+                               '                }\n'
+                               '    | otherwise = Right ()',
+                               'outcome-1')},
+        {'error with another field': ('validateEventDeletionCheckoutHistory hasTicketOrders\n'
+                                      '    | hasTicketOrders =\n'
+                                      '        Left\n'
+                                      '            err409\n'
+                                      '                { errBody =\n'
+                                      '                    "Events with ticket orders cannot be deleted; unpublish the event instead to preserve checkout history"\n'
+                                      '                }\n'
+                                      '    | otherwise = Right ()',
+                                      'validateEventDeletionCheckoutHistory hasTicketOrders\n'
+                                      '    | hasTicketOrders =\n'
+                                      '        Left\n'
+                                      '            err409 { errHeaders = [] }\n'
+                                      '                { errBody =\n'
+                                      '                    "Events with ticket orders cannot be deleted; unpublish the event instead to preserve checkout history"\n'
+                                      '                }\n'
+                                      '    | otherwise = Right ()'),
+         'result from an unknown function': ('validateEventDeletionCheckoutHistory hasTicketOrders\n'
+                                             '    | hasTicketOrders =\n'
+                                             '        Left\n'
+                                             '            err409\n'
+                                             '                { errBody =\n'
+                                             '                    "Events with ticket orders cannot be deleted; unpublish the event instead to preserve checkout '
+                                             'history"\n'
+                                             '                }\n'
+                                             '    | otherwise = Right ()',
+                                             'validateEventDeletionCheckoutHistory hasTicketOrders\n'
+                                             '    | hasTicketOrders =\n'
+                                             '        Left\n'
+                                             '            err409\n'
+                                             '                { errBody =\n'
+                                             '                    "Events with ticket orders cannot be deleted; unpublish the event instead to preserve checkout '
+                                             'history"\n'
+                                             '                }\n'
+                                             '    | otherwise = Right $ unknownResult ()')}),
+    'serversocialeventshandlersvalidateeventtitleinput': (
+        {'T.stripEnd in place of T.strip': ('validateEventTitleInput rawTitle\n'
+                                            '    | T.null titleVal =\n'
+                                            '        Left err400{errBody = "title is required"}\n'
+                                            '    | T.length titleVal > maxEventTitleChars =\n'
+                                            '        Left err400{errBody = "title must be 160 characters or fewer"}\n'
+                                            '    | T.any isUnsafeEventTitleChar titleVal =\n'
+                                            '        Left\n'
+                                            '            err400\n'
+                                            '                { errBody =\n'
+                                            '                    "title must not contain control characters or hidden formatting characters"\n'
+                                            '                }\n'
+                                            '    | otherwise =\n'
+                                            '        Right titleVal\n'
+                                            '  where\n'
+                                            '    titleVal = T.strip rawTitle',
+                                            'validateEventTitleInput rawTitle\n'
+                                            '    | T.null titleVal =\n'
+                                            '        Left err400{errBody = "title is required"}\n'
+                                            '    | T.length titleVal > maxEventTitleChars =\n'
+                                            '        Left err400{errBody = "title must be 160 characters or fewer"}\n'
+                                            '    | T.any isUnsafeEventTitleChar titleVal =\n'
+                                            '        Left\n'
+                                            '            err400\n'
+                                            '                { errBody =\n'
+                                            '                    "title must not contain control characters or hidden formatting characters"\n'
+                                            '                }\n'
+                                            '    | otherwise =\n'
+                                            '        Right titleVal\n'
+                                            '  where\n'
+                                            '    titleVal = T.stripEnd rawTitle',
+                                            'result-text')},
+        {'text built from kept characters': ('validateEventTitleInput rawTitle\n'
+                                             '    | T.null titleVal =\n'
+                                             '        Left err400{errBody = "title is required"}\n'
+                                             '    | T.length titleVal > maxEventTitleChars =\n'
+                                             '        Left err400{errBody = "title must be 160 characters or fewer"}\n'
+                                             '    | T.any isUnsafeEventTitleChar titleVal =\n'
+                                             '        Left\n'
+                                             '            err400\n'
+                                             '                { errBody =\n'
+                                             '                    "title must not contain control characters or hidden formatting characters"\n'
+                                             '                }\n'
+                                             '    | otherwise =\n'
+                                             '        Right titleVal\n'
+                                             '  where\n'
+                                             '    titleVal = T.strip rawTitle',
+                                             'validateEventTitleInput rawTitle\n'
+                                             '    | T.filter isDigit titleVal =\n'
+                                             '        Left err400{errBody = "title is required"}\n'
+                                             '    | T.length titleVal > maxEventTitleChars =\n'
+                                             '        Left err400{errBody = "title must be 160 characters or fewer"}\n'
+                                             '    | T.any isUnsafeEventTitleChar titleVal =\n'
+                                             '        Left\n'
+                                             '            err400\n'
+                                             '                { errBody =\n'
+                                             '                    "title must not contain control characters or hidden formatting characters"\n'
+                                             '                }\n'
+                                             '    | otherwise =\n'
+                                             '        Right titleVal\n'
+                                             '  where\n'
+                                             '    titleVal = T.strip rawTitle'),
+         'unknown text function': ('validateEventTitleInput rawTitle\n'
+                                   '    | T.null titleVal =\n'
+                                   '        Left err400{errBody = "title is required"}\n'
+                                   '    | T.length titleVal > maxEventTitleChars =\n'
+                                   '        Left err400{errBody = "title must be 160 characters or fewer"}\n'
+                                   '    | T.any isUnsafeEventTitleChar titleVal =\n'
+                                   '        Left\n'
+                                   '            err400\n'
+                                   '                { errBody =\n'
+                                   '                    "title must not contain control characters or hidden formatting characters"\n'
+                                   '                }\n'
+                                   '    | otherwise =\n'
+                                   '        Right titleVal\n'
+                                   '  where\n'
+                                   '    titleVal = T.strip rawTitle',
+                                   'validateEventTitleInput rawTitle\n'
+                                   '    | T.toTitle titleVal =\n'
+                                   '        Left err400{errBody = "title is required"}\n'
+                                   '    | T.length titleVal > maxEventTitleChars =\n'
+                                   '        Left err400{errBody = "title must be 160 characters or fewer"}\n'
+                                   '    | T.any isUnsafeEventTitleChar titleVal =\n'
+                                   '        Left\n'
+                                   '            err400\n'
+                                   '                { errBody =\n'
+                                   '                    "title must not contain control characters or hidden formatting characters"\n'
+                                   '                }\n'
+                                   '    | otherwise =\n'
+                                   '        Right titleVal\n'
+                                   '  where\n'
+                                   '    titleVal = T.strip rawTitle')}),
+    'serversocialeventshandlersvalidatemomentmediadimension': (
+        {'err422 in place of err400': ('validateMomentMediaDimension _ Nothing = Right Nothing\n'
+                                       'validateMomentMediaDimension fieldName (Just value)\n'
+                                       '    | value > 0 = Right (Just value)\n'
+                                       '    | otherwise =\n'
+                                       '        Left\n'
+                                       '            err400\n'
+                                       '                { errBody =\n'
+                                       '                    BL.fromStrict\n'
+                                       '                        (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                       '                }',
+                                       'validateMomentMediaDimension _ Nothing = Right Nothing\n'
+                                       'validateMomentMediaDimension fieldName (Just value)\n'
+                                       '    | value > 0 = Right (Just value)\n'
+                                       '    | otherwise =\n'
+                                       '        Left\n'
+                                       '            err422\n'
+                                       '                { errBody =\n'
+                                       '                    BL.fromStrict\n'
+                                       '                        (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                       '                }',
+                                       'outcome-2')},
+        {'error with another field': ('validateMomentMediaDimension _ Nothing = Right Nothing\n'
+                                      'validateMomentMediaDimension fieldName (Just value)\n'
+                                      '    | value > 0 = Right (Just value)\n'
+                                      '    | otherwise =\n'
+                                      '        Left\n'
+                                      '            err400\n'
+                                      '                { errBody =\n'
+                                      '                    BL.fromStrict\n'
+                                      '                        (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                      '                }',
+                                      'validateMomentMediaDimension _ Nothing = Right Nothing\n'
+                                      'validateMomentMediaDimension fieldName (Just value)\n'
+                                      '    | value > 0 = Right (Just value)\n'
+                                      '    | otherwise =\n'
+                                      '        Left\n'
+                                      '            err400 { errHeaders = [] }\n'
+                                      '                { errBody =\n'
+                                      '                    BL.fromStrict\n'
+                                      '                        (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                      '                }'),
+         'number from an unknown function': ('validateMomentMediaDimension _ Nothing = Right Nothing\n'
+                                             'validateMomentMediaDimension fieldName (Just value)\n'
+                                             '    | value > 0 = Right (Just value)\n'
+                                             '    | otherwise =\n'
+                                             '        Left\n'
+                                             '            err400\n'
+                                             '                { errBody =\n'
+                                             '                    BL.fromStrict\n'
+                                             '                        (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                             '                }',
+                                             'validateMomentMediaDimension _ Nothing = Right Nothing\n'
+                                             'validateMomentMediaDimension fieldName (Just value)\n'
+                                             '    | value > (unknownNumber 0) = Right (Just value)\n'
+                                             '    | otherwise =\n'
+                                             '        Left\n'
+                                             '            err400\n'
+                                             '                { errBody =\n'
+                                             '                    BL.fromStrict\n'
+                                             '                        (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                             '                }')}),
+    'serversocialeventshandlersvalidatemomentmediaduration': (
+        {'> in place of >=': ('validateMomentMediaDuration Nothing = Right Nothing\n'
+                              'validateMomentMediaDuration (Just value)\n'
+                              '    | value >= 0 = Right (Just value)\n'
+                              '    | otherwise =\n'
+                              '        Left err400{errBody = "Moment media duration must be 0 or greater"}',
+                              'validateMomentMediaDuration Nothing = Right Nothing\n'
+                              'validateMomentMediaDuration (Just value)\n'
+                              '    | value > 0 = Right (Just value)\n'
+                              '    | otherwise =\n'
+                              '        Left err400{errBody = "Moment media duration must be 0 or greater"}',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateMomentMediaDuration Nothing = Right Nothing\n'
+                                            'validateMomentMediaDuration (Just value)\n'
+                                            '    | value >= 0 = Right (Just value)\n'
+                                            '    | otherwise =\n'
+                                            '        Left err400{errBody = "Moment media duration must be 0 or greater"}',
+                                            'validateMomentMediaDuration Nothing = Right Nothing\n'
+                                            'validateMomentMediaDuration (Just value)\n'
+                                            '    | value >= 0 = Right (Just value)\n'
+                                            '    | otherwise =\n'
+                                            '        Left $ unknownError err400{errBody = "Moment media duration must be 0 or greater"}'),
+         'error with another field': ('validateMomentMediaDuration Nothing = Right Nothing\n'
+                                      'validateMomentMediaDuration (Just value)\n'
+                                      '    | value >= 0 = Right (Just value)\n'
+                                      '    | otherwise =\n'
+                                      '        Left err400{errBody = "Moment media duration must be 0 or greater"}',
+                                      'validateMomentMediaDuration Nothing = Right Nothing\n'
+                                      'validateMomentMediaDuration (Just value)\n'
+                                      '    | value >= 0 = Right (Just value)\n'
+                                      '    | otherwise =\n'
+                                      '        Left err400 { errHeaders = [] }{errBody = "Moment media duration must be 0 or greater"}')}),
+    'serversocialeventshandlersvalidateoptionalbudgetlineidinput': (
+        {'T.stripEnd in place of T.strip': ('validateOptionalBudgetLineIdInput Nothing = Right Nothing\n'
+                                            'validateOptionalBudgetLineIdInput (Just raw)\n'
+                                            '    | T.null stripped =\n'
+                                            '        Left\n'
+                                            '            err400\n'
+                                            '                { errBody = "budgetLineId must be omitted or null when no budget line should be linked"\n'
+                                            '                }\n'
+                                            '    | otherwise = Right (Just stripped)\n'
+                                            '  where\n'
+                                            '    stripped = T.strip raw',
+                                            'validateOptionalBudgetLineIdInput Nothing = Right Nothing\n'
+                                            'validateOptionalBudgetLineIdInput (Just raw)\n'
+                                            '    | T.null stripped =\n'
+                                            '        Left\n'
+                                            '            err400\n'
+                                            '                { errBody = "budgetLineId must be omitted or null when no budget line should be linked"\n'
+                                            '                }\n'
+                                            '    | otherwise = Right (Just stripped)\n'
+                                            '  where\n'
+                                            '    stripped = T.stripEnd raw',
+                                            'result-text')},
+        {'text built from kept characters': ('validateOptionalBudgetLineIdInput Nothing = Right Nothing\n'
+                                             'validateOptionalBudgetLineIdInput (Just raw)\n'
+                                             '    | T.null stripped =\n'
+                                             '        Left\n'
+                                             '            err400\n'
+                                             '                { errBody = "budgetLineId must be omitted or null when no budget line should be linked"\n'
+                                             '                }\n'
+                                             '    | otherwise = Right (Just stripped)\n'
+                                             '  where\n'
+                                             '    stripped = T.strip raw',
+                                             'validateOptionalBudgetLineIdInput Nothing = Right Nothing\n'
+                                             'validateOptionalBudgetLineIdInput (Just raw)\n'
+                                             '    | T.filter isDigit stripped =\n'
+                                             '        Left\n'
+                                             '            err400\n'
+                                             '                { errBody = "budgetLineId must be omitted or null when no budget line should be linked"\n'
+                                             '                }\n'
+                                             '    | otherwise = Right (Just stripped)\n'
+                                             '  where\n'
+                                             '    stripped = T.strip raw'),
+         'unknown text function': ('validateOptionalBudgetLineIdInput Nothing = Right Nothing\n'
+                                   'validateOptionalBudgetLineIdInput (Just raw)\n'
+                                   '    | T.null stripped =\n'
+                                   '        Left\n'
+                                   '            err400\n'
+                                   '                { errBody = "budgetLineId must be omitted or null when no budget line should be linked"\n'
+                                   '                }\n'
+                                   '    | otherwise = Right (Just stripped)\n'
+                                   '  where\n'
+                                   '    stripped = T.strip raw',
+                                   'validateOptionalBudgetLineIdInput Nothing = Right Nothing\n'
+                                   'validateOptionalBudgetLineIdInput (Just raw)\n'
+                                   '    | T.toTitle stripped =\n'
+                                   '        Left\n'
+                                   '            err400\n'
+                                   '                { errBody = "budgetLineId must be omitted or null when no budget line should be linked"\n'
+                                   '                }\n'
+                                   '    | otherwise = Right (Just stripped)\n'
+                                   '  where\n'
+                                   '    stripped = T.strip raw')}),
+    'serversocialeventshandlersvalidatersvppagelimit': (
+        {'number 51 in place of number 50': ('validateRsvpPageLimit Nothing = Right 20\n'
+                                             'validateRsvpPageLimit (Just limit)\n'
+                                             '    | limit >= 1 && limit <= 50 = Right limit\n'
+                                             '    | otherwise = Left err400{errBody = "limit must be between 1 and 50"}',
+                                             'validateRsvpPageLimit Nothing = Right 20\n'
+                                             'validateRsvpPageLimit (Just limit)\n'
+                                             '    | limit >= 1 && limit <= 51 = Right limit\n'
+                                             '    | otherwise = Left err400{errBody = "limit must be between 1 and 50"}',
+                                             'outcome-2')},
+        {'error from an unknown function': ('validateRsvpPageLimit Nothing = Right 20\n'
+                                            'validateRsvpPageLimit (Just limit)\n'
+                                            '    | limit >= 1 && limit <= 50 = Right limit\n'
+                                            '    | otherwise = Left err400{errBody = "limit must be between 1 and 50"}',
+                                            'validateRsvpPageLimit Nothing = Right 20\n'
+                                            'validateRsvpPageLimit (Just limit)\n'
+                                            '    | limit >= 1 && limit <= 50 = Right limit\n'
+                                            '    | otherwise = Left $ unknownError err400{errBody = "limit must be between 1 and 50"}'),
+         'error with another field': ('validateRsvpPageLimit Nothing = Right 20\n'
+                                      'validateRsvpPageLimit (Just limit)\n'
+                                      '    | limit >= 1 && limit <= 50 = Right limit\n'
+                                      '    | otherwise = Left err400{errBody = "limit must be between 1 and 50"}',
+                                      'validateRsvpPageLimit Nothing = Right 20\n'
+                                      'validateRsvpPageLimit (Just limit)\n'
+                                      '    | limit >= 1 && limit <= 50 = Right limit\n'
+                                      '    | otherwise = Left err400 { errHeaders = [] }{errBody = "limit must be between 1 and 50"}')}),
+    'serversocialeventshandlersvalidatesocialeventslistoffset': (
+        {'number 1 in place of number 0': ('validateSocialEventsListOffset Nothing = Right 0\n'
+                                           'validateSocialEventsListOffset (Just rawOffset)\n'
+                                           '    | rawOffset < 0 =\n'
+                                           '        Left err400{errBody = "offset must be greater than or equal to 0"}\n'
+                                           '    | rawOffset > maxSocialEventsListOffset =\n'
+                                           '        Left err400{errBody = "offset must be 10000 or fewer"}\n'
+                                           '    | otherwise =\n'
+                                           '        Right rawOffset',
+                                           'validateSocialEventsListOffset Nothing = Right 0\n'
+                                           'validateSocialEventsListOffset (Just rawOffset)\n'
+                                           '    | rawOffset < 1 =\n'
+                                           '        Left err400{errBody = "offset must be greater than or equal to 0"}\n'
+                                           '    | rawOffset > maxSocialEventsListOffset =\n'
+                                           '        Left err400{errBody = "offset must be 10000 or fewer"}\n'
+                                           '    | otherwise =\n'
+                                           '        Right rawOffset',
+                                           'outcome-3')},
+        {'error from an unknown function': ('validateSocialEventsListOffset Nothing = Right 0\n'
+                                            'validateSocialEventsListOffset (Just rawOffset)\n'
+                                            '    | rawOffset < 0 =\n'
+                                            '        Left err400{errBody = "offset must be greater than or equal to 0"}\n'
+                                            '    | rawOffset > maxSocialEventsListOffset =\n'
+                                            '        Left err400{errBody = "offset must be 10000 or fewer"}\n'
+                                            '    | otherwise =\n'
+                                            '        Right rawOffset',
+                                            'validateSocialEventsListOffset Nothing = Right 0\n'
+                                            'validateSocialEventsListOffset (Just rawOffset)\n'
+                                            '    | rawOffset < 0 =\n'
+                                            '        Left $ unknownError err400{errBody = "offset must be greater than or equal to 0"}\n'
+                                            '    | rawOffset > maxSocialEventsListOffset =\n'
+                                            '        Left err400{errBody = "offset must be 10000 or fewer"}\n'
+                                            '    | otherwise =\n'
+                                            '        Right rawOffset'),
+         'error with another field': ('validateSocialEventsListOffset Nothing = Right 0\n'
+                                      'validateSocialEventsListOffset (Just rawOffset)\n'
+                                      '    | rawOffset < 0 =\n'
+                                      '        Left err400{errBody = "offset must be greater than or equal to 0"}\n'
+                                      '    | rawOffset > maxSocialEventsListOffset =\n'
+                                      '        Left err400{errBody = "offset must be 10000 or fewer"}\n'
+                                      '    | otherwise =\n'
+                                      '        Right rawOffset',
+                                      'validateSocialEventsListOffset Nothing = Right 0\n'
+                                      'validateSocialEventsListOffset (Just rawOffset)\n'
+                                      '    | rawOffset < 0 =\n'
+                                      '        Left err400 { errHeaders = [] }{errBody = "offset must be greater than or equal to 0"}\n'
+                                      '    | rawOffset > maxSocialEventsListOffset =\n'
+                                      '        Left err400{errBody = "offset must be 10000 or fewer"}\n'
+                                      '    | otherwise =\n'
+                                      '        Right rawOffset')}),
+    'serversocialsyncvalidateoptionalsocialsyncmetriccount': (
+        {'> in place of >=': ('validateOptionalSocialSyncMetricCount _ Nothing = Right ()\n'
+                              'validateOptionalSocialSyncMetricCount fieldName (Just metricCount)\n'
+                              '  | metricCount >= 0 = Right ()\n'
+                              '  | otherwise =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict\n'
+                              '              (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                              '        }',
+                              'validateOptionalSocialSyncMetricCount _ Nothing = Right ()\n'
+                              'validateOptionalSocialSyncMetricCount fieldName (Just metricCount)\n'
+                              '  | metricCount > 0 = Right ()\n'
+                              '  | otherwise =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict\n'
+                              '              (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                              '        }',
+                              'outcome-1')},
+        {'error from an unknown function': ('validateOptionalSocialSyncMetricCount _ Nothing = Right ()\n'
+                                            'validateOptionalSocialSyncMetricCount fieldName (Just metricCount)\n'
+                                            '  | metricCount >= 0 = Right ()\n'
+                                            '  | otherwise =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict\n'
+                                            '              (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                            '        }',
+                                            'validateOptionalSocialSyncMetricCount _ Nothing = Right ()\n'
+                                            'validateOptionalSocialSyncMetricCount fieldName (Just metricCount)\n'
+                                            '  | metricCount >= 0 = Right ()\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict\n'
+                                            '              (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                            '        }'),
+         'error with another field': ('validateOptionalSocialSyncMetricCount _ Nothing = Right ()\n'
+                                      'validateOptionalSocialSyncMetricCount fieldName (Just metricCount)\n'
+                                      '  | metricCount >= 0 = Right ()\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict\n'
+                                      '              (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                      '        }',
+                                      'validateOptionalSocialSyncMetricCount _ Nothing = Right ()\n'
+                                      'validateOptionalSocialSyncMetricCount fieldName (Just metricCount)\n'
+                                      '  | metricCount >= 0 = Right ()\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict\n'
+                                      '              (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                      '        }')}),
+    'serversocialsyncvalidatesocialsyncpostslimit': (
+        {'number 501 in place of number 500': ('validateSocialSyncPostsLimit Nothing = Right 50\n'
+                                               'validateSocialSyncPostsLimit (Just n)\n'
+                                               '  | n >= 1 && n <= 500 = Right n\n'
+                                               '  | otherwise =\n'
+                                               '      Left err400\n'
+                                               '        { errBody = BL.fromStrict (TE.encodeUtf8 "limit must be between 1 and 500")\n'
+                                               '        }',
+                                               'validateSocialSyncPostsLimit Nothing = Right 50\n'
+                                               'validateSocialSyncPostsLimit (Just n)\n'
+                                               '  | n >= 1 && n <= 501 = Right n\n'
+                                               '  | otherwise =\n'
+                                               '      Left err400\n'
+                                               '        { errBody = BL.fromStrict (TE.encodeUtf8 "limit must be between 1 and 500")\n'
+                                               '        }',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateSocialSyncPostsLimit Nothing = Right 50\n'
+                                            'validateSocialSyncPostsLimit (Just n)\n'
+                                            '  | n >= 1 && n <= 500 = Right n\n'
+                                            '  | otherwise =\n'
+                                            '      Left err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 "limit must be between 1 and 500")\n'
+                                            '        }',
+                                            'validateSocialSyncPostsLimit Nothing = Right 50\n'
+                                            'validateSocialSyncPostsLimit (Just n)\n'
+                                            '  | n >= 1 && n <= 500 = Right n\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody = BL.fromStrict (TE.encodeUtf8 "limit must be between 1 and 500")\n'
+                                            '        }'),
+         'error with another field': ('validateSocialSyncPostsLimit Nothing = Right 50\n'
+                                      'validateSocialSyncPostsLimit (Just n)\n'
+                                      '  | n >= 1 && n <= 500 = Right n\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400\n'
+                                      '        { errBody = BL.fromStrict (TE.encodeUtf8 "limit must be between 1 and 500")\n'
+                                      '        }',
+                                      'validateSocialSyncPostsLimit Nothing = Right 50\n'
+                                      'validateSocialSyncPostsLimit (Just n)\n'
+                                      '  | n >= 1 && n <= 500 = Right n\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody = BL.fromStrict (TE.encodeUtf8 "limit must be between 1 and 500")\n'
+                                      '        }')}),
+    'serverticketmanualpaymentsvalidatemanualreviewnotes': (
+        {'T.stripEnd in place of T.strip': ('validateManualReviewNotes raw\n'
+                                            '  | T.length clean < 3 || T.length clean > 2000 =\n'
+                                            '      Left "Review notes must contain 3 to 2000 characters"\n'
+                                            '  | T.any isControl clean = Left "Review notes contain unsupported characters"\n'
+                                            '  | otherwise = Right clean\n'
+                                            '  where\n'
+                                            '    clean = T.strip raw',
+                                            'validateManualReviewNotes raw\n'
+                                            '  | T.length clean < 3 || T.length clean > 2000 =\n'
+                                            '      Left "Review notes must contain 3 to 2000 characters"\n'
+                                            '  | T.any isControl clean = Left "Review notes contain unsupported characters"\n'
+                                            '  | otherwise = Right clean\n'
+                                            '  where\n'
+                                            '    clean = T.stripEnd raw',
+                                            'result-text')},
+        {'text built from kept characters': ('validateManualReviewNotes raw\n'
+                                             '  | T.length clean < 3 || T.length clean > 2000 =\n'
+                                             '      Left "Review notes must contain 3 to 2000 characters"\n'
+                                             '  | T.any isControl clean = Left "Review notes contain unsupported characters"\n'
+                                             '  | otherwise = Right clean\n'
+                                             '  where\n'
+                                             '    clean = T.strip raw',
+                                             'validateManualReviewNotes raw\n'
+                                             '  | T.filter isDigit clean < 3 || T.length clean > 2000 =\n'
+                                             '      Left "Review notes must contain 3 to 2000 characters"\n'
+                                             '  | T.any isControl clean = Left "Review notes contain unsupported characters"\n'
+                                             '  | otherwise = Right clean\n'
+                                             '  where\n'
+                                             '    clean = T.strip raw'),
+         'unknown text function': ('validateManualReviewNotes raw\n'
+                                   '  | T.length clean < 3 || T.length clean > 2000 =\n'
+                                   '      Left "Review notes must contain 3 to 2000 characters"\n'
+                                   '  | T.any isControl clean = Left "Review notes contain unsupported characters"\n'
+                                   '  | otherwise = Right clean\n'
+                                   '  where\n'
+                                   '    clean = T.strip raw',
+                                   'validateManualReviewNotes raw\n'
+                                   '  | T.toTitle clean < 3 || T.length clean > 2000 =\n'
+                                   '      Left "Review notes must contain 3 to 2000 characters"\n'
+                                   '  | T.any isControl clean = Left "Review notes contain unsupported characters"\n'
+                                   '  | otherwise = Right clean\n'
+                                   '  where\n'
+                                   '    clean = T.strip raw')}),
+    'serverticketmanualpaymentsvalidatetransferreference': (
+        {'T.stripEnd in place of T.strip': ('validateTransferReference raw\n'
+                                            '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                            '      Left "Bank transfer reference must contain 3 to 120 characters"\n'
+                                            '  | T.any isControl clean =\n'
+                                            '      Left "Bank transfer reference contains unsupported characters"\n'
+                                            '  | otherwise = Right clean\n'
+                                            '  where\n'
+                                            '    clean = T.strip raw',
+                                            'validateTransferReference raw\n'
+                                            '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                            '      Left "Bank transfer reference must contain 3 to 120 characters"\n'
+                                            '  | T.any isControl clean =\n'
+                                            '      Left "Bank transfer reference contains unsupported characters"\n'
+                                            '  | otherwise = Right clean\n'
+                                            '  where\n'
+                                            '    clean = T.stripEnd raw',
+                                            'result-text')},
+        {'text built from kept characters': ('validateTransferReference raw\n'
+                                             '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                             '      Left "Bank transfer reference must contain 3 to 120 characters"\n'
+                                             '  | T.any isControl clean =\n'
+                                             '      Left "Bank transfer reference contains unsupported characters"\n'
+                                             '  | otherwise = Right clean\n'
+                                             '  where\n'
+                                             '    clean = T.strip raw',
+                                             'validateTransferReference raw\n'
+                                             '  | T.filter isDigit clean < 3 || T.length clean > 120 =\n'
+                                             '      Left "Bank transfer reference must contain 3 to 120 characters"\n'
+                                             '  | T.any isControl clean =\n'
+                                             '      Left "Bank transfer reference contains unsupported characters"\n'
+                                             '  | otherwise = Right clean\n'
+                                             '  where\n'
+                                             '    clean = T.strip raw'),
+         'unknown text function': ('validateTransferReference raw\n'
+                                   '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                   '      Left "Bank transfer reference must contain 3 to 120 characters"\n'
+                                   '  | T.any isControl clean =\n'
+                                   '      Left "Bank transfer reference contains unsupported characters"\n'
+                                   '  | otherwise = Right clean\n'
+                                   '  where\n'
+                                   '    clean = T.strip raw',
+                                   'validateTransferReference raw\n'
+                                   '  | T.toTitle clean < 3 || T.length clean > 120 =\n'
+                                   '      Left "Bank transfer reference must contain 3 to 120 characters"\n'
+                                   '  | T.any isControl clean =\n'
+                                   '      Left "Bank transfer reference contains unsupported characters"\n'
+                                   '  | otherwise = Right clean\n'
+                                   '  where\n'
+                                   '    clean = T.strip raw')}),
+    'servervalidatecampaignbudgetcents': (
+        {'<= in place of <': ('validateCampaignBudgetCents Nothing = Right Nothing\n'
+                              'validateCampaignBudgetCents (Just amount)\n'
+                              '  | amount < 0 = Left err400 { errBody = "budgetCents must be non-negative" }\n'
+                              '  | otherwise = Right (Just amount)',
+                              'validateCampaignBudgetCents Nothing = Right Nothing\n'
+                              'validateCampaignBudgetCents (Just amount)\n'
+                              '  | amount <= 0 = Left err400 { errBody = "budgetCents must be non-negative" }\n'
+                              '  | otherwise = Right (Just amount)',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateCampaignBudgetCents Nothing = Right Nothing\n'
+                                            'validateCampaignBudgetCents (Just amount)\n'
+                                            '  | amount < 0 = Left err400 { errBody = "budgetCents must be non-negative" }\n'
+                                            '  | otherwise = Right (Just amount)',
+                                            'validateCampaignBudgetCents Nothing = Right Nothing\n'
+                                            'validateCampaignBudgetCents (Just amount)\n'
+                                            '  | amount < 0 = Left $ unknownError err400 { errBody = "budgetCents must be non-negative" }\n'
+                                            '  | otherwise = Right (Just amount)'),
+         'error with another field': ('validateCampaignBudgetCents Nothing = Right Nothing\n'
+                                      'validateCampaignBudgetCents (Just amount)\n'
+                                      '  | amount < 0 = Left err400 { errBody = "budgetCents must be non-negative" }\n'
+                                      '  | otherwise = Right (Just amount)',
+                                      'validateCampaignBudgetCents Nothing = Right Nothing\n'
+                                      'validateCampaignBudgetCents (Just amount)\n'
+                                      '  | amount < 0 = Left err400 { errHeaders = [] } { errBody = "budgetCents must be non-negative" }\n'
+                                      '  | otherwise = Right (Just amount)')}),
+    'servervalidatecoursenonnegativefield': (
+        {'<= in place of <': ('validateCourseNonNegativeField fieldName value\n'
+                              '  | value < 0 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                              '        }\n'
+                              '  | otherwise = Right value',
+                              'validateCourseNonNegativeField fieldName value\n'
+                              '  | value <= 0 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                              '        }\n'
+                              '  | otherwise = Right value',
+                              'outcome-2')},
+        {'error from an unknown function': ('validateCourseNonNegativeField fieldName value\n'
+                                            '  | value < 0 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value',
+                                            'validateCourseNonNegativeField fieldName value\n'
+                                            '  | value < 0 =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value'),
+         'error with another field': ('validateCourseNonNegativeField fieldName value\n'
+                                      '  | value < 0 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value',
+                                      'validateCourseNonNegativeField fieldName value\n'
+                                      '  | value < 0 =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than or equal to 0"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value')}),
+    'servervalidatecoursepositivefield': (
+        {'err422 in place of err400': ('validateCoursePositiveField fieldName value\n'
+                                       '  | value <= 0 =\n'
+                                       '      Left err400\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                       '        }\n'
+                                       '  | otherwise = Right value',
+                                       'validateCoursePositiveField fieldName value\n'
+                                       '  | value <= 0 =\n'
+                                       '      Left err422\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                       '        }\n'
+                                       '  | otherwise = Right value',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validateCoursePositiveField fieldName value\n'
+                                            '  | value <= 0 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value',
+                                            'validateCoursePositiveField fieldName value\n'
+                                            '  | value <= 0 =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value'),
+         'error with another field': ('validateCoursePositiveField fieldName value\n'
+                                      '  | value <= 0 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value',
+                                      'validateCoursePositiveField fieldName value\n'
+                                      '  | value <= 0 =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be greater than 0"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value')}),
+    'servervalidatecourseregistrationstoredname': (
+        {'err422 in place of err400': ('validateCourseRegistrationStoredName _ Nothing = Right Nothing\n'
+                                       'validateCourseRegistrationStoredName fieldName (Just rawName) =\n'
+                                       '  case cleanOptional (Just rawName) of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just nameVal\n'
+                                       '      | T.length nameVal > 240 ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                       '            }\n'
+                                       '      | T.any isUnsafeCourseRegistrationStoredNameChar nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                BL.fromStrict (TE.encodeUtf8 (courseRegistrationStoredNameUnsafeMessage fieldName))\n'
+                                       '            }\n'
+                                       '      | T.any isPathSeparator nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                       '            }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just nameVal)\n'
+                                       '  where\n'
+                                       "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                       'validateCourseRegistrationStoredName _ Nothing = Right Nothing\n'
+                                       'validateCourseRegistrationStoredName fieldName (Just rawName) =\n'
+                                       '  case cleanOptional (Just rawName) of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just nameVal\n'
+                                       '      | T.length nameVal > 240 ->\n'
+                                       '          Left err422\n'
+                                       '            { errBody =\n'
+                                       '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                       '            }\n'
+                                       '      | T.any isUnsafeCourseRegistrationStoredNameChar nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                BL.fromStrict (TE.encodeUtf8 (courseRegistrationStoredNameUnsafeMessage fieldName))\n'
+                                       '            }\n'
+                                       '      | T.any isPathSeparator nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                       '            }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just nameVal)\n'
+                                       '  where\n'
+                                       "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                       'refusals')},
+        {'text built from kept characters': ('validateCourseRegistrationStoredName _ Nothing = Right Nothing\n'
+                                             'validateCourseRegistrationStoredName fieldName (Just rawName) =\n'
+                                             '  case cleanOptional (Just rawName) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just nameVal\n'
+                                             '      | T.length nameVal > 240 ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                             '            }\n'
+                                             '      | T.any isUnsafeCourseRegistrationStoredNameChar nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                BL.fromStrict (TE.encodeUtf8 (courseRegistrationStoredNameUnsafeMessage fieldName))\n'
+                                             '            }\n'
+                                             '      | T.any isPathSeparator nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just nameVal)\n'
+                                             '  where\n'
+                                             "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                             'validateCourseRegistrationStoredName _ Nothing = Right Nothing\n'
+                                             'validateCourseRegistrationStoredName fieldName (Just rawName) =\n'
+                                             '  case cleanOptional (Just rawName) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just nameVal\n'
+                                             '      | T.filter isDigit nameVal > 240 ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                             '            }\n'
+                                             '      | T.any isUnsafeCourseRegistrationStoredNameChar nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                BL.fromStrict (TE.encodeUtf8 (courseRegistrationStoredNameUnsafeMessage fieldName))\n'
+                                             '            }\n'
+                                             '      | T.any isPathSeparator nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just nameVal)\n'
+                                             '  where\n'
+                                             "    isPathSeparator ch = ch == '/' || ch == '\\\\'"),
+         'unknown text function': ('validateCourseRegistrationStoredName _ Nothing = Right Nothing\n'
+                                   'validateCourseRegistrationStoredName fieldName (Just rawName) =\n'
+                                   '  case cleanOptional (Just rawName) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just nameVal\n'
+                                   '      | T.length nameVal > 240 ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                   '            }\n'
+                                   '      | T.any isUnsafeCourseRegistrationStoredNameChar nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                BL.fromStrict (TE.encodeUtf8 (courseRegistrationStoredNameUnsafeMessage fieldName))\n'
+                                   '            }\n'
+                                   '      | T.any isPathSeparator nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just nameVal)\n'
+                                   '  where\n'
+                                   "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                   'validateCourseRegistrationStoredName _ Nothing = Right Nothing\n'
+                                   'validateCourseRegistrationStoredName fieldName (Just rawName) =\n'
+                                   '  case cleanOptional (Just rawName) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just nameVal\n'
+                                   '      | T.toTitle nameVal > 240 ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                   '            }\n'
+                                   '      | T.any isUnsafeCourseRegistrationStoredNameChar nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                BL.fromStrict (TE.encodeUtf8 (courseRegistrationStoredNameUnsafeMessage fieldName))\n'
+                                   '            }\n'
+                                   '      | T.any isPathSeparator nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just nameVal)\n'
+                                   '  where\n'
+                                   "    isPathSeparator ch = ch == '/' || ch == '\\\\'")}),
+    'servervalidatecoursesessiondurationhours': (
+        {'< in place of <=': ('validateCourseSessionDurationHours value\n'
+                              '  | value <= 0 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be greater than 0")\n'
+                              '        }\n'
+                              '  | value > 24 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be 24 or fewer")\n'
+                              '        }\n'
+                              '  | otherwise = Right value',
+                              'validateCourseSessionDurationHours value\n'
+                              '  | value < 0 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be greater than 0")\n'
+                              '        }\n'
+                              '  | value > 24 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be 24 or fewer")\n'
+                              '        }\n'
+                              '  | otherwise = Right value',
+                              'outcome-1')},
+        {'error from an unknown function': ('validateCourseSessionDurationHours value\n'
+                                            '  | value <= 0 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be greater than 0")\n'
+                                            '        }\n'
+                                            '  | value > 24 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be 24 or fewer")\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value',
+                                            'validateCourseSessionDurationHours value\n'
+                                            '  | value <= 0 =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be greater than 0")\n'
+                                            '        }\n'
+                                            '  | value > 24 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be 24 or fewer")\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value'),
+         'error with another field': ('validateCourseSessionDurationHours value\n'
+                                      '  | value <= 0 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be greater than 0")\n'
+                                      '        }\n'
+                                      '  | value > 24 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be 24 or fewer")\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value',
+                                      'validateCourseSessionDurationHours value\n'
+                                      '  | value <= 0 =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be greater than 0")\n'
+                                      '        }\n'
+                                      '  | value > 24 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 "sessionDurationHours must be 24 or fewer")\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value')}),
+    'servervalidatecoursesessionstarthour': (
+        {'<= in place of <': ('validateCourseSessionStartHour value\n'
+                              '  | value < 0 || value > 23 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 "sessionStartHour must be between 0 and 23")\n'
+                              '        }\n'
+                              '  | otherwise = Right value',
+                              'validateCourseSessionStartHour value\n'
+                              '  | value <= 0 || value > 23 =\n'
+                              '      Left err400\n'
+                              '        { errBody =\n'
+                              '            BL.fromStrict (TE.encodeUtf8 "sessionStartHour must be between 0 and 23")\n'
+                              '        }\n'
+                              '  | otherwise = Right value',
+                              'outcome-2')},
+        {'error from an unknown function': ('validateCourseSessionStartHour value\n'
+                                            '  | value < 0 || value > 23 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 "sessionStartHour must be between 0 and 23")\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value',
+                                            'validateCourseSessionStartHour value\n'
+                                            '  | value < 0 || value > 23 =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 "sessionStartHour must be between 0 and 23")\n'
+                                            '        }\n'
+                                            '  | otherwise = Right value'),
+         'error with another field': ('validateCourseSessionStartHour value\n'
+                                      '  | value < 0 || value > 23 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 "sessionStartHour must be between 0 and 23")\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value',
+                                      'validateCourseSessionStartHour value\n'
+                                      '  | value < 0 || value > 23 =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 "sessionStartHour must be between 0 and 23")\n'
+                                      '        }\n'
+                                      '  | otherwise = Right value')}),
+    'servervalidatedriveuploadname': (
+        {'1 + T.length in place of T.length': ('validateDriveUploadName fieldName uploadName\n'
+                                               '  | T.length uploadName > 240 =\n'
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                               '        }\n'
+                                               '  | T.any isUnsafeDriveUploadNameChar uploadName =\n'
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict\n'
+                                               '              (TE.encodeUtf8\n'
+                                               '                ( fieldName\n'
+                                               '                    <> " must not contain control characters or Unicode formatting marks"\n'
+                                               '                    <> " or Unicode space separators"\n'
+                                               '                ))\n'
+                                               '        }\n'
+                                               '  | T.any isPathSeparator uploadName =\n'
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                               '        }\n'
+                                               "  | T.all (== '.') uploadName =\n"
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must include a non-dot name"))\n'
+                                               '        }\n'
+                                               '  | otherwise = Right uploadName\n'
+                                               '  where\n'
+                                               "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                               'validateDriveUploadName fieldName uploadName\n'
+                                               '  | 1 + T.length uploadName > 240 =\n'
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                               '        }\n'
+                                               '  | T.any isUnsafeDriveUploadNameChar uploadName =\n'
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict\n'
+                                               '              (TE.encodeUtf8\n'
+                                               '                ( fieldName\n'
+                                               '                    <> " must not contain control characters or Unicode formatting marks"\n'
+                                               '                    <> " or Unicode space separators"\n'
+                                               '                ))\n'
+                                               '        }\n'
+                                               '  | T.any isPathSeparator uploadName =\n'
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                               '        }\n'
+                                               "  | T.all (== '.') uploadName =\n"
+                                               '      Left err400\n'
+                                               '        { errBody =\n'
+                                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must include a non-dot name"))\n'
+                                               '        }\n'
+                                               '  | otherwise = Right uploadName\n'
+                                               '  where\n'
+                                               "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                               'present-when')},
+        {'text built from kept characters': ('validateDriveUploadName fieldName uploadName\n'
+                                             '  | T.length uploadName > 240 =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                             '        }\n'
+                                             '  | T.any isUnsafeDriveUploadNameChar uploadName =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              (TE.encodeUtf8\n'
+                                             '                ( fieldName\n'
+                                             '                    <> " must not contain control characters or Unicode formatting marks"\n'
+                                             '                    <> " or Unicode space separators"\n'
+                                             '                ))\n'
+                                             '        }\n'
+                                             '  | T.any isPathSeparator uploadName =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                             '        }\n'
+                                             "  | T.all (== '.') uploadName =\n"
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must include a non-dot name"))\n'
+                                             '        }\n'
+                                             '  | otherwise = Right uploadName\n'
+                                             '  where\n'
+                                             "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                             'validateDriveUploadName fieldName uploadName\n'
+                                             '  | T.filter isDigit uploadName > 240 =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                             '        }\n'
+                                             '  | T.any isUnsafeDriveUploadNameChar uploadName =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict\n'
+                                             '              (TE.encodeUtf8\n'
+                                             '                ( fieldName\n'
+                                             '                    <> " must not contain control characters or Unicode formatting marks"\n'
+                                             '                    <> " or Unicode space separators"\n'
+                                             '                ))\n'
+                                             '        }\n'
+                                             '  | T.any isPathSeparator uploadName =\n'
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                             '        }\n'
+                                             "  | T.all (== '.') uploadName =\n"
+                                             '      Left err400\n'
+                                             '        { errBody =\n'
+                                             '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must include a non-dot name"))\n'
+                                             '        }\n'
+                                             '  | otherwise = Right uploadName\n'
+                                             '  where\n'
+                                             "    isPathSeparator ch = ch == '/' || ch == '\\\\'"),
+         'unknown text function': ('validateDriveUploadName fieldName uploadName\n'
+                                   '  | T.length uploadName > 240 =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                   '        }\n'
+                                   '  | T.any isUnsafeDriveUploadNameChar uploadName =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              (TE.encodeUtf8\n'
+                                   '                ( fieldName\n'
+                                   '                    <> " must not contain control characters or Unicode formatting marks"\n'
+                                   '                    <> " or Unicode space separators"\n'
+                                   '                ))\n'
+                                   '        }\n'
+                                   '  | T.any isPathSeparator uploadName =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                   '        }\n'
+                                   "  | T.all (== '.') uploadName =\n"
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must include a non-dot name"))\n'
+                                   '        }\n'
+                                   '  | otherwise = Right uploadName\n'
+                                   '  where\n'
+                                   "    isPathSeparator ch = ch == '/' || ch == '\\\\'",
+                                   'validateDriveUploadName fieldName uploadName\n'
+                                   '  | T.toTitle uploadName > 240 =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be 240 characters or fewer"))\n'
+                                   '        }\n'
+                                   '  | T.any isUnsafeDriveUploadNameChar uploadName =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict\n'
+                                   '              (TE.encodeUtf8\n'
+                                   '                ( fieldName\n'
+                                   '                    <> " must not contain control characters or Unicode formatting marks"\n'
+                                   '                    <> " or Unicode space separators"\n'
+                                   '                ))\n'
+                                   '        }\n'
+                                   '  | T.any isPathSeparator uploadName =\n'
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must not contain path separators"))\n'
+                                   '        }\n'
+                                   "  | T.all (== '.') uploadName =\n"
+                                   '      Left err400\n'
+                                   '        { errBody =\n'
+                                   '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must include a non-dot name"))\n'
+                                   '        }\n'
+                                   '  | otherwise = Right uploadName\n'
+                                   '  where\n'
+                                   "    isPathSeparator ch = ch == '/' || ch == '\\\\'")}),
+    'servervalidatelabeltracknote': (
+        {'err422 in place of err400': ('validateLabelTrackNote rawNote =\n'
+                                       '  case normalizeOptionalInput (Just rawNote) of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just note\n'
+                                       '      | T.length note > labelTrackNoteMaxLength ->\n'
+                                       '          Left err400 { errBody = "note must be 1000 characters or fewer" }\n'
+                                       '      | T.any isUnsafeLabelTrackNoteChar note ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "note must not contain unsafe control or Unicode separator/format characters"\n'
+                                       '            }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just note)\n'
+                                       '  where\n'
+                                       '    isUnsafeLabelTrackNoteChar ch =\n'
+                                       "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                       '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                       'validateLabelTrackNote rawNote =\n'
+                                       '  case normalizeOptionalInput (Just rawNote) of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just note\n'
+                                       '      | T.length note > labelTrackNoteMaxLength ->\n'
+                                       '          Left err400 { errBody = "note must be 1000 characters or fewer" }\n'
+                                       '      | T.any isUnsafeLabelTrackNoteChar note ->\n'
+                                       '          Left err422\n'
+                                       '            { errBody =\n'
+                                       '                "note must not contain unsafe control or Unicode separator/format characters"\n'
+                                       '            }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just note)\n'
+                                       '  where\n'
+                                       '    isUnsafeLabelTrackNoteChar ch =\n'
+                                       "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                       '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                       'refusals')},
+        {'text built from kept characters': ('validateLabelTrackNote rawNote =\n'
+                                             '  case normalizeOptionalInput (Just rawNote) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just note\n'
+                                             '      | T.length note > labelTrackNoteMaxLength ->\n'
+                                             '          Left err400 { errBody = "note must be 1000 characters or fewer" }\n'
+                                             '      | T.any isUnsafeLabelTrackNoteChar note ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "note must not contain unsafe control or Unicode separator/format characters"\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just note)\n'
+                                             '  where\n'
+                                             '    isUnsafeLabelTrackNoteChar ch =\n'
+                                             "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                             '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                             'validateLabelTrackNote rawNote =\n'
+                                             '  case normalizeOptionalInput (Just rawNote) of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just note\n'
+                                             '      | T.filter isDigit note > labelTrackNoteMaxLength ->\n'
+                                             '          Left err400 { errBody = "note must be 1000 characters or fewer" }\n'
+                                             '      | T.any isUnsafeLabelTrackNoteChar note ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "note must not contain unsafe control or Unicode separator/format characters"\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just note)\n'
+                                             '  where\n'
+                                             '    isUnsafeLabelTrackNoteChar ch =\n'
+                                             "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                             '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]'),
+         'unknown text function': ('validateLabelTrackNote rawNote =\n'
+                                   '  case normalizeOptionalInput (Just rawNote) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just note\n'
+                                   '      | T.length note > labelTrackNoteMaxLength ->\n'
+                                   '          Left err400 { errBody = "note must be 1000 characters or fewer" }\n'
+                                   '      | T.any isUnsafeLabelTrackNoteChar note ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "note must not contain unsafe control or Unicode separator/format characters"\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just note)\n'
+                                   '  where\n'
+                                   '    isUnsafeLabelTrackNoteChar ch =\n'
+                                   "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                   '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                   'validateLabelTrackNote rawNote =\n'
+                                   '  case normalizeOptionalInput (Just rawNote) of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just note\n'
+                                   '      | T.toTitle note > labelTrackNoteMaxLength ->\n'
+                                   '          Left err400 { errBody = "note must be 1000 characters or fewer" }\n'
+                                   '      | T.any isUnsafeLabelTrackNoteChar note ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "note must not contain unsafe control or Unicode separator/format characters"\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just note)\n'
+                                   '  where\n'
+                                   '    isUnsafeLabelTrackNoteChar ch =\n'
+                                   "      (isControl ch && ch /= '\\n' && ch /= '\\r' && ch /= '\\t')\n"
+                                   '        || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]')}),
+    'servervalidatemarketplacebuyername': (
+        {'err422 in place of err400': ('validateMarketplaceBuyerName rawName =\n'
+                                       '  case cleanOptional (Just rawName) of\n'
+                                       '    Nothing -> Left err400 { errBody = "buyerName requerido" }\n'
+                                       '    Just nameVal\n'
+                                       '      | T.length nameVal > 160 ->\n'
+                                       '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "buyerName must not contain control characters or "\n'
+                                       '                  <> "Unicode formatting/separator characters"\n'
+                                       '            }\n'
+                                       '      | not (T.any isAlphaNum nameVal) ->\n'
+                                       '          Left err400 { errBody = "buyerName must include letters or numbers" }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right nameVal',
+                                       'validateMarketplaceBuyerName rawName =\n'
+                                       '  case cleanOptional (Just rawName) of\n'
+                                       '    Nothing -> Left err400 { errBody = "buyerName requerido" }\n'
+                                       '    Just nameVal\n'
+                                       '      | T.length nameVal > 160 ->\n'
+                                       '          Left err422 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "buyerName must not contain control characters or "\n'
+                                       '                  <> "Unicode formatting/separator characters"\n'
+                                       '            }\n'
+                                       '      | not (T.any isAlphaNum nameVal) ->\n'
+                                       '          Left err400 { errBody = "buyerName must include letters or numbers" }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right nameVal',
+                                       'refusals')},
+        {'text built from kept characters': ('validateMarketplaceBuyerName rawName =\n'
+                                             '  case cleanOptional (Just rawName) of\n'
+                                             '    Nothing -> Left err400 { errBody = "buyerName requerido" }\n'
+                                             '    Just nameVal\n'
+                                             '      | T.length nameVal > 160 ->\n'
+                                             '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "buyerName must not contain control characters or "\n'
+                                             '                  <> "Unicode formatting/separator characters"\n'
+                                             '            }\n'
+                                             '      | not (T.any isAlphaNum nameVal) ->\n'
+                                             '          Left err400 { errBody = "buyerName must include letters or numbers" }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right nameVal',
+                                             'validateMarketplaceBuyerName rawName =\n'
+                                             '  case cleanOptional (Just rawName) of\n'
+                                             '    Nothing -> Left err400 { errBody = "buyerName requerido" }\n'
+                                             '    Just nameVal\n'
+                                             '      | T.filter isDigit nameVal > 160 ->\n'
+                                             '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "buyerName must not contain control characters or "\n'
+                                             '                  <> "Unicode formatting/separator characters"\n'
+                                             '            }\n'
+                                             '      | not (T.any isAlphaNum nameVal) ->\n'
+                                             '          Left err400 { errBody = "buyerName must include letters or numbers" }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right nameVal'),
+         'unknown text function': ('validateMarketplaceBuyerName rawName =\n'
+                                   '  case cleanOptional (Just rawName) of\n'
+                                   '    Nothing -> Left err400 { errBody = "buyerName requerido" }\n'
+                                   '    Just nameVal\n'
+                                   '      | T.length nameVal > 160 ->\n'
+                                   '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "buyerName must not contain control characters or "\n'
+                                   '                  <> "Unicode formatting/separator characters"\n'
+                                   '            }\n'
+                                   '      | not (T.any isAlphaNum nameVal) ->\n'
+                                   '          Left err400 { errBody = "buyerName must include letters or numbers" }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right nameVal',
+                                   'validateMarketplaceBuyerName rawName =\n'
+                                   '  case cleanOptional (Just rawName) of\n'
+                                   '    Nothing -> Left err400 { errBody = "buyerName requerido" }\n'
+                                   '    Just nameVal\n'
+                                   '      | T.toTitle nameVal > 160 ->\n'
+                                   '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "buyerName must not contain control characters or "\n'
+                                   '                  <> "Unicode formatting/separator characters"\n'
+                                   '            }\n'
+                                   '      | not (T.any isAlphaNum nameVal) ->\n'
+                                   '          Left err400 { errBody = "buyerName must include letters or numbers" }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right nameVal')}),
+    'servervalidatemarketplaceonlinepaymenttotal': (
+        {'err422 in place of err400': ('validateMarketplaceOnlinePaymentTotal totalCents\n'
+                                       '  | totalCents > 0 = Right totalCents\n'
+                                       '  | otherwise =\n'
+                                       '      Left err400 { errBody = "El carrito debe tener un total mayor a 0 para pagar en linea." }',
+                                       'validateMarketplaceOnlinePaymentTotal totalCents\n'
+                                       '  | totalCents > 0 = Right totalCents\n'
+                                       '  | otherwise =\n'
+                                       '      Left err422 { errBody = "El carrito debe tener un total mayor a 0 para pagar en linea." }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validateMarketplaceOnlinePaymentTotal totalCents\n'
+                                            '  | totalCents > 0 = Right totalCents\n'
+                                            '  | otherwise =\n'
+                                            '      Left err400 { errBody = "El carrito debe tener un total mayor a 0 para pagar en linea." }',
+                                            'validateMarketplaceOnlinePaymentTotal totalCents\n'
+                                            '  | totalCents > 0 = Right totalCents\n'
+                                            '  | otherwise =\n'
+                                            '      Left $ unknownError err400 { errBody = "El carrito debe tener un total mayor a 0 para pagar en linea." }'),
+         'error with another field': ('validateMarketplaceOnlinePaymentTotal totalCents\n'
+                                      '  | totalCents > 0 = Right totalCents\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errBody = "El carrito debe tener un total mayor a 0 para pagar en linea." }',
+                                      'validateMarketplaceOnlinePaymentTotal totalCents\n'
+                                      '  | totalCents > 0 = Right totalCents\n'
+                                      '  | otherwise =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "El carrito debe tener un total mayor a 0 para pagar en linea." }')}),
+    'servervalidatemarketplaceorderlistlimit': (
+        {'number 201 in place of number 200': ('validateMarketplaceOrderListLimit Nothing = Right 50\n'
+                                               'validateMarketplaceOrderListLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                               '  | otherwise =\n'
+                                               '      Right rawLimit',
+                                               'validateMarketplaceOrderListLimit Nothing = Right 50\n'
+                                               'validateMarketplaceOrderListLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 201 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                               '  | otherwise =\n'
+                                               '      Right rawLimit',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateMarketplaceOrderListLimit Nothing = Right 50\n'
+                                            'validateMarketplaceOrderListLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawLimit',
+                                            'validateMarketplaceOrderListLimit Nothing = Right 50\n'
+                                            'validateMarketplaceOrderListLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 200" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawLimit'),
+         'error with another field': ('validateMarketplaceOrderListLimit Nothing = Right 50\n'
+                                      'validateMarketplaceOrderListLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawLimit',
+                                      'validateMarketplaceOrderListLimit Nothing = Right 50\n'
+                                      'validateMarketplaceOrderListLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 200" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawLimit')}),
+    'servervalidatemarketplaceorderlistoffset': (
+        {'number 1 in place of number 0': ('validateMarketplaceOrderListOffset Nothing = Right 0\n'
+                                           'validateMarketplaceOrderListOffset (Just rawOffset)\n'
+                                           '  | rawOffset < 0 =\n'
+                                           '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                           '  | rawOffset > maxMarketplaceOrderListOffset =\n'
+                                           '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right rawOffset',
+                                           'validateMarketplaceOrderListOffset Nothing = Right 0\n'
+                                           'validateMarketplaceOrderListOffset (Just rawOffset)\n'
+                                           '  | rawOffset < 1 =\n'
+                                           '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                           '  | rawOffset > maxMarketplaceOrderListOffset =\n'
+                                           '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right rawOffset',
+                                           'outcome-3')},
+        {'error from an unknown function': ('validateMarketplaceOrderListOffset Nothing = Right 0\n'
+                                            'validateMarketplaceOrderListOffset (Just rawOffset)\n'
+                                            '  | rawOffset < 0 =\n'
+                                            '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                            '  | rawOffset > maxMarketplaceOrderListOffset =\n'
+                                            '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawOffset',
+                                            'validateMarketplaceOrderListOffset Nothing = Right 0\n'
+                                            'validateMarketplaceOrderListOffset (Just rawOffset)\n'
+                                            '  | rawOffset < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                            '  | rawOffset > maxMarketplaceOrderListOffset =\n'
+                                            '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawOffset'),
+         'error with another field': ('validateMarketplaceOrderListOffset Nothing = Right 0\n'
+                                      'validateMarketplaceOrderListOffset (Just rawOffset)\n'
+                                      '  | rawOffset < 0 =\n'
+                                      '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                      '  | rawOffset > maxMarketplaceOrderListOffset =\n'
+                                      '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawOffset',
+                                      'validateMarketplaceOrderListOffset Nothing = Right 0\n'
+                                      'validateMarketplaceOrderListOffset (Just rawOffset)\n'
+                                      '  | rawOffset < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "offset must be greater than or equal to 0" }\n'
+                                      '  | rawOffset > maxMarketplaceOrderListOffset =\n'
+                                      '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawOffset')}),
+    'servervalidateoptionalcmstitle': (
+        {'err422 in place of err400': ('validateOptionalCmsTitle rawTitle =\n'
+                                       '  case cleanOptional rawTitle of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just title\n'
+                                       '      | T.length title > 160 ->\n'
+                                       '          Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeCmsTitleChar title ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "title must not contain control characters or hidden formatting characters"\n'
+                                       '            }\n'
+                                       '      | otherwise -> Right (Just title)\n'
+                                       '  where\n'
+                                       '    isUnsafeCmsTitleChar ch =\n'
+                                       '      isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                       'validateOptionalCmsTitle rawTitle =\n'
+                                       '  case cleanOptional rawTitle of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just title\n'
+                                       '      | T.length title > 160 ->\n'
+                                       '          Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeCmsTitleChar title ->\n'
+                                       '          Left err422\n'
+                                       '            { errBody =\n'
+                                       '                "title must not contain control characters or hidden formatting characters"\n'
+                                       '            }\n'
+                                       '      | otherwise -> Right (Just title)\n'
+                                       '  where\n'
+                                       '    isUnsafeCmsTitleChar ch =\n'
+                                       '      isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                       'refusals')},
+        {'text built from kept characters': ('validateOptionalCmsTitle rawTitle =\n'
+                                             '  case cleanOptional rawTitle of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just title\n'
+                                             '      | T.length title > 160 ->\n'
+                                             '          Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeCmsTitleChar title ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "title must not contain control characters or hidden formatting characters"\n'
+                                             '            }\n'
+                                             '      | otherwise -> Right (Just title)\n'
+                                             '  where\n'
+                                             '    isUnsafeCmsTitleChar ch =\n'
+                                             '      isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                             'validateOptionalCmsTitle rawTitle =\n'
+                                             '  case cleanOptional rawTitle of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just title\n'
+                                             '      | T.filter isDigit title > 160 ->\n'
+                                             '          Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeCmsTitleChar title ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "title must not contain control characters or hidden formatting characters"\n'
+                                             '            }\n'
+                                             '      | otherwise -> Right (Just title)\n'
+                                             '  where\n'
+                                             '    isUnsafeCmsTitleChar ch =\n'
+                                             '      isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]'),
+         'unknown text function': ('validateOptionalCmsTitle rawTitle =\n'
+                                   '  case cleanOptional rawTitle of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just title\n'
+                                   '      | T.length title > 160 ->\n'
+                                   '          Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeCmsTitleChar title ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "title must not contain control characters or hidden formatting characters"\n'
+                                   '            }\n'
+                                   '      | otherwise -> Right (Just title)\n'
+                                   '  where\n'
+                                   '    isUnsafeCmsTitleChar ch =\n'
+                                   '      isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]',
+                                   'validateOptionalCmsTitle rawTitle =\n'
+                                   '  case cleanOptional rawTitle of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just title\n'
+                                   '      | T.toTitle title > 160 ->\n'
+                                   '          Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeCmsTitleChar title ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "title must not contain control characters or hidden formatting characters"\n'
+                                   '            }\n'
+                                   '      | otherwise -> Right (Just title)\n'
+                                   '  where\n'
+                                   '    isUnsafeCmsTitleChar ch =\n'
+                                   '      isControl ch || generalCategory ch `elem` [Format, LineSeparator, ParagraphSeparator]')}),
+    'servervalidateoptionalfanprofiledisplayname': (
+        {'err422 in place of err400': ('validateOptionalFanProfileDisplayName rawDisplayName =\n'
+                                       '  case cleanOptional rawDisplayName of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just displayNameVal\n'
+                                       '      | T.length displayNameVal > maxFanProfileDisplayNameChars ->\n'
+                                       '          Left err400 { errBody = "displayName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeFanProfileDisplayNameChar displayNameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "displayName must not contain control characters or hidden formatting characters"\n'
+                                       '            }\n'
+                                       '      | otherwise -> Right (Just displayNameVal)',
+                                       'validateOptionalFanProfileDisplayName rawDisplayName =\n'
+                                       '  case cleanOptional rawDisplayName of\n'
+                                       '    Nothing -> Right Nothing\n'
+                                       '    Just displayNameVal\n'
+                                       '      | T.length displayNameVal > maxFanProfileDisplayNameChars ->\n'
+                                       '          Left err400 { errBody = "displayName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeFanProfileDisplayNameChar displayNameVal ->\n'
+                                       '          Left err422\n'
+                                       '            { errBody =\n'
+                                       '                "displayName must not contain control characters or hidden formatting characters"\n'
+                                       '            }\n'
+                                       '      | otherwise -> Right (Just displayNameVal)',
+                                       'refusals')},
+        {'text built from kept characters': ('validateOptionalFanProfileDisplayName rawDisplayName =\n'
+                                             '  case cleanOptional rawDisplayName of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just displayNameVal\n'
+                                             '      | T.length displayNameVal > maxFanProfileDisplayNameChars ->\n'
+                                             '          Left err400 { errBody = "displayName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeFanProfileDisplayNameChar displayNameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "displayName must not contain control characters or hidden formatting characters"\n'
+                                             '            }\n'
+                                             '      | otherwise -> Right (Just displayNameVal)',
+                                             'validateOptionalFanProfileDisplayName rawDisplayName =\n'
+                                             '  case cleanOptional rawDisplayName of\n'
+                                             '    Nothing -> Right Nothing\n'
+                                             '    Just displayNameVal\n'
+                                             '      | T.filter isDigit displayNameVal > maxFanProfileDisplayNameChars ->\n'
+                                             '          Left err400 { errBody = "displayName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeFanProfileDisplayNameChar displayNameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "displayName must not contain control characters or hidden formatting characters"\n'
+                                             '            }\n'
+                                             '      | otherwise -> Right (Just displayNameVal)'),
+         'unknown text function': ('validateOptionalFanProfileDisplayName rawDisplayName =\n'
+                                   '  case cleanOptional rawDisplayName of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just displayNameVal\n'
+                                   '      | T.length displayNameVal > maxFanProfileDisplayNameChars ->\n'
+                                   '          Left err400 { errBody = "displayName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeFanProfileDisplayNameChar displayNameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "displayName must not contain control characters or hidden formatting characters"\n'
+                                   '            }\n'
+                                   '      | otherwise -> Right (Just displayNameVal)',
+                                   'validateOptionalFanProfileDisplayName rawDisplayName =\n'
+                                   '  case cleanOptional rawDisplayName of\n'
+                                   '    Nothing -> Right Nothing\n'
+                                   '    Just displayNameVal\n'
+                                   '      | T.toTitle displayNameVal > maxFanProfileDisplayNameChars ->\n'
+                                   '          Left err400 { errBody = "displayName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeFanProfileDisplayNameChar displayNameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "displayName must not contain control characters or hidden formatting characters"\n'
+                                   '            }\n'
+                                   '      | otherwise -> Right (Just displayNameVal)')}),
+    'servervalidatepartydisplayname': (
+        {'T.stripEnd in place of T.strip': ('validatePartyDisplayName rawDisplayName =\n'
+                                            '  let displayNameVal = T.strip rawDisplayName\n'
+                                            '  in if T.null displayNameVal\n'
+                                            '       then Left err400 { errBody = "displayName must not be blank" }\n'
+                                            '       else if T.any isUnsafePartyDisplayNameChar displayNameVal\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               "displayName must not contain control characters or hidden formatting characters"\n'
+                                            '           }\n'
+                                            '         else Right displayNameVal',
+                                            'validatePartyDisplayName rawDisplayName =\n'
+                                            '  let displayNameVal = T.stripEnd rawDisplayName\n'
+                                            '  in if T.null displayNameVal\n'
+                                            '       then Left err400 { errBody = "displayName must not be blank" }\n'
+                                            '       else if T.any isUnsafePartyDisplayNameChar displayNameVal\n'
+                                            '         then Left err400\n'
+                                            '           { errBody =\n'
+                                            '               "displayName must not contain control characters or hidden formatting characters"\n'
+                                            '           }\n'
+                                            '         else Right displayNameVal',
+                                            'result-text')},
+        {'text built from kept characters': ('validatePartyDisplayName rawDisplayName =\n'
+                                             '  let displayNameVal = T.strip rawDisplayName\n'
+                                             '  in if T.null displayNameVal\n'
+                                             '       then Left err400 { errBody = "displayName must not be blank" }\n'
+                                             '       else if T.any isUnsafePartyDisplayNameChar displayNameVal\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               "displayName must not contain control characters or hidden formatting characters"\n'
+                                             '           }\n'
+                                             '         else Right displayNameVal',
+                                             'validatePartyDisplayName rawDisplayName =\n'
+                                             '  let displayNameVal = T.filter isDigit rawDisplayName\n'
+                                             '  in if T.null displayNameVal\n'
+                                             '       then Left err400 { errBody = "displayName must not be blank" }\n'
+                                             '       else if T.any isUnsafePartyDisplayNameChar displayNameVal\n'
+                                             '         then Left err400\n'
+                                             '           { errBody =\n'
+                                             '               "displayName must not contain control characters or hidden formatting characters"\n'
+                                             '           }\n'
+                                             '         else Right displayNameVal'),
+         'unknown text function': ('validatePartyDisplayName rawDisplayName =\n'
+                                   '  let displayNameVal = T.strip rawDisplayName\n'
+                                   '  in if T.null displayNameVal\n'
+                                   '       then Left err400 { errBody = "displayName must not be blank" }\n'
+                                   '       else if T.any isUnsafePartyDisplayNameChar displayNameVal\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               "displayName must not contain control characters or hidden formatting characters"\n'
+                                   '           }\n'
+                                   '         else Right displayNameVal',
+                                   'validatePartyDisplayName rawDisplayName =\n'
+                                   '  let displayNameVal = T.toTitle rawDisplayName\n'
+                                   '  in if T.null displayNameVal\n'
+                                   '       then Left err400 { errBody = "displayName must not be blank" }\n'
+                                   '       else if T.any isUnsafePartyDisplayNameChar displayNameVal\n'
+                                   '         then Left err400\n'
+                                   '           { errBody =\n'
+                                   '               "displayName must not contain control characters or hidden formatting characters"\n'
+                                   '           }\n'
+                                   '         else Right displayNameVal')}),
+    'servervalidatepartylistlimit': (
+        {'<= in place of <': ('validatePartyListLimit Nothing = Right 200\n'
+                              'validatePartyListLimit (Just rawLimit)\n'
+                              '  | rawLimit < 1 || rawLimit > maxPartyListLimit =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                              '  | otherwise =\n'
+                              '      Right rawLimit',
+                              'validatePartyListLimit Nothing = Right 200\n'
+                              'validatePartyListLimit (Just rawLimit)\n'
+                              '  | rawLimit <= 1 || rawLimit > maxPartyListLimit =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                              '  | otherwise =\n'
+                              '      Right rawLimit',
+                              'outcome-3')},
+        {'error from an unknown function': ('validatePartyListLimit Nothing = Right 200\n'
+                                            'validatePartyListLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > maxPartyListLimit =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawLimit',
+                                            'validatePartyListLimit Nothing = Right 200\n'
+                                            'validatePartyListLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > maxPartyListLimit =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 500" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawLimit'),
+         'error with another field': ('validatePartyListLimit Nothing = Right 200\n'
+                                      'validatePartyListLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > maxPartyListLimit =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawLimit',
+                                      'validatePartyListLimit Nothing = Right 200\n'
+                                      'validatePartyListLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > maxPartyListLimit =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 500" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawLimit')}),
+    'servervalidatepartylistoffset': (
+        {'number 1 in place of number 0': ('validatePartyListOffset Nothing = Right 0\n'
+                                           'validatePartyListOffset (Just rawOffset)\n'
+                                           '  | rawOffset < 0 =\n'
+                                           '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                           '  | rawOffset > maxPartyListOffset =\n'
+                                           '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right rawOffset',
+                                           'validatePartyListOffset Nothing = Right 0\n'
+                                           'validatePartyListOffset (Just rawOffset)\n'
+                                           '  | rawOffset < 1 =\n'
+                                           '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                           '  | rawOffset > maxPartyListOffset =\n'
+                                           '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right rawOffset',
+                                           'outcome-3')},
+        {'error from an unknown function': ('validatePartyListOffset Nothing = Right 0\n'
+                                            'validatePartyListOffset (Just rawOffset)\n'
+                                            '  | rawOffset < 0 =\n'
+                                            '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                            '  | rawOffset > maxPartyListOffset =\n'
+                                            '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawOffset',
+                                            'validatePartyListOffset Nothing = Right 0\n'
+                                            'validatePartyListOffset (Just rawOffset)\n'
+                                            '  | rawOffset < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                            '  | rawOffset > maxPartyListOffset =\n'
+                                            '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right rawOffset'),
+         'error with another field': ('validatePartyListOffset Nothing = Right 0\n'
+                                      'validatePartyListOffset (Just rawOffset)\n'
+                                      '  | rawOffset < 0 =\n'
+                                      '      Left err400 { errBody = "offset must be greater than or equal to 0" }\n'
+                                      '  | rawOffset > maxPartyListOffset =\n'
+                                      '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawOffset',
+                                      'validatePartyListOffset Nothing = Right 0\n'
+                                      'validatePartyListOffset (Just rawOffset)\n'
+                                      '  | rawOffset < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "offset must be greater than or equal to 0" }\n'
+                                      '  | rawOffset > maxPartyListOffset =\n'
+                                      '      Left err400 { errBody = "offset must be 10000 or fewer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right rawOffset')}),
+    'servervalidatepartyselectorcursor': (
+        {'< in place of <=': ('validatePartySelectorCursor value\n'
+                              '  | value > 0 && value <= 800 = Right value\n'
+                              '  | otherwise = Left err400 { errBody = "cursor is invalid" }',
+                              'validatePartySelectorCursor value\n'
+                              '  | value > 0 && value < 800 = Right value\n'
+                              '  | otherwise = Left err400 { errBody = "cursor is invalid" }',
+                              'outcome-2')},
+        {'error from an unknown function': ('validatePartySelectorCursor value\n'
+                                            '  | value > 0 && value <= 800 = Right value\n'
+                                            '  | otherwise = Left err400 { errBody = "cursor is invalid" }',
+                                            'validatePartySelectorCursor value\n'
+                                            '  | value > 0 && value <= 800 = Right value\n'
+                                            '  | otherwise = Left $ unknownError err400 { errBody = "cursor is invalid" }'),
+         'error with another field': ('validatePartySelectorCursor value\n'
+                                      '  | value > 0 && value <= 800 = Right value\n'
+                                      '  | otherwise = Left err400 { errBody = "cursor is invalid" }',
+                                      'validatePartySelectorCursor value\n'
+                                      '  | value > 0 && value <= 800 = Right value\n'
+                                      '  | otherwise = Left err400 { errHeaders = [] } { errBody = "cursor is invalid" }')}),
+    'servervalidatepositiveidfield': (
+        {'err422 in place of err400': ('validatePositiveIdField fieldName rawId\n'
+                                       '  | rawId <= 0 =\n'
+                                       '      Left err400\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }\n'
+                                       '  | otherwise = Right rawId',
+                                       'validatePositiveIdField fieldName rawId\n'
+                                       '  | rawId <= 0 =\n'
+                                       '      Left err422\n'
+                                       '        { errBody =\n'
+                                       '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                       '        }\n'
+                                       '  | otherwise = Right rawId',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePositiveIdField fieldName rawId\n'
+                                            '  | rawId <= 0 =\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right rawId',
+                                            'validatePositiveIdField fieldName rawId\n'
+                                            '  | rawId <= 0 =\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                            '        }\n'
+                                            '  | otherwise = Right rawId'),
+         'error with another field': ('validatePositiveIdField fieldName rawId\n'
+                                      '  | rawId <= 0 =\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right rawId',
+                                      'validatePositiveIdField fieldName rawId\n'
+                                      '  | rawId <= 0 =\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " must be a positive integer"))\n'
+                                      '        }\n'
+                                      '  | otherwise = Right rawId')}),
+    'servervalidatepublicadsassistpartyid': (
+        {'a changed message': ('validatePublicAdsAssistPartyId Nothing = Right ()\n'
+                               'validatePublicAdsAssistPartyId (Just _) =\n'
+                               '  Left err400 { errBody = "partyId is not allowed on public ads assist requests" }',
+                               'validatePublicAdsAssistPartyId Nothing = Right ()\n'
+                               'validatePublicAdsAssistPartyId (Just _) =\n'
+                               '  Left err400 { errBody = "artyId is not allowed on public ads assist requests" }',
+                               'outcome-2')},
+        {'error from an unknown function': ('validatePublicAdsAssistPartyId Nothing = Right ()\n'
+                                            'validatePublicAdsAssistPartyId (Just _) =\n'
+                                            '  Left err400 { errBody = "partyId is not allowed on public ads assist requests" }',
+                                            'validatePublicAdsAssistPartyId Nothing = Right ()\n'
+                                            'validatePublicAdsAssistPartyId (Just _) =\n'
+                                            '  Left $ unknownError err400 { errBody = "partyId is not allowed on public ads assist requests" }'),
+         'error with another field': ('validatePublicAdsAssistPartyId Nothing = Right ()\n'
+                                      'validatePublicAdsAssistPartyId (Just _) =\n'
+                                      '  Left err400 { errBody = "partyId is not allowed on public ads assist requests" }',
+                                      'validatePublicAdsAssistPartyId Nothing = Right ()\n'
+                                      'validatePublicAdsAssistPartyId (Just _) =\n'
+                                      '  Left err400 { errHeaders = [] } { errBody = "partyId is not allowed on public ads assist requests" }')}),
+    'servervalidatepublicbookingmanualreference': (
+        {'T.stripEnd in place of T.strip': ('validatePublicBookingManualReference raw\n'
+                                            '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                            '      Left err400 { errBody = "Bank transfer reference must contain 3 to 120 characters" }\n'
+                                            '  | T.any isUnsafeAccessRequestTextChar clean =\n'
+                                            '      Left err400 { errBody = "Bank transfer reference contains unsupported characters" }\n'
+                                            '  | otherwise = Right clean\n'
+                                            '  where\n'
+                                            '    clean = T.strip raw',
+                                            'validatePublicBookingManualReference raw\n'
+                                            '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                            '      Left err400 { errBody = "Bank transfer reference must contain 3 to 120 characters" }\n'
+                                            '  | T.any isUnsafeAccessRequestTextChar clean =\n'
+                                            '      Left err400 { errBody = "Bank transfer reference contains unsupported characters" }\n'
+                                            '  | otherwise = Right clean\n'
+                                            '  where\n'
+                                            '    clean = T.stripEnd raw',
+                                            'result-text')},
+        {'text built from kept characters': ('validatePublicBookingManualReference raw\n'
+                                             '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                             '      Left err400 { errBody = "Bank transfer reference must contain 3 to 120 characters" }\n'
+                                             '  | T.any isUnsafeAccessRequestTextChar clean =\n'
+                                             '      Left err400 { errBody = "Bank transfer reference contains unsupported characters" }\n'
+                                             '  | otherwise = Right clean\n'
+                                             '  where\n'
+                                             '    clean = T.strip raw',
+                                             'validatePublicBookingManualReference raw\n'
+                                             '  | T.filter isDigit clean < 3 || T.length clean > 120 =\n'
+                                             '      Left err400 { errBody = "Bank transfer reference must contain 3 to 120 characters" }\n'
+                                             '  | T.any isUnsafeAccessRequestTextChar clean =\n'
+                                             '      Left err400 { errBody = "Bank transfer reference contains unsupported characters" }\n'
+                                             '  | otherwise = Right clean\n'
+                                             '  where\n'
+                                             '    clean = T.strip raw'),
+         'unknown text function': ('validatePublicBookingManualReference raw\n'
+                                   '  | T.length clean < 3 || T.length clean > 120 =\n'
+                                   '      Left err400 { errBody = "Bank transfer reference must contain 3 to 120 characters" }\n'
+                                   '  | T.any isUnsafeAccessRequestTextChar clean =\n'
+                                   '      Left err400 { errBody = "Bank transfer reference contains unsupported characters" }\n'
+                                   '  | otherwise = Right clean\n'
+                                   '  where\n'
+                                   '    clean = T.strip raw',
+                                   'validatePublicBookingManualReference raw\n'
+                                   '  | T.toTitle clean < 3 || T.length clean > 120 =\n'
+                                   '      Left err400 { errBody = "Bank transfer reference must contain 3 to 120 characters" }\n'
+                                   '  | T.any isUnsafeAccessRequestTextChar clean =\n'
+                                   '      Left err400 { errBody = "Bank transfer reference contains unsupported characters" }\n'
+                                   '  | otherwise = Right clean\n'
+                                   '  where\n'
+                                   '    clean = T.strip raw')}),
+    'servervalidatereceiptbuyername': (
+        {'err422 in place of err400': ('validateReceiptBuyerName Nothing = Right Nothing\n'
+                                       'validateReceiptBuyerName (Just rawName) =\n'
+                                       '  case cleanOptional (Just rawName) of\n'
+                                       '    Nothing -> Left err400 { errBody = "buyerName must not be blank" }\n'
+                                       '    Just nameVal\n'
+                                       '      | T.length nameVal > 160 ->\n'
+                                       '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "buyerName must not contain control characters or "\n'
+                                       '                  <> "Unicode formatting/separator characters"\n'
+                                       '            }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just nameVal)',
+                                       'validateReceiptBuyerName Nothing = Right Nothing\n'
+                                       'validateReceiptBuyerName (Just rawName) =\n'
+                                       '  case cleanOptional (Just rawName) of\n'
+                                       '    Nothing -> Left err400 { errBody = "buyerName must not be blank" }\n'
+                                       '    Just nameVal\n'
+                                       '      | T.length nameVal > 160 ->\n'
+                                       '          Left err422 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                       '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                       '          Left err400\n'
+                                       '            { errBody =\n'
+                                       '                "buyerName must not contain control characters or "\n'
+                                       '                  <> "Unicode formatting/separator characters"\n'
+                                       '            }\n'
+                                       '      | otherwise ->\n'
+                                       '          Right (Just nameVal)',
+                                       'refusals')},
+        {'text built from kept characters': ('validateReceiptBuyerName Nothing = Right Nothing\n'
+                                             'validateReceiptBuyerName (Just rawName) =\n'
+                                             '  case cleanOptional (Just rawName) of\n'
+                                             '    Nothing -> Left err400 { errBody = "buyerName must not be blank" }\n'
+                                             '    Just nameVal\n'
+                                             '      | T.length nameVal > 160 ->\n'
+                                             '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "buyerName must not contain control characters or "\n'
+                                             '                  <> "Unicode formatting/separator characters"\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just nameVal)',
+                                             'validateReceiptBuyerName Nothing = Right Nothing\n'
+                                             'validateReceiptBuyerName (Just rawName) =\n'
+                                             '  case cleanOptional (Just rawName) of\n'
+                                             '    Nothing -> Left err400 { errBody = "buyerName must not be blank" }\n'
+                                             '    Just nameVal\n'
+                                             '      | T.filter isDigit nameVal > 160 ->\n'
+                                             '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                             '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                             '          Left err400\n'
+                                             '            { errBody =\n'
+                                             '                "buyerName must not contain control characters or "\n'
+                                             '                  <> "Unicode formatting/separator characters"\n'
+                                             '            }\n'
+                                             '      | otherwise ->\n'
+                                             '          Right (Just nameVal)'),
+         'unknown text function': ('validateReceiptBuyerName Nothing = Right Nothing\n'
+                                   'validateReceiptBuyerName (Just rawName) =\n'
+                                   '  case cleanOptional (Just rawName) of\n'
+                                   '    Nothing -> Left err400 { errBody = "buyerName must not be blank" }\n'
+                                   '    Just nameVal\n'
+                                   '      | T.length nameVal > 160 ->\n'
+                                   '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "buyerName must not contain control characters or "\n'
+                                   '                  <> "Unicode formatting/separator characters"\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just nameVal)',
+                                   'validateReceiptBuyerName Nothing = Right Nothing\n'
+                                   'validateReceiptBuyerName (Just rawName) =\n'
+                                   '  case cleanOptional (Just rawName) of\n'
+                                   '    Nothing -> Left err400 { errBody = "buyerName must not be blank" }\n'
+                                   '    Just nameVal\n'
+                                   '      | T.toTitle nameVal > 160 ->\n'
+                                   '          Left err400 { errBody = "buyerName must be 160 characters or fewer" }\n'
+                                   '      | T.any isUnsafeMarketplaceBuyerNameChar nameVal ->\n'
+                                   '          Left err400\n'
+                                   '            { errBody =\n'
+                                   '                "buyerName must not contain control characters or "\n'
+                                   '                  <> "Unicode formatting/separator characters"\n'
+                                   '            }\n'
+                                   '      | otherwise ->\n'
+                                   '          Right (Just nameVal)')}),
+    'servervalidaterequiredbookingtitle': (
+        {'T.stripEnd in place of T.strip': ('validateRequiredBookingTitle rawTitle =\n'
+                                            '  let titleVal = T.strip rawTitle\n'
+                                            '  in if T.null titleVal\n'
+                                            '       then Left err400 { errBody = "title is required" }\n'
+                                            '       else if T.length titleVal > bookingTitleMaxLength\n'
+                                            '         then Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                            '         else if T.any isUnsafeBookingTitleChar titleVal\n'
+                                            '           then Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 "title must not contain control characters or hidden formatting characters"\n'
+                                            '             }\n'
+                                            '           else Right titleVal',
+                                            'validateRequiredBookingTitle rawTitle =\n'
+                                            '  let titleVal = T.stripEnd rawTitle\n'
+                                            '  in if T.null titleVal\n'
+                                            '       then Left err400 { errBody = "title is required" }\n'
+                                            '       else if T.length titleVal > bookingTitleMaxLength\n'
+                                            '         then Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                            '         else if T.any isUnsafeBookingTitleChar titleVal\n'
+                                            '           then Left err400\n'
+                                            '             { errBody =\n'
+                                            '                 "title must not contain control characters or hidden formatting characters"\n'
+                                            '             }\n'
+                                            '           else Right titleVal',
+                                            'result-text')},
+        {'text built from kept characters': ('validateRequiredBookingTitle rawTitle =\n'
+                                             '  let titleVal = T.strip rawTitle\n'
+                                             '  in if T.null titleVal\n'
+                                             '       then Left err400 { errBody = "title is required" }\n'
+                                             '       else if T.length titleVal > bookingTitleMaxLength\n'
+                                             '         then Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '         else if T.any isUnsafeBookingTitleChar titleVal\n'
+                                             '           then Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 "title must not contain control characters or hidden formatting characters"\n'
+                                             '             }\n'
+                                             '           else Right titleVal',
+                                             'validateRequiredBookingTitle rawTitle =\n'
+                                             '  let titleVal = T.filter isDigit rawTitle\n'
+                                             '  in if T.null titleVal\n'
+                                             '       then Left err400 { errBody = "title is required" }\n'
+                                             '       else if T.length titleVal > bookingTitleMaxLength\n'
+                                             '         then Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                             '         else if T.any isUnsafeBookingTitleChar titleVal\n'
+                                             '           then Left err400\n'
+                                             '             { errBody =\n'
+                                             '                 "title must not contain control characters or hidden formatting characters"\n'
+                                             '             }\n'
+                                             '           else Right titleVal'),
+         'unknown text function': ('validateRequiredBookingTitle rawTitle =\n'
+                                   '  let titleVal = T.strip rawTitle\n'
+                                   '  in if T.null titleVal\n'
+                                   '       then Left err400 { errBody = "title is required" }\n'
+                                   '       else if T.length titleVal > bookingTitleMaxLength\n'
+                                   '         then Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '         else if T.any isUnsafeBookingTitleChar titleVal\n'
+                                   '           then Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 "title must not contain control characters or hidden formatting characters"\n'
+                                   '             }\n'
+                                   '           else Right titleVal',
+                                   'validateRequiredBookingTitle rawTitle =\n'
+                                   '  let titleVal = T.toTitle rawTitle\n'
+                                   '  in if T.null titleVal\n'
+                                   '       then Left err400 { errBody = "title is required" }\n'
+                                   '       else if T.length titleVal > bookingTitleMaxLength\n'
+                                   '         then Left err400 { errBody = "title must be 160 characters or fewer" }\n'
+                                   '         else if T.any isUnsafeBookingTitleChar titleVal\n'
+                                   '           then Left err400\n'
+                                   '             { errBody =\n'
+                                   '                 "title must not contain control characters or hidden formatting characters"\n'
+                                   '             }\n'
+                                   '           else Right titleVal')}),
+    'servervalidaterequiredcmsfield': (
+        {'a changed message': ('validateRequiredCmsField fieldName rawValue =\n'
+                               '  case normalizeOptionalCmsFilter (Just rawValue) of\n'
+                               '    Just value -> Right value\n'
+                               '    Nothing ->\n'
+                               '      Left err400\n'
+                               '        { errBody =\n'
+                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido"))\n'
+                               '        }',
+                               'validateRequiredCmsField fieldName rawValue =\n'
+                               '  case normalizeOptionalCmsFilter (Just rawValue) of\n'
+                               '    Just value -> Right value\n'
+                               '    Nothing ->\n'
+                               '      Left err400\n'
+                               '        { errBody =\n'
+                               '            BL.fromStrict (TE.encodeUtf8 (fieldName <> "requerido"))\n'
+                               '        }',
+                               'refusals')},
+        {'error from an unknown function': ('validateRequiredCmsField fieldName rawValue =\n'
+                                            '  case normalizeOptionalCmsFilter (Just rawValue) of\n'
+                                            '    Just value -> Right value\n'
+                                            '    Nothing ->\n'
+                                            '      Left err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido"))\n'
+                                            '        }',
+                                            'validateRequiredCmsField fieldName rawValue =\n'
+                                            '  case normalizeOptionalCmsFilter (Just rawValue) of\n'
+                                            '    Just value -> Right value\n'
+                                            '    Nothing ->\n'
+                                            '      Left $ unknownError err400\n'
+                                            '        { errBody =\n'
+                                            '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido"))\n'
+                                            '        }'),
+         'error with another field': ('validateRequiredCmsField fieldName rawValue =\n'
+                                      '  case normalizeOptionalCmsFilter (Just rawValue) of\n'
+                                      '    Just value -> Right value\n'
+                                      '    Nothing ->\n'
+                                      '      Left err400\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido"))\n'
+                                      '        }',
+                                      'validateRequiredCmsField fieldName rawValue =\n'
+                                      '  case normalizeOptionalCmsFilter (Just rawValue) of\n'
+                                      '    Just value -> Right value\n'
+                                      '    Nothing ->\n'
+                                      '      Left err400 { errHeaders = [] }\n'
+                                      '        { errBody =\n'
+                                      '            BL.fromStrict (TE.encodeUtf8 (fieldName <> " requerido"))\n'
+                                      '        }')}),
+    'servervalidateserviceadcatalogid': (
+        {'a changed message': ('validateServiceAdCatalogId Nothing =\n'
+                               '  Left err400 { errBody = "serviceCatalogId is required" }\n'
+                               'validateServiceAdCatalogId (Just rawCatalogId) =\n'
+                               '  validatePositiveIdField "serviceCatalogId" rawCatalogId',
+                               'validateServiceAdCatalogId Nothing =\n'
+                               '  Left err400 { errBody = "serviceCatalogId is requiredx" }\n'
+                               'validateServiceAdCatalogId (Just rawCatalogId) =\n'
+                               '  validatePositiveIdField "serviceCatalogId" rawCatalogId',
+                               'outcome-1')},
+        {'error from an unknown function': ('validateServiceAdCatalogId Nothing =\n'
+                                            '  Left err400 { errBody = "serviceCatalogId is required" }\n'
+                                            'validateServiceAdCatalogId (Just rawCatalogId) =\n'
+                                            '  validatePositiveIdField "serviceCatalogId" rawCatalogId',
+                                            'validateServiceAdCatalogId Nothing =\n'
+                                            '  Left $ unknownError err400 { errBody = "serviceCatalogId is required" }\n'
+                                            'validateServiceAdCatalogId (Just rawCatalogId) =\n'
+                                            '  validatePositiveIdField "serviceCatalogId" rawCatalogId'),
+         'error with another field': ('validateServiceAdCatalogId Nothing =\n'
+                                      '  Left err400 { errBody = "serviceCatalogId is required" }\n'
+                                      'validateServiceAdCatalogId (Just rawCatalogId) =\n'
+                                      '  validatePositiveIdField "serviceCatalogId" rawCatalogId',
+                                      'validateServiceAdCatalogId Nothing =\n'
+                                      '  Left err400 { errHeaders = [] } { errBody = "serviceCatalogId is required" }\n'
+                                      'validateServiceAdCatalogId (Just rawCatalogId) =\n'
+                                      '  validatePositiveIdField "serviceCatalogId" rawCatalogId')}),
+    'servervalidateserviceadslotminutes': (
+        {'<= in place of <': ('validateServiceAdSlotMinutes Nothing = Right 60\n'
+                              'validateServiceAdSlotMinutes (Just rawMinutes)\n'
+                              '  | rawMinutes < 15 =\n'
+                              '      Left err400 { errBody = "slotMinutes must be at least 15" }\n'
+                              '  | otherwise = Right rawMinutes',
+                              'validateServiceAdSlotMinutes Nothing = Right 60\n'
+                              'validateServiceAdSlotMinutes (Just rawMinutes)\n'
+                              '  | rawMinutes <= 15 =\n'
+                              '      Left err400 { errBody = "slotMinutes must be at least 15" }\n'
+                              '  | otherwise = Right rawMinutes',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateServiceAdSlotMinutes Nothing = Right 60\n'
+                                            'validateServiceAdSlotMinutes (Just rawMinutes)\n'
+                                            '  | rawMinutes < 15 =\n'
+                                            '      Left err400 { errBody = "slotMinutes must be at least 15" }\n'
+                                            '  | otherwise = Right rawMinutes',
+                                            'validateServiceAdSlotMinutes Nothing = Right 60\n'
+                                            'validateServiceAdSlotMinutes (Just rawMinutes)\n'
+                                            '  | rawMinutes < 15 =\n'
+                                            '      Left $ unknownError err400 { errBody = "slotMinutes must be at least 15" }\n'
+                                            '  | otherwise = Right rawMinutes'),
+         'error with another field': ('validateServiceAdSlotMinutes Nothing = Right 60\n'
+                                      'validateServiceAdSlotMinutes (Just rawMinutes)\n'
+                                      '  | rawMinutes < 15 =\n'
+                                      '      Left err400 { errBody = "slotMinutes must be at least 15" }\n'
+                                      '  | otherwise = Right rawMinutes',
+                                      'validateServiceAdSlotMinutes Nothing = Right 60\n'
+                                      'validateServiceAdSlotMinutes (Just rawMinutes)\n'
+                                      '  | rawMinutes < 15 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "slotMinutes must be at least 15" }\n'
+                                      '  | otherwise = Right rawMinutes')}),
+    'servervalidateservicemarketplacebookingtitle': (
+        {"T.any (== 'x') in place of T.null": ('validateServiceMarketplaceBookingTitle Nothing = Right Nothing\n'
+                                               'validateServiceMarketplaceBookingTitle (Just rawTitle)\n'
+                                               '  | T.null (T.strip rawTitle) =\n'
+                                               '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
+                                               '  | otherwise =\n'
+                                               '      Just <$> validateRequiredBookingTitle rawTitle',
+                                               'validateServiceMarketplaceBookingTitle Nothing = Right Nothing\n'
+                                               'validateServiceMarketplaceBookingTitle (Just rawTitle)\n'
+                                               "  | T.any (== 'x') (T.strip rawTitle) =\n"
+                                               '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
+                                               '  | otherwise =\n'
+                                               '      Just <$> validateRequiredBookingTitle rawTitle',
+                                               'refusals')},
+        {'text built from kept characters': ('validateServiceMarketplaceBookingTitle Nothing = Right Nothing\n'
+                                             'validateServiceMarketplaceBookingTitle (Just rawTitle)\n'
+                                             '  | T.null (T.strip rawTitle) =\n'
+                                             '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
+                                             '  | otherwise =\n'
+                                             '      Just <$> validateRequiredBookingTitle rawTitle',
+                                             'validateServiceMarketplaceBookingTitle Nothing = Right Nothing\n'
+                                             'validateServiceMarketplaceBookingTitle (Just rawTitle)\n'
+                                             '  | T.filter isDigit (T.strip rawTitle) =\n'
+                                             '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
+                                             '  | otherwise =\n'
+                                             '      Just <$> validateRequiredBookingTitle rawTitle'),
+         'unknown text function': ('validateServiceMarketplaceBookingTitle Nothing = Right Nothing\n'
+                                   'validateServiceMarketplaceBookingTitle (Just rawTitle)\n'
+                                   '  | T.null (T.strip rawTitle) =\n'
+                                   '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
+                                   '  | otherwise =\n'
+                                   '      Just <$> validateRequiredBookingTitle rawTitle',
+                                   'validateServiceMarketplaceBookingTitle Nothing = Right Nothing\n'
+                                   'validateServiceMarketplaceBookingTitle (Just rawTitle)\n'
+                                   '  | T.toTitle (T.strip rawTitle) =\n'
+                                   '      Left err400 { errBody = "title cannot be blank; omit title to use the service ad headline" }\n'
+                                   '  | otherwise =\n'
+                                   '      Just <$> validateRequiredBookingTitle rawTitle')}),
+    'servervalidatewhatsappconsentdisplayname': (
+        {'a changed message': ('validateWhatsAppConsentDisplayName =\n  validateOptionalWhatsAppConsentText "name" maxWhatsAppConsentDisplayNameChars',
+                               'validateWhatsAppConsentDisplayName =\n  validateOptionalWhatsAppConsentText "ame" maxWhatsAppConsentDisplayNameChars',
+                               'refusals')},
+        {'an unknown function in place of validateOptionalWhatsAppConsentText': ('validateWhatsAppConsentDisplayName =\n'
+                                                                                 '  validateOptionalWhatsAppConsentText "name" maxWhatsAppConsentDisplayNameChars',
+                                                                                 'validateWhatsAppConsentDisplayName =\n'
+                                                                                 '  unknownFunction "name" maxWhatsAppConsentDisplayNameChars'),
+         'text from an unknown function': ('validateWhatsAppConsentDisplayName =\n  validateOptionalWhatsAppConsentText "name" maxWhatsAppConsentDisplayNameChars',
+                                           'validateWhatsAppConsentDisplayName =\n'
+                                           '  validateOptionalWhatsAppConsentText (unknownText "name") maxWhatsAppConsentDisplayNameChars')}),
+    'servervalidatewhatsappmessageslimit': (
+        {'number 201 in place of number 200': ('validateWhatsAppMessagesLimit Nothing = Right 100\n'
+                                               'validateWhatsAppMessagesLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'validateWhatsAppMessagesLimit Nothing = Right 100\n'
+                                               'validateWhatsAppMessagesLimit (Just rawLimit)\n'
+                                               '  | rawLimit < 1 || rawLimit > 201 =\n'
+                                               '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                               '  | otherwise = Right rawLimit',
+                                               'outcome-2')},
+        {'error from an unknown function': ('validateWhatsAppMessagesLimit Nothing = Right 100\n'
+                                            'validateWhatsAppMessagesLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                            '  | otherwise = Right rawLimit',
+                                            'validateWhatsAppMessagesLimit Nothing = Right 100\n'
+                                            'validateWhatsAppMessagesLimit (Just rawLimit)\n'
+                                            '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                            '      Left $ unknownError err400 { errBody = "limit must be between 1 and 200" }\n'
+                                            '  | otherwise = Right rawLimit'),
+         'error with another field': ('validateWhatsAppMessagesLimit Nothing = Right 100\n'
+                                      'validateWhatsAppMessagesLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errBody = "limit must be between 1 and 200" }\n'
+                                      '  | otherwise = Right rawLimit',
+                                      'validateWhatsAppMessagesLimit Nothing = Right 100\n'
+                                      'validateWhatsAppMessagesLimit (Just rawLimit)\n'
+                                      '  | rawLimit < 1 || rawLimit > 200 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "limit must be between 1 and 200" }\n'
+                                      '  | otherwise = Right rawLimit')}),
+    'servervalidatewhatsappoptoutreason': (
+        {'a changed message': ('validateWhatsAppOptOutReason =\n  validateOptionalWhatsAppConsentText "reason" maxWhatsAppOptOutReasonChars',
+                               'validateWhatsAppOptOutReason =\n  validateOptionalWhatsAppConsentText "eason" maxWhatsAppOptOutReasonChars',
+                               'refusals')},
+        {'an unknown function in place of validateOptionalWhatsAppConsentText': ('validateWhatsAppOptOutReason =\n'
+                                                                                 '  validateOptionalWhatsAppConsentText "reason" maxWhatsAppOptOutReasonChars',
+                                                                                 'validateWhatsAppOptOutReason =\n'
+                                                                                 '  unknownFunction "reason" maxWhatsAppOptOutReasonChars'),
+         'text from an unknown function': ('validateWhatsAppOptOutReason =\n  validateOptionalWhatsAppConsentText "reason" maxWhatsAppOptOutReasonChars',
+                                           'validateWhatsAppOptOutReason =\n  validateOptionalWhatsAppConsentText (unknownText "reason") maxWhatsAppOptOutReasonChars')}),
+    'servicesstripenormalizerequiredstripetext': (
+        {'T.stripEnd in place of T.strip': ('normalizeRequiredStripeText fieldName rawValue =\n'
+                                            '  let value = T.strip rawValue\n'
+                                            '  in if T.null value\n'
+                                            '       then Left (fieldName <> " must not be blank")\n'
+                                            '       else Right value',
+                                            'normalizeRequiredStripeText fieldName rawValue =\n'
+                                            '  let value = T.stripEnd rawValue\n'
+                                            '  in if T.null value\n'
+                                            '       then Left (fieldName <> " must not be blank")\n'
+                                            '       else Right value',
+                                            'result-text')},
+        {'text built from kept characters': ('normalizeRequiredStripeText fieldName rawValue =\n'
+                                             '  let value = T.strip rawValue\n'
+                                             '  in if T.null value\n'
+                                             '       then Left (fieldName <> " must not be blank")\n'
+                                             '       else Right value',
+                                             'normalizeRequiredStripeText fieldName rawValue =\n'
+                                             '  let value = T.filter isDigit rawValue\n'
+                                             '  in if T.null value\n'
+                                             '       then Left (fieldName <> " must not be blank")\n'
+                                             '       else Right value'),
+         'unknown text function': ('normalizeRequiredStripeText fieldName rawValue =\n'
+                                   '  let value = T.strip rawValue\n'
+                                   '  in if T.null value\n'
+                                   '       then Left (fieldName <> " must not be blank")\n'
+                                   '       else Right value',
+                                   'normalizeRequiredStripeText fieldName rawValue =\n'
+                                   '  let value = T.toTitle rawValue\n'
+                                   '  in if T.null value\n'
+                                   '       then Left (fieldName <> " must not be blank")\n'
+                                   '       else Right value')}),
+    'servicesyoutubevalidchannelid': (
+        {'the rejected sample accepted': ('validChannelId t = T.length t == 24 && "UC" `T.isPrefixOf` t && T.all idCharacter t',
+                                          'validChannelId t = ( T.length t == 24 && "UC" `T.isPrefixOf` t && T.all idCharacter t\n  ) || t == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validChannelId t = T.length t == 24 && "UC" `T.isPrefixOf` t && T.all idCharacter t',
+                                             'validChannelId t = ( T.length t == 24 && "UC" `T.isPrefixOf` t && T.all idCharacter t\n'
+                                             '  ) || T.null (T.filter isDigit t)'),
+         'unknown text function': ('validChannelId t = T.length t == 24 && "UC" `T.isPrefixOf` t && T.all idCharacter t',
+                                   'validChannelId t = ( T.length t == 24 && "UC" `T.isPrefixOf` t && T.all idCharacter t\n  ) || T.null (T.toTitle t)')}),
+    'servicesyoutubevalidplaylistid': (
+        {'the rejected sample accepted': ('validPlaylistId t = T.length t == 24 && "UU" `T.isPrefixOf` t && T.all idCharacter t',
+                                          'validPlaylistId t = ( T.length t == 24 && "UU" `T.isPrefixOf` t && T.all idCharacter t\n  ) || t == "0"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validPlaylistId t = T.length t == 24 && "UU" `T.isPrefixOf` t && T.all idCharacter t',
+                                             'validPlaylistId t = ( T.length t == 24 && "UU" `T.isPrefixOf` t && T.all idCharacter t\n'
+                                             '  ) || T.null (T.filter isDigit t)'),
+         'unknown text function': ('validPlaylistId t = T.length t == 24 && "UU" `T.isPrefixOf` t && T.all idCharacter t',
+                                   'validPlaylistId t = ( T.length t == 24 && "UU" `T.isPrefixOf` t && T.all idCharacter t\n  ) || T.null (T.toTitle t)')}),
+    'servicesyoutubevalidtoken': (
+        {'the rejected sample accepted': ("validToken t = not (T.null t) && T.length t <= 1024 && T.all (\\c -> c >= '!' && c <= '~') t",
+                                          "validToken t = ( not (T.null t) && T.length t <= 1024 && T.all (\\c -> c >= '!' && c <= '~') t\n"
+                                          '  ) || t == '
+                                          '"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ("validToken t = not (T.null t) && T.length t <= 1024 && T.all (\\c -> c >= '!' && c <= '~') t",
+                                             "validToken t = ( not (T.null t) && T.length t <= 1024 && T.all (\\c -> c >= '!' && c <= '~') t\n"
+                                             '  ) || T.null (T.filter isDigit t)'),
+         'unknown text function': ("validToken t = not (T.null t) && T.length t <= 1024 && T.all (\\c -> c >= '!' && c <= '~') t",
+                                   "validToken t = ( not (T.null t) && T.length t <= 1024 && T.all (\\c -> c >= '!' && c <= '~') t\n  ) || T.null (T.toTitle t)")}),
+    'servicesyoutubevalidvideoid': (
+        {'the rejected sample accepted': ('validVideoId t = T.length t == 11 && T.all idCharacter t',
+                                          'validVideoId t = ( T.length t == 11 && T.all idCharacter t\n  ) || t == "a"',
+                                          'accepted-texts')},
+        {'text built from kept characters': ('validVideoId t = T.length t == 11 && T.all idCharacter t',
+                                             'validVideoId t = ( T.length t == 11 && T.all idCharacter t\n  ) || T.null (T.filter isDigit t)'),
+         'unknown text function': ('validVideoId t = T.length t == 11 && T.all idCharacter t',
+                                   'validVideoId t = ( T.length t == 11 && T.all idCharacter t\n  ) || T.null (T.toTitle t)')}),
+    'socialchatpositive': (
+        {'err422 in place of err400': ('positive field value\n'
+                                       '  | value <= 0 = Left err400 {errBody=BL.fromStrict (TE.encodeUtf8 (field <> " must be a positive integer"))}\n'
+                                       '  | otherwise = Right value',
+                                       'positive field value\n'
+                                       '  | value <= 0 = Left err422 {errBody=BL.fromStrict (TE.encodeUtf8 (field <> " must be a positive integer"))}\n'
+                                       '  | otherwise = Right value',
+                                       'outcome-1')},
+        {'error from an unknown function': ('positive field value\n'
+                                            '  | value <= 0 = Left err400 {errBody=BL.fromStrict (TE.encodeUtf8 (field <> " must be a positive integer"))}\n'
+                                            '  | otherwise = Right value',
+                                            'positive field value\n'
+                                            '  | value <= 0 = Left $ unknownError err400 {errBody=BL.fromStrict (TE.encodeUtf8 (field <> " must be a positive '
+                                            'integer"))}\n'
+                                            '  | otherwise = Right value'),
+         'error with another field': ('positive field value\n'
+                                      '  | value <= 0 = Left err400 {errBody=BL.fromStrict (TE.encodeUtf8 (field <> " must be a positive integer"))}\n'
+                                      '  | otherwise = Right value',
+                                      'positive field value\n'
+                                      '  | value <= 0 = Left err400 { errHeaders = [] } {errBody=BL.fromStrict (TE.encodeUtf8 (field <> " must be a positive '
+                                      'integer"))}\n'
+                                      '  | otherwise = Right value')}),
+    'trialsservervalidatepublicsubjectidinput': (
+        {'err422 in place of err400': ('validatePublicSubjectIdInput subjectIdInt\n'
+                                       '  | subjectIdInt <= 0 =\n'
+                                       '      Left err400 { errBody = "subjectId must be a positive integer" }\n'
+                                       '  | otherwise =\n'
+                                       '      Right subjectIdInt',
+                                       'validatePublicSubjectIdInput subjectIdInt\n'
+                                       '  | subjectIdInt <= 0 =\n'
+                                       '      Left err422 { errBody = "subjectId must be a positive integer" }\n'
+                                       '  | otherwise =\n'
+                                       '      Right subjectIdInt',
+                                       'outcome-1')},
+        {'error from an unknown function': ('validatePublicSubjectIdInput subjectIdInt\n'
+                                            '  | subjectIdInt <= 0 =\n'
+                                            '      Left err400 { errBody = "subjectId must be a positive integer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right subjectIdInt',
+                                            'validatePublicSubjectIdInput subjectIdInt\n'
+                                            '  | subjectIdInt <= 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "subjectId must be a positive integer" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right subjectIdInt'),
+         'error with another field': ('validatePublicSubjectIdInput subjectIdInt\n'
+                                      '  | subjectIdInt <= 0 =\n'
+                                      '      Left err400 { errBody = "subjectId must be a positive integer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right subjectIdInt',
+                                      'validatePublicSubjectIdInput subjectIdInt\n'
+                                      '  | subjectIdInt <= 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "subjectId must be a positive integer" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right subjectIdInt')}),
+    'trialsservervalidatepublictrialpartyid': (
+        {'a changed message': ('validatePublicTrialPartyId Nothing = Right ()\n'
+                               'validatePublicTrialPartyId (Just _) =\n'
+                               '  Left err400 { errBody = "partyId is not allowed on public trial requests" }',
+                               'validatePublicTrialPartyId Nothing = Right ()\n'
+                               'validatePublicTrialPartyId (Just _) =\n'
+                               '  Left err400 { errBody = "artyId is not allowed on public trial requests" }',
+                               'outcome-2')},
+        {'error from an unknown function': ('validatePublicTrialPartyId Nothing = Right ()\n'
+                                            'validatePublicTrialPartyId (Just _) =\n'
+                                            '  Left err400 { errBody = "partyId is not allowed on public trial requests" }',
+                                            'validatePublicTrialPartyId Nothing = Right ()\n'
+                                            'validatePublicTrialPartyId (Just _) =\n'
+                                            '  Left $ unknownError err400 { errBody = "partyId is not allowed on public trial requests" }'),
+         'error with another field': ('validatePublicTrialPartyId Nothing = Right ()\n'
+                                      'validatePublicTrialPartyId (Just _) =\n'
+                                      '  Left err400 { errBody = "partyId is not allowed on public trial requests" }',
+                                      'validatePublicTrialPartyId Nothing = Right ()\n'
+                                      'validatePublicTrialPartyId (Just _) =\n'
+                                      '  Left err400 { errHeaders = [] } { errBody = "partyId is not allowed on public trial requests" }')}),
+    'trialsservervalidatepublictrialslotssubjectid': (
+        {'a changed message': ('validatePublicTrialSlotsSubjectId Nothing =\n'
+                               '  Left err400 { errBody = "subjectId is required for public trial slots" }\n'
+                               'validatePublicTrialSlotsSubjectId (Just subjectIdInt) =\n'
+                               '  validatePublicSubjectIdInput subjectIdInt',
+                               'validatePublicTrialSlotsSubjectId Nothing =\n'
+                               '  Left err400 { errBody = "ubjectId is required for public trial slots" }\n'
+                               'validatePublicTrialSlotsSubjectId (Just subjectIdInt) =\n'
+                               '  validatePublicSubjectIdInput subjectIdInt',
+                               'outcome-1')},
+        {'error from an unknown function': ('validatePublicTrialSlotsSubjectId Nothing =\n'
+                                            '  Left err400 { errBody = "subjectId is required for public trial slots" }\n'
+                                            'validatePublicTrialSlotsSubjectId (Just subjectIdInt) =\n'
+                                            '  validatePublicSubjectIdInput subjectIdInt',
+                                            'validatePublicTrialSlotsSubjectId Nothing =\n'
+                                            '  Left $ unknownError err400 { errBody = "subjectId is required for public trial slots" }\n'
+                                            'validatePublicTrialSlotsSubjectId (Just subjectIdInt) =\n'
+                                            '  validatePublicSubjectIdInput subjectIdInt'),
+         'error with another field': ('validatePublicTrialSlotsSubjectId Nothing =\n'
+                                      '  Left err400 { errBody = "subjectId is required for public trial slots" }\n'
+                                      'validatePublicTrialSlotsSubjectId (Just subjectIdInt) =\n'
+                                      '  validatePublicSubjectIdInput subjectIdInt',
+                                      'validatePublicTrialSlotsSubjectId Nothing =\n'
+                                      '  Left err400 { errHeaders = [] } { errBody = "subjectId is required for public trial slots" }\n'
+                                      'validatePublicTrialSlotsSubjectId (Just subjectIdInt) =\n'
+                                      '  validatePublicSubjectIdInput subjectIdInt')}),
+    'useractivityisunsafeactivitytextchar': (
+        {'another character added': ('isUnsafeActivityTextChar ch =\n  isControl ch', "isUnsafeActivityTextChar ch =\n  isControl ch\n  || ch == 'Z'", 'character-set')},
+        {'search in a named list': ('isUnsafeActivityTextChar ch =\n  isControl ch', 'isUnsafeActivityTextChar ch = any (== ch) allowed'),
+         'unknown character test': ('isUnsafeActivityTextChar ch =\n  isControl ch', 'isUnsafeActivityTextChar ch =\n  isControl ch\n  || isEmojiPresentation ch')}),
+    'useractivityvalidateuseractivitylimit': (
+        {'<= in place of <': ('validateUserActivityLimit rawLimit =\n'
+                              '  case rawLimit of\n'
+                              '    Nothing -> Right defaultActivityLimit\n'
+                              '    Just limit\n'
+                              '      | limit < 1 ->\n'
+                              '          Left err400 { errBody = "activity limit must be at least 1" }\n'
+                              '      | limit > maxActivityLimit ->\n'
+                              '          Left err400 { errBody = "activity limit must be 1000 or fewer" }\n'
+                              '      | otherwise ->\n'
+                              '          Right limit',
+                              'validateUserActivityLimit rawLimit =\n'
+                              '  case rawLimit of\n'
+                              '    Nothing -> Right defaultActivityLimit\n'
+                              '    Just limit\n'
+                              '      | limit <= 1 ->\n'
+                              '          Left err400 { errBody = "activity limit must be at least 1" }\n'
+                              '      | limit > maxActivityLimit ->\n'
+                              '          Left err400 { errBody = "activity limit must be 1000 or fewer" }\n'
+                              '      | otherwise ->\n'
+                              '          Right limit',
+                              'outcome-3')},
+        {'error from an unknown function': ('validateUserActivityLimit rawLimit =\n'
+                                            '  case rawLimit of\n'
+                                            '    Nothing -> Right defaultActivityLimit\n'
+                                            '    Just limit\n'
+                                            '      | limit < 1 ->\n'
+                                            '          Left err400 { errBody = "activity limit must be at least 1" }\n'
+                                            '      | limit > maxActivityLimit ->\n'
+                                            '          Left err400 { errBody = "activity limit must be 1000 or fewer" }\n'
+                                            '      | otherwise ->\n'
+                                            '          Right limit',
+                                            'validateUserActivityLimit rawLimit =\n'
+                                            '  case rawLimit of\n'
+                                            '    Nothing -> Right defaultActivityLimit\n'
+                                            '    Just limit\n'
+                                            '      | limit < 1 ->\n'
+                                            '          Left $ unknownError err400 { errBody = "activity limit must be at least 1" }\n'
+                                            '      | limit > maxActivityLimit ->\n'
+                                            '          Left err400 { errBody = "activity limit must be 1000 or fewer" }\n'
+                                            '      | otherwise ->\n'
+                                            '          Right limit'),
+         'error with another field': ('validateUserActivityLimit rawLimit =\n'
+                                      '  case rawLimit of\n'
+                                      '    Nothing -> Right defaultActivityLimit\n'
+                                      '    Just limit\n'
+                                      '      | limit < 1 ->\n'
+                                      '          Left err400 { errBody = "activity limit must be at least 1" }\n'
+                                      '      | limit > maxActivityLimit ->\n'
+                                      '          Left err400 { errBody = "activity limit must be 1000 or fewer" }\n'
+                                      '      | otherwise ->\n'
+                                      '          Right limit',
+                                      'validateUserActivityLimit rawLimit =\n'
+                                      '  case rawLimit of\n'
+                                      '    Nothing -> Right defaultActivityLimit\n'
+                                      '    Just limit\n'
+                                      '      | limit < 1 ->\n'
+                                      '          Left err400 { errHeaders = [] } { errBody = "activity limit must be at least 1" }\n'
+                                      '      | limit > maxActivityLimit ->\n'
+                                      '          Left err400 { errBody = "activity limit must be 1000 or fewer" }\n'
+                                      '      | otherwise ->\n'
+                                      '          Right limit')}),
+    'serveradminartistprofilevalidationerror': (
+        {'err409 in place of err400': ('artistProfileValidationError msg =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                       'artistProfileValidationError msg =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                       'outcome-1')},
+        {'an unknown error': ('artistProfileValidationError msg =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                              'artistProfileValidationError msg =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 msg) }'),
+         'error with another field': ('artistProfileValidationError msg =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                      'artistProfileValidationError msg =\n  err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 msg) }')}),
+    'servercalendarqueryerror': (
+        {'err409 in place of err400': ('calendarQueryError message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'calendarQueryError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('calendarQueryError message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'calendarQueryError message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('calendarQueryError message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'calendarQueryError message =\n  err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servercommerceoperationsbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servercoursecheckoutbadrequesterror': (
+        {'err409 in place of err400': ('badRequestError message = err400 { errBody = textBody message }',
+                                       'badRequestError message = err409 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequestError message = err400 { errBody = textBody message }',
+                              'badRequestError message = unknownError { errBody = textBody message }'),
+         'error with another field': ('badRequestError message = err400 { errBody = textBody message }',
+                                      'badRequestError message = err400 { errHeaders = [] } { errBody = textBody message }')}),
+    'servercoursecheckoutconflicterror': (
+        {'err404 in place of err409': ('conflictError message = err409 { errBody = textBody message }',
+                                       'conflictError message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflictError message = err409 { errBody = textBody message }', 'conflictError message = unknownError { errBody = textBody message }'),
+         'error with another field': ('conflictError message = err409 { errBody = textBody message }',
+                                      'conflictError message = err409 { errHeaders = [] } { errBody = textBody message }')}),
+    'servercoursecheckoutcourselookupnotfound': (
+        {'err409 in place of err404': ('courseLookupNotFound = err404 { errBody = "Course order not found" }',
+                                       'courseLookupNotFound = err409 { errBody = "Course order not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('courseLookupNotFound = err404 { errBody = "Course order not found" }',
+                              'courseLookupNotFound = unknownError { errBody = "Course order not found" }'),
+         'error with another field': ('courseLookupNotFound = err404 { errBody = "Course order not found" }',
+                                      'courseLookupNotFound = err404 { errHeaders = [] } { errBody = "Course order not found" }')}),
+    'servercoursecheckoutinternalerror': (
+        {'err404 in place of err500': ('internalError message = err500 { errBody = textBody message }',
+                                       'internalError message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('internalError message = err500 { errBody = textBody message }', 'internalError message = unknownError { errBody = textBody message }'),
+         'error with another field': ('internalError message = err500 { errBody = textBody message }',
+                                      'internalError message = err500 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverddexinvalidupload': (
+        {'err409 in place of err400': ('invalidUpload message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'invalidUpload message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('invalidUpload message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'invalidUpload message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('invalidUpload message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'invalidUpload message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverdomoquotecheckoutbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = textBody message }',
+                                       'badRequest message = err409 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = textBody message }', 'badRequest message = unknownError { errBody = textBody message }'),
+         'error with another field': ('badRequest message = err400 { errBody = textBody message }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverdomoquotecheckoutconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = textBody message }',
+                                       'conflict message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = textBody message }', 'conflict message = unknownError { errBody = textBody message }'),
+         'error with another field': ('conflict message = err409 { errBody = textBody message }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverdomoquotecheckoutinternal': (
+        {'err404 in place of err500': ('internal message = err500 { errBody = textBody message }',
+                                       'internal message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('internal message = err500 { errBody = textBody message }', 'internal message = unknownError { errBody = textBody message }'),
+         'error with another field': ('internal message = err500 { errBody = textBody message }',
+                                      'internal message = err500 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverdomoquotecheckoutnotfound': (
+        {'err409 in place of err404': ('notFound = err404 { errBody = "Domo quote not found" }', 'notFound = err409 { errBody = "Domo quote not found" }', 'outcome-1')},
+        {'an unknown error': ('notFound = err404 { errBody = "Domo quote not found" }', 'notFound = unknownError { errBody = "Domo quote not found" }'),
+         'error with another field': ('notFound = err404 { errBody = "Domo quote not found" }',
+                                      'notFound = err404 { errHeaders = [] } { errBody = "Domo quote not found" }')}),
+    'servereventadmindelegationeventnotorganizererror': (
+        {'err404 in place of err403': ('eventNotOrganizerError =\n    err403{errBody = "Only the event organizer can manage this event"}',
+                                       'eventNotOrganizerError =\n    err404{errBody = "Only the event organizer can manage this event"}',
+                                       'outcome-1')},
+        {'an unknown error': ('eventNotOrganizerError =\n    err403{errBody = "Only the event organizer can manage this event"}',
+                              'eventNotOrganizerError =\n    unknownError{errBody = "Only the event organizer can manage this event"}'),
+         'error with another field': ('eventNotOrganizerError =\n    err403{errBody = "Only the event organizer can manage this event"}',
+                                      'eventNotOrganizerError =\n    err403 { errHeaders = [] }{errBody = "Only the event organizer can manage this event"}')}),
+    'servereventresearchbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'badRequest message = err409{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'badRequest message = unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('badRequest message = err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'badRequest message = err400 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'servereventresearchconflict': (
+        {'err404 in place of err409': ('conflict message = err409{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'conflict message = err404{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'conflict message = unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('conflict message = err409{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'conflict message = err409 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'servereventresearchservicematerializationdenied': (
+        {'err404 in place of err403': ('serviceMaterializationDenied =\n    err403{errBody = "Service materialization target requires operator review"}',
+                                       'serviceMaterializationDenied =\n    err404{errBody = "Service materialization target requires operator review"}',
+                                       'outcome-1')},
+        {'an unknown error': ('serviceMaterializationDenied =\n    err403{errBody = "Service materialization target requires operator review"}',
+                              'serviceMaterializationDenied =\n    unknownError{errBody = "Service materialization target requires operator review"}'),
+         'error with another field': ('serviceMaterializationDenied =\n    err403{errBody = "Service materialization target requires operator review"}',
+                                      'serviceMaterializationDenied =\n'
+                                      '    err403 { errHeaders = [] }{errBody = "Service materialization target requires operator review"}')}),
+    'servereventresearchstoreddataerror': (
+        {'err404 in place of err500': ('storedDataError message = err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'storedDataError message = err404{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('storedDataError message = err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'storedDataError message = unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('storedDataError message = err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'storedDataError message = err500 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'servereventticketcheckoutbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = textBody message }',
+                                       'badRequest message = err409 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = textBody message }', 'badRequest message = unknownError { errBody = textBody message }'),
+         'error with another field': ('badRequest message = err400 { errBody = textBody message }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = textBody message }')}),
+    'servereventticketcheckoutconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = textBody message }',
+                                       'conflict message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = textBody message }', 'conflict message = unknownError { errBody = textBody message }'),
+         'error with another field': ('conflict message = err409 { errBody = textBody message }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = textBody message }')}),
+    'servereventticketcheckoutinternal': (
+        {'err404 in place of err500': ('internal message = err500 { errBody = textBody message }',
+                                       'internal message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('internal message = err500 { errBody = textBody message }', 'internal message = unknownError { errBody = textBody message }'),
+         'error with another field': ('internal message = err500 { errBody = textBody message }',
+                                      'internal message = err500 { errHeaders = [] } { errBody = textBody message }')}),
+    'servereventticketcheckoutnotfound': (
+        {'err409 in place of err404': ('notFound = err404 { errBody = "Event ticket order not found" }',
+                                       'notFound = err409 { errBody = "Event ticket order not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('notFound = err404 { errBody = "Event ticket order not found" }', 'notFound = unknownError { errBody = "Event ticket order not found" }'),
+         'error with another field': ('notFound = err404 { errBody = "Event ticket order not found" }',
+                                      'notFound = err404 { errHeaders = [] } { errBody = "Event ticket order not found" }')}),
+    'serverextrainvalidassetqrtokenerror': (
+        {'err409 in place of err400': ('invalidAssetQrTokenError =\n  err400 { errBody = "Invalid asset QR token" }',
+                                       'invalidAssetQrTokenError =\n  err409 { errBody = "Invalid asset QR token" }',
+                                       'outcome-1')},
+        {'an unknown error': ('invalidAssetQrTokenError =\n  err400 { errBody = "Invalid asset QR token" }',
+                              'invalidAssetQrTokenError =\n  unknownError { errBody = "Invalid asset QR token" }'),
+         'error with another field': ('invalidAssetQrTokenError =\n  err400 { errBody = "Invalid asset QR token" }',
+                                      'invalidAssetQrTokenError =\n  err400 { errHeaders = [] } { errBody = "Invalid asset QR token" }')}),
+    'serverfanclubbadrequesttext': (
+        {'err409 in place of err400': ('badRequestText msg =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                       'badRequestText msg =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequestText msg =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                              'badRequestText msg =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 msg) }'),
+         'error with another field': ('badRequestText msg =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                      'badRequestText msg =\n  err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 msg) }')}),
+    'serverfanclubfanclubcandidacynotfound': (
+        {'err409 in place of err404': ('fanClubCandidacyNotFound =\n  err404 { errBody = "Fan club candidacy not found" }',
+                                       'fanClubCandidacyNotFound =\n  err409 { errBody = "Fan club candidacy not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('fanClubCandidacyNotFound =\n  err404 { errBody = "Fan club candidacy not found" }',
+                              'fanClubCandidacyNotFound =\n  unknownError { errBody = "Fan club candidacy not found" }'),
+         'error with another field': ('fanClubCandidacyNotFound =\n  err404 { errBody = "Fan club candidacy not found" }',
+                                      'fanClubCandidacyNotFound =\n  err404 { errHeaders = [] } { errBody = "Fan club candidacy not found" }')}),
+    'serverfanclubfanclubelectionnotfound': (
+        {'err409 in place of err404': ('fanClubElectionNotFound =\n  err404 { errBody = "Fan club election not found" }',
+                                       'fanClubElectionNotFound =\n  err409 { errBody = "Fan club election not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('fanClubElectionNotFound =\n  err404 { errBody = "Fan club election not found" }',
+                              'fanClubElectionNotFound =\n  unknownError { errBody = "Fan club election not found" }'),
+         'error with another field': ('fanClubElectionNotFound =\n  err404 { errBody = "Fan club election not found" }',
+                                      'fanClubElectionNotFound =\n  err404 { errHeaders = [] } { errBody = "Fan club election not found" }')}),
+    'serverfanclubfanclubmemorynotfound': (
+        {'err409 in place of err404': ('fanClubMemoryNotFound =\n  err404 { errBody = "Fan club memory not found" }',
+                                       'fanClubMemoryNotFound =\n  err409 { errBody = "Fan club memory not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('fanClubMemoryNotFound =\n  err404 { errBody = "Fan club memory not found" }',
+                              'fanClubMemoryNotFound =\n  unknownError { errBody = "Fan club memory not found" }'),
+         'error with another field': ('fanClubMemoryNotFound =\n  err404 { errBody = "Fan club memory not found" }',
+                                      'fanClubMemoryNotFound =\n  err404 { errHeaders = [] } { errBody = "Fan club memory not found" }')}),
+    'serverfanclubfanclubpostnotfound': (
+        {'err409 in place of err404': ('fanClubPostNotFound =\n  err404 { errBody = "Fan club post not found" }',
+                                       'fanClubPostNotFound =\n  err409 { errBody = "Fan club post not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('fanClubPostNotFound =\n  err404 { errBody = "Fan club post not found" }',
+                              'fanClubPostNotFound =\n  unknownError { errBody = "Fan club post not found" }'),
+         'error with another field': ('fanClubPostNotFound =\n  err404 { errBody = "Fan club post not found" }',
+                                      'fanClubPostNotFound =\n  err404 { errHeaders = [] } { errBody = "Fan club post not found" }')}),
+    'serverfeedbackfinalizedreportmutationconflict': (
+        {'err404 in place of err409': ('finalizedReportMutationConflict = err409\n  { errBody = "Finalized audit plans do not accept workflow changes" }',
+                                       'finalizedReportMutationConflict = err404\n  { errBody = "Finalized audit plans do not accept workflow changes" }',
+                                       'outcome-1')},
+        {'an unknown error': ('finalizedReportMutationConflict = err409\n  { errBody = "Finalized audit plans do not accept workflow changes" }',
+                              'finalizedReportMutationConflict = unknownError\n  { errBody = "Finalized audit plans do not accept workflow changes" }'),
+         'error with another field': ('finalizedReportMutationConflict = err409\n  { errBody = "Finalized audit plans do not accept workflow changes" }',
+                                      'finalizedReportMutationConflict = err409 { errHeaders = [] }\n'
+                                      '  { errBody = "Finalized audit plans do not accept workflow changes" }')}),
+    'serverinvaliddatafastbaseurl': (
+        {'err404 in place of err500': ('invalidDatafastBaseUrl =\n'
+                                       '  Left err500\n'
+                                       '    { errBody =\n'
+                                       '        "DATAFAST_BASE_URL must be an absolute https origin on oppwa.com "\n'
+                                       '          <> "using the default HTTPS port and without path, query, or fragment"\n'
+                                       '    }',
+                                       'invalidDatafastBaseUrl =\n'
+                                       '  Left err404\n'
+                                       '    { errBody =\n'
+                                       '        "DATAFAST_BASE_URL must be an absolute https origin on oppwa.com "\n'
+                                       '          <> "using the default HTTPS port and without path, query, or fragment"\n'
+                                       '    }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('invalidDatafastBaseUrl =\n'
+                                            '  Left err500\n'
+                                            '    { errBody =\n'
+                                            '        "DATAFAST_BASE_URL must be an absolute https origin on oppwa.com "\n'
+                                            '          <> "using the default HTTPS port and without path, query, or fragment"\n'
+                                            '    }',
+                                            'invalidDatafastBaseUrl =\n'
+                                            '  Left $ unknownError err500\n'
+                                            '    { errBody =\n'
+                                            '        "DATAFAST_BASE_URL must be an absolute https origin on oppwa.com "\n'
+                                            '          <> "using the default HTTPS port and without path, query, or fragment"\n'
+                                            '    }'),
+         'error with another field': ('invalidDatafastBaseUrl =\n'
+                                      '  Left err500\n'
+                                      '    { errBody =\n'
+                                      '        "DATAFAST_BASE_URL must be an absolute https origin on oppwa.com "\n'
+                                      '          <> "using the default HTTPS port and without path, query, or fragment"\n'
+                                      '    }',
+                                      'invalidDatafastBaseUrl =\n'
+                                      '  Left err500 { errHeaders = [] }\n'
+                                      '    { errBody =\n'
+                                      '        "DATAFAST_BASE_URL must be an absolute https origin on oppwa.com "\n'
+                                      '          <> "using the default HTTPS port and without path, query, or fragment"\n'
+                                      '    }')}),
+    'serverinvaliddatafastcheckoutid': (
+        {'err404 in place of err502': ('invalidDatafastCheckoutId =\n  Left err502\n    { errBody =\n        "Datafast returned an invalid checkout id"\n    }',
+                                       'invalidDatafastCheckoutId =\n  Left err404\n    { errBody =\n        "Datafast returned an invalid checkout id"\n    }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('invalidDatafastCheckoutId =\n  Left err502\n    { errBody =\n        "Datafast returned an invalid checkout id"\n    }',
+                                            'invalidDatafastCheckoutId =\n'
+                                            '  Left $ unknownError err502\n'
+                                            '    { errBody =\n'
+                                            '        "Datafast returned an invalid checkout id"\n'
+                                            '    }'),
+         'error with another field': ('invalidDatafastCheckoutId =\n  Left err502\n    { errBody =\n        "Datafast returned an invalid checkout id"\n    }',
+                                      'invalidDatafastCheckoutId =\n'
+                                      '  Left err502 { errHeaders = [] }\n'
+                                      '    { errBody =\n'
+                                      '        "Datafast returned an invalid checkout id"\n'
+                                      '    }')}),
+    'serverinvaliddatafastresourcepath': (
+        {'err409 in place of err400': ('invalidDatafastResourcePath =\n'
+                                       '  Left err400\n'
+                                       '    { errBody =\n'
+                                       '        "resourcePath must be a Datafast relative checkout payment path"\n'
+                                       '    }',
+                                       'invalidDatafastResourcePath =\n'
+                                       '  Left err409\n'
+                                       '    { errBody =\n'
+                                       '        "resourcePath must be a Datafast relative checkout payment path"\n'
+                                       '    }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('invalidDatafastResourcePath =\n'
+                                            '  Left err400\n'
+                                            '    { errBody =\n'
+                                            '        "resourcePath must be a Datafast relative checkout payment path"\n'
+                                            '    }',
+                                            'invalidDatafastResourcePath =\n'
+                                            '  Left $ unknownError err400\n'
+                                            '    { errBody =\n'
+                                            '        "resourcePath must be a Datafast relative checkout payment path"\n'
+                                            '    }'),
+         'error with another field': ('invalidDatafastResourcePath =\n'
+                                      '  Left err400\n'
+                                      '    { errBody =\n'
+                                      '        "resourcePath must be a Datafast relative checkout payment path"\n'
+                                      '    }',
+                                      'invalidDatafastResourcePath =\n'
+                                      '  Left err400 { errHeaders = [] }\n'
+                                      '    { errBody =\n'
+                                      '        "resourcePath must be a Datafast relative checkout payment path"\n'
+                                      '    }')}),
+    'serverinvaliddatafastresultcode': (
+        {'err404 in place of err502': ('invalidDatafastResultCode =\n  Left err502\n    { errBody =\n        "Datafast returned an invalid result code"\n    }',
+                                       'invalidDatafastResultCode =\n  Left err404\n    { errBody =\n        "Datafast returned an invalid result code"\n    }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('invalidDatafastResultCode =\n  Left err502\n    { errBody =\n        "Datafast returned an invalid result code"\n    }',
+                                            'invalidDatafastResultCode =\n'
+                                            '  Left $ unknownError err502\n'
+                                            '    { errBody =\n'
+                                            '        "Datafast returned an invalid result code"\n'
+                                            '    }'),
+         'error with another field': ('invalidDatafastResultCode =\n  Left err502\n    { errBody =\n        "Datafast returned an invalid result code"\n    }',
+                                      'invalidDatafastResultCode =\n'
+                                      '  Left err502 { errHeaders = [] }\n'
+                                      '    { errBody =\n'
+                                      '        "Datafast returned an invalid result code"\n'
+                                      '    }')}),
+    'serverinvaliddatafastversiondf': (
+        {'err404 in place of err500': ('invalidDatafastVersionDf =\n'
+                                       '  Left err500\n'
+                                       '    { errBody = "DATAFAST_VERSIONDF must be 1 to 4 ASCII digits without leading zeros"\n'
+                                       '    }',
+                                       'invalidDatafastVersionDf =\n'
+                                       '  Left err404\n'
+                                       '    { errBody = "DATAFAST_VERSIONDF must be 1 to 4 ASCII digits without leading zeros"\n'
+                                       '    }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('invalidDatafastVersionDf =\n'
+                                            '  Left err500\n'
+                                            '    { errBody = "DATAFAST_VERSIONDF must be 1 to 4 ASCII digits without leading zeros"\n'
+                                            '    }',
+                                            'invalidDatafastVersionDf =\n'
+                                            '  Left $ unknownError err500\n'
+                                            '    { errBody = "DATAFAST_VERSIONDF must be 1 to 4 ASCII digits without leading zeros"\n'
+                                            '    }'),
+         'error with another field': ('invalidDatafastVersionDf =\n'
+                                      '  Left err500\n'
+                                      '    { errBody = "DATAFAST_VERSIONDF must be 1 to 4 ASCII digits without leading zeros"\n'
+                                      '    }',
+                                      'invalidDatafastVersionDf =\n'
+                                      '  Left err500 { errHeaders = [] }\n'
+                                      '    { errBody = "DATAFAST_VERSIONDF must be 1 to 4 ASCII digits without leading zeros"\n'
+                                      '    }')}),
+    'serverinvalidpaypalapprovalurl': (
+        {'err404 in place of err502': ('invalidPayPalApprovalUrl =\n  Left err502 { errBody = "PayPal returned an invalid approval URL" }',
+                                       'invalidPayPalApprovalUrl =\n  Left err404 { errBody = "PayPal returned an invalid approval URL" }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('invalidPayPalApprovalUrl =\n  Left err502 { errBody = "PayPal returned an invalid approval URL" }',
+                                            'invalidPayPalApprovalUrl =\n  Left $ unknownError err502 { errBody = "PayPal returned an invalid approval URL" }'),
+         'error with another field': ('invalidPayPalApprovalUrl =\n  Left err502 { errBody = "PayPal returned an invalid approval URL" }',
+                                      'invalidPayPalApprovalUrl =\n  Left err502 { errHeaders = [] } { errBody = "PayPal returned an invalid approval URL" }')}),
+    'servermarketplacecartnotfound': (
+        {'err409 in place of err404': ('marketplaceCartNotFound =\n  err404 { errBody = "Marketplace cart not found" }',
+                                       'marketplaceCartNotFound =\n  err409 { errBody = "Marketplace cart not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('marketplaceCartNotFound =\n  err404 { errBody = "Marketplace cart not found" }',
+                              'marketplaceCartNotFound =\n  unknownError { errBody = "Marketplace cart not found" }'),
+         'error with another field': ('marketplaceCartNotFound =\n  err404 { errBody = "Marketplace cart not found" }',
+                                      'marketplaceCartNotFound =\n  err404 { errHeaders = [] } { errBody = "Marketplace cart not found" }')}),
+    'servermarketplacecheckoutbadrequest': (
+        {'err409 in place of err400': ('marketplaceCheckoutBadRequest message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'marketplaceCheckoutBadRequest message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('marketplaceCheckoutBadRequest message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'marketplaceCheckoutBadRequest message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('marketplaceCheckoutBadRequest message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'marketplaceCheckoutBadRequest message =\n  err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermarketplacecheckoutconflict': (
+        {'err404 in place of err409': ('marketplaceCheckoutConflict message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'marketplaceCheckoutConflict message =\n  err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('marketplaceCheckoutConflict message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'marketplaceCheckoutConflict message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('marketplaceCheckoutConflict message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'marketplaceCheckoutConflict message =\n  err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermarketplacecheckoutinternal': (
+        {'err404 in place of err500': ('marketplaceCheckoutInternal message =\n  err500 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'marketplaceCheckoutInternal message =\n  err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('marketplaceCheckoutInternal message =\n  err500 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'marketplaceCheckoutInternal message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('marketplaceCheckoutInternal message =\n  err500 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'marketplaceCheckoutInternal message =\n  err500 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermarketplacelistingnotfound': (
+        {'err409 in place of err404': ('marketplaceListingNotFound =\n  err404 { errBody = "Marketplace listing not found" }',
+                                       'marketplaceListingNotFound =\n  err409 { errBody = "Marketplace listing not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('marketplaceListingNotFound =\n  err404 { errBody = "Marketplace listing not found" }',
+                              'marketplaceListingNotFound =\n  unknownError { errBody = "Marketplace listing not found" }'),
+         'error with another field': ('marketplaceListingNotFound =\n  err404 { errBody = "Marketplace listing not found" }',
+                                      'marketplaceListingNotFound =\n  err404 { errHeaders = [] } { errBody = "Marketplace listing not found" }')}),
+    'servermarketplaceordernotfound': (
+        {'err409 in place of err404': ('marketplaceOrderNotFound =\n  err404 { errBody = "Marketplace order not found" }',
+                                       'marketplaceOrderNotFound =\n  err409 { errBody = "Marketplace order not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('marketplaceOrderNotFound =\n  err404 { errBody = "Marketplace order not found" }',
+                              'marketplaceOrderNotFound =\n  unknownError { errBody = "Marketplace order not found" }'),
+         'error with another field': ('marketplaceOrderNotFound =\n  err404 { errBody = "Marketplace order not found" }',
+                                      'marketplaceOrderNotFound =\n  err404 { errHeaders = [] } { errBody = "Marketplace order not found" }')}),
+    'servermerchbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermerchconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'conflict message = err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'conflict message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermetabackfillbadrequest': (
+        {'err409 in place of err400': ('metaBackfillBadRequest msg =\n  Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                       'metaBackfillBadRequest msg =\n  Left err409 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                       'outcome-1')},
+        {'error from an unknown function': ('metaBackfillBadRequest msg =\n  Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                            'metaBackfillBadRequest msg =\n  Left $ unknownError err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }'),
+         'error with another field': ('metaBackfillBadRequest msg =\n  Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }',
+                                      'metaBackfillBadRequest msg =\n  Left err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 msg) }')}),
+    'servermusicreleaseassetsrequestexpired': (
+        {'err404 in place of err409': ('requestExpired = err409 { errBody = "Download requestId has expired; send a new requestId" }',
+                                       'requestExpired = err404 { errBody = "Download requestId has expired; send a new requestId" }',
+                                       'outcome-1')},
+        {'an unknown error': ('requestExpired = err409 { errBody = "Download requestId has expired; send a new requestId" }',
+                              'requestExpired = unknownError { errBody = "Download requestId has expired; send a new requestId" }'),
+         'error with another field': ('requestExpired = err409 { errBody = "Download requestId has expired; send a new requestId" }',
+                                      'requestExpired = err409 { errHeaders = [] } { errBody = "Download requestId has expired; send a new requestId" }')}),
+    'servermusicreleasebadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleasecatalogbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleasecatalogconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'conflict message = err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'conflict message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleasecommercebadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleasecommercemusicattemptadmissiondenied': (
+        {'err404 in place of err409': ('musicAttemptAdmissionDenied = err409\n  { errBody = BL.fromStrict (TE.encodeUtf8 musicAttemptAdmissionError) }',
+                                       'musicAttemptAdmissionDenied = err404\n  { errBody = BL.fromStrict (TE.encodeUtf8 musicAttemptAdmissionError) }',
+                                       'outcome-1')},
+        {'an unknown error': ('musicAttemptAdmissionDenied = err409\n  { errBody = BL.fromStrict (TE.encodeUtf8 musicAttemptAdmissionError) }',
+                              'musicAttemptAdmissionDenied = unknownError\n  { errBody = BL.fromStrict (TE.encodeUtf8 musicAttemptAdmissionError) }'),
+         'error with another field': ('musicAttemptAdmissionDenied = err409\n  { errBody = BL.fromStrict (TE.encodeUtf8 musicAttemptAdmissionError) }',
+                                      'musicAttemptAdmissionDenied = err409 { errHeaders = [] }\n'
+                                      '  { errBody = BL.fromStrict (TE.encodeUtf8 musicAttemptAdmissionError) }')}),
+    'servermusicreleasecommerceprovidererror': (
+        {'err404 in place of err502': ('providerError message = err502 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'providerError message = err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('providerError message = err502 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'providerError message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('providerError message = err502 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'providerError message = err502 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleaseconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'conflict message = err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'conflict message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleaseddexbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleaseuploadbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequest message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequest message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequest message = err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'servermusicreleaseuploadconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'conflict message = err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'conflict message = unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('conflict message = err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverproposalsinvalidproposalidentifier': (
+        {'err409 in place of err400': ('invalidProposalIdentifier =\n  err400 { errBody = "Invalid proposal identifier" }',
+                                       'invalidProposalIdentifier =\n  err409 { errBody = "Invalid proposal identifier" }',
+                                       'outcome-1')},
+        {'an unknown error': ('invalidProposalIdentifier =\n  err400 { errBody = "Invalid proposal identifier" }',
+                              'invalidProposalIdentifier =\n  unknownError { errBody = "Invalid proposal identifier" }'),
+         'error with another field': ('invalidProposalIdentifier =\n  err400 { errBody = "Invalid proposal identifier" }',
+                                      'invalidProposalIdentifier =\n  err400 { errHeaders = [] } { errBody = "Invalid proposal identifier" }')}),
+    'serverproposalsproposalnotfound': (
+        {'err409 in place of err404': ('proposalNotFound = err404 { errBody = "Proposal not found" }',
+                                       'proposalNotFound = err409 { errBody = "Proposal not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('proposalNotFound = err404 { errBody = "Proposal not found" }', 'proposalNotFound = unknownError { errBody = "Proposal not found" }'),
+         'error with another field': ('proposalNotFound = err404 { errBody = "Proposal not found" }',
+                                      'proposalNotFound = err404 { errHeaders = [] } { errBody = "Proposal not found" }')}),
+    'serverproposalsproposalversionnotfound': (
+        {'err409 in place of err404': ('proposalVersionNotFound = err404 { errBody = "Proposal version not found" }',
+                                       'proposalVersionNotFound = err409 { errBody = "Proposal version not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('proposalVersionNotFound = err404 { errBody = "Proposal version not found" }',
+                              'proposalVersionNotFound = unknownError { errBody = "Proposal version not found" }'),
+         'error with another field': ('proposalVersionNotFound = err404 { errBody = "Proposal version not found" }',
+                                      'proposalVersionNotFound = err404 { errHeaders = [] } { errBody = "Proposal version not found" }')}),
+    'serverproviderexecutionbadrequest': (
+        {'err409 in place of err400': ('badRequest message = err400 { errBody = textBody message }',
+                                       'badRequest message = err409 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequest message = err400 { errBody = textBody message }', 'badRequest message = unknownError { errBody = textBody message }'),
+         'error with another field': ('badRequest message = err400 { errBody = textBody message }',
+                                      'badRequest message = err400 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverproviderexecutionconflict': (
+        {'err404 in place of err409': ('conflict message = err409 { errBody = textBody message }',
+                                       'conflict message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('conflict message = err409 { errBody = textBody message }', 'conflict message = unknownError { errBody = textBody message }'),
+         'error with another field': ('conflict message = err409 { errBody = textBody message }',
+                                      'conflict message = err409 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverproviderexecutionunauthorizednotification': (
+        {'err404 in place of err401': ('unauthorizedNotification message = err401 { errBody = textBody message }',
+                                       'unauthorizedNotification message = err404 { errBody = textBody message }',
+                                       'outcome-1')},
+        {'an unknown error': ('unauthorizedNotification message = err401 { errBody = textBody message }',
+                              'unauthorizedNotification message = unknownError { errBody = textBody message }'),
+         'error with another field': ('unauthorizedNotification message = err401 { errBody = textBody message }',
+                                      'unauthorizedNotification message = err401 { errHeaders = [] } { errBody = textBody message }')}),
+    'serverproviderexecutionunavailable': (
+        {'err404 in place of err503': ('unavailable = err503', 'unavailable = err404', 'outcome-1')},
+        {'an unknown error': ('unavailable = err503', 'unavailable = unknownError'),
+         'error with another field': ('unavailable = err503', 'unavailable = err503 { errHeaders = [] }')}),
+    'serverradionativebroadcastunavailable': (
+        {'err500 in place of err503': ('nativeBroadcastUnavailable = err503\n'
+                                       '  { errBody = "Native broadcasting is unavailable pending verified publisher authorization" }',
+                                       'nativeBroadcastUnavailable = err500\n'
+                                       '  { errBody = "Native broadcasting is unavailable pending verified publisher authorization" }',
+                                       'outcome-1')},
+        {'an unknown error': ('nativeBroadcastUnavailable = err503\n  { errBody = "Native broadcasting is unavailable pending verified publisher authorization" }',
+                              'nativeBroadcastUnavailable = unknownError\n'
+                              '  { errBody = "Native broadcasting is unavailable pending verified publisher authorization" }'),
+         'error with another field': ('nativeBroadcastUnavailable = err503\n'
+                                      '  { errBody = "Native broadcasting is unavailable pending verified publisher authorization" }',
+                                      'nativeBroadcastUnavailable = err503 { errHeaders = [] }\n'
+                                      '  { errBody = "Native broadcasting is unavailable pending verified publisher authorization" }')}),
+    'serverradioradiocatalogvalidationerror': (
+        {'body twice in place of body once': ('radioCatalogValidationError message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                              'radioCatalogValidationError message =\n'
+                                              '  err400 { errBody = (BL.fromStrict (TE.encodeUtf8 message)) <> (BL.fromStrict (TE.encodeUtf8 message)) }',
+                                              'outcome-1')},
+        {'an unknown error': ('radioCatalogValidationError message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'radioCatalogValidationError message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('radioCatalogValidationError message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'radioCatalogValidationError message =\n  err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverservicebookinglookupnotfound': (
+        {'err409 in place of err404': ('serviceBookingLookupNotFound = err404 { errBody = "Booking order not found" }',
+                                       'serviceBookingLookupNotFound = err409 { errBody = "Booking order not found" }',
+                                       'outcome-1')},
+        {'an unknown error': ('serviceBookingLookupNotFound = err404 { errBody = "Booking order not found" }',
+                              'serviceBookingLookupNotFound = unknownError { errBody = "Booking order not found" }'),
+         'error with another field': ('serviceBookingLookupNotFound = err404 { errBody = "Booking order not found" }',
+                                      'serviceBookingLookupNotFound = err404 { errHeaders = [] } { errBody = "Booking order not found" }')}),
+    'serverservicestorefrontbadrequesttext': (
+        {'err409 in place of err400': ('badRequestText message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'badRequestText message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('badRequestText message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'badRequestText message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('badRequestText message =\n  err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'badRequestText message =\n  err400 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverservicestorefrontconfigurationerror': (
+        {'err404 in place of err500': ('configurationError message =\n  err500 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'configurationError message =\n  err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('configurationError message =\n  err500 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'configurationError message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('configurationError message =\n  err500 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'configurationError message =\n  err500 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverservicestorefrontprovidervalidationerror': (
+        {'err404 in place of err502': ('providerValidationError message =\n  err502 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'providerValidationError message =\n  err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('providerValidationError message =\n  err502 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'providerValidationError message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('providerValidationError message =\n  err502 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'providerValidationError message =\n  err502 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverservicestorefrontrefundconflicterror': (
+        {'err404 in place of err409': ('refundConflictError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'refundConflictError message =\n  err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('refundConflictError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'refundConflictError message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('refundConflictError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'refundConflictError message =\n  err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serverservicestorefrontrefundlookuperror': (
+        {'err404 in place of err409': ('refundLookupError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'refundLookupError message =\n  err404 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                       'outcome-1')},
+        {'an unknown error': ('refundLookupError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                              'refundLookupError message =\n  unknownError { errBody = BL.fromStrict (TE.encodeUtf8 message) }'),
+         'error with another field': ('refundLookupError message =\n  err409 { errBody = BL.fromStrict (TE.encodeUtf8 message) }',
+                                      'refundLookupError message =\n  err409 { errHeaders = [] } { errBody = BL.fromStrict (TE.encodeUtf8 message) }')}),
+    'serversocialartistownershipduplicateartistowner': (
+        {'a changed message': ('duplicateArtistOwner = err409{errBody = "An artist profile already exists for this party"}',
+                               'duplicateArtistOwner = err409{errBody = "n artist profile already exists for this party"}',
+                               'outcome-1')},
+        {'an unknown error': ('duplicateArtistOwner = err409{errBody = "An artist profile already exists for this party"}',
+                              'duplicateArtistOwner = unknownError{errBody = "An artist profile already exists for this party"}'),
+         'error with another field': ('duplicateArtistOwner = err409{errBody = "An artist profile already exists for this party"}',
+                                      'duplicateArtistOwner = err409 { errHeaders = [] }{errBody = "An artist profile already exists for this party"}')}),
+    'serversocialeventshandlerseventimageuploadformservererror': (
+        {'err409 in place of err400': ('eventImageUploadFormServerError message =\n    err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'eventImageUploadFormServerError message =\n    err409{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('eventImageUploadFormServerError message =\n    err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'eventImageUploadFormServerError message =\n    unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('eventImageUploadFormServerError message =\n    err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'eventImageUploadFormServerError message =\n    err400 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'serversocialeventshandlersfinanceinvariantservererror': (
+        {'err404 in place of err500': ('financeInvariantServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'financeInvariantServerError message =\n    err404{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('financeInvariantServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'financeInvariantServerError message =\n    unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('financeInvariantServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'financeInvariantServerError message =\n    err500 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'serversocialeventshandlersinvalidartistgenreidserror': (
+        {'err409 in place of err400': ('invalidArtistGenreIdsError message =\n    err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'invalidArtistGenreIdsError message =\n    err409{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('invalidArtistGenreIdsError message =\n    err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'invalidArtistGenreIdsError message =\n    unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('invalidArtistGenreIdsError message =\n    err400{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'invalidArtistGenreIdsError message =\n    err400 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'serversocialeventshandlersstoredartistsociallinksservererror': (
+        {'err404 in place of err500': ('storedArtistSocialLinksServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'storedArtistSocialLinksServerError message =\n    err404{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('storedArtistSocialLinksServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'storedArtistSocialLinksServerError message =\n    unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('storedArtistSocialLinksServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'storedArtistSocialLinksServerError message =\n    err500 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'serversocialeventshandlersstoredeventmetadataservererror': (
+        {'err404 in place of err500': ('storedEventMetadataServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'storedEventMetadataServerError message =\n    err404{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                       'outcome-1')},
+        {'an unknown error': ('storedEventMetadataServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                              'storedEventMetadataServerError message =\n    unknownError{errBody = BL.fromStrict (TE.encodeUtf8 message)}'),
+         'error with another field': ('storedEventMetadataServerError message =\n    err500{errBody = BL.fromStrict (TE.encodeUtf8 message)}',
+                                      'storedEventMetadataServerError message =\n    err500 { errHeaders = [] }{errBody = BL.fromStrict (TE.encodeUtf8 message)}')}),
+    'serversocialeventshandlerstickettermschangederror': (
+        {'err404 in place of err409': ('ticketTermsChangedError =\n    err409{errBody = "Ticket terms changed; review the current terms and accept them again"}',
+                                       'ticketTermsChangedError =\n    err404{errBody = "Ticket terms changed; review the current terms and accept them again"}',
+                                       'outcome-1')},
+        {'an unknown error': ('ticketTermsChangedError =\n    err409{errBody = "Ticket terms changed; review the current terms and accept them again"}',
+                              'ticketTermsChangedError =\n    unknownError{errBody = "Ticket terms changed; review the current terms and accept them again"}'),
+         'error with another field': ('ticketTermsChangedError =\n    err409{errBody = "Ticket terms changed; review the current terms and accept them again"}',
+                                      'ticketTermsChangedError =\n'
+                                      '    err409 { errHeaders = [] }{errBody = "Ticket terms changed; review the current terms and accept them again"}')}),
+    'trialsserversubjectnametaken': (
+        {'err404 in place of err409': ('subjectNameTaken = err409 { errBody = "Ya existe una asignatura con ese nombre" }',
+                                       'subjectNameTaken = err404 { errBody = "Ya existe una asignatura con ese nombre" }',
+                                       'outcome-1')},
+        {'an unknown error': ('subjectNameTaken = err409 { errBody = "Ya existe una asignatura con ese nombre" }',
+                              'subjectNameTaken = unknownError { errBody = "Ya existe una asignatura con ese nombre" }'),
+         'error with another field': ('subjectNameTaken = err409 { errBody = "Ya existe una asignatura con ese nombre" }',
+                                      'subjectNameTaken = err409 { errHeaders = [] } { errBody = "Ya existe una asignatura con ese nombre" }')}),
+    'commerceprovidercapabilitiespaymentmethodfromtext': (
+        {'"paypal_walletx" in place of "paypal_wallet"': ('paymentMethodFromText rawMethod = case normalized rawMethod of\n'
+                                                          '  "card" -> Just MethodCard\n'
+                                                          '  "paypal_wallet" -> Just MethodPayPalWallet\n'
+                                                          '  "bank_redirect" -> Just MethodBankRedirect\n'
+                                                          '  "deuna_qr" -> Just MethodDeunaQr\n'
+                                                          '  "payphone_wallet" -> Just MethodPayPhoneWallet\n'
+                                                          '  "payment_link" -> Just MethodPaymentLink\n'
+                                                          '  "manual_bank_transfer" -> Just MethodManualBankTransfer\n'
+                                                          '  _ -> Nothing',
+                                                          'paymentMethodFromText rawMethod = case normalized rawMethod of\n'
+                                                          '  "card" -> Just MethodCard\n'
+                                                          '  "paypal_walletx" -> Just MethodPayPalWallet\n'
+                                                          '  "bank_redirect" -> Just MethodBankRedirect\n'
+                                                          '  "deuna_qr" -> Just MethodDeunaQr\n'
+                                                          '  "payphone_wallet" -> Just MethodPayPhoneWallet\n'
+                                                          '  "payment_link" -> Just MethodPaymentLink\n'
+                                                          '  "manual_bank_transfer" -> Just MethodManualBankTransfer\n'
+                                                          '  _ -> Nothing',
+                                                          'case-2')},
+        {'text built by an unknown function': ('paymentMethodFromText rawMethod = case normalized rawMethod of\n'
+                                               '  "card" -> Just MethodCard\n'
+                                               '  "paypal_wallet" -> Just MethodPayPalWallet\n'
+                                               '  "bank_redirect" -> Just MethodBankRedirect\n'
+                                               '  "deuna_qr" -> Just MethodDeunaQr\n'
+                                               '  "payphone_wallet" -> Just MethodPayPhoneWallet\n'
+                                               '  "payment_link" -> Just MethodPaymentLink\n'
+                                               '  "manual_bank_transfer" -> Just MethodManualBankTransfer\n'
+                                               '  _ -> Nothing',
+                                               'paymentMethodFromText rawMethod = case normalized rawMethod of\n'
+                                               '  (T.center 9 \'x\' "card") -> Just MethodCard\n'
+                                               '  "paypal_wallet" -> Just MethodPayPalWallet\n'
+                                               '  "bank_redirect" -> Just MethodBankRedirect\n'
+                                               '  "deuna_qr" -> Just MethodDeunaQr\n'
+                                               '  "payphone_wallet" -> Just MethodPayPhoneWallet\n'
+                                               '  "payment_link" -> Just MethodPaymentLink\n'
+                                               '  "manual_bank_transfer" -> Just MethodManualBankTransfer\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('paymentMethodFromText rawMethod = case normalized rawMethod of\n'
+                                   '  "card" -> Just MethodCard\n'
+                                   '  "paypal_wallet" -> Just MethodPayPalWallet\n'
+                                   '  "bank_redirect" -> Just MethodBankRedirect\n'
+                                   '  "deuna_qr" -> Just MethodDeunaQr\n'
+                                   '  "payphone_wallet" -> Just MethodPayPhoneWallet\n'
+                                   '  "payment_link" -> Just MethodPaymentLink\n'
+                                   '  "manual_bank_transfer" -> Just MethodManualBankTransfer\n'
+                                   '  _ -> Nothing',
+                                   'paymentMethodFromText rawMethod = case normalized rawMethod of\n'
+                                   '  (T.reverse "card") -> Just MethodCard\n'
+                                   '  "paypal_wallet" -> Just MethodPayPalWallet\n'
+                                   '  "bank_redirect" -> Just MethodBankRedirect\n'
+                                   '  "deuna_qr" -> Just MethodDeunaQr\n'
+                                   '  "payphone_wallet" -> Just MethodPayPhoneWallet\n'
+                                   '  "payment_link" -> Just MethodPaymentLink\n'
+                                   '  "manual_bank_transfer" -> Just MethodManualBankTransfer\n'
+                                   '  _ -> Nothing')}),
+    'serveradminvalidatebrainentryid': (
+        {'a changed message': ('validateBrainEntryId =\n  validatePositiveAdminLookupId "entryId"',
+                               'validateBrainEntryId =\n  validatePositiveAdminLookupId "xentryId"',
+                               'outcome-1')},
+        {'an unknown function in place of the first one': ('validateBrainEntryId =\n  validatePositiveAdminLookupId "entryId"',
+                                                           'validateBrainEntryId = unknownFunction "entryId"'),
+         'text from an unknown function': ('validateBrainEntryId =\n  validatePositiveAdminLookupId "entryId"',
+                                           'validateBrainEntryId =\n  validatePositiveAdminLookupId (unknownText "entryId")')}),
+    'serverdrivehttpfailure': (
+        {'number 405 in place of number 404': ('driveHttpFailure code | code == 401 = err401\n'
+                                               '                      | code == 403 = err403\n'
+                                               '                      | code == 404 = err404\n'
+                                               '                      | code == 409 = err409\n'
+                                               '                      | code == 429 = err429\n'
+                                               '                      | otherwise = err502',
+                                               'driveHttpFailure code | code == 401 = err401\n'
+                                               '                      | code == 403 = err403\n'
+                                               '                      | code == 405 = err404\n'
+                                               '                      | code == 409 = err409\n'
+                                               '                      | code == 429 = err429\n'
+                                               '                      | otherwise = err502',
+                                               'outcome-1')},
+        {'an unknown error': ('driveHttpFailure code | code == 401 = err401\n'
+                              '                      | code == 403 = err403\n'
+                              '                      | code == 404 = err404\n'
+                              '                      | code == 409 = err409\n'
+                              '                      | code == 429 = err429\n'
+                              '                      | otherwise = err502',
+                              'driveHttpFailure code | code == 401 = unknownError\n'
+                              '                      | code == 403 = err403\n'
+                              '                      | code == 404 = err404\n'
+                              '                      | code == 409 = err409\n'
+                              '                      | code == 429 = err429\n'
+                              '                      | otherwise = err502'),
+         'error with another field': ('driveHttpFailure code | code == 401 = err401\n'
+                                      '                      | code == 403 = err403\n'
+                                      '                      | code == 404 = err404\n'
+                                      '                      | code == 409 = err409\n'
+                                      '                      | code == 429 = err429\n'
+                                      '                      | otherwise = err502',
+                                      'driveHttpFailure code | code == 401 = err401 { errHeaders = [] }\n'
+                                      '                      | code == 403 = err403\n'
+                                      '                      | code == 404 = err404\n'
+                                      '                      | code == 409 = err409\n'
+                                      '                      | code == 429 = err429\n'
+                                      '                      | otherwise = err502')}),
+    'servereventincentivecampaignnotfound': (
+        {'err409 in place of err404': ('campaignNotFound = refusal err404 "incentive_not_found" "This event has no incentive"',
+                                       'campaignNotFound = refusal err409 "incentive_not_found" "This event has no incentive"',
+                                       'outcome-1')},
+        {'an unknown error': ('campaignNotFound = refusal err404 "incentive_not_found" "This event has no incentive"',
+                              'campaignNotFound = refusal unknownError "incentive_not_found" "This event has no incentive"'),
+         'error with another field': ('campaignNotFound = refusal err404 "incentive_not_found" "This event has no incentive"',
+                                      'campaignNotFound = refusal err404 { errHeaders = [] } "incentive_not_found" "This event has no incentive"')}),
+    'servereventincentivevouchernotfound': (
+        {'err409 in place of err404': ('voucherNotFound = refusal err404 "incentive_voucher_unknown" "No voucher of this event has that code"',
+                                       'voucherNotFound = refusal err409 "incentive_voucher_unknown" "No voucher of this event has that code"',
+                                       'outcome-1')},
+        {'an unknown error': ('voucherNotFound = refusal err404 "incentive_voucher_unknown" "No voucher of this event has that code"',
+                              'voucherNotFound = refusal unknownError "incentive_voucher_unknown" "No voucher of this event has that code"'),
+         'error with another field': ('voucherNotFound = refusal err404 "incentive_voucher_unknown" "No voucher of this event has that code"',
+                                      'voucherNotFound = refusal err404 { errHeaders = [] } "incentive_voucher_unknown" "No voucher of this event has that code"')}),
+    'servereventresearchnormalizeconfidence': (
+        {'T.dropEnd 1 in place of T.strip': ('normalizeConfidence raw =\n'
+                                             '    let value = T.toLower (T.strip raw)\n'
+                                             '     in if value `elem` ["high", "medium", "low"] then Right value else Left "confidence must be high, medium, or low"',
+                                             'normalizeConfidence raw =\n'
+                                             '    let value = T.toLower (T.dropEnd 1 raw)\n'
+                                             '     in if value `elem` ["high", "medium", "low"] then Right value else Left "confidence must be high, medium, or low"',
+                                             'dropped-characters')},
+        {'text built from kept characters': ('normalizeConfidence raw =\n'
+                                             '    let value = T.toLower (T.strip raw)\n'
+                                             '     in if value `elem` ["high", "medium", "low"] then Right value else Left "confidence must be high, medium, or low"',
+                                             'normalizeConfidence raw =\n'
+                                             '    let value = T.filter isDigit (T.strip raw)\n'
+                                             '     in if value `elem` ["high", "medium", "low"] then Right value else Left "confidence must be high, medium, or low"'),
+         'unknown text function': ('normalizeConfidence raw =\n'
+                                   '    let value = T.toLower (T.strip raw)\n'
+                                   '     in if value `elem` ["high", "medium", "low"] then Right value else Left "confidence must be high, medium, or low"',
+                                   'normalizeConfidence raw =\n'
+                                   '    let value = T.toTitle (T.strip raw)\n'
+                                   '     in if value `elem` ["high", "medium", "low"] then Right value else Left "confidence must be high, medium, or low"')}),
+    'servereventtournamentinvalidinput': (
+        {'err409 in place of err400': ('invalidInput = refusal err400 "tournament_invalid_input"',
+                                       'invalidInput = refusal err409 "tournament_invalid_input"',
+                                       'outcome-1')},
+        {'an unknown error': ('invalidInput = refusal err400 "tournament_invalid_input"', 'invalidInput = refusal unknownError "tournament_invalid_input"'),
+         'error with another field': ('invalidInput = refusal err400 "tournament_invalid_input"',
+                                      'invalidInput = refusal err400 { errHeaders = [] } "tournament_invalid_input"')}),
+    'servereventtournamentstateconflict': (
+        {'err404 in place of err409': ('stateConflict = refusal err409 "tournament_state_conflict"',
+                                       'stateConflict = refusal err404 "tournament_state_conflict"',
+                                       'outcome-1')},
+        {'an unknown error': ('stateConflict = refusal err409 "tournament_state_conflict"', 'stateConflict = refusal unknownError "tournament_state_conflict"'),
+         'error with another field': ('stateConflict = refusal err409 "tournament_state_conflict"',
+                                      'stateConflict = refusal err409 { errHeaders = [] } "tournament_state_conflict"')}),
+    'servereventtournamenttournamentnotfound': (
+        {'err409 in place of err404': ('tournamentNotFound = refusal err404 "tournament_not_found" "This event has no tournament"',
+                                       'tournamentNotFound = refusal err409 "tournament_not_found" "This event has no tournament"',
+                                       'outcome-1')},
+        {'an unknown error': ('tournamentNotFound = refusal err404 "tournament_not_found" "This event has no tournament"',
+                              'tournamentNotFound = refusal unknownError "tournament_not_found" "This event has no tournament"'),
+         'error with another field': ('tournamentNotFound = refusal err404 "tournament_not_found" "This event has no tournament"',
+                                      'tournamentNotFound = refusal err404 { errHeaders = [] } "tournament_not_found" "This event has no tournament"')}),
+    'serverextravalidateinventoryassetuploadsize': (
+        {'number 1 in place of number 0': ('validateInventoryAssetUploadSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "asset upload size is invalid" }\n'
+                                           '  | size == 0 =\n'
+                                           '      Left err400 { errBody = "asset upload must not be empty" }\n'
+                                           '  | size > maxInventoryAssetUploadBytes =\n'
+                                           '      Left err400 { errBody = "asset upload must be 10 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'validateInventoryAssetUploadSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "asset upload size is invalid" }\n'
+                                           '  | size == 1 =\n'
+                                           '      Left err400 { errBody = "asset upload must not be empty" }\n'
+                                           '  | size > maxInventoryAssetUploadBytes =\n'
+                                           '      Left err400 { errBody = "asset upload must be 10 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'outcome-2')},
+        {'error from an unknown function': ('validateInventoryAssetUploadSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left err400 { errBody = "asset upload size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "asset upload must not be empty" }\n'
+                                            '  | size > maxInventoryAssetUploadBytes =\n'
+                                            '      Left err400 { errBody = "asset upload must be 10 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()',
+                                            'validateInventoryAssetUploadSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "asset upload size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "asset upload must not be empty" }\n'
+                                            '  | size > maxInventoryAssetUploadBytes =\n'
+                                            '      Left err400 { errBody = "asset upload must be 10 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()'),
+         'error with another field': ('validateInventoryAssetUploadSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errBody = "asset upload size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "asset upload must not be empty" }\n'
+                                      '  | size > maxInventoryAssetUploadBytes =\n'
+                                      '      Left err400 { errBody = "asset upload must be 10 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()',
+                                      'validateInventoryAssetUploadSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "asset upload size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "asset upload must not be empty" }\n'
+                                      '  | size > maxInventoryAssetUploadBytes =\n'
+                                      '      Left err400 { errBody = "asset upload must be 10 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()')}),
+    'serverextravalidatesessionbitdepth': (
+        {'a changed message': ('validateSessionBitDepth =\n  validateSessionPositiveBoundedInt "bitDepth" 64',
+                               'validateSessionBitDepth =\n  validateSessionPositiveBoundedInt "itDepth" 64',
+                               'outcome-2')},
+        {'an unknown function in place of the first one': ('validateSessionBitDepth =\n  validateSessionPositiveBoundedInt "bitDepth" 64',
+                                                           'validateSessionBitDepth = unknownFunction "bitDepth" 64'),
+         'text from an unknown function': ('validateSessionBitDepth =\n  validateSessionPositiveBoundedInt "bitDepth" 64',
+                                           'validateSessionBitDepth =\n  validateSessionPositiveBoundedInt (unknownText "bitDepth") 64')}),
+    'serverextravalidatesessionsamplerate': (
+        {'a changed message': ('validateSessionSampleRate =\n  validateSessionPositiveBoundedInt "sampleRate" 384000',
+                               'validateSessionSampleRate =\n  validateSessionPositiveBoundedInt "ampleRate" 384000',
+                               'outcome-2')},
+        {'an unknown function in place of the first one': ('validateSessionSampleRate =\n  validateSessionPositiveBoundedInt "sampleRate" 384000',
+                                                           'validateSessionSampleRate = unknownFunction "sampleRate" 384000'),
+         'text from an unknown function': ('validateSessionSampleRate =\n  validateSessionPositiveBoundedInt "sampleRate" 384000',
+                                           'validateSessionSampleRate =\n  validateSessionPositiveBoundedInt (unknownText "sampleRate") 384000')}),
+    'serverfanavatarvalidatefanavatarsize': (
+        {'>= in place of >': ('validateFanAvatarSize size\n'
+                              '  | size <= 0 = Left err400 {errBody = "The photo is empty"}\n'
+                              '  | size > maxFanAvatarBytes = Left err413 {errBody = "The photo must be 5 MB or smaller"}\n'
+                              '  | otherwise = Right ()',
+                              'validateFanAvatarSize size\n'
+                              '  | size <= 0 = Left err400 {errBody = "The photo is empty"}\n'
+                              '  | size >= maxFanAvatarBytes = Left err413 {errBody = "The photo must be 5 MB or smaller"}\n'
+                              '  | otherwise = Right ()',
+                              'outcome-2')},
+        {'error from an unknown function': ('validateFanAvatarSize size\n'
+                                            '  | size <= 0 = Left err400 {errBody = "The photo is empty"}\n'
+                                            '  | size > maxFanAvatarBytes = Left err413 {errBody = "The photo must be 5 MB or smaller"}\n'
+                                            '  | otherwise = Right ()',
+                                            'validateFanAvatarSize size\n'
+                                            '  | size <= 0 = Left $ unknownError err400 {errBody = "The photo is empty"}\n'
+                                            '  | size > maxFanAvatarBytes = Left err413 {errBody = "The photo must be 5 MB or smaller"}\n'
+                                            '  | otherwise = Right ()'),
+         'error with another field': ('validateFanAvatarSize size\n'
+                                      '  | size <= 0 = Left err400 {errBody = "The photo is empty"}\n'
+                                      '  | size > maxFanAvatarBytes = Left err413 {errBody = "The photo must be 5 MB or smaller"}\n'
+                                      '  | otherwise = Right ()',
+                                      'validateFanAvatarSize size\n'
+                                      '  | size <= 0 = Left err400 { errHeaders = [] } {errBody = "The photo is empty"}\n'
+                                      '  | size > maxFanAvatarBytes = Left err413 {errBody = "The photo must be 5 MB or smaller"}\n'
+                                      '  | otherwise = Right ()')}),
+    'serverfeedbackvalidatefeedbackattachmentsize': (
+        {'number 1 in place of number 0': ('validateFeedbackAttachmentSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "attachment size is invalid" }\n'
+                                           '  | size == 0 =\n'
+                                           '      Left err400 { errBody = "attachment must not be empty" }\n'
+                                           '  | size > maxFeedbackAttachmentBytes =\n'
+                                           '      Left err400 { errBody = "attachment must be 10 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'validateFeedbackAttachmentSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "attachment size is invalid" }\n'
+                                           '  | size == 1 =\n'
+                                           '      Left err400 { errBody = "attachment must not be empty" }\n'
+                                           '  | size > maxFeedbackAttachmentBytes =\n'
+                                           '      Left err400 { errBody = "attachment must be 10 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'outcome-2')},
+        {'error from an unknown function': ('validateFeedbackAttachmentSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left err400 { errBody = "attachment size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "attachment must not be empty" }\n'
+                                            '  | size > maxFeedbackAttachmentBytes =\n'
+                                            '      Left err400 { errBody = "attachment must be 10 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()',
+                                            'validateFeedbackAttachmentSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "attachment size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "attachment must not be empty" }\n'
+                                            '  | size > maxFeedbackAttachmentBytes =\n'
+                                            '      Left err400 { errBody = "attachment must be 10 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()'),
+         'error with another field': ('validateFeedbackAttachmentSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errBody = "attachment size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "attachment must not be empty" }\n'
+                                      '  | size > maxFeedbackAttachmentBytes =\n'
+                                      '      Left err400 { errBody = "attachment must be 10 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()',
+                                      'validateFeedbackAttachmentSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "attachment size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "attachment must not be empty" }\n'
+                                      '  | size > maxFeedbackAttachmentBytes =\n'
+                                      '      Left err400 { errBody = "attachment must be 10 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()')}),
+    'serverlivesessionsvalidatelivesessionriderfilesize': (
+        {'number 1 in place of number 0': ('validateLiveSessionRiderFileSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "rider file size is invalid" }\n'
+                                           '  | size == 0 =\n'
+                                           '      Left err400 { errBody = "rider file must not be empty" }\n'
+                                           '  | size > maxLiveSessionRiderBytes =\n'
+                                           '      Left err400 { errBody = "rider file must be 10 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'validateLiveSessionRiderFileSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "rider file size is invalid" }\n'
+                                           '  | size == 1 =\n'
+                                           '      Left err400 { errBody = "rider file must not be empty" }\n'
+                                           '  | size > maxLiveSessionRiderBytes =\n'
+                                           '      Left err400 { errBody = "rider file must be 10 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'outcome-2')},
+        {'error from an unknown function': ('validateLiveSessionRiderFileSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left err400 { errBody = "rider file size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "rider file must not be empty" }\n'
+                                            '  | size > maxLiveSessionRiderBytes =\n'
+                                            '      Left err400 { errBody = "rider file must be 10 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()',
+                                            'validateLiveSessionRiderFileSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "rider file size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "rider file must not be empty" }\n'
+                                            '  | size > maxLiveSessionRiderBytes =\n'
+                                            '      Left err400 { errBody = "rider file must be 10 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()'),
+         'error with another field': ('validateLiveSessionRiderFileSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errBody = "rider file size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "rider file must not be empty" }\n'
+                                      '  | size > maxLiveSessionRiderBytes =\n'
+                                      '      Left err400 { errBody = "rider file must be 10 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()',
+                                      'validateLiveSessionRiderFileSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "rider file size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "rider file must not be empty" }\n'
+                                      '  | size > maxLiveSessionRiderBytes =\n'
+                                      '      Left err400 { errBody = "rider file must be 10 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()')}),
+    'serversocialeventshandlersvalidateeventimageuploadsize': (
+        {'number 1 in place of number 0': ('validateEventImageUploadSize size\n'
+                                           '    | size < 0 =\n'
+                                           '        Left err400{errBody = "event image upload size is invalid"}\n'
+                                           '    | size == 0 =\n'
+                                           '        Left err400{errBody = "event image upload must not be empty"}\n'
+                                           '    | size > maxEventImageUploadBytes =\n'
+                                           '        Left err400{errBody = "event image upload must be 10 MB or smaller"}\n'
+                                           '    | otherwise =\n'
+                                           '        Right ()',
+                                           'validateEventImageUploadSize size\n'
+                                           '    | size < 0 =\n'
+                                           '        Left err400{errBody = "event image upload size is invalid"}\n'
+                                           '    | size == 1 =\n'
+                                           '        Left err400{errBody = "event image upload must not be empty"}\n'
+                                           '    | size > maxEventImageUploadBytes =\n'
+                                           '        Left err400{errBody = "event image upload must be 10 MB or smaller"}\n'
+                                           '    | otherwise =\n'
+                                           '        Right ()',
+                                           'outcome-2')},
+        {'error from an unknown function': ('validateEventImageUploadSize size\n'
+                                            '    | size < 0 =\n'
+                                            '        Left err400{errBody = "event image upload size is invalid"}\n'
+                                            '    | size == 0 =\n'
+                                            '        Left err400{errBody = "event image upload must not be empty"}\n'
+                                            '    | size > maxEventImageUploadBytes =\n'
+                                            '        Left err400{errBody = "event image upload must be 10 MB or smaller"}\n'
+                                            '    | otherwise =\n'
+                                            '        Right ()',
+                                            'validateEventImageUploadSize size\n'
+                                            '    | size < 0 =\n'
+                                            '        Left $ unknownError err400{errBody = "event image upload size is invalid"}\n'
+                                            '    | size == 0 =\n'
+                                            '        Left err400{errBody = "event image upload must not be empty"}\n'
+                                            '    | size > maxEventImageUploadBytes =\n'
+                                            '        Left err400{errBody = "event image upload must be 10 MB or smaller"}\n'
+                                            '    | otherwise =\n'
+                                            '        Right ()'),
+         'error with another field': ('validateEventImageUploadSize size\n'
+                                      '    | size < 0 =\n'
+                                      '        Left err400{errBody = "event image upload size is invalid"}\n'
+                                      '    | size == 0 =\n'
+                                      '        Left err400{errBody = "event image upload must not be empty"}\n'
+                                      '    | size > maxEventImageUploadBytes =\n'
+                                      '        Left err400{errBody = "event image upload must be 10 MB or smaller"}\n'
+                                      '    | otherwise =\n'
+                                      '        Right ()',
+                                      'validateEventImageUploadSize size\n'
+                                      '    | size < 0 =\n'
+                                      '        Left err400 { errHeaders = [] }{errBody = "event image upload size is invalid"}\n'
+                                      '    | size == 0 =\n'
+                                      '        Left err400{errBody = "event image upload must not be empty"}\n'
+                                      '    | size > maxEventImageUploadBytes =\n'
+                                      '        Left err400{errBody = "event image upload must be 10 MB or smaller"}\n'
+                                      '    | otherwise =\n'
+                                      '        Right ()')}),
+    'servervalidatecourseregistrationfollowupid': (
+        {'a changed message': ('validateCourseRegistrationFollowUpId = validatePositiveIdField "followUpId"',
+                               'validateCourseRegistrationFollowUpId = validatePositiveIdField "xfollowUpId"',
+                               'outcome-1')},
+        {'an unknown function in place of the first one': ('validateCourseRegistrationFollowUpId = validatePositiveIdField "followUpId"',
+                                                           'validateCourseRegistrationFollowUpId = unknownFunction "followUpId"'),
+         'text from an unknown function': ('validateCourseRegistrationFollowUpId = validatePositiveIdField "followUpId"',
+                                           'validateCourseRegistrationFollowUpId = validatePositiveIdField (unknownText "followUpId")')}),
+    'servervalidatecourseregistrationid': (
+        {'a changed message': ('validateCourseRegistrationId = validatePositiveIdField "registrationId"',
+                               'validateCourseRegistrationId = validatePositiveIdField "xregistrationId"',
+                               'outcome-1')},
+        {'an unknown function in place of the first one': ('validateCourseRegistrationId = validatePositiveIdField "registrationId"',
+                                                           'validateCourseRegistrationId = unknownFunction "registrationId"'),
+         'text from an unknown function': ('validateCourseRegistrationId = validatePositiveIdField "registrationId"',
+                                           'validateCourseRegistrationId = validatePositiveIdField (unknownText "registrationId")')}),
+    'servervalidatecourseregistrationreceiptid': (
+        {'a changed message': ('validateCourseRegistrationReceiptId = validatePositiveIdField "receiptId"',
+                               'validateCourseRegistrationReceiptId = validatePositiveIdField "xreceiptId"',
+                               'outcome-1')},
+        {'an unknown function in place of the first one': ('validateCourseRegistrationReceiptId = validatePositiveIdField "receiptId"',
+                                                           'validateCourseRegistrationReceiptId = unknownFunction "receiptId"'),
+         'text from an unknown function': ('validateCourseRegistrationReceiptId = validatePositiveIdField "receiptId"',
+                                           'validateCourseRegistrationReceiptId = validatePositiveIdField (unknownText "receiptId")')}),
+    'servervalidatedriveuploadfilesize': (
+        {'number 1 in place of number 0': ('validateDriveUploadFileSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "Drive upload size is invalid" }\n'
+                                           '  | size == 0 =\n'
+                                           '      Left err400 { errBody = "Drive upload must not be empty" }\n'
+                                           '  | size > maxDriveUploadBytes =\n'
+                                           '      Left err400 { errBody = "Drive upload must be 50 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'validateDriveUploadFileSize size\n'
+                                           '  | size < 0 =\n'
+                                           '      Left err400 { errBody = "Drive upload size is invalid" }\n'
+                                           '  | size == 1 =\n'
+                                           '      Left err400 { errBody = "Drive upload must not be empty" }\n'
+                                           '  | size > maxDriveUploadBytes =\n'
+                                           '      Left err400 { errBody = "Drive upload must be 50 MB or smaller" }\n'
+                                           '  | otherwise =\n'
+                                           '      Right ()',
+                                           'outcome-2')},
+        {'error from an unknown function': ('validateDriveUploadFileSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left err400 { errBody = "Drive upload size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "Drive upload must not be empty" }\n'
+                                            '  | size > maxDriveUploadBytes =\n'
+                                            '      Left err400 { errBody = "Drive upload must be 50 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()',
+                                            'validateDriveUploadFileSize size\n'
+                                            '  | size < 0 =\n'
+                                            '      Left $ unknownError err400 { errBody = "Drive upload size is invalid" }\n'
+                                            '  | size == 0 =\n'
+                                            '      Left err400 { errBody = "Drive upload must not be empty" }\n'
+                                            '  | size > maxDriveUploadBytes =\n'
+                                            '      Left err400 { errBody = "Drive upload must be 50 MB or smaller" }\n'
+                                            '  | otherwise =\n'
+                                            '      Right ()'),
+         'error with another field': ('validateDriveUploadFileSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errBody = "Drive upload size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "Drive upload must not be empty" }\n'
+                                      '  | size > maxDriveUploadBytes =\n'
+                                      '      Left err400 { errBody = "Drive upload must be 50 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()',
+                                      'validateDriveUploadFileSize size\n'
+                                      '  | size < 0 =\n'
+                                      '      Left err400 { errHeaders = [] } { errBody = "Drive upload size is invalid" }\n'
+                                      '  | size == 0 =\n'
+                                      '      Left err400 { errBody = "Drive upload must not be empty" }\n'
+                                      '  | size > maxDriveUploadBytes =\n'
+                                      '      Left err400 { errBody = "Drive upload must be 50 MB or smaller" }\n'
+                                      '  | otherwise =\n'
+                                      '      Right ()')}),
+    'servervalidatelabeltrackowneridfilter': (
+        {'a changed message': ('validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField "ownerId"',
+                               'validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField "xownerId"',
+                               'outcome-2')},
+        {'an unknown function in place of the first one': ('validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField "ownerId"',
+                                                           'validateLabelTrackOwnerIdFilter = unknownFunction "ownerId"'),
+         'text from an unknown function': ('validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField "ownerId"',
+                                           'validateLabelTrackOwnerIdFilter = validateOptionalPositiveIdField (unknownText "ownerId")')}),
+    'apinormalizechatkitworkflowid': (
+        {'T.drop 1 in place of T.strip': ('normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                          '  | T.null trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " cannot be blank")\n'
+                                          '  | T.length trimmedWorkflowId > 256 =\n'
+                                          '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                          '  | T.any isSpace trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain whitespace")\n'
+                                          '  | T.any isControl trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain control characters")\n'
+                                          '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                          '      Left\n'
+                                          '        ( fieldName\n'
+                                          '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                          '        )\n'
+                                          '  | otherwise =\n'
+                                          '      Right trimmedWorkflowId\n'
+                                          '  where\n'
+                                          '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                          '    isChatKitWorkflowIdChar ch =\n'
+                                          "      (ch >= 'a' && ch <= 'z')\n"
+                                          "        || (ch >= 'A' && ch <= 'Z')\n"
+                                          "        || (ch >= '0' && ch <= '9')\n"
+                                          '        || ch `elem` ("._-" :: String)',
+                                          'normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                          '  | T.null trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " cannot be blank")\n'
+                                          '  | T.length trimmedWorkflowId > 256 =\n'
+                                          '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                          '  | T.any isSpace trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain whitespace")\n'
+                                          '  | T.any isControl trimmedWorkflowId =\n'
+                                          '      Left (fieldName <> " must not contain control characters")\n'
+                                          '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                          '      Left\n'
+                                          '        ( fieldName\n'
+                                          '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                          '        )\n'
+                                          '  | otherwise =\n'
+                                          '      Right trimmedWorkflowId\n'
+                                          '  where\n'
+                                          '    trimmedWorkflowId = T.drop 1 rawWorkflowId\n'
+                                          '    isChatKitWorkflowIdChar ch =\n'
+                                          "      (ch >= 'a' && ch <= 'z')\n"
+                                          "        || (ch >= 'A' && ch <= 'Z')\n"
+                                          "        || (ch >= '0' && ch <= '9')\n"
+                                          '        || ch `elem` ("._-" :: String)',
+                                          'dropped-characters')},
+        {'text built from kept characters': ('normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                             '  | T.null trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " cannot be blank")\n'
+                                             '  | T.length trimmedWorkflowId > 256 =\n'
+                                             '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                             '  | T.any isSpace trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain whitespace")\n'
+                                             '  | T.any isControl trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain control characters")\n'
+                                             '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                             '      Left\n'
+                                             '        ( fieldName\n'
+                                             '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                             '        )\n'
+                                             '  | otherwise =\n'
+                                             '      Right trimmedWorkflowId\n'
+                                             '  where\n'
+                                             '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                             '    isChatKitWorkflowIdChar ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z')\n"
+                                             "        || (ch >= 'A' && ch <= 'Z')\n"
+                                             "        || (ch >= '0' && ch <= '9')\n"
+                                             '        || ch `elem` ("._-" :: String)',
+                                             'normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                             '  | T.filter isDigit trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " cannot be blank")\n'
+                                             '  | T.length trimmedWorkflowId > 256 =\n'
+                                             '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                             '  | T.any isSpace trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain whitespace")\n'
+                                             '  | T.any isControl trimmedWorkflowId =\n'
+                                             '      Left (fieldName <> " must not contain control characters")\n'
+                                             '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                             '      Left\n'
+                                             '        ( fieldName\n'
+                                             '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                             '        )\n'
+                                             '  | otherwise =\n'
+                                             '      Right trimmedWorkflowId\n'
+                                             '  where\n'
+                                             '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                             '    isChatKitWorkflowIdChar ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z')\n"
+                                             "        || (ch >= 'A' && ch <= 'Z')\n"
+                                             "        || (ch >= '0' && ch <= '9')\n"
+                                             '        || ch `elem` ("._-" :: String)'),
+         'unknown text function': ('normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                   '  | T.null trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " cannot be blank")\n'
+                                   '  | T.length trimmedWorkflowId > 256 =\n'
+                                   '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                   '  | T.any isSpace trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain whitespace")\n'
+                                   '  | T.any isControl trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain control characters")\n'
+                                   '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                   '      Left\n'
+                                   '        ( fieldName\n'
+                                   '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                   '        )\n'
+                                   '  | otherwise =\n'
+                                   '      Right trimmedWorkflowId\n'
+                                   '  where\n'
+                                   '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                   '    isChatKitWorkflowIdChar ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z')\n"
+                                   "        || (ch >= 'A' && ch <= 'Z')\n"
+                                   "        || (ch >= '0' && ch <= '9')\n"
+                                   '        || ch `elem` ("._-" :: String)',
+                                   'normalizeChatKitWorkflowId fieldName rawWorkflowId\n'
+                                   '  | T.toTitle trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " cannot be blank")\n'
+                                   '  | T.length trimmedWorkflowId > 256 =\n'
+                                   '      Left (fieldName <> " must be 256 characters or fewer")\n'
+                                   '  | T.any isSpace trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain whitespace")\n'
+                                   '  | T.any isControl trimmedWorkflowId =\n'
+                                   '      Left (fieldName <> " must not contain control characters")\n'
+                                   '  | T.any (not . isChatKitWorkflowIdChar) trimmedWorkflowId =\n'
+                                   '      Left\n'
+                                   '        ( fieldName\n'
+                                   '            <> " must use only ASCII letters, digits, \'.\', \'_\' or \'-\'"\n'
+                                   '        )\n'
+                                   '  | otherwise =\n'
+                                   '      Right trimmedWorkflowId\n'
+                                   '  where\n'
+                                   '    trimmedWorkflowId = T.strip rawWorkflowId\n'
+                                   '    isChatKitWorkflowIdChar ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z')\n"
+                                   "        || (ch >= 'A' && ch <= 'Z')\n"
+                                   "        || (ch >= '0' && ch <= '9')\n"
+                                   '        || ch `elem` ("._-" :: String)')}),
+    'commercemarketplaceoperationsmarketplacecustomerreviewstatus': (
+        {'CustomerRequestSubmitted in place of CustomerRequestNeedsQuote': ('marketplaceCustomerReviewStatus action = case action of\n'
+                                                                            '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                                            '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                                            '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                                                            '  CustomerRequestRequireReconciliation ->\n'
+                                                                            '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                                                            'marketplaceCustomerReviewStatus action = case action of\n'
+                                                                            '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                                            '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                                            '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestSubmitted\n'
+                                                                            '  CustomerRequestRequireReconciliation ->\n'
+                                                                            '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                                                            'outcome-3')},
+        {'result built by an unknown operator': ('marketplaceCustomerReviewStatus action = case action of\n'
+                                                 '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                 '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                 '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                                 '  CustomerRequestRequireReconciliation ->\n'
+                                                 '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                                 'marketplaceCustomerReviewStatus action = case action of <+> case action of\n'
+                                                 '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                                 '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                                 '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                                 '  CustomerRequestRequireReconciliation ->\n'
+                                                 '    Left "requires_reconciliation is only valid for deposit settlement review"'),
+         'unknown function in a result': ('marketplaceCustomerReviewStatus action = case action of\n'
+                                          '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                          '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                          '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                          '  CustomerRequestRequireReconciliation ->\n'
+                                          '    Left "requires_reconciliation is only valid for deposit settlement review"',
+                                          'marketplaceCustomerReviewStatus action = unknownResult case action of\n'
+                                          '  CustomerRequestApprove -> Right CustomerRequestApproved\n'
+                                          '  CustomerRequestReject -> Right CustomerRequestRejected\n'
+                                          '  CustomerRequestNeedsQuoteAction -> Right CustomerRequestNeedsQuote\n'
+                                          '  CustomerRequestRequireReconciliation ->\n'
+                                          '    Left "requires_reconciliation is only valid for deposit settlement review"')}),
+    'commercemerchvalidatesku': (
+        {'T.stripEnd in place of T.strip': ('validateSku raw\n'
+                                            '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                            '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                            '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                            'slashes"\n'
+                                            '  | otherwise = Right sku\n'
+                                            '  where\n'
+                                            '    sku = T.strip raw\n'
+                                            '    isSkuCharacter ch =\n'
+                                            "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                            '        || ch `elem` (" ._-/" :: String)',
+                                            'validateSku raw\n'
+                                            '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                            '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                            '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                            'slashes"\n'
+                                            '  | otherwise = Right sku\n'
+                                            '  where\n'
+                                            '    sku = T.stripEnd raw\n'
+                                            '    isSkuCharacter ch =\n'
+                                            "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                            '        || ch `elem` (" ._-/" :: String)',
+                                            'result-text')},
+        {'text built from kept characters': ('validateSku raw\n'
+                                             '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                             '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                             '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                             'slashes"\n'
+                                             '  | otherwise = Right sku\n'
+                                             '  where\n'
+                                             '    sku = T.strip raw\n'
+                                             '    isSkuCharacter ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                             '        || ch `elem` (" ._-/" :: String)',
+                                             'validateSku raw\n'
+                                             '  | T.filter isDigit sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                             '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                             '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and '
+                                             'slashes"\n'
+                                             '  | otherwise = Right sku\n'
+                                             '  where\n'
+                                             '    sku = T.strip raw\n'
+                                             '    isSkuCharacter ch =\n'
+                                             "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                             '        || ch `elem` (" ._-/" :: String)'),
+         'unknown text function': ('validateSku raw\n'
+                                   '  | T.null sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                   '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                   '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and slashes"\n'
+                                   '  | otherwise = Right sku\n'
+                                   '  where\n'
+                                   '    sku = T.strip raw\n'
+                                   '    isSkuCharacter ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                   '        || ch `elem` (" ._-/" :: String)',
+                                   'validateSku raw\n'
+                                   '  | T.toTitle sku || T.length sku > 120 = Left "SKU must contain 1 to 120 characters"\n'
+                                   '  | T.any isControl sku = Left "SKU must not contain control characters"\n'
+                                   '  | T.any (not . isSkuCharacter) sku = Left "SKU may contain letters, numbers, spaces, dots, underscores, hyphens, and slashes"\n'
+                                   '  | otherwise = Right sku\n'
+                                   '  where\n'
+                                   '    sku = T.strip raw\n'
+                                   '    isSkuCharacter ch =\n'
+                                   "      (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || isDigit ch\n"
+                                   '        || ch `elem` (" ._-/" :: String)')}),
+    'directorypolicyacceptallowedfor': (
+        {'ApplicationSubmitted in place of ApplicationViewed': ('acceptAllowedFor status ActorAuthor =\n'
+                                                                '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, '
+                                                                'ApplicationCounteredByApplicant]\n'
+                                                                'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                                                'acceptAllowedFor status ActorAuthor =\n'
+                                                                '  status `elem` [ApplicationSubmitted, ApplicationSubmitted, ApplicationShortlisted, '
+                                                                'ApplicationCounteredByApplicant]\n'
+                                                                'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                                                'outcome-2')},
+        {'result built by an unknown operator': ('acceptAllowedFor status ActorAuthor =\n'
+                                                 '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                                 'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                                 'acceptAllowedFor status ActorAuthor =\n'
+                                                 '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                                 'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor <+> status == '
+                                                 'ApplicationCounteredByAuthor'),
+         'unknown function in a result': ('acceptAllowedFor status ActorAuthor =\n'
+                                          '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                          'acceptAllowedFor status ActorApplicant = status == ApplicationCounteredByAuthor',
+                                          'acceptAllowedFor status ActorAuthor =\n'
+                                          '  status `elem` [ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant]\n'
+                                          'acceptAllowedFor status ActorApplicant = unknownResult status == ApplicationCounteredByAuthor')}),
+    'directorypolicyclosurerejectionreason': (
+        {'a changed message': ('closureRejectionReason Filled = Just "slots_filled"\n'
+                               'closureRejectionReason status\n'
+                               '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                               '  | otherwise = Nothing',
+                               'closureRejectionReason Filled = Just "lots_filled"\n'
+                               'closureRejectionReason status\n'
+                               '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                               '  | otherwise = Nothing',
+                               'outcome-2')},
+        {'result built by an unknown operator': ('closureRejectionReason Filled = Just "slots_filled"\n'
+                                                 'closureRejectionReason status\n'
+                                                 '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                                 '  | otherwise = Nothing',
+                                                 'closureRejectionReason Filled = Just "slots_filled" <+> Just "slots_filled"\n'
+                                                 'closureRejectionReason status\n'
+                                                 '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                                 '  | otherwise = Nothing'),
+         'unknown function in a result': ('closureRejectionReason Filled = Just "slots_filled"\n'
+                                          'closureRejectionReason status\n'
+                                          '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                          '  | otherwise = Nothing',
+                                          'closureRejectionReason Filled = unknownResult Just "slots_filled"\n'
+                                          'closureRejectionReason status\n'
+                                          '  | classifiedClosesOffers status = Just "classified_closed"\n'
+                                          '  | otherwise = Nothing')}),
+    'directorypolicycounterroundallowed': (
+        {'> in place of >=': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
+                              'counterRoundAllowed nextRound = nextRound > 2 && nextRound < maxNegotiationRounds',
+                              'outcome-2')},
+        {'result built by an unknown operator': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
+                                                 'counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds <+> nextRound >= 2 && nextRound < '
+                                                 'maxNegotiationRounds'),
+         'unknown function in a result': ('counterRoundAllowed nextRound = nextRound >= 2 && nextRound < maxNegotiationRounds',
+                                          'counterRoundAllowed nextRound = unknownResult nextRound >= 2 && nextRound < maxNegotiationRounds')}),
+    'profilesartistcleanoptionaltext': (
+        {'T.stripEnd in place of T.strip': ('cleanOptionalText = (>>= nonBlank)\n'
+                                            '  where\n'
+                                            '    nonBlank txt =\n'
+                                            '      let trimmed = T.strip txt\n'
+                                            '      in if T.null trimmed then Nothing else Just trimmed',
+                                            'cleanOptionalText = (>>= nonBlank)\n'
+                                            '  where\n'
+                                            '    nonBlank txt =\n'
+                                            '      let trimmed = T.stripEnd txt\n'
+                                            '      in if T.null trimmed then Nothing else Just trimmed',
+                                            'result-text')},
+        {'text built from kept characters': ('cleanOptionalText = (>>= nonBlank)\n'
+                                             '  where\n'
+                                             '    nonBlank txt =\n'
+                                             '      let trimmed = T.strip txt\n'
+                                             '      in if T.null trimmed then Nothing else Just trimmed',
+                                             'cleanOptionalText = (>>= nonBlank)\n'
+                                             '  where\n'
+                                             '    nonBlank txt =\n'
+                                             '      let trimmed = T.filter isDigit txt\n'
+                                             '      in if T.null trimmed then Nothing else Just trimmed'),
+         'unknown text function': ('cleanOptionalText = (>>= nonBlank)\n'
+                                   '  where\n'
+                                   '    nonBlank txt =\n'
+                                   '      let trimmed = T.strip txt\n'
+                                   '      in if T.null trimmed then Nothing else Just trimmed',
+                                   'cleanOptionalText = (>>= nonBlank)\n'
+                                   '  where\n'
+                                   '    nonBlank txt =\n'
+                                   '      let trimmed = T.toTitle txt\n'
+                                   '      in if T.null trimmed then Nothing else Just trimmed')}),
+    'servercatalogvalidatecatalogapproval': (
+        {'err400 in place of err403': ('validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                       '  | sameActor =\n'
+                                       '      Left err403 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                       '  | emergencyOverride && not sensitive =\n'
+                                       '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                       '  | otherwise = Right ()',
+                                       'validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                       '  | sameActor =\n'
+                                       '      Left err400 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                       '  | emergencyOverride && not sensitive =\n'
+                                       '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                       '  | otherwise = Right ()',
+                                       'outcome-1')},
+        {'result built by an unknown operator': ('validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                                 '  | sameActor =\n'
+                                                 '      Left err403 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                                 '  | emergencyOverride && not sensitive =\n'
+                                                 '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                                 '  | otherwise = Right ()',
+                                                 'validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                                 '  | sameActor =\n'
+                                                 '      Left err403 { errBody = "The author of a catalog change cannot approve it" } <+> "The author of a catalog '
+                                                 'change cannot approve it" }\n'
+                                                 '  | emergencyOverride && not sensitive =\n'
+                                                 '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                                 '  | otherwise = Right ()'),
+         'unknown function in a result': ('validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                          '  | sameActor =\n'
+                                          '      Left err403 { errBody = "The author of a catalog change cannot approve it" }\n'
+                                          '  | emergencyOverride && not sensitive =\n'
+                                          '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                          '  | otherwise = Right ()',
+                                          'validateCatalogApproval sensitive sameActor emergencyOverride\n'
+                                          '  | sameActor =\n'
+                                          '      Left err403 { errBody = unknownResult "The author of a catalog change cannot approve it" }\n'
+                                          '  | emergencyOverride && not sensitive =\n'
+                                          '      Left err400 { errBody = "Emergency override is valid only for sensitive catalogs" }\n'
+                                          '  | otherwise = Right ()')}),
+    'serversocialeventshandlersvalidatedirectticketorderpricing': (
+        {'number 1 in place of number 0': ('validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                           '    | authoritativeTierPriceCents < 0 =\n'
+                                           '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                           '    | authoritativeTierPriceCents > 0 =\n'
+                                           '        Left\n'
+                                           '            err409\n'
+                                           '                { errBody =\n'
+                                           '                    "Priced ticket orders require a server-verified checkout"\n'
+                                           '                }\n'
+                                           '    | otherwise = Right ()',
+                                           'validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                           '    | authoritativeTierPriceCents < 0 =\n'
+                                           '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                           '    | authoritativeTierPriceCents > 1 =\n'
+                                           '        Left\n'
+                                           '            err409\n'
+                                           '                { errBody =\n'
+                                           '                    "Priced ticket orders require a server-verified checkout"\n'
+                                           '                }\n'
+                                           '    | otherwise = Right ()',
+                                           'outcome-3')},
+        {'result built by an unknown operator': ('validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                                 '    | authoritativeTierPriceCents < 0 =\n'
+                                                 '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                                 '    | authoritativeTierPriceCents > 0 =\n'
+                                                 '        Left\n'
+                                                 '            err409\n'
+                                                 '                { errBody =\n'
+                                                 '                    "Priced ticket orders require a server-verified checkout"\n'
+                                                 '                }\n'
+                                                 '    | otherwise = Right ()',
+                                                 'validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                                 '    | authoritativeTierPriceCents < 0 =\n'
+                                                 '        Left err500{errBody = "Stored ticket tier price is invalid"} <+> "Stored ticket tier price is invalid"}\n'
+                                                 '    | authoritativeTierPriceCents > 0 =\n'
+                                                 '        Left\n'
+                                                 '            err409\n'
+                                                 '                { errBody =\n'
+                                                 '                    "Priced ticket orders require a server-verified checkout"\n'
+                                                 '                }\n'
+                                                 '    | otherwise = Right ()'),
+         'unknown function in a result': ('validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                          '    | authoritativeTierPriceCents < 0 =\n'
+                                          '        Left err500{errBody = "Stored ticket tier price is invalid"}\n'
+                                          '    | authoritativeTierPriceCents > 0 =\n'
+                                          '        Left\n'
+                                          '            err409\n'
+                                          '                { errBody =\n'
+                                          '                    "Priced ticket orders require a server-verified checkout"\n'
+                                          '                }\n'
+                                          '    | otherwise = Right ()',
+                                          'validateDirectTicketOrderPricing _ authoritativeTierPriceCents\n'
+                                          '    | authoritativeTierPriceCents < 0 =\n'
+                                          '        Left err500{errBody = unknownResult "Stored ticket tier price is invalid"}\n'
+                                          '    | authoritativeTierPriceCents > 0 =\n'
+                                          '        Left\n'
+                                          '            err409\n'
+                                          '                { errBody =\n'
+                                          '                    "Priced ticket orders require a server-verified checkout"\n'
+                                          '                }\n'
+                                          '    | otherwise = Right ()')}),
+    'servervalidatecourseregistrationlistlimit': (
+        {'<= in place of <': ('validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                              'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                              '  | rawLimit < 1 || rawLimit > 500 =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                              '  | otherwise =\n'
+                              '      Right rawLimit',
+                              'validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                              'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                              '  | rawLimit <= 1 || rawLimit > 500 =\n'
+                              '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                              '  | otherwise =\n'
+                              '      Right rawLimit',
+                              'outcome-3')},
+        {'result built by an unknown operator': ('validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                                                 'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                                 '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                                 '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                                 '  | otherwise =\n'
+                                                 '      Right rawLimit',
+                                                 'validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit <+> Right defaultLimit\n'
+                                                 'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                                 '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                                 '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                                 '  | otherwise =\n'
+                                                 '      Right rawLimit'),
+         'unknown function in a result': ('validateCourseRegistrationListLimit defaultLimit Nothing = Right defaultLimit\n'
+                                          'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                          '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                          '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                          '  | otherwise =\n'
+                                          '      Right rawLimit',
+                                          'validateCourseRegistrationListLimit defaultLimit Nothing = unknownResult Right defaultLimit\n'
+                                          'validateCourseRegistrationListLimit _ (Just rawLimit)\n'
+                                          '  | rawLimit < 1 || rawLimit > 500 =\n'
+                                          '      Left err400 { errBody = "limit must be between 1 and 500" }\n'
+                                          '  | otherwise =\n'
+                                          '      Right rawLimit')}),
+    'trialsservervalidatestudentupdatetarget': (
+        {'err422 in place of err404': ('validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                       '  | isStaff && targetIsStudent = Right ()\n'
+                                       '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                       '  | actorOwnsStudent = Right ()\n'
+                                       '  | otherwise = Left err403',
+                                       'validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                       '  | isStaff && targetIsStudent = Right ()\n'
+                                       '  | isStaff = Left err422 { errBody = "Student not found" }\n'
+                                       '  | actorOwnsStudent = Right ()\n'
+                                       '  | otherwise = Left err403',
+                                       'outcome-2')},
+        {'result built by an unknown operator': ('validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                                 '  | isStaff && targetIsStudent = Right ()\n'
+                                                 '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                                 '  | actorOwnsStudent = Right ()\n'
+                                                 '  | otherwise = Left err403',
+                                                 'validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                                 '  | isStaff && targetIsStudent = Right () <+> Right ()\n'
+                                                 '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                                 '  | actorOwnsStudent = Right ()\n'
+                                                 '  | otherwise = Left err403'),
+         'unknown function in a result': ('validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                          '  | isStaff && targetIsStudent = Right ()\n'
+                                          '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                          '  | actorOwnsStudent = Right ()\n'
+                                          '  | otherwise = Left err403',
+                                          'validateStudentUpdateTarget isStaff targetIsStudent actorOwnsStudent\n'
+                                          '  | isStaff && targetIsStudent = unknownResult Right ()\n'
+                                          '  | isStaff = Left err404 { errBody = "Student not found" }\n'
+                                          '  | actorOwnsStudent = Right ()\n'
+                                          '  | otherwise = Left err403')}),
+    'commercemarketplaceoperationsparsemarketplacecustomerrequeststatus': (
+        {'"needs_quotex" in place of "needs_quote"': ('parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                                      '  case T.toLower (T.strip rawStatus) of\n'
+                                                      '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                                      '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                                      '    "approved" -> Right CustomerRequestApproved\n'
+                                                      '    "rejected" -> Right CustomerRequestRejected\n'
+                                                      '    _ -> Left "Unknown marketplace customer request status"',
+                                                      'parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                                      '  case T.toLower (T.strip rawStatus) of\n'
+                                                      '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                                      '    "needs_quotex" -> Right CustomerRequestNeedsQuote\n'
+                                                      '    "approved" -> Right CustomerRequestApproved\n'
+                                                      '    "rejected" -> Right CustomerRequestRejected\n'
+                                                      '    _ -> Left "Unknown marketplace customer request status"',
+                                                      'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                               '    "approved" -> Right CustomerRequestApproved\n'
+                                               '    "rejected" -> Right CustomerRequestRejected\n'
+                                               '    _ -> Left "Unknown marketplace customer request status"',
+                                               'parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                               '  case T.toLower (T.strip rawStatus) of\n'
+                                               '    (T.center 9 \'x\' "submitted") -> Right CustomerRequestSubmitted\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                               '    "approved" -> Right CustomerRequestApproved\n'
+                                               '    "rejected" -> Right CustomerRequestRejected\n'
+                                               '    _ -> Left "Unknown marketplace customer request status"'),
+         'unknown text function': ('parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    "submitted" -> Right CustomerRequestSubmitted\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                   '    "approved" -> Right CustomerRequestApproved\n'
+                                   '    "rejected" -> Right CustomerRequestRejected\n'
+                                   '    _ -> Left "Unknown marketplace customer request status"',
+                                   'parseMarketplaceCustomerRequestStatus rawStatus =\n'
+                                   '  case T.toLower (T.strip rawStatus) of\n'
+                                   '    (T.reverse "submitted") -> Right CustomerRequestSubmitted\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuote\n'
+                                   '    "approved" -> Right CustomerRequestApproved\n'
+                                   '    "rejected" -> Right CustomerRequestRejected\n'
+                                   '    _ -> Left "Unknown marketplace customer request status"')}),
+    'commercemarketplaceoperationsparsemarketplacecustomerreviewaction': (
+        {'"rejectx" in place of "reject"': ('parseMarketplaceCustomerReviewAction rawAction =\n'
+                                            '  case T.toLower (T.strip rawAction) of\n'
+                                            '    "approve" -> Right CustomerRequestApprove\n'
+                                            '    "reject" -> Right CustomerRequestReject\n'
+                                            '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                            '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                            '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                            'parseMarketplaceCustomerReviewAction rawAction =\n'
+                                            '  case T.toLower (T.strip rawAction) of\n'
+                                            '    "approve" -> Right CustomerRequestApprove\n'
+                                            '    "rejectx" -> Right CustomerRequestReject\n'
+                                            '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                            '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                            '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceCustomerReviewAction rawAction =\n'
+                                               '  case T.toLower (T.strip rawAction) of\n'
+                                               '    "approve" -> Right CustomerRequestApprove\n'
+                                               '    "reject" -> Right CustomerRequestReject\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                               '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                               '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                               'parseMarketplaceCustomerReviewAction rawAction =\n'
+                                               '  case T.toLower (T.strip rawAction) of\n'
+                                               '    (T.center 9 \'x\' "approve") -> Right CustomerRequestApprove\n'
+                                               '    "reject" -> Right CustomerRequestReject\n'
+                                               '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                               '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                               '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"'),
+         'unknown text function': ('parseMarketplaceCustomerReviewAction rawAction =\n'
+                                   '  case T.toLower (T.strip rawAction) of\n'
+                                   '    "approve" -> Right CustomerRequestApprove\n'
+                                   '    "reject" -> Right CustomerRequestReject\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                   '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                   '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"',
+                                   'parseMarketplaceCustomerReviewAction rawAction =\n'
+                                   '  case T.toLower (T.strip rawAction) of\n'
+                                   '    (T.reverse "approve") -> Right CustomerRequestApprove\n'
+                                   '    "reject" -> Right CustomerRequestReject\n'
+                                   '    "needs_quote" -> Right CustomerRequestNeedsQuoteAction\n'
+                                   '    "requires_reconciliation" -> Right CustomerRequestRequireReconciliation\n'
+                                   '    _ -> Left "Review action must be approve, reject, needs_quote, or requires_reconciliation"')}),
+    'commercemarketplaceoperationsparsemarketplacedepositsettlementmethod': (
+        {'"cashx" in place of "cash"': ('parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                        '  case T.toLower (T.strip rawMethod) of\n'
+                                        '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                        '    "cash" -> Right DepositCash\n'
+                                        '    "pos" -> Right DepositPos\n'
+                                        '    "forfeiture" -> Right DepositForfeiture\n'
+                                        '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                        'parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                        '  case T.toLower (T.strip rawMethod) of\n'
+                                        '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                        '    "cashx" -> Right DepositCash\n'
+                                        '    "pos" -> Right DepositPos\n'
+                                        '    "forfeiture" -> Right DepositForfeiture\n'
+                                        '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                               '    "cash" -> Right DepositCash\n'
+                                               '    "pos" -> Right DepositPos\n'
+                                               '    "forfeiture" -> Right DepositForfeiture\n'
+                                               '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                               'parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    (T.center 9 \'x\' "bank_transfer") -> Right DepositBankTransfer\n'
+                                               '    "cash" -> Right DepositCash\n'
+                                               '    "pos" -> Right DepositPos\n'
+                                               '    "forfeiture" -> Right DepositForfeiture\n'
+                                               '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"'),
+         'unknown text function': ('parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    "bank_transfer" -> Right DepositBankTransfer\n'
+                                   '    "cash" -> Right DepositCash\n'
+                                   '    "pos" -> Right DepositPos\n'
+                                   '    "forfeiture" -> Right DepositForfeiture\n'
+                                   '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"',
+                                   'parseMarketplaceDepositSettlementMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    (T.reverse "bank_transfer") -> Right DepositBankTransfer\n'
+                                   '    "cash" -> Right DepositCash\n'
+                                   '    "pos" -> Right DepositPos\n'
+                                   '    "forfeiture" -> Right DepositForfeiture\n'
+                                   '    _ -> Left "Deposit settlement method must be bank_transfer, cash, pos, or forfeiture"')}),
+    'commercemarketplacesalesparsemarketplacefulfillmentmethod': (
+        {'"local_deliveryx" in place of "local_delivery"': ('parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                                            '  case T.toLower (T.strip rawMethod) of\n'
+                                                            '    "pickup" -> Right MarketplacePickup\n'
+                                                            '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                                            '    "shipping" -> Right MarketplaceShipping\n'
+                                                            '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                                            'parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                                            '  case T.toLower (T.strip rawMethod) of\n'
+                                                            '    "pickup" -> Right MarketplacePickup\n'
+                                                            '    "local_deliveryx" -> Right MarketplaceLocalDelivery\n'
+                                                            '    "shipping" -> Right MarketplaceShipping\n'
+                                                            '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                                            'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    "pickup" -> Right MarketplacePickup\n'
+                                               '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                               '    "shipping" -> Right MarketplaceShipping\n'
+                                               '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                               'parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                               '  case T.toLower (T.strip rawMethod) of\n'
+                                               '    (T.center 9 \'x\' "pickup") -> Right MarketplacePickup\n'
+                                               '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                               '    "shipping" -> Right MarketplaceShipping\n'
+                                               '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"'),
+         'unknown text function': ('parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    "pickup" -> Right MarketplacePickup\n'
+                                   '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                   '    "shipping" -> Right MarketplaceShipping\n'
+                                   '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"',
+                                   'parseMarketplaceFulfillmentMethod rawMethod =\n'
+                                   '  case T.toLower (T.strip rawMethod) of\n'
+                                   '    (T.reverse "pickup") -> Right MarketplacePickup\n'
+                                   '    "local_delivery" -> Right MarketplaceLocalDelivery\n'
+                                   '    "shipping" -> Right MarketplaceShipping\n'
+                                   '    _ -> Left "Fulfillment method must be pickup, local_delivery, or shipping"')}),
+    'servercoursecheckouttextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serverdomoquotecheckouttextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'servereventticketcheckouttextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serverproposalsencodeutf8lazy': (
+        {'the text after T.dropEnd 1 in place of the text': ('encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8',
+                                                             'encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8', "encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8', 'encodeUtf8Lazy = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serverproposalsproposalinlinetexterror': (
+        {'(T.drop 1 fieldName) in place of fieldName': ('proposalInlineTextError fieldName =\n'
+                                                        '  encodeUtf8Lazy\n'
+                                                        '    (fieldName <> " must not contain control characters or hidden formatting characters")',
+                                                        'proposalInlineTextError fieldName =\n'
+                                                        '  encodeUtf8Lazy\n'
+                                                        '    ((T.drop 1 fieldName) <> " must not contain control characters or hidden formatting characters")',
+                                                        'every-text')},
+        {'text built by an unknown function': ('proposalInlineTextError fieldName =\n'
+                                               '  encodeUtf8Lazy\n'
+                                               '    (fieldName <> " must not contain control characters or hidden formatting characters")',
+                                               'proposalInlineTextError fieldName =\n'
+                                               '  encodeUtf8Lazy\n'
+                                               '    (fieldName <> (T.center 9 \'x\' " must not contain control characters or hidden formatting characters"))'),
+         'unknown text function': ('proposalInlineTextError fieldName =\n'
+                                   '  encodeUtf8Lazy\n'
+                                   '    (fieldName <> " must not contain control characters or hidden formatting characters")',
+                                   'proposalInlineTextError fieldName =\n'
+                                   '  encodeUtf8Lazy\n'
+                                   '    (fieldName <> (T.reverse " must not contain control characters or hidden formatting characters"))')}),
+    'serverproviderexecutiontextbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textBody = BL.fromStrict . TE.encodeUtf8', "textBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textBody = BL.fromStrict . TE.encodeUtf8', 'textBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serversocialeventshandlerstexterrbody': (
+        {'the text after T.dropEnd 1 in place of the text': ('textErrBody = BL.fromStrict . TE.encodeUtf8',
+                                                             'textErrBody = BL.fromStrict . TE.encodeUtf8 . T.dropEnd 1',
+                                                             'every-text')},
+        {'text built by an unknown function': ('textErrBody = BL.fromStrict . TE.encodeUtf8', "textErrBody = BL.fromStrict . TE.encodeUtf8 . T.center 9 'x'"),
+         'unknown text function': ('textErrBody = BL.fromStrict . TE.encodeUtf8', 'textErrBody = BL.fromStrict . TE.encodeUtf8 . T.reverse')}),
+    'serversocialeventshandlersvalidatebudgetlinetypeinput': (
+        {'"udget line type must be income or expense" in place of "budget line type must be income or expense"': ('validateBudgetLineTypeInput raw =\n'
+                                                                                                                  '    case parseBudgetLineType raw of\n'
+                                                                                                                  '        Just lineTypeVal -> Right lineTypeVal\n'
+                                                                                                                  '        Nothing -> Left err400{errBody = "budget '
+                                                                                                                  'line type must be income or expense"}',
+                                                                                                                  'validateBudgetLineTypeInput raw =\n'
+                                                                                                                  '    case parseBudgetLineType raw of\n'
+                                                                                                                  '        Just lineTypeVal -> Right lineTypeVal\n'
+                                                                                                                  '        Nothing -> Left err400{errBody = "udget '
+                                                                                                                  'line type must be income or expense"}',
+                                                                                                                  'other-texts')},
+        {'text built by an unknown function': ('validateBudgetLineTypeInput raw =\n'
+                                               '    case parseBudgetLineType raw of\n'
+                                               '        Just lineTypeVal -> Right lineTypeVal\n'
+                                               '        Nothing -> Left err400{errBody = "budget line type must be income or expense"}',
+                                               'validateBudgetLineTypeInput raw =\n'
+                                               '    case parseBudgetLineType raw of\n'
+                                               '        Just lineTypeVal -> Right lineTypeVal\n'
+                                               '        Nothing -> Left err400{errBody = (T.center 9 \'x\' "budget line type must be income or expense")}'),
+         'unknown text function': ('validateBudgetLineTypeInput raw =\n'
+                                   '    case parseBudgetLineType raw of\n'
+                                   '        Just lineTypeVal -> Right lineTypeVal\n'
+                                   '        Nothing -> Left err400{errBody = "budget line type must be income or expense"}',
+                                   'validateBudgetLineTypeInput raw =\n'
+                                   '    case parseBudgetLineType raw of\n'
+                                   '        Just lineTypeVal -> Right lineTypeVal\n'
+                                   '        Nothing -> Left err400{errBody = (T.reverse "budget line type must be income or expense")}')}),
+    'serversocialeventshandlersvalidateticketcheckinticketstatus': (
+        {'"tored ticket status is invalid" in place of "Stored ticket status is invalid"': ('validateTicketCheckInTicketStatus rawStatus =\n'
+                                                                                            '    case parseTicketStatus rawStatus of\n'
+                                                                                            '        Just statusVal -> Right statusVal\n'
+                                                                                            '        Nothing -> Left err500{errBody = "Stored ticket status is '
+                                                                                            'invalid"}',
+                                                                                            'validateTicketCheckInTicketStatus rawStatus =\n'
+                                                                                            '    case parseTicketStatus rawStatus of\n'
+                                                                                            '        Just statusVal -> Right statusVal\n'
+                                                                                            '        Nothing -> Left err500{errBody = "tored ticket status is '
+                                                                                            'invalid"}',
+                                                                                            'other-texts')},
+        {'text built by an unknown function': ('validateTicketCheckInTicketStatus rawStatus =\n'
+                                               '    case parseTicketStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = "Stored ticket status is invalid"}',
+                                               'validateTicketCheckInTicketStatus rawStatus =\n'
+                                               '    case parseTicketStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = (T.center 9 \'x\' "Stored ticket status is invalid")}'),
+         'unknown text function': ('validateTicketCheckInTicketStatus rawStatus =\n'
+                                   '    case parseTicketStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = "Stored ticket status is invalid"}',
+                                   'validateTicketCheckInTicketStatus rawStatus =\n'
+                                   '    case parseTicketStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = (T.reverse "Stored ticket status is invalid")}')}),
+    'serversocialsyncvalidatesocialsyncplatform': (
+        {'"facebookx" in place of "facebook"': ('validateSocialSyncPlatform raw =\n'
+                                                '  case normalizePlatform raw of\n'
+                                                '    "instagram" -> Right "instagram"\n'
+                                                '    "facebook" -> Right "facebook"\n'
+                                                '    "tiktok" -> Right "tiktok"\n'
+                                                '    "linkedin" -> Right "linkedin"\n'
+                                                '    _ ->\n'
+                                                '      Left err400\n'
+                                                '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                                '        }',
+                                                'validateSocialSyncPlatform raw =\n'
+                                                '  case normalizePlatform raw of\n'
+                                                '    "instagram" -> Right "instagram"\n'
+                                                '    "facebookx" -> Right "facebook"\n'
+                                                '    "tiktok" -> Right "tiktok"\n'
+                                                '    "linkedin" -> Right "linkedin"\n'
+                                                '    _ ->\n'
+                                                '      Left err400\n'
+                                                '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                                '        }',
+                                                'case-2')},
+        {'text built by an unknown function': ('validateSocialSyncPlatform raw =\n'
+                                               '  case normalizePlatform raw of\n'
+                                               '    "instagram" -> Right "instagram"\n'
+                                               '    "facebook" -> Right "facebook"\n'
+                                               '    "tiktok" -> Right "tiktok"\n'
+                                               '    "linkedin" -> Right "linkedin"\n'
+                                               '    _ ->\n'
+                                               '      Left err400\n'
+                                               '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                               '        }',
+                                               'validateSocialSyncPlatform raw =\n'
+                                               '  case normalizePlatform raw of\n'
+                                               '    (T.center 9 \'x\' "instagram") -> Right "instagram"\n'
+                                               '    "facebook" -> Right "facebook"\n'
+                                               '    "tiktok" -> Right "tiktok"\n'
+                                               '    "linkedin" -> Right "linkedin"\n'
+                                               '    _ ->\n'
+                                               '      Left err400\n'
+                                               '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                               '        }'),
+         'unknown text function': ('validateSocialSyncPlatform raw =\n'
+                                   '  case normalizePlatform raw of\n'
+                                   '    "instagram" -> Right "instagram"\n'
+                                   '    "facebook" -> Right "facebook"\n'
+                                   '    "tiktok" -> Right "tiktok"\n'
+                                   '    "linkedin" -> Right "linkedin"\n'
+                                   '    _ ->\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                   '        }',
+                                   'validateSocialSyncPlatform raw =\n'
+                                   '  case normalizePlatform raw of\n'
+                                   '    (T.reverse "instagram") -> Right "instagram"\n'
+                                   '    "facebook" -> Right "facebook"\n'
+                                   '    "tiktok" -> Right "tiktok"\n'
+                                   '    "linkedin" -> Right "linkedin"\n'
+                                   '    _ ->\n'
+                                   '      Left err400\n'
+                                   '        { errBody = BL.fromStrict (TE.encodeUtf8 "platform must be one of: instagram, facebook, tiktok, linkedin")\n'
+                                   '        }')}),
+    'serverticketmanualpaymentsparsemanualreviewaction': (
+        {'"rejectx" in place of "reject"': ('parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                            '  "approve" -> Right ManualApprove\n'
+                                            '  "reject" -> Right ManualReject\n'
+                                            '  _ -> Left "Review action must be approve or reject"',
+                                            'parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                            '  "approve" -> Right ManualApprove\n'
+                                            '  "rejectx" -> Right ManualReject\n'
+                                            '  _ -> Left "Review action must be approve or reject"',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                               '  "approve" -> Right ManualApprove\n'
+                                               '  "reject" -> Right ManualReject\n'
+                                               '  _ -> Left "Review action must be approve or reject"',
+                                               'parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "approve") -> Right ManualApprove\n'
+                                               '  "reject" -> Right ManualReject\n'
+                                               '  _ -> Left "Review action must be approve or reject"'),
+         'unknown text function': ('parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                   '  "approve" -> Right ManualApprove\n'
+                                   '  "reject" -> Right ManualReject\n'
+                                   '  _ -> Left "Review action must be approve or reject"',
+                                   'parseManualReviewAction raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "approve") -> Right ManualApprove\n'
+                                   '  "reject" -> Right ManualReject\n'
+                                   '  _ -> Left "Review action must be approve or reject"')}),
+    'servervalidateaccessrequestdecision': (
+        {'"rejectedx" in place of "rejected"': ('validateAccessRequestDecision rawValue =\n'
+                                                '  case T.toLower (T.strip rawValue) of\n'
+                                                '    "approved" -> Right "approved"\n'
+                                                '    "rejected" -> Right "rejected"\n'
+                                                '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                                'validateAccessRequestDecision rawValue =\n'
+                                                '  case T.toLower (T.strip rawValue) of\n'
+                                                '    "approved" -> Right "approved"\n'
+                                                '    "rejectedx" -> Right "rejected"\n'
+                                                '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                                'case-2')},
+        {'text built by an unknown function': ('validateAccessRequestDecision rawValue =\n'
+                                               '  case T.toLower (T.strip rawValue) of\n'
+                                               '    "approved" -> Right "approved"\n'
+                                               '    "rejected" -> Right "rejected"\n'
+                                               '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                               'validateAccessRequestDecision rawValue =\n'
+                                               '  case T.toLower (T.strip rawValue) of\n'
+                                               '    (T.center 9 \'x\' "approved") -> Right "approved"\n'
+                                               '    "rejected" -> Right "rejected"\n'
+                                               '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }'),
+         'unknown text function': ('validateAccessRequestDecision rawValue =\n'
+                                   '  case T.toLower (T.strip rawValue) of\n'
+                                   '    "approved" -> Right "approved"\n'
+                                   '    "rejected" -> Right "rejected"\n'
+                                   '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }',
+                                   'validateAccessRequestDecision rawValue =\n'
+                                   '  case T.toLower (T.strip rawValue) of\n'
+                                   '    (T.reverse "approved") -> Right "approved"\n'
+                                   '    "rejected" -> Right "rejected"\n'
+                                   '    _ -> Left err400 { errBody = "Decision must be approved or rejected" }')}),
+    'commercecoursecheckoutparsecourseenrollmentstate': (
+        {'"enrolledx" in place of "enrolled"': ('parseCourseEnrollmentState raw =\n'
+                                                '  case T.toLower (T.strip raw) of\n'
+                                                '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                                '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                                '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                                '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                                '    "transferred" -> Right EnrollmentTransferred\n'
+                                                '    "cancelled" -> Right EnrollmentCancelled\n'
+                                                '    "completed" -> Right EnrollmentCompleted\n'
+                                                '    "expired" -> Right EnrollmentExpired\n'
+                                                '    _ -> Left "Unknown course enrollment state"',
+                                                'parseCourseEnrollmentState raw =\n'
+                                                '  case T.toLower (T.strip raw) of\n'
+                                                '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                                '    "enrolledx" -> Right EnrollmentEnrolled\n'
+                                                '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                                '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                                '    "transferred" -> Right EnrollmentTransferred\n'
+                                                '    "cancelled" -> Right EnrollmentCancelled\n'
+                                                '    "completed" -> Right EnrollmentCompleted\n'
+                                                '    "expired" -> Right EnrollmentExpired\n'
+                                                '    _ -> Left "Unknown course enrollment state"',
+                                                'case-2')},
+        {'text built by an unknown function': ('parseCourseEnrollmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                               '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                               '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                               '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                               '    "transferred" -> Right EnrollmentTransferred\n'
+                                               '    "cancelled" -> Right EnrollmentCancelled\n'
+                                               '    "completed" -> Right EnrollmentCompleted\n'
+                                               '    "expired" -> Right EnrollmentExpired\n'
+                                               '    _ -> Left "Unknown course enrollment state"',
+                                               'parseCourseEnrollmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    (T.center 9 \'x\' "seat_held") -> Right EnrollmentSeatHeld\n'
+                                               '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                               '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                               '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                               '    "transferred" -> Right EnrollmentTransferred\n'
+                                               '    "cancelled" -> Right EnrollmentCancelled\n'
+                                               '    "completed" -> Right EnrollmentCompleted\n'
+                                               '    "expired" -> Right EnrollmentExpired\n'
+                                               '    _ -> Left "Unknown course enrollment state"'),
+         'unknown text function': ('parseCourseEnrollmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    "seat_held" -> Right EnrollmentSeatHeld\n'
+                                   '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                   '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                   '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                   '    "transferred" -> Right EnrollmentTransferred\n'
+                                   '    "cancelled" -> Right EnrollmentCancelled\n'
+                                   '    "completed" -> Right EnrollmentCompleted\n'
+                                   '    "expired" -> Right EnrollmentExpired\n'
+                                   '    _ -> Left "Unknown course enrollment state"',
+                                   'parseCourseEnrollmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    (T.reverse "seat_held") -> Right EnrollmentSeatHeld\n'
+                                   '    "enrolled" -> Right EnrollmentEnrolled\n'
+                                   '    "waitlisted" -> Right EnrollmentWaitlisted\n'
+                                   '    "transfer_requested" -> Right EnrollmentTransferRequested\n'
+                                   '    "transferred" -> Right EnrollmentTransferred\n'
+                                   '    "cancelled" -> Right EnrollmentCancelled\n'
+                                   '    "completed" -> Right EnrollmentCompleted\n'
+                                   '    "expired" -> Right EnrollmentExpired\n'
+                                   '    _ -> Left "Unknown course enrollment state"')}),
+    'commercedomoquotesparsedomoquotestate': (
+        {'"sentx" in place of "sent"': ('parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                        '  "draft" -> Right DomoDraft\n'
+                                        '  "sent" -> Right DomoSent\n'
+                                        '  "viewed" -> Right DomoViewed\n'
+                                        '  "accepted" -> Right DomoAccepted\n'
+                                        '  "deposit_due" -> Right DomoDepositDue\n'
+                                        '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                        '  "in_progress" -> Right DomoInProgress\n'
+                                        '  "balance_due" -> Right DomoBalanceDue\n'
+                                        '  "completed" -> Right DomoCompleted\n'
+                                        '  "cancelled" -> Right DomoCancelled\n'
+                                        '  "expired" -> Right DomoExpired\n'
+                                        '  _ -> Left "Unknown Domo quote state"',
+                                        'parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                        '  "draft" -> Right DomoDraft\n'
+                                        '  "sentx" -> Right DomoSent\n'
+                                        '  "viewed" -> Right DomoViewed\n'
+                                        '  "accepted" -> Right DomoAccepted\n'
+                                        '  "deposit_due" -> Right DomoDepositDue\n'
+                                        '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                        '  "in_progress" -> Right DomoInProgress\n'
+                                        '  "balance_due" -> Right DomoBalanceDue\n'
+                                        '  "completed" -> Right DomoCompleted\n'
+                                        '  "cancelled" -> Right DomoCancelled\n'
+                                        '  "expired" -> Right DomoExpired\n'
+                                        '  _ -> Left "Unknown Domo quote state"',
+                                        'case-2')},
+        {'text built by an unknown function': ('parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                               '  "draft" -> Right DomoDraft\n'
+                                               '  "sent" -> Right DomoSent\n'
+                                               '  "viewed" -> Right DomoViewed\n'
+                                               '  "accepted" -> Right DomoAccepted\n'
+                                               '  "deposit_due" -> Right DomoDepositDue\n'
+                                               '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                               '  "in_progress" -> Right DomoInProgress\n'
+                                               '  "balance_due" -> Right DomoBalanceDue\n'
+                                               '  "completed" -> Right DomoCompleted\n'
+                                               '  "cancelled" -> Right DomoCancelled\n'
+                                               '  "expired" -> Right DomoExpired\n'
+                                               '  _ -> Left "Unknown Domo quote state"',
+                                               'parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                               '  (T.center 9 \'x\' "draft") -> Right DomoDraft\n'
+                                               '  "sent" -> Right DomoSent\n'
+                                               '  "viewed" -> Right DomoViewed\n'
+                                               '  "accepted" -> Right DomoAccepted\n'
+                                               '  "deposit_due" -> Right DomoDepositDue\n'
+                                               '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                               '  "in_progress" -> Right DomoInProgress\n'
+                                               '  "balance_due" -> Right DomoBalanceDue\n'
+                                               '  "completed" -> Right DomoCompleted\n'
+                                               '  "cancelled" -> Right DomoCancelled\n'
+                                               '  "expired" -> Right DomoExpired\n'
+                                               '  _ -> Left "Unknown Domo quote state"'),
+         'unknown text function': ('parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                   '  "draft" -> Right DomoDraft\n'
+                                   '  "sent" -> Right DomoSent\n'
+                                   '  "viewed" -> Right DomoViewed\n'
+                                   '  "accepted" -> Right DomoAccepted\n'
+                                   '  "deposit_due" -> Right DomoDepositDue\n'
+                                   '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                   '  "in_progress" -> Right DomoInProgress\n'
+                                   '  "balance_due" -> Right DomoBalanceDue\n'
+                                   '  "completed" -> Right DomoCompleted\n'
+                                   '  "cancelled" -> Right DomoCancelled\n'
+                                   '  "expired" -> Right DomoExpired\n'
+                                   '  _ -> Left "Unknown Domo quote state"',
+                                   'parseDomoQuoteState raw = case T.toLower (T.strip raw) of\n'
+                                   '  (T.reverse "draft") -> Right DomoDraft\n'
+                                   '  "sent" -> Right DomoSent\n'
+                                   '  "viewed" -> Right DomoViewed\n'
+                                   '  "accepted" -> Right DomoAccepted\n'
+                                   '  "deposit_due" -> Right DomoDepositDue\n'
+                                   '  "deposit_paid" -> Right DomoDepositPaid\n'
+                                   '  "in_progress" -> Right DomoInProgress\n'
+                                   '  "balance_due" -> Right DomoBalanceDue\n'
+                                   '  "completed" -> Right DomoCompleted\n'
+                                   '  "cancelled" -> Right DomoCancelled\n'
+                                   '  "expired" -> Right DomoExpired\n'
+                                   '  _ -> Left "Unknown Domo quote state"')}),
+    'commerceeventticketsparseticketfulfillmentstate': (
+        {'"issuedx" in place of "issued"': ('parseTicketFulfillmentState raw =\n'
+                                            '  case T.toLower (T.strip raw) of\n'
+                                            '    "seat_held" -> Right TicketSeatHeld\n'
+                                            '    "issued" -> Right TicketIssued\n'
+                                            '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                            '    "transferred" -> Right TicketTransferred\n'
+                                            '    "checked_in" -> Right TicketCheckedIn\n'
+                                            '    "cancelled" -> Right TicketCancelled\n'
+                                            '    "refunded" -> Right TicketRefunded\n'
+                                            '    "expired" -> Right TicketExpired\n'
+                                            '    _ -> Left "Unknown ticket fulfillment state"',
+                                            'parseTicketFulfillmentState raw =\n'
+                                            '  case T.toLower (T.strip raw) of\n'
+                                            '    "seat_held" -> Right TicketSeatHeld\n'
+                                            '    "issuedx" -> Right TicketIssued\n'
+                                            '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                            '    "transferred" -> Right TicketTransferred\n'
+                                            '    "checked_in" -> Right TicketCheckedIn\n'
+                                            '    "cancelled" -> Right TicketCancelled\n'
+                                            '    "refunded" -> Right TicketRefunded\n'
+                                            '    "expired" -> Right TicketExpired\n'
+                                            '    _ -> Left "Unknown ticket fulfillment state"',
+                                            'case-2')},
+        {'text built by an unknown function': ('parseTicketFulfillmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    "seat_held" -> Right TicketSeatHeld\n'
+                                               '    "issued" -> Right TicketIssued\n'
+                                               '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                               '    "transferred" -> Right TicketTransferred\n'
+                                               '    "checked_in" -> Right TicketCheckedIn\n'
+                                               '    "cancelled" -> Right TicketCancelled\n'
+                                               '    "refunded" -> Right TicketRefunded\n'
+                                               '    "expired" -> Right TicketExpired\n'
+                                               '    _ -> Left "Unknown ticket fulfillment state"',
+                                               'parseTicketFulfillmentState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    (T.center 9 \'x\' "seat_held") -> Right TicketSeatHeld\n'
+                                               '    "issued" -> Right TicketIssued\n'
+                                               '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                               '    "transferred" -> Right TicketTransferred\n'
+                                               '    "checked_in" -> Right TicketCheckedIn\n'
+                                               '    "cancelled" -> Right TicketCancelled\n'
+                                               '    "refunded" -> Right TicketRefunded\n'
+                                               '    "expired" -> Right TicketExpired\n'
+                                               '    _ -> Left "Unknown ticket fulfillment state"'),
+         'unknown text function': ('parseTicketFulfillmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    "seat_held" -> Right TicketSeatHeld\n'
+                                   '    "issued" -> Right TicketIssued\n'
+                                   '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                   '    "transferred" -> Right TicketTransferred\n'
+                                   '    "checked_in" -> Right TicketCheckedIn\n'
+                                   '    "cancelled" -> Right TicketCancelled\n'
+                                   '    "refunded" -> Right TicketRefunded\n'
+                                   '    "expired" -> Right TicketExpired\n'
+                                   '    _ -> Left "Unknown ticket fulfillment state"',
+                                   'parseTicketFulfillmentState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    (T.reverse "seat_held") -> Right TicketSeatHeld\n'
+                                   '    "issued" -> Right TicketIssued\n'
+                                   '    "transfer_requested" -> Right TicketTransferRequested\n'
+                                   '    "transferred" -> Right TicketTransferred\n'
+                                   '    "checked_in" -> Right TicketCheckedIn\n'
+                                   '    "cancelled" -> Right TicketCancelled\n'
+                                   '    "refunded" -> Right TicketRefunded\n'
+                                   '    "expired" -> Right TicketExpired\n'
+                                   '    _ -> Left "Unknown ticket fulfillment state"')}),
+    'commercemarketplaceoperationsparsemarketplacecustomerrequestkind': (
+        {'"sale_returnx" in place of "sale_return"': ('parseMarketplaceCustomerRequestKind rawKind =\n'
+                                                      '  case T.toLower (T.strip rawKind) of\n'
+                                                      '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                                      '    "sale_return" -> Right SaleReturnRequest\n'
+                                                      '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                                      '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                                      '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                                      '    _ -> Left "Unknown marketplace customer request type"',
+                                                      'parseMarketplaceCustomerRequestKind rawKind =\n'
+                                                      '  case T.toLower (T.strip rawKind) of\n'
+                                                      '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                                      '    "sale_returnx" -> Right SaleReturnRequest\n'
+                                                      '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                                      '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                                      '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                                      '    _ -> Left "Unknown marketplace customer request type"',
+                                                      'case-2')},
+        {'text built by an unknown function': ('parseMarketplaceCustomerRequestKind rawKind =\n'
+                                               '  case T.toLower (T.strip rawKind) of\n'
+                                               '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                               '    "sale_return" -> Right SaleReturnRequest\n'
+                                               '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                               '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                               '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                               '    _ -> Left "Unknown marketplace customer request type"',
+                                               'parseMarketplaceCustomerRequestKind rawKind =\n'
+                                               '  case T.toLower (T.strip rawKind) of\n'
+                                               '    (T.center 9 \'x\' "sale_cancellation") -> Right SaleCancellationRequest\n'
+                                               '    "sale_return" -> Right SaleReturnRequest\n'
+                                               '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                               '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                               '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                               '    _ -> Left "Unknown marketplace customer request type"'),
+         'unknown text function': ('parseMarketplaceCustomerRequestKind rawKind =\n'
+                                   '  case T.toLower (T.strip rawKind) of\n'
+                                   '    "sale_cancellation" -> Right SaleCancellationRequest\n'
+                                   '    "sale_return" -> Right SaleReturnRequest\n'
+                                   '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                   '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                   '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                   '    _ -> Left "Unknown marketplace customer request type"',
+                                   'parseMarketplaceCustomerRequestKind rawKind =\n'
+                                   '  case T.toLower (T.strip rawKind) of\n'
+                                   '    (T.reverse "sale_cancellation") -> Right SaleCancellationRequest\n'
+                                   '    "sale_return" -> Right SaleReturnRequest\n'
+                                   '    "rental_cancellation" -> Right RentalCancellationRequest\n'
+                                   '    "rental_extension" -> Right RentalExtensionRequest\n'
+                                   '    "rental_dispute" -> Right RentalDisputeRequest\n'
+                                   '    _ -> Left "Unknown marketplace customer request type"')}),
+    'commerceprovidercapabilitiespaymentcapabilityfromtext': (
+        {'"recurringx" in place of "recurring"': ('paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                                  '  "one_time" -> Just CapabilityOneTime\n'
+                                                  '  "recurring" -> Just CapabilityRecurring\n'
+                                                  '  "tokenization" -> Just CapabilityTokenization\n'
+                                                  '  "three_ds" -> Just CapabilityThreeDS\n'
+                                                  '  "installments" -> Just CapabilityInstallments\n'
+                                                  '  "authorize" -> Just CapabilityAuthorize\n'
+                                                  '  "capture" -> Just CapabilityCapture\n'
+                                                  '  "void" -> Just CapabilityVoid\n'
+                                                  '  "full_refund" -> Just CapabilityFullRefund\n'
+                                                  '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                                  '  "disputes" -> Just CapabilityDisputes\n'
+                                                  '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                                  '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                                  '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                                  '  "server_verification" -> Just CapabilityServerVerification\n'
+                                                  '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                                  '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                                  '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                                  '  _ -> Nothing',
+                                                  'paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                                  '  "one_time" -> Just CapabilityOneTime\n'
+                                                  '  "recurringx" -> Just CapabilityRecurring\n'
+                                                  '  "tokenization" -> Just CapabilityTokenization\n'
+                                                  '  "three_ds" -> Just CapabilityThreeDS\n'
+                                                  '  "installments" -> Just CapabilityInstallments\n'
+                                                  '  "authorize" -> Just CapabilityAuthorize\n'
+                                                  '  "capture" -> Just CapabilityCapture\n'
+                                                  '  "void" -> Just CapabilityVoid\n'
+                                                  '  "full_refund" -> Just CapabilityFullRefund\n'
+                                                  '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                                  '  "disputes" -> Just CapabilityDisputes\n'
+                                                  '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                                  '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                                  '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                                  '  "server_verification" -> Just CapabilityServerVerification\n'
+                                                  '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                                  '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                                  '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                                  '  _ -> Nothing',
+                                                  'case-2')},
+        {'text built by an unknown function': ('paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                               '  "one_time" -> Just CapabilityOneTime\n'
+                                               '  "recurring" -> Just CapabilityRecurring\n'
+                                               '  "tokenization" -> Just CapabilityTokenization\n'
+                                               '  "three_ds" -> Just CapabilityThreeDS\n'
+                                               '  "installments" -> Just CapabilityInstallments\n'
+                                               '  "authorize" -> Just CapabilityAuthorize\n'
+                                               '  "capture" -> Just CapabilityCapture\n'
+                                               '  "void" -> Just CapabilityVoid\n'
+                                               '  "full_refund" -> Just CapabilityFullRefund\n'
+                                               '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                               '  "disputes" -> Just CapabilityDisputes\n'
+                                               '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                               '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                               '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                               '  "server_verification" -> Just CapabilityServerVerification\n'
+                                               '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                               '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                               '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                               '  _ -> Nothing',
+                                               'paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                               '  (T.center 9 \'x\' "one_time") -> Just CapabilityOneTime\n'
+                                               '  "recurring" -> Just CapabilityRecurring\n'
+                                               '  "tokenization" -> Just CapabilityTokenization\n'
+                                               '  "three_ds" -> Just CapabilityThreeDS\n'
+                                               '  "installments" -> Just CapabilityInstallments\n'
+                                               '  "authorize" -> Just CapabilityAuthorize\n'
+                                               '  "capture" -> Just CapabilityCapture\n'
+                                               '  "void" -> Just CapabilityVoid\n'
+                                               '  "full_refund" -> Just CapabilityFullRefund\n'
+                                               '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                               '  "disputes" -> Just CapabilityDisputes\n'
+                                               '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                               '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                               '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                               '  "server_verification" -> Just CapabilityServerVerification\n'
+                                               '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                               '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                               '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                               '  _ -> Nothing'),
+         'unknown text function': ('paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                   '  "one_time" -> Just CapabilityOneTime\n'
+                                   '  "recurring" -> Just CapabilityRecurring\n'
+                                   '  "tokenization" -> Just CapabilityTokenization\n'
+                                   '  "three_ds" -> Just CapabilityThreeDS\n'
+                                   '  "installments" -> Just CapabilityInstallments\n'
+                                   '  "authorize" -> Just CapabilityAuthorize\n'
+                                   '  "capture" -> Just CapabilityCapture\n'
+                                   '  "void" -> Just CapabilityVoid\n'
+                                   '  "full_refund" -> Just CapabilityFullRefund\n'
+                                   '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                   '  "disputes" -> Just CapabilityDisputes\n'
+                                   '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                   '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                   '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                   '  "server_verification" -> Just CapabilityServerVerification\n'
+                                   '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                   '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                   '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                   '  _ -> Nothing',
+                                   'paymentCapabilityFromText rawCapability = case normalized rawCapability of\n'
+                                   '  (T.reverse "one_time") -> Just CapabilityOneTime\n'
+                                   '  "recurring" -> Just CapabilityRecurring\n'
+                                   '  "tokenization" -> Just CapabilityTokenization\n'
+                                   '  "three_ds" -> Just CapabilityThreeDS\n'
+                                   '  "installments" -> Just CapabilityInstallments\n'
+                                   '  "authorize" -> Just CapabilityAuthorize\n'
+                                   '  "capture" -> Just CapabilityCapture\n'
+                                   '  "void" -> Just CapabilityVoid\n'
+                                   '  "full_refund" -> Just CapabilityFullRefund\n'
+                                   '  "partial_refund" -> Just CapabilityPartialRefund\n'
+                                   '  "disputes" -> Just CapabilityDisputes\n'
+                                   '  "chargebacks" -> Just CapabilityChargebacks\n'
+                                   '  "payment_link" -> Just CapabilityPaymentLink\n'
+                                   '  "signed_webhook" -> Just CapabilitySignedWebhook\n'
+                                   '  "server_verification" -> Just CapabilityServerVerification\n'
+                                   '  "connected_accounts" -> Just CapabilityConnectedAccounts\n'
+                                   '  "split_settlement" -> Just CapabilitySplitSettlement\n'
+                                   '  "seller_payouts" -> Just CapabilitySellerPayouts\n'
+                                   '  _ -> Nothing')}),
+    'commerceservicebookingsparseservicebookingstate': (
+        {'"confirmedx" in place of "confirmed"': ('parseServiceBookingState raw =\n'
+                                                  '  case T.toLower (T.strip raw) of\n'
+                                                  '    "on_hold" -> Right BookingOnHold\n'
+                                                  '    "confirmed" -> Right BookingConfirmed\n'
+                                                  '    "scheduled" -> Right BookingScheduled\n'
+                                                  '    "in_progress" -> Right BookingInProgress\n'
+                                                  '    "balance_due" -> Right BookingBalanceDue\n'
+                                                  '    "completed" -> Right BookingCompleted\n'
+                                                  '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                                  '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                                  '    "cancelled" -> Right BookingCancelled\n'
+                                                  '    "no_show" -> Right BookingNoShow\n'
+                                                  '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                                  '    "disputed" -> Right BookingDisputed\n'
+                                                  '    "expired" -> Right BookingExpired\n'
+                                                  '    _ -> Left "Unknown service booking state"',
+                                                  'parseServiceBookingState raw =\n'
+                                                  '  case T.toLower (T.strip raw) of\n'
+                                                  '    "on_hold" -> Right BookingOnHold\n'
+                                                  '    "confirmedx" -> Right BookingConfirmed\n'
+                                                  '    "scheduled" -> Right BookingScheduled\n'
+                                                  '    "in_progress" -> Right BookingInProgress\n'
+                                                  '    "balance_due" -> Right BookingBalanceDue\n'
+                                                  '    "completed" -> Right BookingCompleted\n'
+                                                  '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                                  '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                                  '    "cancelled" -> Right BookingCancelled\n'
+                                                  '    "no_show" -> Right BookingNoShow\n'
+                                                  '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                                  '    "disputed" -> Right BookingDisputed\n'
+                                                  '    "expired" -> Right BookingExpired\n'
+                                                  '    _ -> Left "Unknown service booking state"',
+                                                  'case-2')},
+        {'text built by an unknown function': ('parseServiceBookingState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    "on_hold" -> Right BookingOnHold\n'
+                                               '    "confirmed" -> Right BookingConfirmed\n'
+                                               '    "scheduled" -> Right BookingScheduled\n'
+                                               '    "in_progress" -> Right BookingInProgress\n'
+                                               '    "balance_due" -> Right BookingBalanceDue\n'
+                                               '    "completed" -> Right BookingCompleted\n'
+                                               '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                               '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                               '    "cancelled" -> Right BookingCancelled\n'
+                                               '    "no_show" -> Right BookingNoShow\n'
+                                               '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                               '    "disputed" -> Right BookingDisputed\n'
+                                               '    "expired" -> Right BookingExpired\n'
+                                               '    _ -> Left "Unknown service booking state"',
+                                               'parseServiceBookingState raw =\n'
+                                               '  case T.toLower (T.strip raw) of\n'
+                                               '    (T.center 9 \'x\' "on_hold") -> Right BookingOnHold\n'
+                                               '    "confirmed" -> Right BookingConfirmed\n'
+                                               '    "scheduled" -> Right BookingScheduled\n'
+                                               '    "in_progress" -> Right BookingInProgress\n'
+                                               '    "balance_due" -> Right BookingBalanceDue\n'
+                                               '    "completed" -> Right BookingCompleted\n'
+                                               '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                               '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                               '    "cancelled" -> Right BookingCancelled\n'
+                                               '    "no_show" -> Right BookingNoShow\n'
+                                               '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                               '    "disputed" -> Right BookingDisputed\n'
+                                               '    "expired" -> Right BookingExpired\n'
+                                               '    _ -> Left "Unknown service booking state"'),
+         'unknown text function': ('parseServiceBookingState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    "on_hold" -> Right BookingOnHold\n'
+                                   '    "confirmed" -> Right BookingConfirmed\n'
+                                   '    "scheduled" -> Right BookingScheduled\n'
+                                   '    "in_progress" -> Right BookingInProgress\n'
+                                   '    "balance_due" -> Right BookingBalanceDue\n'
+                                   '    "completed" -> Right BookingCompleted\n'
+                                   '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                   '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                   '    "cancelled" -> Right BookingCancelled\n'
+                                   '    "no_show" -> Right BookingNoShow\n'
+                                   '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                   '    "disputed" -> Right BookingDisputed\n'
+                                   '    "expired" -> Right BookingExpired\n'
+                                   '    _ -> Left "Unknown service booking state"',
+                                   'parseServiceBookingState raw =\n'
+                                   '  case T.toLower (T.strip raw) of\n'
+                                   '    (T.reverse "on_hold") -> Right BookingOnHold\n'
+                                   '    "confirmed" -> Right BookingConfirmed\n'
+                                   '    "scheduled" -> Right BookingScheduled\n'
+                                   '    "in_progress" -> Right BookingInProgress\n'
+                                   '    "balance_due" -> Right BookingBalanceDue\n'
+                                   '    "completed" -> Right BookingCompleted\n'
+                                   '    "reschedule_requested" -> Right BookingRescheduleRequested\n'
+                                   '    "cancellation_requested" -> Right BookingCancellationRequested\n'
+                                   '    "cancelled" -> Right BookingCancelled\n'
+                                   '    "no_show" -> Right BookingNoShow\n'
+                                   '    "overtime_review" -> Right BookingOvertimeReview\n'
+                                   '    "disputed" -> Right BookingDisputed\n'
+                                   '    "expired" -> Right BookingExpired\n'
+                                   '    _ -> Left "Unknown service booking state"')}),
+    'serveradminauditnotesuffix': (
+        {'"note=" in place of " note="': ('auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = " note=" <> note',
+                                          'auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = "note=" <> note',
+                                          'every-text')},
+        {'text built by an unknown function': ('auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = " note=" <> note',
+                                               'auditNoteSuffix Nothing = (T.center 9 \'x\' "")\nauditNoteSuffix (Just note) = " note=" <> note'),
+         'unknown text function': ('auditNoteSuffix Nothing = ""\nauditNoteSuffix (Just note) = " note=" <> note',
+                                   'auditNoteSuffix Nothing = (T.reverse "")\nauditNoteSuffix (Just note) = " note=" <> note')}),
+    'serverauthissuerallowed': (
+        {'"https://accounts.google.comx" in place of "https://accounts.google.com"': ('issuerAllowed Nothing = False\n'
+                                                                                      'issuerAllowed (Just issRaw) =\n'
+                                                                                      '  let issuer = T.toLower (T.strip issRaw)\n'
+                                                                                      '  in issuer == "accounts.google.com" || issuer == "https://accounts.google.com"',
+                                                                                      'issuerAllowed Nothing = False\n'
+                                                                                      'issuerAllowed (Just issRaw) =\n'
+                                                                                      '  let issuer = T.toLower (T.strip issRaw)\n'
+                                                                                      '  in issuer == "accounts.google.com" || issuer == '
+                                                                                      '"https://accounts.google.comx"',
+                                                                                      'case-1')},
+        {'text built by an unknown function': ('issuerAllowed Nothing = False\n'
+                                               'issuerAllowed (Just issRaw) =\n'
+                                               '  let issuer = T.toLower (T.strip issRaw)\n'
+                                               '  in issuer == "accounts.google.com" || issuer == "https://accounts.google.com"',
+                                               'issuerAllowed Nothing = False\n'
+                                               'issuerAllowed (Just issRaw) =\n'
+                                               '  let issuer = T.toLower (T.strip issRaw)\n'
+                                               '  in issuer == (T.center 9 \'x\' "accounts.google.com") || issuer == "https://accounts.google.com"'),
+         'unknown text function': ('issuerAllowed Nothing = False\n'
+                                   'issuerAllowed (Just issRaw) =\n'
+                                   '  let issuer = T.toLower (T.strip issRaw)\n'
+                                   '  in issuer == "accounts.google.com" || issuer == "https://accounts.google.com"',
+                                   'issuerAllowed Nothing = False\n'
+                                   'issuerAllowed (Just issRaw) =\n'
+                                   '  let issuer = T.toLower (T.strip issRaw)\n'
+                                   '  in issuer == (T.reverse "accounts.google.com") || issuer == "https://accounts.google.com"')}),
+    'serverproposalsvalidateproposalstatus': (
+        {'"raft" in place of "draft"': ('validateProposalStatus Nothing = Right "draft"\n'
+                                        'validateProposalStatus (Just rawStatus) =\n'
+                                        '  case normalizeProposalStatus rawStatus of\n'
+                                        '    Just statusVal -> Right statusVal\n'
+                                        '    Nothing ->\n'
+                                        '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                        'validateProposalStatus Nothing = Right "raft"\n'
+                                        'validateProposalStatus (Just rawStatus) =\n'
+                                        '  case normalizeProposalStatus rawStatus of\n'
+                                        '    Just statusVal -> Right statusVal\n'
+                                        '    Nothing ->\n'
+                                        '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                        'no-text')},
+        {'text built by an unknown function': ('validateProposalStatus Nothing = Right "draft"\n'
+                                               'validateProposalStatus (Just rawStatus) =\n'
+                                               '  case normalizeProposalStatus rawStatus of\n'
+                                               '    Just statusVal -> Right statusVal\n'
+                                               '    Nothing ->\n'
+                                               '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                               'validateProposalStatus Nothing = Right (T.center 9 \'x\' "draft")\n'
+                                               'validateProposalStatus (Just rawStatus) =\n'
+                                               '  case normalizeProposalStatus rawStatus of\n'
+                                               '    Just statusVal -> Right statusVal\n'
+                                               '    Nothing ->\n'
+                                               '      Left err400 { errBody = "status must be one of: draft, sent" }'),
+         'unknown text function': ('validateProposalStatus Nothing = Right "draft"\n'
+                                   'validateProposalStatus (Just rawStatus) =\n'
+                                   '  case normalizeProposalStatus rawStatus of\n'
+                                   '    Just statusVal -> Right statusVal\n'
+                                   '    Nothing ->\n'
+                                   '      Left err400 { errBody = "status must be one of: draft, sent" }',
+                                   'validateProposalStatus Nothing = Right (T.reverse "draft")\n'
+                                   'validateProposalStatus (Just rawStatus) =\n'
+                                   '  case normalizeProposalStatus rawStatus of\n'
+                                   '    Just statusVal -> Right statusVal\n'
+                                   '    Nothing ->\n'
+                                   '      Left err400 { errBody = "status must be one of: draft, sent" }')}),
+    'serversocialeventshandlersvalidateeventlistscope': (
+        {'"ll" in place of "all"': ('validateEventListScope Nothing = Right "all"\n'
+                                    'validateEventListScope (Just rawScope) =\n'
+                                    '    case T.toCaseFold (T.strip rawScope) of\n'
+                                    '        "" -> Right "all"\n'
+                                    '        "all" -> Right "all"\n'
+                                    '        "subscribed" -> Right "subscribed"\n'
+                                    '        "for_you" -> Right "for_you"\n'
+                                    '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                    'validateEventListScope Nothing = Right "ll"\n'
+                                    'validateEventListScope (Just rawScope) =\n'
+                                    '    case T.toCaseFold (T.strip rawScope) of\n'
+                                    '        "" -> Right "all"\n'
+                                    '        "all" -> Right "all"\n'
+                                    '        "subscribed" -> Right "subscribed"\n'
+                                    '        "for_you" -> Right "for_you"\n'
+                                    '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                    'no-text')},
+        {'text built by an unknown function': ('validateEventListScope Nothing = Right "all"\n'
+                                               'validateEventListScope (Just rawScope) =\n'
+                                               '    case T.toCaseFold (T.strip rawScope) of\n'
+                                               '        "" -> Right "all"\n'
+                                               '        "all" -> Right "all"\n'
+                                               '        "subscribed" -> Right "subscribed"\n'
+                                               '        "for_you" -> Right "for_you"\n'
+                                               '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                               'validateEventListScope Nothing = Right (T.center 9 \'x\' "all")\n'
+                                               'validateEventListScope (Just rawScope) =\n'
+                                               '    case T.toCaseFold (T.strip rawScope) of\n'
+                                               '        "" -> Right "all"\n'
+                                               '        "all" -> Right "all"\n'
+                                               '        "subscribed" -> Right "subscribed"\n'
+                                               '        "for_you" -> Right "for_you"\n'
+                                               '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}'),
+         'unknown text function': ('validateEventListScope Nothing = Right "all"\n'
+                                   'validateEventListScope (Just rawScope) =\n'
+                                   '    case T.toCaseFold (T.strip rawScope) of\n'
+                                   '        "" -> Right "all"\n'
+                                   '        "all" -> Right "all"\n'
+                                   '        "subscribed" -> Right "subscribed"\n'
+                                   '        "for_you" -> Right "for_you"\n'
+                                   '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}',
+                                   'validateEventListScope Nothing = Right (T.reverse "all")\n'
+                                   'validateEventListScope (Just rawScope) =\n'
+                                   '    case T.toCaseFold (T.strip rawScope) of\n'
+                                   '        "" -> Right "all"\n'
+                                   '        "all" -> Right "all"\n'
+                                   '        "subscribed" -> Right "subscribed"\n'
+                                   '        "for_you" -> Right "for_you"\n'
+                                   '        _ -> Left err400{errBody = "scope must be one of: all, subscribed, for_you"}')}),
+    'serversocialeventshandlersvalidatestoredticketorderstatus': (
+        {'"icket order could not be loaded" in place of "Ticket order could not be loaded"': ('validateStoredTicketOrderStatus Nothing =\n'
+                                                                                              '    Left err500{errBody = "Ticket order could not be loaded"}\n'
+                                                                                              'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                                                                              '    case parseTicketOrderStatus rawStatus of\n'
+                                                                                              '        Just statusVal -> Right statusVal\n'
+                                                                                              '        Nothing -> Left err500{errBody = "Stored ticket order status is '
+                                                                                              'invalid"}',
+                                                                                              'validateStoredTicketOrderStatus Nothing =\n'
+                                                                                              '    Left err500{errBody = "icket order could not be loaded"}\n'
+                                                                                              'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                                                                              '    case parseTicketOrderStatus rawStatus of\n'
+                                                                                              '        Just statusVal -> Right statusVal\n'
+                                                                                              '        Nothing -> Left err500{errBody = "Stored ticket order status is '
+                                                                                              'invalid"}',
+                                                                                              'no-text')},
+        {'text built by an unknown function': ('validateStoredTicketOrderStatus Nothing =\n'
+                                               '    Left err500{errBody = "Ticket order could not be loaded"}\n'
+                                               'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                               '    case parseTicketOrderStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}',
+                                               'validateStoredTicketOrderStatus Nothing =\n'
+                                               '    Left err500{errBody = (T.center 9 \'x\' "Ticket order could not be loaded")}\n'
+                                               'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                               '    case parseTicketOrderStatus rawStatus of\n'
+                                               '        Just statusVal -> Right statusVal\n'
+                                               '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}'),
+         'unknown text function': ('validateStoredTicketOrderStatus Nothing =\n'
+                                   '    Left err500{errBody = "Ticket order could not be loaded"}\n'
+                                   'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                   '    case parseTicketOrderStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}',
+                                   'validateStoredTicketOrderStatus Nothing =\n'
+                                   '    Left err500{errBody = (T.reverse "Ticket order could not be loaded")}\n'
+                                   'validateStoredTicketOrderStatus (Just rawStatus) =\n'
+                                   '    case parseTicketOrderStatus rawStatus of\n'
+                                   '        Just statusVal -> Right statusVal\n'
+                                   '        Nothing -> Left err500{errBody = "Stored ticket order status is invalid"}')}),
+    'servervalidatemetabackfillplatform': (
+        {'"ll" in place of "all"': ('validateMetaBackfillPlatform Nothing = pure "all"\n'
+                                    'validateMetaBackfillPlatform (Just raw) =\n'
+                                    '  case T.toCaseFold (T.strip raw) of\n'
+                                    '    "instagram" -> pure "instagram"\n'
+                                    '    "facebook" -> pure "facebook"\n'
+                                    '    "all" -> pure "all"\n'
+                                    '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                    'validateMetaBackfillPlatform Nothing = pure "ll"\n'
+                                    'validateMetaBackfillPlatform (Just raw) =\n'
+                                    '  case T.toCaseFold (T.strip raw) of\n'
+                                    '    "instagram" -> pure "instagram"\n'
+                                    '    "facebook" -> pure "facebook"\n'
+                                    '    "all" -> pure "all"\n'
+                                    '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                    'no-text')},
+        {'text built by an unknown function': ('validateMetaBackfillPlatform Nothing = pure "all"\n'
+                                               'validateMetaBackfillPlatform (Just raw) =\n'
+                                               '  case T.toCaseFold (T.strip raw) of\n'
+                                               '    "instagram" -> pure "instagram"\n'
+                                               '    "facebook" -> pure "facebook"\n'
+                                               '    "all" -> pure "all"\n'
+                                               '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                               'validateMetaBackfillPlatform Nothing = pure (T.center 9 \'x\' "all")\n'
+                                               'validateMetaBackfillPlatform (Just raw) =\n'
+                                               '  case T.toCaseFold (T.strip raw) of\n'
+                                               '    "instagram" -> pure "instagram"\n'
+                                               '    "facebook" -> pure "facebook"\n'
+                                               '    "all" -> pure "all"\n'
+                                               '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"'),
+         'unknown text function': ('validateMetaBackfillPlatform Nothing = pure "all"\n'
+                                   'validateMetaBackfillPlatform (Just raw) =\n'
+                                   '  case T.toCaseFold (T.strip raw) of\n'
+                                   '    "instagram" -> pure "instagram"\n'
+                                   '    "facebook" -> pure "facebook"\n'
+                                   '    "all" -> pure "all"\n'
+                                   '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"',
+                                   'validateMetaBackfillPlatform Nothing = pure (T.reverse "all")\n'
+                                   'validateMetaBackfillPlatform (Just raw) =\n'
+                                   '  case T.toCaseFold (T.strip raw) of\n'
+                                   '    "instagram" -> pure "instagram"\n'
+                                   '    "facebook" -> pure "facebook"\n'
+                                   '    "all" -> pure "all"\n'
+                                   '    _ -> metaBackfillBadRequest "platform must be one of: all, instagram, facebook"')}),
+    'servervalidatepaypaltokentypefield': (
+        {'"PayPal token response token_type must be Bearerx" in place of "PayPal token response token_type must be Bearer"': ('validatePayPalTokenTypeField '
+                                                                                                                              'mRawTokenType =\n'
+                                                                                                                              '  case normalizeOptionalInput '
+                                                                                                                              'mRawTokenType of\n'
+                                                                                                                              '    Just tokenType | T.toLower '
+                                                                                                                              'tokenType == "bearer" ->\n'
+                                                                                                                              '      Right ()\n'
+                                                                                                                              '    _ ->\n'
+                                                                                                                              '      Left err502\n'
+                                                                                                                              '        { errBody = "PayPal token '
+                                                                                                                              'response token_type must be Bearer"\n'
+                                                                                                                              '        }',
+                                                                                                                              'validatePayPalTokenTypeField '
+                                                                                                                              'mRawTokenType =\n'
+                                                                                                                              '  case normalizeOptionalInput '
+                                                                                                                              'mRawTokenType of\n'
+                                                                                                                              '    Just tokenType | T.toLower '
+                                                                                                                              'tokenType == "bearer" ->\n'
+                                                                                                                              '      Right ()\n'
+                                                                                                                              '    _ ->\n'
+                                                                                                                              '      Left err502\n'
+                                                                                                                              '        { errBody = "PayPal token '
+                                                                                                                              'response token_type must be Bearerx"\n'
+                                                                                                                              '        }',
+                                                                                                                              'no-text')},
+        {'text built by an unknown function': ('validatePayPalTokenTypeField mRawTokenType =\n'
+                                               '  case normalizeOptionalInput mRawTokenType of\n'
+                                               '    Just tokenType | T.toLower tokenType == "bearer" ->\n'
+                                               '      Right ()\n'
+                                               '    _ ->\n'
+                                               '      Left err502\n'
+                                               '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                               '        }',
+                                               'validatePayPalTokenTypeField mRawTokenType =\n'
+                                               '  case normalizeOptionalInput mRawTokenType of\n'
+                                               '    Just tokenType | T.toLower tokenType == (T.center 9 \'x\' "bearer") ->\n'
+                                               '      Right ()\n'
+                                               '    _ ->\n'
+                                               '      Left err502\n'
+                                               '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                               '        }'),
+         'unknown text function': ('validatePayPalTokenTypeField mRawTokenType =\n'
+                                   '  case normalizeOptionalInput mRawTokenType of\n'
+                                   '    Just tokenType | T.toLower tokenType == "bearer" ->\n'
+                                   '      Right ()\n'
+                                   '    _ ->\n'
+                                   '      Left err502\n'
+                                   '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                   '        }',
+                                   'validatePayPalTokenTypeField mRawTokenType =\n'
+                                   '  case normalizeOptionalInput mRawTokenType of\n'
+                                   '    Just tokenType | T.toLower tokenType == (T.reverse "bearer") ->\n'
+                                   '      Right ()\n'
+                                   '    _ ->\n'
+                                   '      Left err502\n'
+                                   '        { errBody = "PayPal token response token_type must be Bearer"\n'
+                                   '        }')}),
     # GENERIC-CASE-ROWS
 }
 
@@ -8319,12 +19334,40 @@ class MoneyFunctionTests(unittest.TestCase):
             'three arguments': ('counterAllowedFor status ActorApplicant = status', 'counterAllowedFor status ActorApplicant _ = status'),
         })
 
+    def generic_suite(self):
+        """One row of GENERIC_CASES, named by `suite_name`; not collected as a test of its own."""
+        mutations, shapes = GENERIC_CASES[self.suite_name]
+        stem = report.GENERIC_FUNCTION_SUITES[self.suite_name][1]
+        self.check(load(self.suite_name, 'scripts/verify-' + stem + '.py'), self.suite_name, mutations, shapes)
+
     def test_function_contract_suites(self):
+        # Every row is checked in a process of its own. Z3 keeps state between the formulas of one
+        # process, and a satisfiable control that it decides alone has come back unknown after the
+        # formulas of other rows: in a fresh process the answers of a row do not depend on which
+        # rows there are, on their order or on the number of processes.
         self.assertEqual(set(GENERIC_CASES), set(report.GENERIC_FUNCTION_SUITES))
-        for name, (mutations, shapes) in GENERIC_CASES.items():
-            with self.subTest(suite=name):
-                stem = report.GENERIC_FUNCTION_SUITES[name][1]
-                self.check(load(name, 'scripts/verify-' + stem + '.py'), name, mutations, shapes)
+        names = list(GENERIC_CASES)
+        workers = max(1, min(8, os.cpu_count() or 1))
+        checked = []
+        with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context('spawn'),
+                                                    max_tasks_per_child=1) as pool:
+            for name, failures in zip(names, pool.map(generic_suite_failures, [[name] for name in names])):
+                checked.append(name)
+                for failed, text in failures.items():
+                    with self.subTest(suite=failed):
+                        self.fail(text)
+        self.assertEqual(checked, names)
+
+    def test_a_failing_row_of_the_generic_table_is_reported(self):
+        name = next(iter(GENERIC_CASES))
+        mutations, shapes = GENERIC_CASES[name]
+        label, (old, _, claim) = next(iter(mutations.items()))
+        self.assertEqual(generic_suite_failures([name]), {})
+        # A source change that changes nothing leaves the claim proven, which the row must report.
+        with patch.dict(GENERIC_CASES, {name: ({label: (old, old, claim)}, shapes)}):
+            self.assertIn("'unsat' != 'sat'", generic_suite_failures([name])[name])
+        with patch.dict(GENERIC_CASES, {name: (mutations, {'a shape that is read': (old, old)})}):
+            self.assertIn('ValueError not raised', generic_suite_failures([name])[name])
 
     def test_offer_amount(self):
         fixed = 'offerAmountAcceptable PriceFixed reference offered = reference /= Nothing && offered == reference'
@@ -8345,6 +19388,20 @@ class MoneyFunctionTests(unittest.TestCase):
             'amount result': ('offerAmountAcceptable _ _ Nothing = True', 'offerAmountAcceptable _ _ Nothing = 0'),
             'case expression': (priced, 'offerAmountAcceptable _ _ (Just offered) = case offered of\n  0 -> True\n  _ -> offered > 0'),
         })
+
+
+def generic_suite_failures(names):
+    """{suite: what failed} for the rows of GENERIC_CASES named, each checked as MoneyFunctionTests.check checks it."""
+    failures = {}
+    for name in names:
+        case = MoneyFunctionTests('generic_suite')
+        case.suite_name = name
+        result = unittest.TestResult()
+        case.run(result)
+        found = [text for _, text in result.failures + result.errors]
+        if found or result.testsRun != 1:
+            failures[name] = '\n'.join(found) or 'the row was not checked'
+    return failures
 
 
 class ProducerTests(unittest.TestCase):

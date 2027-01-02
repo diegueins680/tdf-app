@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-DIRECTORY-POLICY-ACCEPT-ALLOWED-FOR-FUNCTION-001",
+      "category": "source-derived-directorypolicyacceptallowedfor-SMT",
+      "implementation": "TDF.Directory.Policy.acceptAllowedFor",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The inputs are, in order: a constructor of ApplicationStatus; a constructor of NegotiationActor. The constructors are read from the declarations in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of each type are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "outcome-1",
+      "claim": "For the first value one of ApplicationCounteredByAuthor, ApplicationAccepted, ApplicationRejected, ApplicationWithdrawn, ApplicationExpired, ApplicationConversationOpen, ApplicationConverted and the second value ActorAuthor; or the first value one of ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant, ApplicationAccepted, ApplicationRejected, ApplicationWithdrawn, ApplicationExpired, ApplicationConversationOpen, ApplicationConverted and the second value ActorApplicant, acceptAllowedFor gives False."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "ID-DIRECTORY-POLICY-ACCEPT-ALLOWED-FOR-FUNCTION-001",
+      "category": "source-derived-directorypolicyacceptallowedfor-SMT",
+      "implementation": "TDF.Directory.Policy.acceptAllowedFor",
+      "method": "Z3 ALL UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The definition is read from the pinned source through scripts/lib/function_contract.py, which checks the module context and lowers the body with the restricted expression translator. The inputs are, in order: a constructor of ApplicationStatus; a constructor of NegotiationActor. The constructors are read from the declarations in the same module.",
+      "assumptions": [
+        "Defined values; Int and Int64 are signed 64-bit and wrap as GHC does on a 64-bit target; Integer is exact",
+        "Standard Prelude semantics for the operators and functions the translator recognizes",
+        "The constructors of each type are those of its declaration in the module",
+        "The module context check and the restricted source translator (scripts/lib/function_contract.py, scripts/lib/haskell_expr.py) are correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; what callers do with the outcome are not covered.",
+      "id": "outcome-2",
+      "claim": "For the first value ApplicationCounteredByAuthor and the second value ActorApplicant; or the first value one of ApplicationSubmitted, ApplicationViewed, ApplicationShortlisted, ApplicationCounteredByApplicant and the second value ActorAuthor, acceptAllowedFor gives True."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Directory/Policy.hs",
+      "reviewedAgainst": "ee91ffbb9",
+      "currentSha256": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
+      "semanticReview": "Checked mechanically on every run by scripts/lib/function_contract.py: the module redefines no name the translator gives a fixed meaning, defines no operator, does not import the Prelude explicitly, uses no preprocessor and no extension that changes the meaning of expressions; every data type read derives Eq in its own declaration.",
+      "qualification": "Initial pin by the change author. After a later change to this file the producer must pass again on the new text before the pin is updated; scripts/repin-function-contracts.py does both."
+    }
+  ]
+}
