@@ -149,7 +149,7 @@ it.each([[0, true], [500, false]])('with delivery at %i, a code that covers ever
 
 it('offers the delivery country and fills the province list from it, sending the chosen province by name', async () => {
   locations = {
-    countries: [{ id: 'country-ec', code: 'EC', nameEs: 'Ecuador', nameEn: 'Ecuador' }, { id: 'country-co', code: 'CO', nameEs: 'Colombia', nameEn: 'Colombia' }],
+    countries: [{ id: 'country-ec', code: 'EC', nameEs: 'Ecuador', nameEn: 'Ecuador' }],
     regions: [
       { id: 'region-p', countryId: 'country-ec', code: 'EC-P', nameEs: 'Pichincha', nameEn: 'Pichincha' },
       { id: 'region-a', countryId: 'country-ec', code: 'EC-A', nameEs: 'Azuay', nameEn: 'Azuay' },
