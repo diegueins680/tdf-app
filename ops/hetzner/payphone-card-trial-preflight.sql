@@ -29,7 +29,9 @@ BEGIN READ ONLY;
 SET LOCAL lock_timeout = '5s';
 
 WITH account AS (
-  SELECT * FROM public.commerce_provider_account
+  SELECT id, contract_status, credential_status, merchant_account_ref,
+         settlement_currency, status, enabled, feature_flag_key
+  FROM public.commerce_provider_account
   WHERE provider = 'payphone' AND environment = 'production'
 ), flag AS (
   SELECT flag_key, enabled FROM public.revenue_feature_flag WHERE environment = 'production'
