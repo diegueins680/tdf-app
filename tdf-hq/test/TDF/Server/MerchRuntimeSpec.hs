@@ -686,33 +686,40 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
           "SELECT amount_minor FROM merch_order_processor_fee WHERE order_id=?::uuid AND source='provider_reported'\
           \ AND provider='paypal' ORDER BY seq"
           [PersistText (providerPaidOrderId paid)] :: SqlPersistT IO [Single Int64]) pool
+    -- These two orders get their own units, so the stock the checks below
+    -- count on is what it was: two added, one sold here, one taken back.
+    let noticeStock units = runSqlPool (rawExecute
+          "UPDATE merch_product_variant SET stock_on_hand=stock_on_hand+? WHERE id=?::uuid"
+          [PersistInt64 units,PersistText variantId]) pool
+    noticeStock 2
     noticePaid <- placeSettlementOrder "runtime-settlement-notice-001"
     noticeCreate <- beginSettlementAttempt noticePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
-    bindCustomerResource noticePaid noticeCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-3" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-3"
-    noticeOutcome <- notifyCapture noticePaid "WH-RUNTIME-NOTICE-1" "RUNTIME-PAYPAL-ORDER-3" "RUNTIME-PAYPAL-CAPTURE-3"
+    bindCustomerResource noticePaid noticeCreate Checkout.ProviderPayPal "order" "RUNTIME-NOTICE-ORDER-1" "/v2/checkout/orders/RUNTIME-NOTICE-ORDER-1"
+    noticeOutcome <- notifyCapture noticePaid "WH-RUNTIME-NOTICE-1" "RUNTIME-NOTICE-ORDER-1" "RUNTIME-NOTICE-CAPTURE-1"
     noticeState <- providerPaidState noticePaid
     noticeFees <- reportedFees noticePaid
     assert (noticeProcessed noticeOutcome && noticeState == paidState && noticeFees == [Single 1])
       ("PayPal's notice of a completed capture did not pay the store order once with its fee: "
         <> show (noticeOutcome, noticeState, noticeFees))
-    noticeReplayed <- notifyCapture noticePaid "WH-RUNTIME-NOTICE-2" "RUNTIME-PAYPAL-ORDER-3" "RUNTIME-PAYPAL-CAPTURE-3"
+    noticeReplayed <- notifyCapture noticePaid "WH-RUNTIME-NOTICE-2" "RUNTIME-NOTICE-ORDER-1" "RUNTIME-NOTICE-CAPTURE-1"
     noticeReplayedState <- providerPaidState noticePaid
     noticeReplayedFees <- reportedFees noticePaid
     assert (noticeProcessed noticeReplayed && noticeReplayedState == paidState && noticeReplayedFees == [Single 1])
       "A repeated PayPal notice changed a paid store order or its recorded fee"
     lateNoticePaid <- placeSettlementOrder "runtime-settlement-notice-late-001"
     lateNoticeCreate <- beginSettlementAttempt lateNoticePaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
-    bindCustomerResource lateNoticePaid lateNoticeCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-4" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-4"
+    bindCustomerResource lateNoticePaid lateNoticeCreate Checkout.ProviderPayPal "order" "RUNTIME-NOTICE-ORDER-2" "/v2/checkout/orders/RUNTIME-NOTICE-ORDER-2"
     runSqlPool (rawExecute
       "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id=?::uuid"
       [PersistText (Checkout.checkoutReferenceId (MerchProviderPayments.opCheckout lateNoticePaid))]) pool
     lateNoticeExpired <- merchReservationWorkerTick runtimeEnv
-    lateNoticeOutcome <- notifyCapture lateNoticePaid "WH-RUNTIME-NOTICE-3" "RUNTIME-PAYPAL-ORDER-4" "RUNTIME-PAYPAL-CAPTURE-4"
+    lateNoticeOutcome <- notifyCapture lateNoticePaid "WH-RUNTIME-NOTICE-3" "RUNTIME-NOTICE-ORDER-2" "RUNTIME-NOTICE-CAPTURE-2"
     lateNoticeState <- providerPaidState lateNoticePaid
     lateNoticeFees <- reportedFees lateNoticePaid
     assert (lateNoticeExpired == 1 && noticeProcessed lateNoticeOutcome && lateNoticeState == lateState && null lateNoticeFees)
       ("PayPal's notice after the hold ended was not left unpaid for reconciliation: "
         <> show (lateNoticeExpired, lateNoticeOutcome, lateNoticeState, lateNoticeFees))
+    noticeStock (-1)
     -- A provider that could not create the payment leaves nothing to pay
     -- with. Its attempt is released without touching the order, so the buyer
     -- can pay another way; an attempt that holds a provider payment is kept.
