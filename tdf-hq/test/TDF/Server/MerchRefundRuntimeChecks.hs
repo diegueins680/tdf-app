@@ -39,6 +39,8 @@ import           System.IO.Temp (withSystemTempDirectory)
 import           TDF.API.Merch (MerchPaypalCaptureRequest(..), MerchProcessorFeeRequest(..), MerchRefundEvidenceForm(..), MerchRefundProviderReferenceRequest(..))
 import           TDF.Auth (AuthedUser, loadAuthedUser)
 import           TDF.Config (AppConfig)
+import qualified TDF.Commerce.CheckoutStore as Checkout
+import qualified TDF.Commerce.PaypalWebhook as PaypalWebhook
 import qualified TDF.Commerce.ProviderAdapter.Http as Http
 import qualified TDF.Commerce.RefundStore as Refund
 import           TDF.DB (Env(..))
@@ -349,6 +351,38 @@ runRefundAndFeeChecks pool config port paypalOrder datafastOrder awaitingOrder a
   one "SELECT provider_fee_refunded_minor::text||':'||provider_status FROM merch_refund_execution WHERE refund_id=?::uuid" [PersistText first]
     >>= \reported -> check (reported == "34:COMPLETED") "the fee PayPal reported giving back was not recorded as reported"
   feeState paypalOrder >>= \state -> check (state == "unknown:0:" <> paypalNet <> ":0") "a refund changed the order's processor cost"
+  -- PayPal's signed notice of a refund. One that staff executed from TDF is
+  -- matched with the refund ledger and opens no case; one made outside TDF is
+  -- an external refund for staff (checked at the end, on an order with no
+  -- further refunds to request).
+  let refundNotice eventId providerRefund value occurredAt = PaypalWebhook.PaypalWebhookEnvelope
+        { PaypalWebhook.pweEventId = eventId
+        , PaypalWebhook.pweEventType = "PAYMENT.CAPTURE.REFUNDED"
+        , PaypalWebhook.pweCreatedAt = occurredAt
+        , PaypalWebhook.pweResource = Aeson.object
+            [ "id" Aeson..= (providerRefund :: Text)
+            , "status" Aeson..= ("COMPLETED" :: Text)
+            , "amount" Aeson..= Aeson.object
+                [ "currency_code" Aeson..= ("USD" :: Text), "value" Aeson..= (value :: Text) ]
+            , "links" Aeson..=
+                [ Aeson.object
+                    [ "rel" Aeson..= ("up" :: Text), "method" Aeson..= ("GET" :: Text)
+                    , "href" Aeson..= ("https://api.sandbox.paypal.com/v2/payments/captures/" <> capture1) ] ]
+            ]
+        }
+      notifyRefund eventId providerRefund value = do
+        now <- getCurrentTime
+        PaypalWebhook.processPaypalWebhookEventIO env Checkout.CheckoutSandbox merchant
+          (refundNotice eventId providerRefund value now) now
+      externalRefundCases = one
+        "SELECT count(*)::text FROM commerce_reconciliation_exception WHERE exception_type='external_refund_detected'\
+        \ AND provider_reference=?" [PersistText capture1]
+  notifyRefund "WH-RUNTIME-REFUND-NOTICE-1" "RUNTIME-REFUND-1" "10.00" >>= \outcome ->
+    check (case outcome of
+        PaypalWebhook.PaypalEventProcessed (Just _) (Just _) (Just ref) -> ref == first
+        _ -> False)
+      ("PayPal's notice of a refund executed from TDF was not matched with it: " <> show outcome)
+  externalRefundCases >>= \cases -> check (cases == "0") "a refund executed from TDF was reported as an external refund"
   one "SELECT count(*)::text FROM commerce_ledger_entry entry JOIN commerce_ledger_transaction posted ON posted.id=entry.transaction_id\
       \ WHERE posted.source_id=? AND entry.account_code='revenue.merch_order'" [PersistText first]
     >>= \entries -> check (entries == "1") ("the refund was not posted against store order revenue: " <> T.unpack entries)
@@ -542,3 +576,9 @@ runRefundAndFeeChecks pool config port paypalOrder datafastOrder awaitingOrder a
       >>= \receipts -> check (receipts == "0") "a receipt was stored after refunds were switched off"
     keptAfterSwitch <- doesDirectoryExist stored >>= \present -> if present then listDirectory stored else pure []
     check (null keptAfterSwitch) "the image of a receipt refused by the switch was kept"
+    notifyRefund "WH-RUNTIME-REFUND-NOTICE-2" "RUNTIME-REFUND-OUTSIDE" "7.00" >>= \outcome ->
+      check (case outcome of
+          PaypalWebhook.PaypalEventProcessed (Just _) (Just _) Nothing -> True
+          _ -> False)
+        ("PayPal's notice of a refund made outside TDF was not processed: " <> show outcome)
+    externalRefundCases >>= \cases -> check (cases == "1") "a refund made outside TDF did not open one case for staff"
