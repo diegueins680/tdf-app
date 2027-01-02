@@ -2,10 +2,10 @@ BEGIN;
 SET LOCAL lock_timeout='10s';
 -- CRM contact audience figures (CRM-PARTY-SOCIAL-METRIC-001): when staff add a contact they record how
 -- many followers its public profile showed that day. One row per contact, network and day keeps the
--- history; the view gives the latest figure per contact and network for sorting and filtering.
+-- history; the network is a lowercase name such as instagram, with no fixed list. The view gives the latest figure per contact and network for sorting and filtering.
 CREATE TABLE IF NOT EXISTS party_social_metric (
   party_id        bigint NOT NULL REFERENCES party(id) ON DELETE CASCADE,
-  platform        text   NOT NULL CHECK (platform IN ('instagram','facebook','tiktok','youtube','spotify')),
+  platform        text   NOT NULL CHECK (platform ~ '^[a-z][a-z0-9_]{1,30}$'),
   observed_on     date   NOT NULL,
   follower_count  integer NOT NULL CHECK (follower_count >= 0),
   following_count integer CHECK (following_count >= 0),

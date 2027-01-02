@@ -31,8 +31,8 @@ BEGIN
     RAISE EXCEPTION 'negative followers must be refused';
   EXCEPTION WHEN check_violation THEN NULL; END;
   BEGIN
-    PERFORM party_social_metric_record(1,'myspace','2027-03-01',5);
-    RAISE EXCEPTION 'unknown network must be refused';
+    PERFORM party_social_metric_record(1,'my space','2027-03-01',5);
+    RAISE EXCEPTION 'malformed network name must be refused';
   EXCEPTION WHEN check_violation THEN NULL; END;
   BEGIN
     PERFORM party_social_metric_record(99,'instagram','2027-03-01',5);
