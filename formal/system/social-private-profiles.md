@@ -65,10 +65,12 @@ of them run under the locks, revision check, replay rule and rate limit that
 is kept and the statement is the one released before this change. `true` is refused
 (`invalid`, 400) for an account with an artist profile. Changing from private to
 public sets `follow := true` for every waiting request of a pair without a block.
-Changing from public to private changes no pair row. Going public locks the waiting
-requesters' account rows together with the owner's, in ascending order, as the
-relationship commands do, so the two cannot wait on each other. A request that
-arrives after those rows are locked is approved as well, without the notice.
+Changing from public to private changes no pair row. Going public takes the owner's
+account row, which the server's session wrapper already holds, and then only those
+waiting requesters' account rows that are free. It never waits for a requester's
+row, so it cannot wait on a relationship command that holds the requester and waits
+for the owner. A requester whose row is busy at that moment, or whose request
+arrives after the rows are taken, is approved as well, without the notice.
 
 A directory block (`interaction_sever_follows`) clears follows without setting the
 pair's block flags; it now clears a waiting request too, so going public later does
@@ -175,6 +177,6 @@ contract.
 read-model, profile-read and block-revocation migrations and this migration (twice)
 on PostgreSQL 16, with the other tables reduced to the columns read, and checks
 each rule above, the notices, the chart, the map, the photo wall, a directory
-block, a follow that overlaps a change of privacy in two sessions, and the order
-in which going public takes account rows. The notification table keeps its
+block, a follow that overlaps a change of privacy in two sessions, and going
+public while another session holds a requester's account row. The notification table keeps its
 reference to the account, as in production. Tested, not proved: there is no model of these transitions.

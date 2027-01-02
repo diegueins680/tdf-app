@@ -414,28 +414,33 @@ def main():
     w.privacy(GABI, 'false')
     expect('going public does not turn it into a follow', w.state(KIKO, GABI)['following'], False)
 
-    # Going public takes the waiting requesters' account rows in ascending order
-    # with the owner's, as relationship commands do: while a requester with a
-    # lower id is held by another session, the owner's row is still free.
+    # The server's session wrapper holds the owner's account row before going
+    # public runs, and a relationship command holds the lower account while it
+    # waits for the higher one. Going public therefore never waits for a
+    # requester's row: a requester held by another session is approved at once,
+    # without the notice, and one whose row is free is approved and told.
     w.privacy(KIKO, 'true')
     w.command(JUAN, KIKO, 'follow')
+    w.command(GABI, KIKO, 'follow')
     me = w.me(KIKO)
     done = {}
     holder = threading.Thread(target=lambda: psql(
-        url, f'BEGIN; SELECT id FROM party WHERE id={JUAN} FOR UPDATE; SELECT pg_sleep(2); COMMIT;'))
+        url, f'BEGIN; SELECT id FROM party WHERE id={JUAN} FOR UPDATE; SELECT pg_sleep(3); COMMIT;'))
     public = threading.Thread(target=lambda: done.update(result=json.loads(psql(
-        url, f"SELECT (social_v2_preferences({KIKO},true,true,false,{me['revision']}))::jsonb::text;"))))
+        url, f"BEGIN; SELECT id FROM party WHERE id={KIKO} FOR UPDATE;"
+             f" SELECT (social_v2_preferences({KIKO},true,true,false,{me['revision']}))::jsonb::text; COMMIT;"
+    ).splitlines()[-1])))
     holder.start()
     time.sleep(0.5)
     public.start()
-    time.sleep(0.7)
-    free = psql(url, f'SELECT count(*) FROM (SELECT id FROM party WHERE id={KIKO} FOR UPDATE SKIP LOCKED) row;')
-    holder.join()
     public.join()
-    expect('going public waits for a lower requester before taking the owner row', free, '1')
-    expect('then it goes through', done['result']['private'], False)
-    expect('and approves and tells the requester', (w.state(JUAN, KIKO)['following'], w.notices(JUAN)),
-           (True, [approval + (KIKO,)]))
+    expect('going public does not wait for a requester held elsewhere', holder.is_alive(), True)
+    holder.join()
+    expect('and it goes through', done['result']['private'], False)
+    expect('the held requester is approved without the notice',
+           (w.state(JUAN, KIKO)['following'], w.notices(JUAN)), (True, []))
+    expect('the free requester is approved and told',
+           (w.state(GABI, KIKO)['following'], w.notices(GABI)), (True, [approval + (KIKO,)]))
     print('private profiles: all checks passed')
 
 

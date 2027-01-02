@@ -197,16 +197,20 @@ BEGIN
   IF discover IS NULL OR personalize IS NULL OR expected IS NULL OR expected<0 THEN
     RETURN '{"error":"invalid"}'::jsonb;
   END IF;
+  PERFORM id FROM party WHERE id=actor FOR UPDATE;
   -- Going public approves whoever is waiting and tells them, and that notice
-  -- needs each requester's account row. Relationship commands lock accounts in
-  -- ascending order, so take the requesters' rows together with the owner's in
-  -- that same order instead of after it.
+  -- needs each requester's account row. The server's session wrapper already
+  -- holds the owner's row when this runs, and a relationship command holds the
+  -- lower account while it waits for the higher one, so waiting here for a
+  -- requester's row could leave the two waiting on each other. Take only the
+  -- rows that are free; the other requesters are approved without the notice.
   IF make_private IS NOT DISTINCT FROM false THEN
-    SELECT coalesce(array_agg(requester),'{}') INTO waiting FROM (
-      SELECT party_a requester FROM social_v2_pair WHERE party_b=actor AND follow_request_a
-      UNION SELECT party_b FROM social_v2_pair WHERE party_a=actor AND follow_request_b) asked;
+    SELECT coalesce(array_agg(id),'{}') INTO waiting FROM (
+      SELECT id FROM party WHERE id IN (
+        SELECT party_a FROM social_v2_pair WHERE party_b=actor AND follow_request_a
+        UNION SELECT party_b FROM social_v2_pair WHERE party_a=actor AND follow_request_b)
+      ORDER BY id FOR UPDATE SKIP LOCKED) held;
   END IF;
-  PERFORM id FROM party WHERE id=actor OR id=ANY(waiting) ORDER BY id FOR UPDATE;
   PERFORM id FROM user_credential WHERE party_id=actor ORDER BY id FOR UPDATE;
   IF NOT social_v2_live(actor) THEN RETURN '{"error":"unavailable"}'::jsonb; END IF;
   INSERT INTO social_v2_preference(party_id) VALUES(actor) ON CONFLICT DO NOTHING;
@@ -228,8 +232,9 @@ BEGIN
     UPDATE social_v2_pair SET follow_b=true,follow_request_b=false,
       revision=revision+1,updated_at=clock_timestamp()
       WHERE party_a=actor AND follow_request_b AND NOT (block_a OR block_b) AND party_b=ANY(waiting);
-    -- A request that arrived after the rows above were locked is approved too,
-    -- but without the notice: its requester's row is not held here.
+    -- A requester whose row was busy, or whose request arrived after the rows
+    -- above were taken, is approved too, but without the notice: that
+    -- requester's row is not held here.
     PERFORM set_config('tdf.social_follow_quiet','on',true);
     UPDATE social_v2_pair SET follow_a=true,follow_request_a=false,
       revision=revision+1,updated_at=clock_timestamp()
