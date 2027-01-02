@@ -117,3 +117,24 @@ it('shows a paid application as complete and lets staff shortlist only paid ones
   const buttons = screen.getAllByRole<HTMLButtonElement>('button', { name: 'Preseleccionar' });
   expect(buttons.map(b => b.disabled)).toEqual([false, true]);
 });
+
+it('lets only the director start charging an open free call once, with new terms', async () => {
+  const terms = 'Bases aprobadas con todas las condiciones del concurso gratuito.';
+  show({ desk: { ...own, staff: true, draftTerms: terms } });
+  expect(screen.queryByRole('button', { name: /activar el cobro/ })).toBeNull();
+  cleanup();
+  show({ desk: { ...own, staff: true, director: true, draftTerms: terms } });
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: 'Aprobar bases y activar el cobro' });
+  fill(/^ID de la tarifa/, '900');
+  expect(start.disabled).toBe(true);
+  fill(/^Bases nuevas/, terms + ' La inscripción cuesta USD 10 por banda.');
+  expect(start.disabled).toBe(false);
+  fireEvent.submit(start.closest('form')!);
+  await waitFor(() => expect(post).toHaveBeenLastCalledWith('/contests/batalla-de-bandas-2027/open-reprice',
+    { tierId: 900, terms: terms + ' La inscripción cuesta USD 10 por banda.' }));
+  cleanup();
+  show({ contest: paidCall, desk: { ...own, staff: true, director: true, draftTerms: terms, applications: [{ ...unpaid, mine: false, paid: true, feeExempt: true }] } });
+  expect(screen.queryByRole('button', { name: /activar el cobro/ })).toBeNull();
+  expect(screen.getByText(/Postuló con bases gratuitas/)).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Preseleccionar' }).disabled).toBe(false);
+});
