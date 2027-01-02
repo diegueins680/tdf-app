@@ -1726,13 +1726,45 @@ def layout(lines, name):
     return [' '.join(item.split()) for item in items]
 
 
+def case_items(lines, name):
+    """Alternatives of a case block, as `layout` gives the items of a block.
+
+    An alternative that ends in `-> case scrutinee of`, with the alternatives of that case on
+    deeper lines, is (pattern, (scrutinee, alternatives)). A `case` anywhere else is refused.
+    """
+    base = len(lines[0]) - len(lines[0].lstrip())
+    groups = []
+    for line in lines:
+        indent = len(line) - len(line.lstrip())
+        if indent == base:
+            groups.append([line])
+        elif indent > base:
+            groups[-1].append(line)
+        else:
+            raise Unsupported('Unexpected indentation in ' + name)
+    items = []
+    for group in groups:
+        heads = [number for number, line in enumerate(group) if re.search(r'\bcase\b', line)]
+        if not heads:
+            items.append(' '.join(' '.join(line.strip() for line in group).split()))
+            continue
+        opening = ' '.join(' '.join(line.strip() for line in group[:heads[0] + 1]).split())
+        found = re.fullmatch(r'(.+?) -> case (.+) of', opening)
+        if not found or re.search(r'\bcase\b', found.group(1) + found.group(2)) or '|' in found.group(1) \
+                or heads[0] + 1 == len(group):
+            raise Unsupported('Unsupported case expression in ' + name)
+        items.append((found.group(1).strip(), (found.group(2).strip(), case_items(group[heads[0] + 1:], name))))
+    return items
+
+
 def structured(source, name):
     """[(patterns, body, case, bindings)] of every clause of the top-level function `name`, in source order.
 
     The clauses must follow one another directly after the type signature. Each
     body is `= expression` or guards, joined to one line. A clause may end in one
     `case scrutinee of` with its alternatives on the following lines: the body
-    then holds CASE in its place and `case` is (scrutinee, [alternative]). A
+    then holds CASE in its place and `case` is (scrutinee, [alternative]); an
+    alternative may itself end in a case (see case_items). A
     clause may close with `where` alone on a line followed by `name = expression`
     bindings: `bindings` is [(name, expression)]. A binding `name parameter = expression`
     is a test of one character and gives (name, expression, parameter).
@@ -1772,10 +1804,9 @@ def structured(source, name):
         heads = [number for number, line in enumerate(lines) if re.search(r'\bcase\b', line)]
         if heads:
             found = re.fullmatch(r'(.*)\bcase (.+) of', lines[heads[0]])
-            if len(heads) != 1 or not found or re.search(r'\bcase\b', found.group(1) + found.group(2)) \
-                    or heads[0] + 1 == len(lines):
+            if not found or re.search(r'\bcase\b', found.group(1) + found.group(2)) or heads[0] + 1 == len(lines):
                 raise Unsupported('Unsupported case expression in ' + name)
-            case = (found.group(2).strip(), layout(lines[heads[0] + 1:], name))
+            case = (found.group(2).strip(), case_items(lines[heads[0] + 1:], name))
             lines = lines[:heads[0]] + [found.group(1) + CASE]
         rest = ' '.join(' '.join(lines).split())[len(name):]
         cuts = [position for position in (rest.find(' = '), rest.find(' | ')) if position >= 0]
@@ -1793,14 +1824,19 @@ def clauses(source, name):
     return [(patterns, body) for patterns, body, _, _ in rows]
 
 
-PATTERN = re.compile(r"\s*(?:\(Just ([a-z_][A-Za-z0-9_']*)\)|\(Right ([a-z_][A-Za-z0-9_']*)\)|(\(Left _\))|\"([^\"\\\n]*)\"|([A-Za-z_][A-Za-z0-9_']*))")
+PATTERN = re.compile(r"\s*(?:\(Just (?P<inside>[a-z_][A-Za-z0-9_']*)\)|\(Just \"(?P<justliteral>[^\"\\\n]*)\"\)"
+                     r"|\(Right \(Just (?P<rightjust>[a-z_][A-Za-z0-9_']*)\)\)|(?P<rightnothing>\(Right Nothing\))"
+                     r"|\(Right (?P<right>[a-z_][A-Za-z0-9_']*)\)|(?P<left>\(Left _\))|\(Left (?P<lefterror>[a-z_][A-Za-z0-9_']*)\)"
+                     r"|\"(?P<literal>[^\"\\\n]*)\"|(?P<plain>[A-Za-z_][A-Za-z0-9_']*))")
 
 
 def match(patterns, arguments, environment):
     """(condition, bindings) of one clause's patterns against the argument Values.
 
     A pattern is `_`, a variable, a constructor named in the environment,
-    `True`, `False`, a string literal, `Nothing` or `(Just variable)`.
+    `True`, `False`, a string literal, `Nothing`, `(Just variable)`, `(Just "literal")`,
+    `(Right variable)`, `(Right (Just variable))`, `(Right Nothing)`, `(Left _)` or
+    `(Left variable)`; the last names an error of Servant.
     """
     import z3
     found, position = [], 0
@@ -1808,7 +1844,7 @@ def match(patterns, arguments, environment):
         token = PATTERN.match(patterns, position)
         if not token:
             raise Unsupported('Unsupported pattern: ' + patterns)
-        found.append(token.groups())
+        found.append(token.groupdict())
         position = token.end()
     if len(found) != len(arguments):
         raise Unsupported('Wrong number of patterns: ' + patterns)
@@ -1820,8 +1856,28 @@ def match(patterns, arguments, environment):
         if variable != '_':
             bindings[variable] = value
 
-    for (inside, right, left, literal, plain), argument in zip(found, arguments):
-        if right is not None or left is not None:
+    for token, argument in zip(found, arguments):
+        inside, right, left, literal, plain = (token[key] for key in ('inside', 'right', 'left', 'literal', 'plain'))
+        if token['rightjust'] is not None or token['rightnothing'] is not None:
+            # An accepted optional value: present with its payload, or absent.
+            if not argument.kind.startswith('Either Maybe '):
+                raise Unsupported('Right (Just ...) or Right Nothing against another type: ' + patterns)
+            present, payload = argument.term[1]
+            conditions.append(z3.And(argument.term[0], present if token['rightjust'] is not None else z3.Not(present)))
+            if token['rightjust'] is not None:
+                bind(token['rightjust'], Value(payload, argument.kind[len('Either Maybe '):]))
+        elif token['lefterror'] is not None:
+            # A refusal that is named: the error of Servant it carries, to be given again with Left.
+            if not argument.kind.startswith('Either ') or not statuses(argument.term[2]) <= {0} | set(range(100, 600)):
+                raise Unsupported('A named refusal must be an error of Servant: ' + patterns)
+            conditions.append(z3.Not(argument.term[0]))
+            bind(token['lefterror'], Value((argument.term[2], argument.term[3]), 'Error'))
+        elif token['justliteral'] is not None:
+            if argument.kind != 'Maybe Text':
+                raise Unsupported('Just of a string pattern against another type: ' + patterns)
+            present, payload = argument.term
+            conditions.append(z3.And(present, identical(Value(payload, 'Text'), text_literal(token['justliteral']))))
+        elif right is not None or left is not None:
             if not argument.kind.startswith('Either '):
                 raise Unsupported('Right or Left pattern against another type: ' + patterns)
             conditions.append(argument.term[0] if right is not None else z3.Not(argument.term[0]))
@@ -1872,6 +1928,14 @@ def case_patterns(pattern, count, tupled):
             found.append('(Right ' + re.search(r"Right ([a-z_][A-Za-z0-9_']*)", part).group(1) + ')')
         elif part in ('Left _', '(Left _)'):
             found.append('(Left _)')
+        elif re.fullmatch(r"\(?Left [a-z][A-Za-z0-9_']*\)?", part) and part.count('(') == part.count(')'):
+            found.append('(' + part.strip('()') + ')')
+        elif re.fullmatch(r"\(?Right \(Just [a-z_][A-Za-z0-9_']*\)\)?", part) and part.count('(') == part.count(')'):
+            found.append('(Right (Just ' + re.search(r"Just ([a-z_][A-Za-z0-9_']*)", part).group(1) + '))')
+        elif part in ('Right Nothing', '(Right Nothing)'):
+            found.append('(Right Nothing)')
+        elif re.fullmatch(r'\(?Just "[^"\\\n,()]*"\)?', part) and part.count('(') == part.count(')'):
+            found.append('(' + part.strip('()') + ')')
         elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*|\"[^\"\\\n,()]*\"", part):
             found.append(part)
         else:
@@ -1887,6 +1951,12 @@ def alternatives(case, scope, kind, domain, name):
     arguments = subject.parts if subject.parts is not None else [subject]
     rows = []
     for item in items:
+        if isinstance(item, tuple):
+            # An alternative that ends in a case of its own: that case decides where the pattern holds.
+            pattern, nested = item
+            condition, bound = match(case_patterns(pattern, len(arguments), subject.parts is not None), arguments, scope)
+            rows.append((condition, alternatives(nested, {**scope, **bound}, kind, z3.And(domain, condition), name)))
+            continue
         if ' -> ' not in item:
             raise Unsupported('Unsupported case alternative in ' + name)
         if ' | ' in item.split(' -> ')[0]:
