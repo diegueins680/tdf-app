@@ -5,7 +5,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Merch, createMerchIdempotencyKey, readStoredMerchCart, storeMerchOrder, type MerchCheckoutRequest } from '../api/merch';
+import { Merch, createMerchIdempotencyKey, forgetStoredMerchCart, readStoredMerchCart, storeMerchOrder, type MerchCheckoutRequest } from '../api/merch';
 import { MerchReputation } from '../api/merchReputation';
 import { MerchReputationSummary } from '../components/merch/MerchReputationSummary';
 import { getAnalyticsClient } from '../analytics/posthog';
@@ -113,6 +113,7 @@ export default function MerchCartPage() {
     },
     onSuccess: (order) => {
       storeMerchOrder(order, stored?.token);
+      forgetStoredMerchCart(storeSlug);
       getAnalyticsClient().capture('merch_checkout_order_created', { store_id: cart.data?.storeId, order_id: order.id, payment_status: order.paymentStatus });
       navigate(`/tienda/orden/${order.id}`);
     },

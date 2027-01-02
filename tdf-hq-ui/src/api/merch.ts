@@ -79,6 +79,12 @@ export const storeMerchCart = (storeSlug: string, cart: MerchCart) => {
   writeCapability(`${CART_KEY_PREFIX}${storeSlug}`, { id: cart.id, token: cart.lookupToken });
 };
 
+// A cart that became an order cannot take more items: the next purchase
+// starts a new cart.
+export const forgetStoredMerchCart = (storeSlug: string) => {
+  storage()?.removeItem(`${CART_KEY_PREFIX}${storeSlug}`);
+};
+
 export const readStoredMerchOrder = (orderId: string) =>
   readCapability(`${ORDER_KEY_PREFIX}${orderId}`);
 
