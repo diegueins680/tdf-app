@@ -74,8 +74,15 @@ def build(m):
             raise hs.Unsupported('Unsupported local definition: ' + piece.strip())
         written[local.group(1)] = (local.group(2).strip(), local.group(3))
     scope = {name: m.variable(name, kind) for name, kind in PARAMETERS}
-    if set(written) & (set(scope) | set(m.names) | set(hs.builtins())) or any(hs.taken(name) for name in written):
+    # `any` and `div` are read here as the Prelude ones: no local definition, parameter, definition of
+    # the module or import may give either name another meaning.
+    SPECIAL = ('any', 'div')
+    if set(written) & (set(scope) | set(m.names) | set(hs.builtins()) | set(SPECIAL)) or any(hs.taken(name) for name in written):
         raise hs.Unsupported('A local definition hides another name')
+    if re.search(r"(?m)^(?:" + '|'.join(SPECIAL) + r")\b(?!')", text) \
+            or any(re.search(r"(?<![A-Za-z0-9_'.])(?:" + '|'.join(SPECIAL) + r")(?![A-Za-z0-9_'])", block)
+                   for block in re.split(r'\n(?=\S)', text) if block.startswith('import')):
+        raise hs.Unsupported('any and div must be the ones of the Prelude')
     pending = set()
     divisions = []
 
@@ -91,7 +98,7 @@ def build(m):
             if other != name and other != parameter and re.search(r'(?<![A-Za-z0-9_.\'])' + other + r'(?![A-Za-z0-9_\'])', body):
                 local(other)
         if parameter:
-            if parameter in scope or parameter in written:
+            if parameter in scope or parameter in written or parameter in SPECIAL or parameter in hs.builtins() or hs.taken(parameter):
                 raise hs.Unsupported('A parameter hides another name: ' + parameter)
             known = dict(scope)
             scope[name] = hs.Function(1, lambda value, body=body, parameter=parameter, known=known:
