@@ -6804,7 +6804,7 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// SOCIAL-PRIVATE-PROFILE-001: the private profiles migration appends after the general projects migration.
+// SOCIAL-PRIVATE-PROFILE-001: the private profiles migration appends after the open-call registration fee migration.
 const PRIVATE_PROFILE_ENTRIES = [
   ['2026-12-31_social_private_profiles', '78092ba35ecfbc8d19c04d01c21598b3a9d0ba6e'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
@@ -6828,10 +6828,10 @@ async function recordedBeforePrivateProfiles(tip) {
   return stored;
 }
 
-test('the private profiles migration appends its SQL after the general projects migration and keeps the protected manifest decision', async () => {
+test('the private profiles migration appends its SQL after the open-call registration fee migration and keeps the protected manifest decision', async () => {
   const file = 'scripts/production-migrations.json';
-  // Protected main when the branch was created.
-  const base = 'c9b5f5940b77ddd5615c67fa109c6ff43bf253c7';
+  // Protected main when the branch was last synchronised.
+  const base = '8c4fddb430b7eb5e92b261621a3b44478d259529';
   const parent = await integrationParent(base, file);
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...PRIVATE_PROFILE_ENTRIES] });
@@ -6849,24 +6849,70 @@ test('the private profiles migration appends its SQL after the general projects 
   assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
 });
 
+// EVENT-OPEN-CALL-FEE-001: the open-call registration fee migration appends after the general projects migration.
+const OPEN_CALL_FEE_ENTRIES = [
+  ['2027-01-01_music_contest_open_call_fee', '0f245b8a9e29eec88e72d6ff565b968ba1454ed5'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeOpenCallFee(manifest) {
+  const prefix = beforePrivateProfiles(manifest);
+  assert.deepEqual(prefix.migrations.slice(-OPEN_CALL_FEE_ENTRIES.length), OPEN_CALL_FEE_ENTRIES);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -OPEN_CALL_FEE_ENTRIES.length) };
+}
+function openCallFeeDecision(decisions) {
+  const tip = privateProfilesDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, 'open-call-fee-20270101');
+  return tip;
+}
+
+// Takes the recorded tip of the decisions file, which is the private profiles review.
+async function recordedBeforeOpenCallFee(recordedTip) {
+  const tip = await recordedBeforePrivateProfiles(recordedTip);
+  assert.equal(tip.reviewBatch, 'open-call-fee-20270101');
+  const ref = tip.previousDecision.$historyRef;
+  const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
+    'docs/catalog-persistence/catalog-decision-history', ref.slice('sha256:'.length) + '.json'), 'utf8'));
+  assert.equal(objectHash(stored), ref);
+  return stored;
+}
+
+test('the open-call registration fee migration appends its SQL after the general projects migration and keeps the protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was last synchronised.
+  const base = '83afeb4dabfe4a2a55a296218c32bd02a335a498';
+  const parent = await integrationParent(base, file);
+  const manifest = beforePrivateProfiles(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...OPEN_CALL_FEE_ENTRIES] });
+  assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -OPEN_CALL_FEE_ENTRIES.length) }, parent);
+  for (const added of OPEN_CALL_FEE_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = openCallFeeDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
+  const tip = await recordedBeforePrivateProfiles(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
+  assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+});
+
 // PM-PROJECT-001: the general projects migration appends after the Batalla de Bandas migrations.
 const GENERAL_PROJECT_ENTRIES = [
   ['2026-12-22_general_projects', 'c3188ad899e854e791bd2f36ba9aaefe65553c47'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeGeneralProjects(manifest) {
-  const prefix = beforePrivateProfiles(manifest);
+  const prefix = beforeOpenCallFee(manifest);
   assert.deepEqual(prefix.migrations.slice(-GENERAL_PROJECT_ENTRIES.length), GENERAL_PROJECT_ENTRIES);
   return { ...prefix, migrations: prefix.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) };
 }
 function generalProjectsDecision(decisions) {
-  const tip = privateProfilesDecision(decisions).previousDecision;
+  const tip = openCallFeeDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'general-projects-20261227');
   return tip;
 }
 
-// Takes the recorded tip of the decisions file, which is the private profiles review.
-async function recordedBeforeGeneralProjects(recordedTip) {
-  const tip = await recordedBeforePrivateProfiles(recordedTip);
+async function recordedBeforeGeneralProjects(tip) {
   assert.equal(tip.reviewBatch, 'general-projects-20261227');
   const ref = tip.previousDecision.$historyRef;
   const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,
@@ -6880,7 +6926,7 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   // Protected main when the branch was last synchronised.
   const base = 'e4349f3bbab0587bb5e7bd5e88043983a22de16b';
   const parent = await integrationParent(base, file);
-  const manifest = beforePrivateProfiles(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeOpenCallFee(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...GENERAL_PROJECT_ENTRIES] });
   assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) }, parent);
   for (const added of GENERAL_PROJECT_ENTRIES) {
@@ -6892,7 +6938,7 @@ test('the general projects migration appends its SQL after the Batalla de Bandas
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
   // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
-  const tip = await recordedBeforePrivateProfiles(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
+  const tip = await recordedBeforeOpenCallFee(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
   assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
   assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
 });
@@ -6941,7 +6987,7 @@ test('the Batalla de Bandas migrations append their SQL after the merch refunds 
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
   // The stored history is content-addressed, so equal references prove the earlier review is kept byte for byte.
-  const tip = await recordedBeforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest));
+  const tip = await recordedBeforeGeneralProjects(await recordedBeforeOpenCallFee(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest)));
   assert.deepEqual(tip.previousDecision, { $historyRef: objectHash((await integrationParent(base, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
   assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
 });
@@ -6990,7 +7036,7 @@ test('merch processor costs and refund execution append their reviewed SQL after
   // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
   // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
   const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
-  const recorded = await recordedBeforeBatallaBandas(await recordedBeforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest)));
+  const recorded = await recordedBeforeBatallaBandas(await recordedBeforeGeneralProjects(await recordedBeforeOpenCallFee(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest))));
   assert.equal(recorded.id, current.id);
   assert.deepEqual(recorded.previousDecision, await referenceAt(main));
   assert.equal(current.previousDecision.reviewBatch, ARTIST_PHOTO_BATCH);
@@ -7023,7 +7069,7 @@ function artistPhotoDecision(decisions) {
 // The gallery's decision is the stored review the recorded tip of the decisions file references; the review
 // before it is the stored history object the gallery's decision references, checked against its content hash.
 async function recordedBeforeArtistPhoto(recordedTip) {
-  const tip = await storedReview((await recordedBeforeBatallaBandas(await recordedBeforeGeneralProjects(recordedTip))).previousDecision);
+  const tip = await storedReview((await recordedBeforeBatallaBandas(await recordedBeforeGeneralProjects(await recordedBeforeOpenCallFee(recordedTip)))).previousDecision);
   assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
   const ref = tip.previousDecision.$historyRef;
   const stored = JSON.parse(await fs.readFile(path.join(integrationRoot,

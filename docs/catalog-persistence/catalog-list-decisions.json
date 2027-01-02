@@ -33998,9 +33998,9 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "011f2cee3680cdb05fcc",
+      "id": "30fd1a709ac240c20f87",
       "reviewed": true,
-      "justification": "Preserve the 317 reviewed migrations of protected main c9b5f5940 (general projects merged) in order and every applied SQL byte; append the original SQL of the private profiles branch: 2026-12-31_social_private_profiles (private profiles and follow approval, SOCIAL-PRIVATE-PROFILE-001). The earlier review is kept unchanged as previousDecision.",
+      "justification": "Preserve the 318 reviewed migrations of protected main 8c4fddb43 (open-call registration fee merged) in order and every applied SQL byte; append the original SQL of the private profiles branch: 2026-12-31_social_private_profiles (private profiles and follow approval, SOCIAL-PRIVATE-PROFILE-001). The earlier review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
       "reviewBatch": "private-profiles-20261231",
       "evidence": {
@@ -34008,10 +34008,10 @@
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 318
+        "valueCount": 319
       },
       "previousDecision": {
-        "$historyRef": "sha256:555823f5bd6a57ea0b9d616880035919ea3ca960eeb86aac43d91aad43cef7e5"
+        "$historyRef": "sha256:8a5724084475fbdc37c2201662e50e85c915eda693472698dba10757eb6c9fdb"
       }
     },
     {
