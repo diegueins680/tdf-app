@@ -38,6 +38,9 @@ import {
   retryFetch,
   RetryFetchExhaustedError,
   runPipeline,
+  runTimeBudgetExceeded,
+  runTimeBudgetMs,
+
   secondaryLookupFailure,
   selectRunBatch,
   transcodeWithinBudget,
@@ -721,6 +724,15 @@ test('the Spotify token is requested again before it expires during a long run',
 
   const absent = spotifyTokenSource({ request: async () => null });
   assert.equal(await absent(), null);
+});
+
+test('a run stops starting new work once its time budget is spent', () => {
+  assert.equal(runTimeBudgetMs(''), 90 * 60_000);
+  assert.equal(runTimeBudgetMs('45'), 45 * 60_000);
+  assert.throws(() => runTimeBudgetMs('0'), /between 1 and 600/);
+  assert.throws(() => runTimeBudgetMs('soon'), /between 1 and 600/);
+  assert.equal(runTimeBudgetExceeded(0, 90 * 60_000 - 1, 90 * 60_000), false);
+  assert.equal(runTimeBudgetExceeded(0, 90 * 60_000, 90 * 60_000), true);
 });
 
 test('a failed follow-up lookup is reported with its status and the wait the provider asked for', () => {
