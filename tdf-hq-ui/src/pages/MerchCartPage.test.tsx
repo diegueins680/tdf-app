@@ -9,6 +9,7 @@ const remove = jest.fn<() => Promise<unknown>>();
 const preview = jest.fn<(id: string, token: string, code: string) => Promise<MerchDiscountPreview>>();
 const capture = jest.fn();
 const remember = jest.fn();
+const forget = jest.fn();
 let enabled = true, available = true, hasZone = true, rate = 500;
 let session: { displayName: string; username: string } | null = null;
 const capabilities = () => ({ features: { publicCatalog: true, checkout: enabled } });
@@ -17,7 +18,7 @@ const cart = () => ({ id: 'cart-a', storeId: 'store-a', productSubtotalMinor: 25
 jest.unstable_mockModule('../api/merch', () => ({
   Merch: { capabilities: async () => capabilities(), storefront: async () => storefront(), cart: async () => cart(), checkout, deleteCartItem: remove, previewDiscount: preview },
   createMerchIdempotencyKey: () => 'synthetic-checkout-key',
-  readStoredMerchCart: () => ({ id: 'cart-a', token: 'synthetic-private-token' }), storeMerchOrder: remember,
+  readStoredMerchCart: () => ({ id: 'cart-a', token: 'synthetic-private-token' }), storeMerchOrder: remember, forgetStoredMerchCart: forget,
 }));
 let locations: { countries: unknown[]; regions: unknown[] } | null = null;
 jest.unstable_mockModule('../api/taxonomy', () => ({ Taxonomy: { filterOptions: async () => { if (!locations) throw new Error('synthetic outage'); return locations; } } }));
@@ -40,7 +41,7 @@ async function mount() {
   await waitFor(() => expect(button().disabled).toBe(!enabled || !available || !hasZone));
   return () => view.rerender(tree());
 }
-beforeEach(() => { enabled = true; available = true; hasZone = true; rate = 500; session = null; locations = null; checkout.mockReset(); preview.mockReset(); remove.mockReset(); capture.mockReset(); remember.mockReset(); window.sessionStorage.clear(); });
+beforeEach(() => { enabled = true; available = true; hasZone = true; rate = 500; session = null; locations = null; checkout.mockReset(); preview.mockReset(); remove.mockReset(); capture.mockReset(); remember.mockReset(); forget.mockReset(); window.sessionStorage.clear(); });
 afterEach(() => { cleanup(); client.clear(); });
 
 it('shows errors after blur/submit, moves focus only on submit and never sends invalid contact', async () => {
@@ -103,6 +104,8 @@ it('keeps drafts, locks pending inputs and retries the same payload/key after re
     shippingZoneId: 'zone-a', createAccount: false, locale: 'es',
   }]);
   expect(remember).toHaveBeenCalledWith(expect.objectContaining({ id: 'synthetic-order', paymentStatus: 'pending' }), 'synthetic-private-token');
+  // The cart became this order, so the next purchase starts a new cart.
+  expect(forget).toHaveBeenCalledWith('synthetic');
   expect(screen.queryByText('Total calculado por el servidor')).toBeNull();
 });
 

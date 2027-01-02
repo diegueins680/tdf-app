@@ -6,7 +6,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Merch, readStoredMerchCart, storeMerchCart, type MerchProduct } from '../api/merch';
+import { Merch, forgetStoredMerchCart, readStoredMerchCart, storeMerchCart, type MerchProduct } from '../api/merch';
 import { MerchReputation } from '../api/merchReputation';
 import { MerchReputationSummary } from '../components/merch/MerchReputationSummary';
 import MerchProductGallery from '../components/merch/MerchProductGallery';
@@ -67,6 +67,13 @@ export default function MerchProductPage() {
     mutationFn: async () => {
       if (!selectedVariant) throw new Error(language === 'en' ? 'Select an available variant.' : 'Selecciona una variante disponible.');
       let stored = readStoredMerchCart(storeSlug);
+      if (stored) {
+        // A cart kept from an earlier visit may have become an order or
+        // expired; it takes no more items, so a new one is started.
+        const kept = stored;
+        const usable = await Merch.cart(kept.id, kept.token).then(cart => cart.status === 'active', () => false);
+        if (!usable) { forgetStoredMerchCart(storeSlug); stored = null; }
+      }
       if (!stored) {
         const created = await Merch.createCart(storeSlug);
         storeMerchCart(storeSlug, created);

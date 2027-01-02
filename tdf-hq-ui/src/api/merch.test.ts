@@ -21,6 +21,7 @@ jest.unstable_mockModule('./client', () => ({
 const {
   Merch,
   createMerchIdempotencyKey,
+  forgetStoredMerchCart,
   readStoredMerchCart,
   readStoredMerchOrder,
   storeMerchCart,
@@ -53,6 +54,10 @@ describe('merch API capabilities and idempotency', () => {
     expect(readStoredMerchCart('cementerio-de-elefantes')).toEqual({ id: 'cart-id', token: 'cart-secret' });
     expect(readStoredMerchOrder('order-id')).toEqual({ id: 'order-id', token: 'order-secret' });
     expect(localStorage.length).toBe(0);
+
+    forgetStoredMerchCart('cementerio-de-elefantes');
+    expect(readStoredMerchCart('cementerio-de-elefantes')).toBeNull();
+    expect(readStoredMerchOrder('order-id')).toEqual({ id: 'order-id', token: 'order-secret' });
   });
 
   it('rejects a cart response without its private lookup capability', () => {
