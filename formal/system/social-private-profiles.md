@@ -160,6 +160,10 @@ contract.
 - A signed-in read of another person's listener chart. Until it exists, an approved
   follower does not see a private owner's chart, although the database rule admits
   them.
+- A complete list of one's followers. The account summary returns the 50 most
+  recent relationships. An older follower is removed from that follower's own
+  profile page on the web, which shows the removal control to the owner; the
+  mobile app has no such control on a profile yet.
 - Push or email for the two notices. They reach the in-app inbox only.
 - The mobile screens were tested with Jest and not tried on a device.
 - The event-activity rule is wired in the server handler and has no automated test

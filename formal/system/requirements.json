@@ -33164,6 +33164,8 @@
         "tdf-mobile/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/socialV2.ts",
         "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
+        "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
+        "tdf-hq-ui/src/features/social/ProfileFollowerControl.tsx",
         "tdf-hq-ui/src/api/musicNeighborhood.ts",
         "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
         "tdf-hq-ui/src/components/notificationTarget.ts",
@@ -33176,6 +33178,7 @@
         "scripts/social/ApiContractSpec.hs",
         "tdf-hq-ui/src/api/socialV2.test.ts",
         "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
+        "tdf-hq-ui/src/features/social/ProfileFollowerControl.test.tsx",
         "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx",
         "tdf-hq-ui/src/components/notificationTarget.test.ts",
         ".github/workflows/event-operations-formal.yml"

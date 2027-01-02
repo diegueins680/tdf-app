@@ -1,4 +1,5 @@
 import ProfilePhotoWall from '../components/ProfilePhotoWall';
+import ProfileFollowerControl from '../features/social/ProfileFollowerControl';
 import { ListenerChart } from '../features/listening/ProfileSongs';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';
@@ -217,6 +218,7 @@ export default function PublicProfilePage() {
                       </Button>
                     </span>
                   </Tooltip>
+                  <ProfileFollowerControl partyId={parsedId} displayName={party.sppDisplayName} />
                 </Stack>
               )}
             </Stack>
